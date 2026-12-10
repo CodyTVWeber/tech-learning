@@ -1,0 +1,63 @@
+version: 1
+timezone: America/Chicago
+owner_ref: owner-primary
+visibility: public
+production_read: false # access is not set up
+rules:
+  - AGENTS.md
+checks:
+  anki_decks:
+    run: pip install -r tools/anki/requirements.txt && python3 tools/anki/build_decks.py
+    cwd: .
+    timeout_seconds: 600
+  homeschool_assets:
+    run: python3 tools/homeschool/build_assets.py --check
+    cwd: .
+    timeout_seconds: 600
+  generated_fresh:
+    run: 'git add -A && git diff --cached --exit-code -- . ":(exclude)*.apkg"'
+    cwd: .
+    timeout_seconds: 600
+  catalog_counts:
+    run: "python3 -c \"import json,sqlite3,tempfile,zipfile,pathlib as p;C=json.loads(p.Path('homeschool/decks/catalog.json').read_text());exec(\\\"for d in C['decks']:\\\\n z=zipfile.ZipFile('homeschool/decks/'+d['file'])\\\\n n='collection.anki21' if 'collection.anki21' in z.namelist() else 'collection.anki2'\\\\n t=tempfile.NamedTemporaryFile(suffix='.s',delete=False);t.write(z.read(n));t.close()\\\\n k=sqlite3.connect(t.name).execute('select count(*) from notes').fetchone()[0]\\\\n assert k==d['cards'],d\\\")\""
+    cwd: .
+    timeout_seconds: 600
+  privacy:
+    run: python3 tools/homeschool/check_privacy.py # extra terms from a CI secret when set
+    cwd: .
+    timeout_seconds: 600
+  playwright:
+    run: npm ci && npx playwright install --with-deps chromium && npx playwright test
+    cwd: tools/homeschool
+    timeout_seconds: 1800
+jobs:
+  deps:
+    enabled: true
+    schedule: "0 9 * * 3" # weekly Wed 03:00 CST
+    mode: fix
+    auto_merge: false # md does not auto-merge
+    levels:
+      patch: true
+      minor: true
+      major: true
+    ecosystems:
+      - ecosystem: npm
+        path: tools/homeschool
+      - ecosystem: pip
+        path: tools/anki
+    gate_checks: [anki_decks, homeschool_assets, generated_fresh, catalog_counts, privacy, playwright]
+    coverage: thin # 2 Playwright specs; tools/anki untested
+  clean_code:
+    enabled: true
+    schedule: "0 12 1 * *" # monthly 1st 06:00 CST
+    mode: report
+    auto_merge: false # findings only, never merged
+    findings_file: docs/clean-code-findings.md
+  speed:
+    enabled: false
+  health_sweep:
+    enabled: false
+  retro:
+    enabled: false
+  fix_from_logs:
+    enabled: false
