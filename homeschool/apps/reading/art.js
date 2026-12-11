@@ -57,39 +57,274 @@
     );
   }
 
+  function inkStem(d, w) {
+    return (
+      '<path d="' +
+      d +
+      '" fill="none" stroke="#243a28" stroke-width="' +
+      (w || 1.35) +
+      '" stroke-linecap="round" stroke-linejoin="round"/>'
+    );
+  }
+
+  function veinLeaf(cx, cy, rx, ry, rot, fill) {
+    return (
+      '<g transform="rotate(' +
+      rot +
+      " " +
+      cx +
+      " " +
+      cy +
+      ')">' +
+      '<ellipse cx="' +
+      cx +
+      '" cy="' +
+      cy +
+      '" rx="' +
+      rx +
+      '" ry="' +
+      ry +
+      '" fill="' +
+      (fill || "#3d7348") +
+      '" stroke="#243a28" stroke-width="0.9"/>' +
+      '<path d="M' +
+      cx +
+      " " +
+      (cy - ry + 1) +
+      " L" +
+      cx +
+      " " +
+      (cy + ry - 1) +
+      '" fill="none" stroke="#2a4a32" stroke-width="0.55" opacity="0.75"/>' +
+      "</g>"
+    );
+  }
+
+  function sunflowerHead(cx, cy, r) {
+    let s = "";
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      const px = cx + Math.cos(a) * r * 0.72;
+      const py = cy + Math.sin(a) * r * 0.72;
+      s +=
+        '<ellipse cx="' +
+        px.toFixed(1) +
+        '" cy="' +
+        py.toFixed(1) +
+        '" rx="' +
+        (r * 0.38).toFixed(1) +
+        '" ry="' +
+        (r * 0.2).toFixed(1) +
+        '" transform="rotate(' +
+        ((a * 180) / Math.PI).toFixed(1) +
+        " " +
+        px.toFixed(1) +
+        " " +
+        py.toFixed(1) +
+        ')" fill="#e6b33a" stroke="#3a2416" stroke-width="0.7"/>';
+    }
+    s +=
+      '<circle cx="' +
+      cx +
+      '" cy="' +
+      cy +
+      '" r="' +
+      (r * 0.42).toFixed(1) +
+      '" fill="#6b3f24" stroke="#3a2416" stroke-width="0.8"/>' +
+      '<circle cx="' +
+      cx +
+      '" cy="' +
+      cy +
+      '" r="' +
+      (r * 0.2).toFixed(1) +
+      '" fill="#4a2c18"/>';
+    return s;
+  }
+
+  function plateFrame(w, h, pad) {
+    const o = pad || 7;
+    const i = o + 5;
+    return (
+      '<rect id="gh-plate" x="' +
+      o +
+      '" y="' +
+      o +
+      '" width="' +
+      (w - o * 2) +
+      '" height="' +
+      (h - o * 2) +
+      '" fill="none" stroke="#3a2416" stroke-width="3.4"/>' +
+      '<rect x="' +
+      i +
+      '" y="' +
+      i +
+      '" width="' +
+      (w - i * 2) +
+      '" height="' +
+      (h - i * 2) +
+      '" fill="none" stroke="#c4a06a" stroke-width="1.15"/>' +
+      veinLeaf(o + 18, o + 18, 7, 12, -42, "#3f7a45") +
+      veinLeaf(w - o - 18, o + 18, 7, 12, 42, "#2f5d3a") +
+      veinLeaf(o + 18, h - o - 18, 7, 12, -138, "#3f7a45") +
+      veinLeaf(w - o - 18, h - o - 18, 7, 12, 138, "#2f5d3a")
+    );
+  }
+
   function soundGlyph(g) {
     const pics = {
-      s: '<circle cx="60" cy="46" r="8" fill="#5c3b22"/><circle cx="60" cy="28" r="10" fill="#e6b33a"/><circle cx="78" cy="36" r="10" fill="#e6b33a"/><circle cx="84" cy="54" r="10" fill="#e6b33a"/><circle cx="72" cy="68" r="10" fill="#e6b33a"/><circle cx="48" cy="68" r="10" fill="#e6b33a"/><circle cx="36" cy="54" r="10" fill="#e6b33a"/><circle cx="42" cy="36" r="10" fill="#e6b33a"/><rect x="56" y="70" width="8" height="28" fill="#2c5a32"/>',
-      m: '<ellipse cx="40" cy="58" rx="16" ry="22" fill="#3f7a45" transform="rotate(-20 40 58)"/><ellipse cx="60" cy="50" rx="16" ry="24" fill="#6b8f4e"/><ellipse cx="82" cy="60" rx="16" ry="22" fill="#2c5a32" transform="rotate(18 82 60)"/><rect y="96" width="120" height="24" fill="#7a8f6a"/>',
-      a: '<circle cx="60" cy="62" r="28" fill="#b04a32"/><rect x="56" y="28" width="6" height="16" fill="#5c3b22"/><ellipse cx="74" cy="36" rx="12" ry="7" fill="#2c5a32"/>',
-      t: '<rect x="28" y="34" width="46" height="14" fill="#8aa4b0"/><rect x="62" y="34" width="14" height="36" fill="#8aa4b0"/><rect x="70" y="78" width="8" height="18" fill="#4a7a8a"/><rect x="78" y="86" width="8" height="12" fill="#4a7a8a"/><rect x="86" y="92" width="8" height="8" fill="#4a7a8a"/>',
-      p: '<ellipse cx="60" cy="58" rx="18" ry="32" fill="#6b8f4e"/><circle cx="60" cy="40" r="6" fill="#d9c89a"/><circle cx="60" cy="56" r="6" fill="#d9c89a"/><circle cx="60" cy="72" r="6" fill="#d9c89a"/>',
-      i: '<path d="M24 78 Q60 28 96 74" fill="none" stroke="#6b8f4e" stroke-width="10" stroke-linecap="round"/><circle cx="30" cy="72" r="4" fill="#1c1712"/><circle cx="90" cy="70" r="4" fill="#1c1712"/>',
-      n: '<ellipse cx="60" cy="70" rx="36" ry="16" fill="#8a6239"/><ellipse cx="60" cy="66" rx="22" ry="8" fill="#c4b07a"/><circle cx="48" cy="64" r="5" fill="#f6f1e4"/><circle cx="62" cy="62" r="5" fill="#f6f1e4"/><circle cx="74" cy="66" r="5" fill="#f6f1e4"/>',
-      d: '<rect x="70" y="18" width="8" height="70" fill="#a07040"/><polygon points="66,88 82,88 74,108" fill="#5c3b22"/><rect y="100" width="120" height="20" fill="#5c3b22"/>',
-      g: '<circle cx="42" cy="58" r="18" fill="#2c5a32"/><circle cx="68" cy="50" r="20" fill="#3f7a45"/><circle cx="88" cy="66" r="14" fill="#6b8f4e"/>',
-      o: '<rect x="34" y="48" width="52" height="40" fill="#c46a48"/><rect x="28" y="40" width="64" height="12" fill="#8a4030"/><ellipse cx="60" cy="46" rx="16" ry="6" fill="#5c3b22"/>',
-      c: '<path d="M86 40 A28 28 0 1 0 86 84" fill="none" stroke="#c9a06a" stroke-width="12"/><rect x="48" y="96" width="24" height="8" fill="#8a6239"/>',
-      k: '<ellipse cx="60" cy="58" rx="28" ry="18" fill="#8a8a8a"/><rect x="32" y="50" width="16" height="10" fill="#5c3b22"/><path d="M40 70 Q60 96 80 70" fill="none" stroke="#6a6a6a" stroke-width="6"/>',
-      e: '<ellipse cx="58" cy="68" rx="28" ry="16" fill="#e6d2a0"/><circle cx="86" cy="58" r="12" fill="#e6d2a0"/><polygon points="96,54 110,58 96,64" fill="#e6b33a"/><polygon points="78,48 84,40 88,50" fill="#b04a32"/>',
-      u: '<ellipse cx="60" cy="66" rx="22" ry="14" fill="#2c5a32"/><circle cx="78" cy="60" r="8" fill="#1c1712"/><rect x="40" y="52" width="4" height="10" fill="#1c1712"/><rect x="52" y="48" width="4" height="12" fill="#1c1712"/>',
-      r: '<rect x="28" y="36" width="64" height="8" fill="#8a4030"/><rect x="36" y="44" width="6" height="28" fill="#8a4030"/><rect x="52" y="44" width="6" height="28" fill="#8a4030"/><rect x="68" y="44" width="6" height="28" fill="#8a4030"/><rect x="24" y="24" width="8" height="70" fill="#5c3b22"/>',
-      h: '<rect x="36" y="28" width="8" height="72" fill="#6a5a3a"/><rect x="44" y="36" width="40" height="8" fill="#8a7a5a"/><polygon points="84,36 100,48 84,48" fill="#8a7a5a"/>',
-      b: '<ellipse cx="58" cy="64" rx="22" ry="16" fill="#e6b33a"/><rect x="48" y="50" width="6" height="28" fill="#1c1712"/><rect x="62" y="50" width="6" height="28" fill="#1c1712"/><ellipse cx="84" cy="48" rx="14" ry="8" fill="#f6f1e4"/>',
-      f: '<ellipse cx="60" cy="64" rx="16" ry="26" fill="#5c364e"/><rect x="56" y="30" width="6" height="16" fill="#2c5a32"/>',
-      l: '<ellipse cx="64" cy="58" rx="22" ry="34" fill="#3f7a45"/><rect x="40" y="90" width="8" height="16" fill="#5c3b22"/>',
-      j: '<path d="M48 28 H78 V70 Q78 96 52 96 Q36 96 36 80" fill="none" stroke="#4a7a8a" stroke-width="10"/>',
-      v: '<path d="M30 96 Q60 20 90 70" fill="none" stroke="#2c5a32" stroke-width="8"/><circle cx="88" cy="66" r="6" fill="#6b8f4e"/>',
-      w: '<rect x="30" y="40" width="48" height="28" fill="#4a7a8a"/><rect x="70" y="48" width="22" height="8" fill="#8aa4b0"/><polygon points="34,68 78,68 70,92 42,92" fill="#2c5a32"/>',
-      x: '<rect x="28" y="36" width="64" height="8" fill="#8a6239" transform="rotate(32 60 40)"/><rect x="28" y="70" width="64" height="8" fill="#8a6239" transform="rotate(-32 60 74)"/>',
-      y: '<ellipse cx="60" cy="68" rx="22" ry="16" fill="#c47a3a"/><ellipse cx="78" cy="60" rx="10" ry="8" fill="#a06028"/>',
-      z: '<ellipse cx="60" cy="64" rx="16" ry="32" fill="#3f7a45"/><rect x="52" y="34" width="16" height="8" fill="#6b8f4e"/>',
-      qu: '<circle cx="60" cy="62" r="24" fill="#e6b33a"/><rect x="56" y="28" width="6" height="14" fill="#5c3b22"/><ellipse cx="78" cy="40" rx="10" ry="6" fill="#2c5a32"/>',
-      sh: '<rect x="34" y="58" width="52" height="32" fill="#78502a"/><polygon points="28,58 60,32 92,58" fill="#b04a32"/>',
-      ch: '<rect x="24" y="70" width="72" height="14" fill="#6b8f4e"/><rect x="36" y="56" width="18" height="14" fill="#3f7a45"/><rect x="60" y="50" width="16" height="20" fill="#2c5a32"/>',
-      th: '<ellipse cx="48" cy="62" rx="16" ry="10" fill="#cfc4a8"/><ellipse cx="74" cy="62" rx="16" ry="10" fill="#cfc4a8"/><ellipse cx="60" cy="66" rx="6" ry="12" fill="#5c3b22"/>',
-      ck: '<ellipse cx="58" cy="70" rx="24" ry="14" fill="#e6b33a"/><circle cx="84" cy="60" r="10" fill="#e6b33a"/><polygon points="92,58 104,62 92,66" fill="#e08a6a"/>',
-      ng: '<circle cx="60" cy="62" r="26" fill="#c4b07a"/><circle cx="60" cy="62" r="8" fill="#5c3b22"/><rect x="56" y="18" width="8" height="18" fill="#8a6239"/>',
+      s:
+        inkStem("M60 108 C 59 92 61 78 60 70", 2) +
+        veinLeaf(48, 88, 7, 13, -48, "#3f7a45") +
+        sunflowerHead(60, 48, 22),
+      m:
+        inkStem("M38 100 C 36 78 40 62 38 48", 1.6) +
+        inkStem("M60 102 C 58 74 62 52 60 40", 1.7) +
+        inkStem("M84 100 C 86 76 82 58 84 46", 1.6) +
+        veinLeaf(38, 52, 11, 20, -22, "#3f7a45") +
+        veinLeaf(60, 44, 12, 22, 4, "#6b8f4e") +
+        veinLeaf(84, 50, 11, 20, 20, "#2c5a32"),
+      a:
+        inkStem("M60 100 C 61 78 59 58 60 40", 1.7) +
+        veinLeaf(76, 48, 9, 14, 38, "#2c5a32") +
+        '<circle cx="60" cy="68" r="22" fill="#b04a32" stroke="#3a2416" stroke-width="1.2"/>' +
+        '<circle cx="52" cy="62" r="6" fill="#e08a6a" opacity="0.55"/>',
+      t:
+        inkStem("M86 102 C 80 86 74 70 70 52", 1.6) +
+        '<path d="M32 40 h42 v12 h-14 v32 h-12 v-32 h-16 z" fill="#8aa4b0" stroke="#3a2416" stroke-width="1.15" stroke-linejoin="round"/>' +
+        '<path d="M74 78 h8 v18 h-8 z M82 88 h8 v12 h-8 z M90 96 h8 v8 h-8 z" fill="#4a7a8a" stroke="#3a2416" stroke-width="0.9"/>',
+      p:
+        inkStem("M60 108 C 58 88 62 70 60 52", 1.8) +
+        veinLeaf(78, 78, 8, 14, 50, "#3f7a45") +
+        '<ellipse cx="60" cy="56" rx="16" ry="28" fill="#6b8f4e" stroke="#3a2416" stroke-width="1.15"/>' +
+        '<ellipse cx="60" cy="40" rx="5" ry="6" fill="#d9c89a" stroke="#3a2416" stroke-width="0.8"/>' +
+        '<ellipse cx="60" cy="56" rx="5" ry="6" fill="#d9c89a" stroke="#3a2416" stroke-width="0.8"/>' +
+        '<ellipse cx="60" cy="72" rx="5" ry="6" fill="#d9c89a" stroke="#3a2416" stroke-width="0.8"/>',
+      i:
+        inkStem("M28 86 Q 60 28 92 82", 2.2) +
+        veinLeaf(44, 58, 7, 12, -30, "#3f7a45") +
+        veinLeaf(78, 54, 7, 12, 28, "#2c5a32") +
+        '<circle cx="32" cy="82" r="3.2" fill="#1c1712"/>' +
+        '<circle cx="90" cy="78" r="3.2" fill="#1c1712"/>',
+      n:
+        inkStem("M28 92 C 40 70 80 68 96 90", 1.6) +
+        '<ellipse cx="62" cy="72" rx="32" ry="16" fill="#8a6239" stroke="#3a2416" stroke-width="1.15"/>' +
+        '<ellipse cx="62" cy="68" rx="20" ry="8" fill="#c4b07a" stroke="#3a2416" stroke-width="0.8"/>' +
+        '<circle cx="50" cy="66" r="4.2" fill="#f6f1e4" stroke="#3a2416" stroke-width="0.7"/>' +
+        '<circle cx="64" cy="64" r="4.2" fill="#f6f1e4" stroke="#3a2416" stroke-width="0.7"/>' +
+        '<circle cx="76" cy="68" r="4.2" fill="#f6f1e4" stroke="#3a2416" stroke-width="0.7"/>',
+      d:
+        inkStem("M40 108 H 108", 1.4) +
+        '<rect x="68" y="22" width="7" height="64" rx="1.5" fill="#a07040" stroke="#3a2416" stroke-width="1.1"/>' +
+        '<polygon points="64,86 86,86 76,106" fill="#5c3b22" stroke="#3a2416" stroke-width="1"/>' +
+        '<rect x="18" y="100" width="84" height="10" fill="#5c3b22" stroke="#3a2416" stroke-width="0.9"/>',
+      g:
+        inkStem("M42 96 C 40 78 44 62 42 50", 1.5) +
+        inkStem("M68 94 C 70 72 66 54 68 40", 1.6) +
+        inkStem("M88 98 C 90 80 86 66 88 56", 1.4) +
+        veinLeaf(42, 54, 12, 16, -12, "#2c5a32") +
+        veinLeaf(68, 46, 13, 18, 8, "#3f7a45") +
+        veinLeaf(88, 60, 10, 14, 18, "#6b8f4e"),
+      o:
+        inkStem("M88 96 C 96 80 92 64 84 56", 1.4) +
+        veinLeaf(92, 62, 7, 12, 40, "#2c5a32") +
+        '<rect x="34" y="52" width="50" height="36" rx="4" fill="#c46a48" stroke="#3a2416" stroke-width="1.2"/>' +
+        '<rect x="28" y="42" width="62" height="12" rx="2" fill="#8a4030" stroke="#3a2416" stroke-width="1.1"/>' +
+        '<ellipse cx="60" cy="48" rx="14" ry="5" fill="#5c3b22"/>',
+      c:
+        '<path d="M86 42 A26 26 0 1 0 86 82" fill="none" stroke="#c9a06a" stroke-width="8" stroke-linecap="round"/>' +
+        '<path d="M86 42 A26 26 0 1 0 86 82" fill="none" stroke="#3a2416" stroke-width="1.2" opacity="0.35"/>' +
+        '<rect x="48" y="94" width="24" height="8" rx="1" fill="#8a6239" stroke="#3a2416" stroke-width="0.9"/>',
+      k:
+        inkStem("M28 78 H 44", 2) +
+        '<ellipse cx="64" cy="60" rx="26" ry="16" fill="#8a8a8a" stroke="#3a2416" stroke-width="1.15"/>' +
+        '<rect x="30" y="52" width="14" height="9" rx="1" fill="#5c3b22" stroke="#3a2416" stroke-width="0.9"/>' +
+        '<path d="M42 72 Q 64 98 86 72" fill="none" stroke="#4a4a4a" stroke-width="3.2" stroke-linecap="round"/>',
+      e:
+        inkStem("M40 88 C 36 70 42 58 48 50", 1.4) +
+        '<ellipse cx="56" cy="70" rx="24" ry="14" fill="#e6d2a0" stroke="#3a2416" stroke-width="1.15"/>' +
+        '<circle cx="84" cy="60" r="11" fill="#e6d2a0" stroke="#3a2416" stroke-width="1.1"/>' +
+        '<polygon points="94,56 108,60 94,66" fill="#e6b33a" stroke="#3a2416" stroke-width="0.9"/>' +
+        '<polygon points="76,50 82,42 86,52" fill="#b04a32" stroke="#3a2416" stroke-width="0.8"/>',
+      u:
+        inkStem("M44 52 v12 M54 48 v14", 1.6) +
+        '<ellipse cx="60" cy="70" rx="20" ry="13" fill="#2c5a32" stroke="#3a2416" stroke-width="1.15"/>' +
+        '<circle cx="78" cy="62" r="7" fill="#1c1712" stroke="#3a2416" stroke-width="0.8"/>' +
+        veinLeaf(40, 56, 6, 10, -20, "#3f7a45"),
+      r:
+        inkStem("M26 28 v74", 2.4) +
+        '<rect x="30" y="36" width="62" height="7" rx="1" fill="#8a4030" stroke="#3a2416" stroke-width="1"/>' +
+        '<rect x="36" y="44" width="5" height="28" fill="#8a4030" stroke="#3a2416" stroke-width="0.8"/>' +
+        '<rect x="52" y="44" width="5" height="28" fill="#8a4030" stroke="#3a2416" stroke-width="0.8"/>' +
+        '<rect x="68" y="44" width="5" height="28" fill="#8a4030" stroke="#3a2416" stroke-width="0.8"/>',
+      h:
+        inkStem("M40 28 v76", 2.2) +
+        '<rect x="44" y="36" width="40" height="7" rx="1" fill="#8a7a5a" stroke="#3a2416" stroke-width="1"/>' +
+        '<polygon points="84,36 102,48 84,48" fill="#8a7a5a" stroke="#3a2416" stroke-width="0.9"/>',
+      b:
+        inkStem("M92 40 C 104 36 110 44 108 52", 1.2) +
+        '<ellipse cx="56" cy="66" rx="20" ry="15" fill="#e6b33a" stroke="#3a2416" stroke-width="1.15"/>' +
+        '<rect x="46" y="52" width="5" height="26" fill="#1c1712"/>' +
+        '<rect x="60" y="52" width="5" height="26" fill="#1c1712"/>' +
+        '<ellipse cx="82" cy="48" rx="13" ry="7" fill="#f6f1e4" stroke="#3a2416" stroke-width="1"/>',
+      f:
+        inkStem("M60 108 C 58 80 62 52 60 36", 1.8) +
+        veinLeaf(46, 54, 8, 13, -40, "#3f7a45") +
+        '<ellipse cx="60" cy="66" rx="15" ry="24" fill="#5c364e" stroke="#3a2416" stroke-width="1.15"/>',
+      l:
+        inkStem("M42 108 C 40 96 44 90 46 84", 1.7) +
+        veinLeaf(64, 56, 18, 30, 8, "#3f7a45") +
+        veinLeaf(48, 70, 10, 16, -24, "#2c5a32"),
+      j:
+        inkStem("M50 30 H 76 V 70 Q 76 96 52 96 Q 36 96 36 82", 3.2) +
+        veinLeaf(88, 48, 7, 12, 30, "#3f7a45"),
+      v:
+        inkStem("M32 100 Q 60 22 90 72", 2) +
+        veinLeaf(88, 66, 8, 13, 20, "#6b8f4e") +
+        veinLeaf(52, 70, 7, 12, -36, "#2c5a32"),
+      w:
+        inkStem("M40 96 C 38 80 44 70 48 64", 1.4) +
+        '<rect x="30" y="42" width="46" height="26" rx="3" fill="#4a7a8a" stroke="#3a2416" stroke-width="1.15"/>' +
+        '<rect x="70" y="50" width="20" height="7" rx="1" fill="#8aa4b0" stroke="#3a2416" stroke-width="0.9"/>' +
+        '<polygon points="34,70 76,70 68,94 42,94" fill="#2c5a32" stroke="#3a2416" stroke-width="1"/>',
+      x:
+        inkStem("M36 96 L 84 40 M 36 40 L 84 96", 3.2) +
+        veinLeaf(60, 68, 8, 12, 0, "#6b8f4e"),
+      y:
+        inkStem("M60 100 C 62 84 58 70 56 58", 1.6) +
+        '<ellipse cx="60" cy="70" rx="20" ry="15" fill="#c47a3a" stroke="#3a2416" stroke-width="1.15"/>' +
+        '<ellipse cx="78" cy="62" rx="9" ry="7" fill="#a06028" stroke="#3a2416" stroke-width="0.9"/>',
+      z:
+        inkStem("M60 108 C 58 84 62 58 60 40", 1.8) +
+        veinLeaf(60, 62, 14, 28, 4, "#3f7a45") +
+        '<rect x="50" y="36" width="20" height="8" rx="1" fill="#6b8f4e" stroke="#3a2416" stroke-width="0.9"/>',
+      qu:
+        inkStem("M60 100 C 59 82 61 70 60 48", 1.6) +
+        veinLeaf(78, 46, 8, 12, 32, "#2c5a32") +
+        sunflowerHead(60, 60, 20),
+      sh:
+        inkStem("M96 96 C 104 80 100 64 92 56", 1.4) +
+        '<rect x="34" y="60" width="52" height="30" rx="2" fill="#78502a" stroke="#3a2416" stroke-width="1.15"/>' +
+        '<polygon points="28,60 60,34 92,60" fill="#b04a32" stroke="#3a2416" stroke-width="1.1" stroke-linejoin="round"/>',
+      ch:
+        inkStem("M28 92 H 96", 1.4) +
+        '<rect x="24" y="72" width="72" height="13" rx="1" fill="#6b8f4e" stroke="#3a2416" stroke-width="1.1"/>' +
+        '<rect x="36" y="56" width="18" height="16" rx="1" fill="#3f7a45" stroke="#3a2416" stroke-width="0.9"/>' +
+        '<rect x="60" y="50" width="16" height="22" rx="1" fill="#2c5a32" stroke="#3a2416" stroke-width="0.9"/>',
+      th:
+        inkStem("M60 96 C 58 84 62 76 60 68", 1.5) +
+        '<ellipse cx="48" cy="62" rx="15" ry="10" fill="#cfc4a8" stroke="#3a2416" stroke-width="1.1"/>' +
+        '<ellipse cx="74" cy="62" rx="15" ry="10" fill="#cfc4a8" stroke="#3a2416" stroke-width="1.1"/>' +
+        '<ellipse cx="60" cy="68" rx="5" ry="11" fill="#5c3b22" stroke="#3a2416" stroke-width="0.9"/>',
+      ck:
+        inkStem("M40 88 C 36 72 42 62 48 54", 1.4) +
+        '<ellipse cx="56" cy="72" rx="22" ry="13" fill="#e6b33a" stroke="#3a2416" stroke-width="1.15"/>' +
+        '<circle cx="82" cy="62" r="9" fill="#e6b33a" stroke="#3a2416" stroke-width="1.1"/>' +
+        '<polygon points="90,60 104,64 90,68" fill="#e08a6a" stroke="#3a2416" stroke-width="0.8"/>',
+      ng:
+        inkStem("M60 40 v18", 2) +
+        '<circle cx="60" cy="66" r="24" fill="#c4b07a" stroke="#3a2416" stroke-width="1.2"/>' +
+        '<circle cx="60" cy="66" r="8" fill="#5c3b22" stroke="#3a2416" stroke-width="0.9"/>' +
+        '<rect x="56" y="22" width="8" height="16" rx="1" fill="#8a6239" stroke="#3a2416" stroke-width="0.9"/>',
     };
     return pics[g] || pics.s;
   }
@@ -97,7 +332,9 @@
   function flower(g, cls, alt) {
     const svg =
       '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      '<rect width="120" height="120" fill="#e7f0df"/>' +
+      '<rect width="120" height="120" fill="#f4edd8"/>' +
+      '<rect x="5" y="5" width="110" height="110" fill="none" stroke="#3a2416" stroke-width="1.8"/>' +
+      '<rect x="9" y="9" width="102" height="102" fill="none" stroke="#c4a06a" stroke-width="0.85"/>' +
       soundGlyph(g) +
       "</svg>";
     const name = (cls ? cls + " " : "") + "garden-sound";
@@ -157,90 +394,80 @@
     const svg =
       '<svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
       "<defs>" +
-      '<linearGradient id="gh-sky" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="#f4e4b4"/><stop offset="0.55" stop-color="#e7d7a8"/><stop offset="1" stop-color="#dcc8a0"/>' +
+      '<linearGradient id="gh-paper" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#f7ecd0"/><stop offset="0.45" stop-color="#ead9b0"/><stop offset="1" stop-color="#dcc49a"/>' +
       "</linearGradient>" +
       '<linearGradient id="gh-desk" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="#8a542e"/><stop offset="1" stop-color="#3a2416"/>' +
       "</linearGradient>" +
-      '<radialGradient id="gh-sun" cx="86%" cy="18%" r="28%">' +
-      '<stop offset="0" stop-color="#f7efe0"/><stop offset="0.35" stop-color="#e6b33a"/><stop offset="1" stop-color="#e6b33a" stop-opacity="0"/>' +
+      '<radialGradient id="gh-sun" cx="76%" cy="20%" r="32%">' +
+      '<stop offset="0" stop-color="#fbf3dc"/><stop offset="0.3" stop-color="#e6b33a" stop-opacity="0.78"/><stop offset="1" stop-color="#e6b33a" stop-opacity="0"/>' +
       "</radialGradient>" +
-      '<linearGradient id="gh-fade" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="' +
-      SOIL +
-      '" stop-opacity="0.55"/><stop offset="1" stop-color="' +
-      LINEN +
-      '" stop-opacity="0"/>' +
-      "</linearGradient>" +
+      '<pattern id="gh-grain" width="8" height="8" patternUnits="userSpaceOnUse">' +
+      '<circle cx="1.4" cy="2.2" r="0.45" fill="#3a2416" opacity="0.08"/>' +
+      '<circle cx="5.6" cy="6.1" r="0.35" fill="#3a2416" opacity="0.055"/>' +
+      "</pattern>" +
       "</defs>" +
-      '<rect width="720" height="200" fill="url(#gh-sky)"/>' +
+      '<rect width="720" height="200" fill="url(#gh-paper)"/>' +
       '<rect width="720" height="200" fill="url(#gh-sun)"/>' +
-      '<path d="M0 108 C 90 92, 170 118, 250 100 C 340 80, 420 108, 520 94 C 600 84, 670 98, 720 90 L 720 148 L 0 148 Z" fill="#6b8f4e" opacity="0.55"/>' +
-      '<path d="M0 122 C 110 108, 210 132, 320 116 C 430 100, 540 128, 720 112 L 720 156 L 0 156 Z" fill="#3f7a45"/>' +
-      '<path d="M48 128 C 70 96, 92 96, 108 128" fill="#2c5a32"/>' +
-      '<path d="M118 130 C 138 88, 168 88, 186 130" fill="#2f5d3a"/>' +
-      '<path d="M214 128 C 230 100, 252 98, 268 128" fill="#3f7a45"/>' +
-      '<path d="M40 134 C 90 124, 140 138, 188 130 C 230 124, 268 136, 300 132 L 300 150 L 36 150 Z" fill="' +
-      SOIL +
-      '"/>' +
-      '<path d="M52 128 C 58 112, 70 108, 74 128" fill="#6b8f4e"/>' +
-      '<circle cx="64" cy="108" r="7" fill="' +
-      SUN +
-      '"/>' +
-      '<circle cx="86" cy="114" r="5" fill="' +
-      CLAY +
-      '"/>' +
-      '<ellipse cx="156" cy="112" rx="8" ry="12" fill="#5c364e"/>' +
-      '<rect x="153" y="96" width="5" height="16" fill="#2c5a32"/>' +
-      '<circle cx="232" cy="116" r="8" fill="#c46a2a"/>' +
-      '<rect x="230" y="104" width="5" height="10" fill="#2c5a32"/>' +
-      '<path d="M318 86 v52" stroke="#8a6239" stroke-width="5"/>' +
-      '<path d="M356 86 v52" stroke="#8a6239" stroke-width="5"/>' +
-      '<path d="M394 86 v52" stroke="#8a6239" stroke-width="5"/>' +
-      '<path d="M312 98 H400" stroke="#6b8f4e" stroke-width="3"/>' +
-      '<path d="M312 114 H400" stroke="#6b8f4e" stroke-width="3"/>' +
-      '<path d="M320 92 Q 338 70 356 96" fill="none" stroke="#2c5a32" stroke-width="2.4"/>' +
-      '<ellipse cx="352" cy="88" rx="6" ry="8" fill="#78405e"/>' +
-      '<ellipse cx="372" cy="100" rx="5" ry="7" fill="#5c364e"/>' +
-      '<path d="M430 128 C 470 108, 510 122, 548 112 C 580 104, 610 118, 640 112 L 640 148 L 428 148 Z" fill="' +
-      SOIL +
-      '"/>' +
-      '<path d="M468 118 C 476 86, 492 84, 500 118" fill="#2c5a32"/>' +
-      '<circle cx="484" cy="86" r="11" fill="' +
-      SUN +
-      '"/>' +
-      '<circle cx="484" cy="86" r="4" fill="#5c3b22"/>' +
-      '<ellipse cx="536" cy="118" rx="10" ry="7" fill="#c46a2a"/>' +
-      '<path d="M0 148 C 160 138, 320 158, 480 144 C 600 134, 680 152, 720 146 L 720 200 L 0 200 Z" fill="url(#gh-fade)"/>' +
+      '<rect width="720" height="200" fill="url(#gh-grain)"/>' +
+      '<circle cx="548" cy="42" r="22" fill="#f7efe0" stroke="#c4a06a" stroke-width="1.1"/>' +
+      '<path d="M548 18 v8 M548 58 v8 M524 42 h8 M564 42 h8 M532 26 l5 5 M559 53 l5 5 M559 26 l-5 5 M532 53 l-5 5" fill="none" stroke="#d4893a" stroke-width="1.05" stroke-linecap="round" opacity="0.7"/>' +
+      veinLeaf(88, 96, 11, 20, -22, "#4f7a48") +
+      veinLeaf(110, 90, 12, 22, 8, "#2f5d3a") +
+      veinLeaf(132, 98, 10, 18, 18, "#3d7348") +
+      veinLeaf(154, 92, 11, 20, -10, "#2c5a32") +
+      veinLeaf(176, 100, 9, 16, 24, "#4f7a48") +
+      veinLeaf(198, 94, 11, 19, -16, "#2f5d3a") +
+      veinLeaf(248, 98, 10, 18, 12, "#3f7a45") +
+      veinLeaf(270, 90, 12, 22, -8, "#2c5a32") +
+      veinLeaf(292, 96, 10, 18, 20, "#4f7a48") +
+      '<path d="M36 136 C 110 126, 184 142, 258 132 L 258 160 L 34 160 Z" fill="#6b3f24" stroke="#3a2416" stroke-width="1.05"/>' +
+      '<path d="M50 144 H 244 M 58 150 H 236" fill="none" stroke="#5a331c" stroke-width="0.8" opacity="0.45"/>' +
+      '<path d="M430 134 C 500 124, 568 140, 636 130 L 636 160 L 428 160 Z" fill="#6b3f24" stroke="#3a2416" stroke-width="1.05"/>' +
+      '<path d="M444 142 H 622 M 452 148 H 614" fill="none" stroke="#5a331c" stroke-width="0.8" opacity="0.45"/>' +
+      inkStem("M72 158 C 70 122 74 88 70 54", 1.55) +
+      sunflowerHead(70, 48, 17) +
+      veinLeaf(56, 98, 8, 14, -52, "#3f7a45") +
+      veinLeaf(86, 110, 7, 13, 48, "#2f5d3a") +
+      inkStem("M118 158 C 116 128 120 102 118 78", 1.35) +
+      veinLeaf(118, 76, 9, 16, 6, "#3d7348") +
+      veinLeaf(104, 92, 7, 12, -40, "#2c5a32") +
+      inkStem("M168 158 C 166 124 172 96 164 70", 1.4) +
+      '<ellipse cx="164" cy="66" rx="8" ry="12" fill="#5c364e" stroke="#3a2416" stroke-width="0.95"/>' +
+      veinLeaf(178, 90, 7, 12, 38, "#2f5d3a") +
+      inkStem("M214 158 C 216 130 212 108 220 86", 1.3) +
+      '<ellipse cx="224" cy="118" rx="9" ry="7" fill="#c46a2a" stroke="#3a2416" stroke-width="0.95"/>' +
+      veinLeaf(208, 100, 7, 12, -28, "#3f7a45") +
+      '<path d="M318 78 v70 M356 78 v70 M394 78 v70" fill="none" stroke="#8a6239" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<path d="M312 96 H400 M312 114 H400" fill="none" stroke="#6b8f4e" stroke-width="2.2"/>' +
+      inkStem("M322 96 C 338 62 356 58 370 90", 1.45) +
+      inkStem("M340 114 C 360 86 382 92 396 118", 1.25) +
+      '<ellipse cx="352" cy="78" rx="6" ry="8" fill="#78405e" stroke="#3a2416" stroke-width="0.85"/>' +
+      '<ellipse cx="376" cy="96" rx="5" ry="7" fill="#5c364e" stroke="#3a2416" stroke-width="0.85"/>' +
+      veinLeaf(334, 108, 6, 11, -30, "#3f7a45") +
+      veinLeaf(388, 104, 6, 11, 32, "#2c5a32") +
+      inkStem("M484 158 C 482 122 488 90 484 58", 1.5) +
+      sunflowerHead(484, 54, 15) +
+      veinLeaf(468, 96, 8, 14, -50, "#2f5d3a") +
+      veinLeaf(500, 108, 7, 13, 44, "#3f7a45") +
+      inkStem("M538 158 C 540 132 534 110 542 88", 1.3) +
+      '<ellipse cx="546" cy="118" rx="10" ry="7" fill="#c46a2a" stroke="#3a2416" stroke-width="0.95"/>' +
+      veinLeaf(528, 102, 7, 12, -24, "#3d7348") +
+      '<ellipse cx="196" cy="52" rx="11" ry="6" fill="#f3eee0" stroke="#3a2416" stroke-width="0.95"/>' +
+      '<ellipse cx="176" cy="62" rx="15" ry="8" fill="#d4893a" stroke="#3a2416" stroke-width="0.95"/>' +
+      '<rect x="171" y="56" width="3" height="12" fill="#3a2416"/>' +
       '<path d="M0 162 H720 V200 H0 Z" fill="url(#gh-desk)"/>' +
-      '<path d="M0 162 H720" stroke="#d8c4a0" stroke-width="2" opacity="0.35"/>' +
-      '<path d="M392 154 l118 4 4 22 -122 2z" fill="#f6eedc" stroke="' +
-      WALNUT +
-      '" stroke-width="1.2"/>' +
-      '<path d="M398 158 h52" stroke="#cbb392" stroke-width="1.2"/>' +
-      '<path d="M398 166 h44" stroke="#cbb392" stroke-width="1.2"/>' +
-      '<path d="M512 148 v28" stroke="' +
-      WALNUT +
-      '" stroke-width="4" stroke-linecap="round"/>' +
-      '<path d="M494 148 h40 l-5 -16 h-30z" fill="' +
-      SUN +
-      '" stroke="' +
-      WALNUT +
-      '" stroke-width="1.2"/>' +
-      '<path d="M618 150 c12 0 22 8 22 18 h-36 c0-10 8-18 14-18z" fill="' +
-      CLAY +
-      '" stroke="#8a4030" stroke-width="1.2"/>' +
-      '<ellipse cx="628" cy="148" rx="9" ry="4" fill="#2c5a32"/>' +
-      '<ellipse cx="176" cy="58" rx="10" ry="6" fill="#f3eee0" stroke="' +
-      WALNUT +
-      '" stroke-width="1"/>' +
-      '<ellipse cx="158" cy="66" rx="14" ry="8" fill="' +
-      SUN +
-      '"/>' +
-      '<rect x="154" y="60" width="3" height="12" fill="' +
-      WALNUT +
-      '"/>' +
+      '<path d="M0 162 H720" stroke="#d8c4a0" stroke-width="1.8" opacity="0.4"/>' +
+      '<path d="M392 152 l122 4 4 24 -126 2z" fill="#f6eedc" stroke="#3a2416" stroke-width="1.15"/>' +
+      '<path d="M454 152 v28" stroke="#3a2416" stroke-width="1"/>' +
+      '<path d="M400 158 h44 M400 166 h38 M462 158 h42 M462 166 h34" fill="none" stroke="#cbb392" stroke-width="1.05"/>' +
+      '<path d="M528 146 v30" fill="none" stroke="#3a2416" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<path d="M510 146 h40 l-5 -16 h-30z" fill="#d4893a" stroke="#3a2416" stroke-width="1.1"/>' +
+      '<path d="M622 150 c12 0 22 8 22 18 h-36 c0-10 8-18 14-18z" fill="#b55238" stroke="#8a4030" stroke-width="1.1"/>' +
+      inkStem("M628 150 C 626 138 632 128 624 118", 1.2) +
+      veinLeaf(624, 122, 6, 10, -36, "#2c5a32") +
+      plateFrame(720, 200, 6) +
       "</svg>";
     return wrap(svg, cls || "garden-hero", alt || "A kitchen garden in morning light, seen from a reading desk");
   }
@@ -465,6 +692,8 @@
       ground +
       '"/>' +
       inner +
+      '<rect x="3.5" y="3.5" width="193" height="113" fill="none" stroke="#3a2416" stroke-width="1.7"/>' +
+      '<rect x="7" y="7" width="186" height="106" fill="none" stroke="#c4a06a" stroke-width="0.7"/>' +
       "</svg>"
     );
   }
