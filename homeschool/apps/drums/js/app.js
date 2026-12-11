@@ -81,6 +81,19 @@
   var motionHooked = false;
   var lastTapAt = 0;
   var lastTapPos = null;
+  var DYN_NAME = {
+    pp: "pianissimo",
+    p: "piano",
+    mp: "mezzo piano",
+    mf: "mezzo forte",
+    f: "forte",
+    ff: "fortissimo"
+  };
+  var lastStrokeAt = 0;
+  var lastStrokeX = 0;
+  var lastStrokeY = 0;
+  var lastStrokeId = "";
+  var holdTimer = 0;
 
   function young(band) {
     return band === "baby" || band === "toddler" || band === "preschool" || band === "early";
@@ -283,16 +296,28 @@
     state.screen = "play";
   }
 
+  function specifiedStick(note) {
+    return note && (note.stick === "R" || note.stick === "L") ? note.stick : "";
+  }
+
   function mark(i, word, offsetMs, hit) {
-    var note = state.notes[i];
+    var note = null;
+    var n;
+    for (n = 0; n < state.notes.length; n++) {
+      if (state.notes[n].i === i) {
+        note = state.notes[n];
+        break;
+      }
+    }
+    if (!note) note = state.notes[i];
     if (!note || note.judge) return;
     note.judge = word;
     note.offsetMs = offsetMs;
     state.lastJudge = word;
     if (hit) {
-      note.hand = hit.hand || (note.stick || "");
+      note.hand = (hit.hand === "R" || hit.hand === "L") ? hit.hand : "";
       note.vel = hit.vel || "";
-      if (note.stick && note.hand) global.DrumUI.setStick(i, note.hand === note.stick);
+      if (specifiedStick(note)) global.DrumUI.setStick(i, note.hand === note.stick);
     }
     if (word === "Perfect" || word === "Good") {
       state.streak += 1;
@@ -301,7 +326,11 @@
       state.streak = 0;
     }
     global.DrumUI.setMarker(i, word);
-    global.DrumUI.setLive(word);
+    if (word === "Hand") {
+      global.DrumUI.setLive("Wrong hand. Use the " + (note.stick === "L" ? "left" : "right") + " pad.");
+    } else {
+      global.DrumUI.setLive(word);
+    }
     global.DrumUI.setStreak(state.streak);
   }
 
@@ -323,6 +352,13 @@
       global.DrumUI.setLive("Miss");
       global.DrumUI.setStreak(state.streak);
       return "Miss";
+    }
+    var want = specifiedStick(best);
+    var got = hit && (hit.hand === "R" || hit.hand === "L") ? hit.hand : "";
+    if (want && got !== want) {
+      mark(best.i, "Hand", (adj - best.time) * 1000, hit);
+      state.tapWord = "Hand";
+      return "Hand";
     }
     var word = bestAbs <= win.perfect ? "Perfect" : "Good";
     mark(best.i, word, (adj - best.time) * 1000, hit);
@@ -720,24 +756,44 @@
     return DYN_LADDER[idx];
   }
 
+  function padRectContains(el, clientX, clientY) {
+    if (!el) return false;
+    var r = el.getBoundingClientRect();
+    return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+  }
+
+  function blockingControlAt(clientX, clientY) {
+    if (state.menuOpen) return true;
+    var stack;
+    try {
+      stack = document.elementsFromPoint(clientX, clientY) || [];
+    } catch (e) {
+      stack = [];
+    }
+    var i, el, hit;
+    for (i = 0; i < stack.length; i++) {
+      el = stack[i];
+      if (!el || !el.closest) continue;
+      hit = el.closest("#menu-drawer, .menu-backdrop, .play-chrome, .fs-tip, button, a, input, label, summary, .sheet");
+      if (hit && !hit.closest("#pad")) return true;
+      if (el.closest(".pad-rect") || el.id === "pad" || el.closest("#pad")) return false;
+    }
+    return false;
+  }
+
   function padElFromPoint(clientX, clientY) {
+    if (blockingControlAt(clientX, clientY)) return null;
     var left = document.getElementById("pad-l");
     var right = document.getElementById("pad-r");
-    if (left) {
-      var lr = left.getBoundingClientRect();
-      if (clientX >= lr.left && clientX <= lr.right && clientY >= lr.top && clientY <= lr.bottom) return left;
-    }
-    if (right) {
-      var rr = right.getBoundingClientRect();
-      if (clientX >= rr.left && clientX <= rr.right && clientY >= rr.top && clientY <= rr.bottom) return right;
-    }
+    if (padRectContains(left, clientX, clientY)) return left;
+    if (padRectContains(right, clientX, clientY)) return right;
     var dock = document.getElementById("pad");
-    if (dock) {
+    if (dock && padRectContains(dock, clientX, clientY)) {
       var dr = dock.getBoundingClientRect();
       if (clientX < dr.left + dr.width / 2) return left || dock;
       return right || dock;
     }
-    return left || right || null;
+    return null;
   }
 
   function hitFromPoint(clientX, clientY, forcedHand) {
@@ -1205,30 +1261,105 @@
     else if (act === "volume") setVolume(input.value);
   }
 
-  function onPointerDown(e) {
-    var pad = e.target.closest && (e.target.closest(".pad-rect") || e.target.closest("#pad"));
-    if (!pad) return;
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    e.preventDefault();
-    global.DrumAudio.unlockSync();
-    downs.add(e.pointerId);
-    pad.classList.add("is-hit");
-    try { pad.setPointerCapture(e.pointerId); } catch (err) {}
-    var forced = pad.getAttribute("data-hand") || "";
-    onPad(global.DrumAudio.now(), hitFromPoint(e.clientX, e.clientY, forced || null));
+  function sameStroke(id, x, y, now) {
+    if (id && id === lastStrokeId && now - lastStrokeAt < 90) return true;
+    if (now - lastStrokeAt < 24) {
+      var dx = x - lastStrokeX;
+      var dy = y - lastStrokeY;
+      if (dx * dx + dy * dy < 900) return true;
+    }
+    return false;
   }
 
-  function onPointerUp(e) {
-    if (!downs.has(e.pointerId)) return;
-    downs.delete(e.pointerId);
+  function clearHold() {
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = 0;
+    }
+  }
+
+  function showDynTip(vel, x, y) {
+    var tip = document.getElementById("dyn-tip");
+    var name = DYN_NAME[vel] || "";
+    if (!tip || !name) return;
+    tip.hidden = false;
+    tip.textContent = vel + " · " + name;
+    global.DrumUI.setLive(vel + ", " + name);
+    if (x != null && y != null) {
+      tip.style.left = Math.max(8, Math.min((global.innerWidth || 390) - 168, x - 72)) + "px";
+      tip.style.top = Math.max(8, y - 52) + "px";
+    }
+    if (tip._hide) clearTimeout(tip._hide);
+    tip._hide = setTimeout(function () {
+      tip.hidden = true;
+    }, 1400);
+  }
+
+  function strikePad(clientX, clientY, id) {
+    var nowPerf = (global.performance && performance.now) ? performance.now() : Date.now();
+    if (sameStroke(id, clientX, clientY, nowPerf)) return false;
+    var pad = padElFromPoint(clientX, clientY);
+    if (!pad) return false;
+    lastStrokeAt = nowPerf;
+    lastStrokeX = clientX;
+    lastStrokeY = clientY;
+    lastStrokeId = id || "";
+    global.DrumAudio.unlockSync();
+    var forced = pad.getAttribute("data-hand") || "";
+    var hit = hitFromPoint(clientX, clientY, forced || null);
+    pad.classList.add("is-hit");
+    onPad(global.DrumAudio.now(), hit);
+    clearHold();
+    holdTimer = setTimeout(function () {
+      showDynTip(hit.vel, clientX, clientY);
+    }, 480);
+    return true;
+  }
+
+  function onPointerDown(e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (e.pointerType === "mouse" && lastStrokeId.charAt(0) === "t" &&
+        ((global.performance && performance.now) ? performance.now() : Date.now()) - lastStrokeAt < 90) {
+      return;
+    }
+    if (!padElFromPoint(e.clientX, e.clientY)) return;
+    if (e.cancelable) e.preventDefault();
+    try { e.stopPropagation(); } catch (err) {}
+    downs.add(e.pointerId);
+    strikePad(e.clientX, e.clientY, "p" + e.pointerId);
+  }
+
+  function onTouchStart(e) {
+    if (!e.changedTouches) return;
+    var used = false;
+    var i, t;
+    for (i = 0; i < e.changedTouches.length; i++) {
+      t = e.changedTouches[i];
+      if (padElFromPoint(t.clientX, t.clientY)) {
+        used = true;
+        strikePad(t.clientX, t.clientY, "t" + t.identifier);
+      }
+    }
+    if (used && e.cancelable) e.preventDefault();
+  }
+
+  function releasePads() {
     var left = document.getElementById("pad-l");
     var right = document.getElementById("pad-r");
     var pad = document.getElementById("pad");
-    if (downs.size === 0) {
-      if (left) left.classList.remove("is-hit");
-      if (right) right.classList.remove("is-hit");
-      if (pad) pad.classList.remove("is-hit");
-    }
+    if (left) left.classList.remove("is-hit");
+    if (right) right.classList.remove("is-hit");
+    if (pad) pad.classList.remove("is-hit");
+  }
+
+  function onPointerUp(e) {
+    downs.delete(e.pointerId);
+    clearHold();
+    if (downs.size === 0) releasePads();
+  }
+
+  function onTouchEnd() {
+    clearHold();
   }
 
   function onKey(e) {
@@ -1307,16 +1438,20 @@
     }
     var app = document.getElementById("app");
     var unlock = function () { global.DrumAudio.unlockSync(); };
-    app.addEventListener("pointerdown", unlock, true);
-    app.addEventListener("touchstart", unlock, { capture: true, passive: true });
+    app.addEventListener("pointerdown", onPointerDown, true);
+    app.addEventListener("touchstart", onTouchStart, { capture: true, passive: false });
     app.addEventListener("click", unlock, true);
     app.addEventListener("keydown", unlock, true);
     app.addEventListener("click", onClick);
     app.addEventListener("change", onChange);
     app.addEventListener("input", onInput);
-    app.addEventListener("pointerdown", onPointerDown);
-    app.addEventListener("pointerup", onPointerUp);
-    app.addEventListener("pointercancel", onPointerUp);
+    app.addEventListener("pointerup", onPointerUp, true);
+    app.addEventListener("pointercancel", onPointerUp, true);
+    app.addEventListener("touchend", onTouchEnd, { capture: true, passive: true });
+    app.addEventListener("touchcancel", onTouchEnd, { capture: true, passive: true });
+    app.addEventListener("contextmenu", function (e) {
+      if (padElFromPoint(e.clientX, e.clientY)) e.preventDefault();
+    });
     app.addEventListener("keydown", onKey);
     app.addEventListener("keyup", onKeyUp);
     global.addEventListener("keydown", onWindowKey);
@@ -1388,9 +1523,57 @@
         if (ad < bestAbs) { bestAbs = ad; best = n; }
       });
       if (!best || bestAbs > win.good - 0.008) return null;
-      return { i: best.i, time: best.time };
+      return { i: best.i, time: best.time, stick: best.stick || "" };
     },
     lastJudge: function () { return state.lastJudge; },
+    probeStick: function (noteStick, hitHand) {
+      var now = global.DrumAudio.now();
+      var saved = {
+        phase: state.phase,
+        notes: state.notes,
+        t0: state.t0,
+        beatDur: state.beatDur,
+        lastJudge: state.lastJudge,
+        tapWord: state.tapWord,
+        streak: state.streak,
+        extraTaps: state.extraTaps
+      };
+      state.phase = "run";
+      state.beatDur = 1;
+      state.t0 = now - 0.01;
+      state.notes = [{
+        i: 9999,
+        beats: 1,
+        rest: false,
+        stick: (noteStick === "R" || noteStick === "L") ? noteStick : null,
+        dynamic: "mf",
+        time: now,
+        judge: "",
+        hand: "",
+        vel: "",
+        onset: 0,
+        grace: 0,
+        accent: false,
+        offsetMs: null
+      }];
+      var word = judge(now, { hand: hitHand, vel: "mf" });
+      var note = state.notes[0];
+      var result = {
+        judge: word,
+        hand: note.hand,
+        stick: note.stick || "",
+        match: !note.stick || note.hand === note.stick
+      };
+      state.phase = saved.phase;
+      state.notes = saved.notes;
+      state.t0 = saved.t0;
+      state.beatDur = saved.beatDur;
+      state.lastJudge = saved.lastJudge;
+      state.tapWord = saved.tapWord;
+      state.streak = saved.streak;
+      state.extraTaps = saved.extraTaps;
+      return result;
+    },
     soundCount: function () { return global.DrumAudio.soundCount(); },
     phase: function () { return state.phase; },
     bpm: function () { return state.bpm; },

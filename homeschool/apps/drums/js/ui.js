@@ -25,23 +25,39 @@
       esc(label) + "</button>";
   }
 
+  var DYN_MARKS = [
+    { id: "ff", name: "fortissimo" },
+    { id: "f", name: "forte" },
+    { id: "mf", name: "mezzo forte" },
+    { id: "mp", name: "mezzo piano" },
+    { id: "p", name: "piano" },
+    { id: "pp", name: "pianissimo" }
+  ];
+
   function dualPads() {
     function pad(hand) {
-      var label = hand === "L" ? "Left hand pad" : "Right hand pad";
+      var side = hand === "L" ? "Left" : "Right";
+      var keys = hand === "L" ? "D / F" : "J / K";
+      var keyTitle = hand === "L" ? "Left keys D and F" : "Right keys J and K";
+      var label = side + " hand pad. Bottom pianissimo (pp) through piano, mezzo piano, mezzo forte, forte, to fortissimo (ff) at the top.";
+      var marks = DYN_MARKS.map(function (d) {
+        return '<span class="pad-dyn pad-dyn-' + d.id + '" data-dyn="' + d.id +
+          '" title="' + d.name + '" aria-label="' + d.name + " (" + d.id + ')">' + d.id + "</span>";
+      }).join("");
       return '<div id="pad-' + hand.toLowerCase() + '" class="pad-rect" data-hand="' + hand +
-        '" role="button" tabindex="0" aria-label="' + label +
-        '. Bottom is quiet, top is loud.">' +
-        '<span class="pad-ramp" aria-hidden="true">' +
-        '<span class="pad-dyn pad-dyn-f">loud</span>' +
-        '<span class="pad-ramp-fill"></span>' +
-        '<span class="pad-dyn pad-dyn-p">quiet</span>' +
+        '" role="button" tabindex="0" aria-label="' + esc(label) + '">' +
+        '<span class="pad-ramp" role="group" aria-label="Dynamics, pianissimo to fortissimo">' +
+        '<span class="pad-dyns">' + marks + "</span>" +
+        '<span class="pad-ramp-fill" aria-hidden="true"></span>' +
         "</span>" +
-        '<span class="pad-hand">' + hand + "</span>" +
-        '<span class="pad-keys">' + (hand === "L" ? "D / F" : "J / K") + "</span>" +
+        '<span class="pad-hand" aria-hidden="true">' + hand + "</span>" +
+        '<span class="pad-keys" title="' + keyTitle + '" aria-label="' + keyTitle + '">' + keys + "</span>" +
+        '<span class="pad-hit" aria-hidden="true"></span>' +
         '<span class="ripple" hidden></span>' +
         "</div>";
     }
     return '<div class="pad-dock" id="pad" role="group" aria-label="Left and right snare pads">' +
+      '<p id="dyn-tip" class="dyn-tip" role="status" hidden></p>' +
       pad("L") + pad("R") +
       "</div>";
   }
@@ -56,7 +72,7 @@
     var downDis = running ? " disabled" : "";
     var upDis = running ? " disabled" : "";
     return '<div class="metro-bar" role="group" aria-label="Metronome">' +
-      '<span class="' + pulseClass + '" aria-hidden="true"></span>' +
+      '<span id="metro-pulse-live" class="' + pulseClass + '" aria-hidden="true"></span>' +
       '<button type="button" data-act="bpm-down" aria-label="Slower"' + downDis + ">−</button>" +
       '<span class="metro-bpm" id="metro-bpm">' + esc(bpm) + "</span>" +
       '<button type="button" data-act="bpm-up" aria-label="Faster"' + upDis + ">+</button>" +
@@ -156,11 +172,14 @@
       document.documentElement.setAttribute("data-fs", on ? "1" : "0");
       document.documentElement.classList.toggle("is-fullscreen", on);
     } catch (e) {}
-    var btn = document.getElementById("fs-toggle");
-    if (!btn) return;
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-    btn.textContent = on ? "Exit" : "Full";
-    btn.setAttribute("aria-label", on ? "Exit fullscreen" : "Enter fullscreen");
+    function paint(btn, fullLabel, shortLabel) {
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = on ? (fullLabel || "Exit") : (shortLabel || "Full");
+      btn.setAttribute("aria-label", on ? "Exit fullscreen" : "Enter fullscreen");
+    }
+    paint(document.getElementById("fs-toggle"), "Exit", "Full");
+    paint(document.getElementById("fs-toggle-menu"), "Exit full screen", "Full screen");
   }
 
   function installBlock(ctx) {
@@ -209,29 +228,38 @@
     var mute = ctx.muted ? "Sound off" : "Sound on";
     var band = esc(ctx.bandLabels[s.band] || "Band");
     var open = s.menuOpen ? " is-open" : "";
+    var fsOn = isFullscreen();
     var html = '<div class="menu-backdrop" data-act="menu-close"' + (s.menuOpen ? "" : " hidden") + "></div>";
     html += '<div id="menu-drawer" class="menu-drawer' + open + '" role="dialog" aria-label="Practice menu"' +
       (s.menuOpen ? "" : " hidden") + ">";
     html += '<div class="menu-head"><p>Menu</p><button type="button" data-act="menu-close">Close</button></div>';
     html += '<button type="button" id="journey-menu" class="journey-menu-btn" data-act="journey">Snare Journey</button>';
-    html += audioStatusButton(false, s.screen === "play" && audioLocked() ? "" : "audio-status");
-    html += '<button type="button" id="mute" data-act="mute" aria-pressed="' + pressed + '">' + mute + "</button>";
-    html += '<button type="button" id="band" data-act="band">' + band + "</button>";
-    html += metroBar(ctx);
-    html += practiceTray(ctx);
-    html += '<button type="button" id="practice" data-act="practice">Practice tools</button>';
     html += '<button type="button" id="patterns" data-act="patterns">Patterns and units</button>';
     html += '<button type="button" data-act="lineup">Line up taps</button>';
-    html += '<button type="button" id="motion" data-act="motion" aria-pressed="' +
+    html += '<button type="button" id="fs-toggle-menu" class="fs-btn" data-act="fullscreen" aria-pressed="' +
+      (fsOn ? "true" : "false") + '" aria-label="' + (fsOn ? "Exit fullscreen" : "Enter fullscreen") + '">' +
+      (fsOn ? "Exit full screen" : "Full screen") + "</button>";
+    html += '<details class="menu-fold" id="menu-settings"' + (s.practiceOpen ? " open" : "") + ">" +
+      '<summary id="practice">Settings</summary>' +
+      audioStatusButton(false, "audio-status") +
+      '<button type="button" id="mute" data-act="mute" aria-pressed="' + pressed + '">' + mute + "</button>" +
+      '<button type="button" id="band" data-act="band">' + band + "</button>" +
+      metroBar(ctx) +
+      practiceTray(ctx) +
+      '<button type="button" id="motion" data-act="motion" aria-pressed="' +
       (s.motionBoost ? "true" : "false") + '">' +
-      (s.motionBoost ? "Motion boost on" : "Motion boost off") + "</button>";
-    html += unitPicker(ctx);
-    html += '<div class="load-row">' +
+      (s.motionBoost ? "Motion boost on" : "Motion boost off") + "</button>" +
+      "</details>";
+    html += '<details class="menu-fold" id="menu-units">' +
+      "<summary>Units</summary>" + unitPicker(ctx) + "</details>";
+    html += '<details class="menu-fold" id="menu-extras">' +
+      "<summary>Extras</summary>" +
+      '<div class="load-row">' +
       '<label class="file-btn">Load audio<input type="file" accept="audio/*" data-act="song-audio" class="sr-file"></label>' +
       '<label class="file-btn">Load chart<input type="file" accept="application/json,.json" data-act="song-chart" class="sr-file"></label>' +
       "</div>";
     if (s.importMsg) html += '<p class="lede" id="import-msg">' + esc(s.importMsg) + "</p>";
-    html += installBlock(ctx);
+    html += installBlock(ctx) + "</details>";
     html += "</div>";
     return html;
   }
@@ -255,13 +283,14 @@
       "</button>" +
       '<div class="chrome-title">' +
       '<h1 class="chart-title"><span>' + esc(ex.title) + "</span><span>" + esc(s.bpm || ex.bpm) + " BPM</span></h1>" +
-      '<p id="bar-indicator" class="bar-indicator">' + esc(barText(s)) + "</p>" +
+      '<p id="bar-indicator" class="bar-indicator">' +
+      '<span id="metro-pulse" class="' + pulseClass + '" aria-hidden="true"></span>' +
+      '<span data-bar-text>' + esc(barText(s)) + "</span></p>" +
       "</div>" +
       '<button type="button" class="btn-primary" id="start" data-act="start">' + startLabel + "</button>" +
       '<div class="chrome-tools">' +
       '<button type="button" id="journey-open" class="journey-pill" data-act="journey" aria-label="Open Snare Journey">Journey</button>' +
-      '<span id="metro-pulse" class="' + pulseClass + '" aria-hidden="true"></span>' +
-      (audioLocked() ? audioStatusButton(true, "audio-status") : pill) +
+      (audioLocked() ? audioStatusButton(true, "audio-status-chrome") : pill) +
       '<button type="button" id="fs-toggle" class="fs-btn" data-act="fullscreen" aria-pressed="' +
       (fsOn ? "true" : "false") + '" aria-label="' + (fsOn ? "Exit fullscreen" : "Enter fullscreen") + '">' +
       (fsOn ? "Exit" : "Full") + "</button>" +
@@ -676,8 +705,8 @@
       var bg = el.querySelector(".measure-bg");
       if (bg) {
         bg.setAttribute("data-current", isNow ? "1" : "0");
-        bg.setAttribute("fill", isNow ? "#e06b1a" : "#c4923a");
-        bg.setAttribute("opacity", isNow ? "0.28" : (isPeek ? "0.06" : "0"));
+        bg.setAttribute("fill", isNow ? "#c2410c" : "#b45a16");
+        bg.setAttribute("opacity", isNow ? "0.22" : (isPeek ? "0.1" : "0.05"));
       }
       var rail = el.querySelector(".now-rail");
       if (rail) {
@@ -732,7 +761,14 @@
     var total = global.DrumStaff.measureCount(state.totalBeats);
     var bar = (state.page || 0) + 1;
     if (bar > total) bar = total;
-    el.textContent = "Bar " + bar + " / " + total;
+    var label = "Bar " + bar + " / " + total;
+    var text = el.querySelector("[data-bar-text]");
+    if (!text) {
+      text = document.createElement("span");
+      text.setAttribute("data-bar-text", "");
+      el.appendChild(text);
+    }
+    text.textContent = label;
   }
 
   function movePlayhead(state, absBeat) {
@@ -763,8 +799,8 @@
   function setMarker(i, word) {
     var text = document.querySelector('#app .marker[data-i="' + i + '"]');
     if (text) {
-      text.textContent = word;
       var fill = word === "Perfect" ? "#2c6b4c" : word === "Good" ? "#8a4e12" : "#8a3333";
+      text.textContent = word === "Hand" ? "Hand" : word;
       text.setAttribute("fill", fill);
       text.setAttribute("data-judge", word);
     }
@@ -877,15 +913,19 @@
   function refreshAudioStatus() {
     var st = global.DrumAudio && global.DrumAudio.status ? global.DrumAudio.status() : null;
     if (!st) return;
-    var nodes = document.querySelectorAll("#audio-status");
+    var nodes = document.querySelectorAll(".audio-status");
     var i;
     for (i = 0; i < nodes.length; i++) {
       var btn = nodes[i];
-      btn.textContent = st.label;
+      var compact = btn.classList.contains("is-pill");
+      btn.textContent = compact
+        ? (st.muted ? "Muted" : (st.unlocked ? "On" : "Tap"))
+        : st.label;
       btn.setAttribute("aria-pressed", st.muted ? "true" : "false");
-      btn.className = "audio-status" + (btn.classList.contains("is-pill") ? " is-pill" : "") +
+      btn.className = "audio-status" + (compact ? " is-pill" : "") +
         " is-" + (st.muted ? "muted" : (st.unlocked ? "on" : "locked"));
-      if (btn.classList.contains("is-pill") && st.unlocked && !st.muted) btn.hidden = true;
+      if (compact && st.unlocked && !st.muted) btn.hidden = true;
+      else btn.hidden = false;
     }
     var muteBtn = document.getElementById("mute");
     if (muteBtn) {

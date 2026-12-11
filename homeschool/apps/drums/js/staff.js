@@ -9,9 +9,11 @@
   var RIGHT = 402;
   var BEATS = 4;
   var PAGE = 4;
-  var INK = "#1a1814";
-  var ACCENT = "#c4923a";
-  var NOW = "#e06b1a";
+  var INK = "#141210";
+  var ACCENT = "#b45a16";
+  var NOW = "#c2410c";
+  var PAPER = "#fbf6ea";
+  var END = "#2c3640";
   var EPS = 1e-6;
 
   function measureCount(totalBeats) {
@@ -242,9 +244,10 @@
 
   function drawStick(x, y, note, scale) {
     if (!note.stick) return "";
-    return '<text class="stick" data-i="' + note.i + '" x="' + x + '" y="' + (y + 28 * scale) +
-      '" text-anchor="middle" font-size="' + (12 * scale) +
-      '" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="700" fill="' + stickFill(note) + '">' +
+    return '<text class="stick" data-i="' + note.i + '" data-stick="' + esc(note.stick) + '" x="' + x + '" y="' + (y + 30 * scale) +
+      '" text-anchor="middle" font-size="' + (15 * scale) +
+      '" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="800" fill="' + stickFill(note) +
+      '" stroke="#fbf6ea" stroke-width="' + (3 * scale) + '" paint-order="stroke fill">' +
       esc(note.stick) + "</text>";
   }
 
@@ -505,29 +508,40 @@
     var isNow = current === m;
     var isPeek = !endSlot && peekM != null && m === peekM;
     var isNext = !endSlot && !isNow && !isPeek && m === nextM;
-    var tag = endSlot ? "End" : (isNow ? "Now" : (isPeek ? "Next page" : (isNext ? "On deck" : "")));
+    var tag = endSlot ? "End of chart" : (isNow ? "Now" : (isPeek ? "Next page" : (isNext ? "On deck" : "")));
     var num = endSlot ? "" : String(m + 1);
     var cls = "measure" + (endSlot ? " is-end" : isNow ? " is-now" : isPeek ? " is-peek" : isNext ? " is-next" : " is-from");
     var slotName = endSlot ? "end" : (isNow ? "current" : (isPeek ? "peek" : (isNext ? "next" : "from")));
     var opacity = "1";
+    var bgFill = endSlot ? END : (isNow ? NOW : ACCENT);
+    var bgOp = endSlot ? "0.94" : (isNow ? "0.22" : isPeek ? "0.1" : "0.05");
+    var line = endSlot ? "#d7cbb3" : INK;
     var rail = isNow
       ? '<rect class="now-rail" x="10" y="' + y0 + '" width="7" height="' + (MH - 6) + '" rx="3" fill="' + NOW + '"/>'
       : "";
+    var paper = endSlot
+      ? ""
+      : '<rect class="measure-paper" x="10" y="' + y0 + '" width="400" height="' + (MH - 6) +
+        '" rx="4" fill="' + PAPER + '"/>';
     return '<g class="' + cls + '" data-m="' + m + '" data-slot="' + slotName + '" opacity="' + opacity + '">' +
+      paper +
       '<rect class="measure-bg" data-m="' + m + '" data-current="' + cur + '" x="10" y="' + y0 +
-      '" width="400" height="' + (MH - 6) + '" rx="4" fill="' + (isNow ? NOW : ACCENT) + '" opacity="' +
-      (isNow ? "0.28" : isPeek ? "0.06" : "0") + '"/>' +
+      '" width="400" height="' + (MH - 6) + '" rx="4" fill="' + bgFill + '" opacity="' + bgOp + '"/>' +
       rail +
-      '<text class="measure-num" x="16" y="' + (y0 + 16) + '" font-size="11" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' + INK +
-      '" opacity="0.55">' + esc(num) + "</text>" +
+      '<text class="measure-num" x="16" y="' + (y0 + 16) + '" font-size="11" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' +
+      (endSlot ? "#f4ead6" : INK) +
+      '" opacity="' + (endSlot ? "0.9" : "0.7") + '">' + esc(num) + "</text>" +
       '<text class="measure-tag" x="' + (RIGHT - 4) + '" y="' + (y0 + 16) +
-      '" text-anchor="end" font-size="10" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' + INK +
-      '" opacity="0.5">' + esc(tag) + "</text>" +
-      percussionClef(y) +
-      '<line x1="14" y1="' + y + '" x2="' + RIGHT + '" y2="' + y + '" stroke="' + INK + '" stroke-width="2.1"/>' +
+      '" text-anchor="end" font-size="10" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' +
+      (endSlot ? "#f4ead6" : INK) +
+      '" stroke="' + (endSlot ? END : PAPER) + '" stroke-width="3" paint-order="stroke fill" opacity="' +
+      (endSlot ? "0.92" : "0.78") + '">' + esc(tag) + "</text>" +
+      (endSlot ? "" : percussionClef(y)) +
+      '<line x1="14" y1="' + y + '" x2="' + RIGHT + '" y2="' + y + '" stroke="' + line + '" stroke-width="' +
+      (endSlot ? "1.2" : "2.4") + '"/>' +
       '<line x1="' + RIGHT + '" y1="' + (y - 26) + '" x2="' + RIGHT + '" y2="' + (y + 26) +
-      '" stroke="' + INK + '" stroke-width="2.1"/>' +
-      ticks +
+      '" stroke="' + line + '" stroke-width="' + (endSlot ? "1.2" : "2.4") + '"/>' +
+      (endSlot ? "" : ticks) +
       "</g>";
   }
 

@@ -57,6 +57,33 @@ async function closeMenu(page) {
   await expect(drawer).toBeHidden();
 }
 
+async function openSettings(page) {
+  await openMenu(page);
+  const tray = page.locator("#practice-tray");
+  if (!(await tray.isVisible().catch(() => false))) {
+    await page.locator("#menu-settings > summary").click();
+  }
+  await expect(tray).toBeVisible();
+}
+
+async function openExtras(page) {
+  await openMenu(page);
+  const row = page.locator("#install-row");
+  if (!(await row.isVisible().catch(() => false))) {
+    await page.locator("#menu-extras > summary").click();
+  }
+  await expect(row).toBeVisible();
+}
+
+async function touchPad(page, id, nx, ny) {
+  const box = await page.locator(id).boundingBox();
+  expect(box).toBeTruthy();
+  const x = box.x + box.width * (nx == null ? 0.58 : nx);
+  const y = box.y + box.height * (ny == null ? 0.42 : ny);
+  await page.touchscreen.tap(x, y);
+  return { x, y, box };
+}
+
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 915 });
   await page.addInitScript(() => {
@@ -214,7 +241,7 @@ test("drums metronome toggles clicks, changes BPM, and pulses", async ({ page })
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
   await expect(page.locator("#metro-pulse")).toBeVisible();
-  await openMenu(page);
+  await openSettings(page);
   const metro = page.locator("#metro");
   await expect(metro).toHaveAttribute("aria-pressed", "true");
   await expect(metro).toHaveText(/Clicks on/);
@@ -267,7 +294,7 @@ test("drums post-run report stores a privacy-safe mastery mark", async ({ page }
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
-  await openMenu(page);
+  await openSettings(page);
   await page.locator("#metro").click();
   await closeMenu(page);
   await page.locator("#start").click();
@@ -307,7 +334,16 @@ test("drums catalog check and score helper stay on the page", async ({ page }) =
       yardBars: beats / 4,
       landed: summary.landed,
       mark: summary.mark,
-      lean: summary.lean
+      lean: summary.lean,
+      rudimentSticks: (groups.rudiment || []).every(function (ex) {
+        return (ex.notes || []).every(function (n) { return n.rest || n.stick === "R" || n.stick === "L"; });
+      }),
+      unit0Sticks: ((groups.units && groups.units[0]) || []).every(function (ex) {
+        return (ex.notes || []).every(function (n) { return n.rest || n.stick === "R" || n.stick === "L"; });
+      }),
+      lineFree: (groups.line || []).some(function (ex) {
+        return (ex.notes || []).some(function (n) { return !n.rest && !n.stick; });
+      })
     };
   });
   expect(info.lines).toBeGreaterThanOrEqual(8);
@@ -317,6 +353,9 @@ test("drums catalog check and score helper stay on the page", async ({ page }) =
   expect(info.yardBars).toBeGreaterThanOrEqual(8);
   expect(info.landed).toBe(2);
   expect(info.mark).toBe("steady");
+  expect(info.rudimentSticks).toBe(true);
+  expect(info.unit0Sticks).toBe(true);
+  expect(info.lineFree).toBe(true);
 });
 
 test("drums audio unlocks on a gesture with audible default gain", async ({ page }) => {
@@ -328,15 +367,10 @@ test("drums audio unlocks on a gesture with audible default gain", async ({ page
     const st = window.DrumAudio && window.DrumAudio.status && window.DrumAudio.status();
     return !st || !st.unlocked;
   });
-  if (locked) {
-    await expect(page.locator(".play-chrome #audio-status")).toBeVisible();
-    await expect(page.locator(".play-chrome #audio-status")).toHaveText(/Tap|On|Tap to enable|Audio: On/);
-  } else {
-    await openMenu(page);
-    await expect(page.locator("#audio-status")).toBeVisible();
-    await expect(page.locator("#audio-status")).toHaveText(/Tap to enable|Audio: On|Sound/);
-    await closeMenu(page);
-  }
+  await openSettings(page);
+  await expect(page.locator("#menu-settings #audio-status")).toBeVisible();
+  await expect(page.locator("#menu-settings #audio-status")).toHaveText(/Tap|On|Tap to enable|Audio: On|Sound/);
+  await closeMenu(page);
   const before = await page.evaluate(() => window.__drums.audioProbe());
   expect(before.muted).toBe(false);
   expect(before.label).not.toMatch(/Muted/);
@@ -463,7 +497,7 @@ test("drums dual pads split hands, rings set dynamics, and practice tools live i
   expect(await page.evaluate(() => window.__drums.hand())).toBe("L");
   await page.keyboard.down("k");
   expect(await page.evaluate(() => window.__drums.hand())).toBe("R");
-  await openMenu(page);
+  await openSettings(page);
   await expect(page.locator("#practice-tray")).toBeVisible();
   await page.locator("#count-in").click();
   expect(await page.evaluate(() => window.__drums.countIn())).toBe(false);
@@ -549,7 +583,7 @@ test("drums PWA manifest, icons, and service worker cache the app shell", async 
   expect(manifest.icons["512x512:maskable"]).toBe(true);
   await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
-  await openMenu(page);
+  await openExtras(page);
   await expect(page.locator("#install-row")).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -560,8 +594,14 @@ test("drums pads map quiet at the bottom and loud at the top", async ({ page }) 
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
   await expect(page.locator("#pad-l")).toBeVisible();
   await expect(page.locator("#pad .zone-ring")).toHaveCount(0);
-  await expect(page.locator("#pad-l .pad-dyn-f")).toBeVisible();
-  await expect(page.locator("#pad-l .pad-dyn-p")).toBeVisible();
+  await expect(page.locator("#pad-l .pad-dyn-ff")).toHaveText("ff");
+  await expect(page.locator("#pad-l .pad-dyn-ff")).toHaveAttribute("title", "fortissimo");
+  await expect(page.locator("#pad-l .pad-dyn-f")).toHaveText("f");
+  await expect(page.locator("#pad-l .pad-dyn-mf")).toHaveText("mf");
+  await expect(page.locator("#pad-l .pad-dyn-mp")).toHaveText("mp");
+  await expect(page.locator("#pad-l .pad-dyn-p")).toHaveText("p");
+  await expect(page.locator("#pad-l .pad-dyn-pp")).toHaveText("pp");
+  await expect(page.locator("#pad-l .pad-dyn-pp")).toHaveAttribute("title", "pianissimo");
   await expect(page.locator("#pad-r .pad-dyn-f")).toBeVisible();
   await expect(page.locator("#pad-r .pad-dyn-p")).toBeVisible();
   const quiet = await page.evaluate(() => {
@@ -603,11 +643,14 @@ test("drums pads map quiet at the bottom and loud at the top", async ({ page }) 
 test("drums fullscreen toggle sits in the play chrome", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
-  const fs = page.locator(".play-chrome #fs-toggle");
-  await expect(fs).toBeVisible();
   await expect(page.locator(".play-chrome #start")).toBeVisible();
   await expect(page.locator(".play-chrome #menu")).toBeVisible();
+  await expect(page.locator(".play-chrome #fs-toggle")).toBeHidden();
+  await openMenu(page);
+  const fs = page.locator("#fs-toggle-menu");
+  await expect(fs).toBeVisible();
   await expect(fs).toHaveText(/Full/);
   await fs.click();
   await page.waitForTimeout(200);
@@ -631,8 +674,10 @@ test("drums snare journey opens in one tap from the header", async ({ page }) =>
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
-  await expect(page.locator(".play-chrome #journey-open")).toBeVisible();
-  await page.locator("#journey-open").click();
+  await expect(page.locator(".play-chrome #journey-open")).toBeHidden();
+  await openMenu(page);
+  await expect(page.locator("#journey-menu")).toBeVisible();
+  await page.locator("#journey-menu").click();
   await expect(page.locator("#journey")).toBeVisible();
   await expect(page.locator("h1")).toContainText("Snare Journey");
   await expect(page.locator(".journey-node")).toHaveCount(8);
@@ -832,31 +877,230 @@ test("drums mobile header keeps the title and Start primary", async ({ page }) =
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
   const chrome = await page.evaluate(() => {
     const title = document.querySelector(".play-chrome .chart-title span:first-child");
-    const journey = document.getElementById("journey-open");
     const pulse = document.getElementById("metro-pulse");
     const start = document.getElementById("start");
-    const full = document.getElementById("fs-toggle");
-    const jb = journey.getBoundingClientRect();
-    const pb = pulse.getBoundingClientRect();
+    const menu = document.getElementById("menu");
+    const tools = document.querySelector(".play-chrome .chrome-tools");
     const sb = start.getBoundingClientRect();
-    const fb = full.getBoundingClientRect();
-    const overlap = !(jb.right < pb.left - 1 || jb.left > pb.right + 1 || jb.bottom < pb.top - 1 || jb.top > pb.bottom + 1);
+    const mb = menu.getBoundingClientRect();
+    const pb = pulse.getBoundingClientRect();
     return {
       title: title.textContent,
       scroll: title.scrollWidth,
       client: title.clientWidth,
-      overlap,
+      toolsHidden: !tools || getComputedStyle(tools).display === "none",
       startH: sb.height,
       startW: sb.width,
-      fullW: fb.width
+      menuH: mb.height,
+      pulseOn: pb.width > 0 && pb.height > 0,
+      oneRow: Math.abs(mb.y - sb.y) < 20
     };
   });
   expect(chrome.title).toMatch(/Four Steady/);
   expect(chrome.title).not.toMatch(/^F\.\./);
   expect(chrome.scroll).toBeLessThanOrEqual(chrome.client + 1);
-  expect(chrome.overlap).toBe(false);
+  expect(chrome.toolsHidden).toBe(true);
+  expect(chrome.oneRow).toBe(true);
+  expect(chrome.pulseOn).toBe(true);
   expect(chrome.startH).toBeGreaterThanOrEqual(56);
-  expect(chrome.startW).toBeGreaterThan(chrome.fullW);
+  expect(chrome.menuH).toBeGreaterThanOrEqual(56);
   await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
+});
+
+test.describe("drums pad surface and sticking", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true
+  });
+
+  test("drums L and R pads register real touch and pointer hits at 390x844", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+    await expect(page.locator("#pad-l")).toBeVisible();
+    await expect(page.locator("#pad-r")).toBeVisible();
+
+    const layout = await page.evaluate(() => {
+      const left = document.getElementById("pad-l").getBoundingClientRect();
+      const right = document.getElementById("pad-r").getBoundingClientRect();
+      const staff = document.getElementById("staff").getBoundingClientRect();
+      const start = document.getElementById("start").getBoundingClientRect();
+      function topAt(x, y) {
+        const el = document.elementFromPoint(x, y);
+        return el && (el.closest(".pad-rect") || el.closest("#pad"))
+          ? (el.closest(".pad-rect") || el).id
+          : (el && el.id) || (el && el.className) || "";
+      }
+      return {
+        leftId: topAt(left.left + left.width * 0.6, left.top + left.height * 0.45),
+        rightId: topAt(right.left + right.width * 0.6, right.top + right.height * 0.45),
+        vh: window.innerHeight,
+        staffBottom: staff.y + staff.height,
+        padTop: left.y,
+        startOn: start.y >= 0 && start.y + start.height <= window.innerHeight + 1,
+        padsOn: left.y >= 0 && left.y + left.height <= window.innerHeight + 1 &&
+          right.y + right.height <= window.innerHeight + 1,
+        noClip: left.width > 120 && right.width > 120
+      };
+    });
+    expect(layout.leftId).toMatch(/pad-l|pad/);
+    expect(layout.rightId).toMatch(/pad-r|pad/);
+    expect(layout.staffBottom).toBeLessThanOrEqual(layout.padTop + 2);
+    expect(layout.startOn).toBe(true);
+    expect(layout.padsOn).toBe(true);
+    expect(layout.noClip).toBe(true);
+
+    const before = await page.evaluate(() => window.__drums.soundCount());
+    await touchPad(page, "#pad-l");
+    expect(await page.evaluate(() => window.__drums.hand())).toBe("L");
+    await touchPad(page, "#pad-r");
+    expect(await page.evaluate(() => window.__drums.hand())).toBe("R");
+    expect(await page.evaluate(() => window.__drums.soundCount())).toBeGreaterThanOrEqual(before + 2);
+
+    await page.evaluate(() => {
+      const overlay = document.createElement("div");
+      overlay.id = "ghost-staff";
+      overlay.style.cssText = "position:fixed;left:0;right:0;bottom:0;height:180px;z-index:20;";
+      document.getElementById("app").appendChild(overlay);
+    });
+    await touchPad(page, "#pad-l", 0.7, 0.35);
+    expect(await page.evaluate(() => window.__drums.hand())).toBe("L");
+    await touchPad(page, "#pad-r", 0.7, 0.35);
+    expect(await page.evaluate(() => window.__drums.hand())).toBe("R");
+
+    const alt = await page.evaluate(() => {
+      const start = window.__drums.soundCount();
+      const left = document.getElementById("pad-l").getBoundingClientRect();
+      const right = document.getElementById("pad-r").getBoundingClientRect();
+      let i;
+      for (i = 0; i < 6; i++) {
+        const a = i % 2 === 0 ? left : right;
+        const el = i % 2 === 0 ? document.getElementById("pad-l") : document.getElementById("pad-r");
+        el.dispatchEvent(new PointerEvent("pointerdown", {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 80 + i,
+          pointerType: "touch",
+          isPrimary: i === 0,
+          clientX: a.left + a.width * 0.55,
+          clientY: a.top + a.height * 0.4,
+          buttons: 1
+        }));
+      }
+      return { start: start, end: window.__drums.soundCount(), hand: window.__drums.hand() };
+    });
+    expect(alt.end - alt.start).toBeGreaterThanOrEqual(6);
+    expect(alt.hand).toBe("R");
+    await noHorizontalOverflow(page);
+    expect(errors).toEqual([]);
+  });
+
+  test("drums specified sticking accepts the matching pad and flags the other", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+    await openMenu(page);
+    await page.locator("#patterns").click();
+    await page.locator('[data-act="pick-line"][data-id="paradiddle"]').click();
+    await expect(page.locator("#staff .stick").first()).toHaveText(/R|L/);
+    await expect(page.locator("#staff .stick[data-stick='R']").first()).toBeVisible();
+    await expect(page.locator("#staff .stick[data-stick='L']").first()).toBeVisible();
+
+    const probe = await page.evaluate(() => {
+      const api = window.__drums;
+      return {
+        rOk: api.probeStick("R", "R"),
+        rBad: api.probeStick("R", "L"),
+        lOk: api.probeStick("L", "L"),
+        lBad: api.probeStick("L", "R"),
+        freeL: api.probeStick("", "L"),
+        freeR: api.probeStick("", "R"),
+        freeNull: api.probeStick(null, "R")
+      };
+    });
+    expect(probe.rOk.judge).toMatch(/Perfect|Good/);
+    expect(probe.rOk.match).toBe(true);
+    expect(probe.rBad.judge).toBe("Hand");
+    expect(probe.rBad.match).toBe(false);
+    expect(probe.lOk.judge).toMatch(/Perfect|Good/);
+    expect(probe.lBad.judge).toBe("Hand");
+    expect(probe.freeL.judge).toMatch(/Perfect|Good/);
+    expect(probe.freeR.judge).toMatch(/Perfect|Good/);
+    expect(probe.freeNull.judge).toMatch(/Perfect|Good/);
+
+    await page.evaluate(() => {
+      window.__drums.setCountIn(false);
+      window.__drums.setBpm(100);
+    });
+    await page.locator("#start").click();
+    await page.waitForFunction(() => window.__drums && window.__drums.playing());
+    const live = await page.evaluate(() => new Promise((resolve, reject) => {
+      const started = performance.now();
+      function step() {
+        const api = window.__drums;
+        const note = api.openNoteNear(api.audioNow());
+        if (note && (note.stick === "R" || note.stick === "L")) {
+          const wrong = note.stick === "R" ? "pad-l" : "pad-r";
+          const pad = document.getElementById(wrong);
+          const rect = pad.getBoundingClientRect();
+          pad.dispatchEvent(new PointerEvent("pointerdown", {
+            bubbles: true,
+            cancelable: true,
+            pointerId: 301,
+            pointerType: "touch",
+            isPrimary: true,
+            clientX: rect.left + rect.width * 0.6,
+            clientY: rect.top + rect.height * 0.4,
+            buttons: 1
+          }));
+          resolve({ stick: note.stick, judge: api.lastJudge(), hand: api.hand() });
+          return;
+        }
+        if (performance.now() - started > 12000) reject(new Error("no sticking window"));
+        else requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }));
+    expect(live.judge).toBe("Hand");
+    expect(live.hand).not.toBe(live.stick);
+    await expect(page.locator(".marker[data-judge='Hand']").first()).toBeVisible();
+    await noHorizontalOverflow(page);
+    expect(errors).toEqual([]);
+  });
+
+  test("drums 390 and 1280 keep staff, Start, and pads on screen with no sideways scroll", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    async function assertFit(width, height) {
+      await page.setViewportSize({ width: width, height: height });
+      await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+      const box = await page.evaluate((h) => {
+        const staff = document.getElementById("staff").getBoundingClientRect();
+        const start = document.getElementById("start").getBoundingClientRect();
+        const pad = document.getElementById("pad").getBoundingClientRect();
+        const bar = document.getElementById("bar-indicator").getBoundingClientRect();
+        return {
+          staffOn: staff.y >= 0 && staff.height > 80,
+          startOn: start.y >= 0 && start.y + start.height <= h + 1 && start.height >= 56,
+          padsOn: pad.y >= 0 && pad.y + pad.height <= h + 1,
+          barOn: bar.y >= 0 && bar.width > 0,
+          sw: document.documentElement.scrollWidth,
+          cw: document.documentElement.clientWidth
+        };
+      }, height);
+      expect(box.staffOn, width + " staff").toBe(true);
+      expect(box.startOn, width + " start").toBe(true);
+      expect(box.padsOn, width + " pads").toBe(true);
+      expect(box.barOn, width + " bar").toBe(true);
+      expect(box.sw, width + " scroll").toBeLessThanOrEqual(box.cw + 1);
+    }
+    await assertFit(390, 844);
+    await assertFit(1280, 800);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator(".play-chrome #journey-open")).toBeVisible();
+    await expect(page.locator(".play-chrome #fs-toggle")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 });

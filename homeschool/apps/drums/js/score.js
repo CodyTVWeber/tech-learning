@@ -38,7 +38,8 @@
     var need = playable(notes);
     var perfect = countJudge(notes, "Perfect");
     var good = countJudge(notes, "Good");
-    var miss = countJudge(notes, "Miss");
+    var hand = countJudge(notes, "Hand");
+    var miss = countJudge(notes, "Miss") + hand;
     var landed = perfect + good;
     var hitRate = need.length ? landed / need.length : 0;
     var offsets = need.filter(function (n) {
@@ -63,6 +64,7 @@
       perfect: perfect,
       good: good,
       miss: miss,
+      handMiss: hand,
       extra: extras || 0,
       landed: landed,
       hitRate: hitRate,
@@ -94,8 +96,8 @@
     if (summary.miss >= 3 && kind === "rudiment") {
       return "Slow the clicks and say the sticking out loud, then tap.";
     }
-    if (summary.stickNeed && summary.stickHit < summary.stickNeed / 2) {
-      return "Watch the R and L under the notes. The left pad is L. The right pad is R.";
+    if (summary.handMiss || (summary.stickNeed && summary.stickHit < summary.stickNeed / 2)) {
+      return "Watch the R and L under the notes. The left pad is L. The right pad is R. Wrong-hand taps count as misses.";
     }
     if (summary.dynNeed && summary.dynHit < summary.dynNeed / 2) {
       return "Center of each pad is an accent. The rim is a quiet ghost.";
@@ -124,7 +126,9 @@
 
   function stickLine(summary) {
     if (!summary || !summary.stickNeed) return "";
-    return "Sticking: " + summary.stickHit + " of " + summary.stickNeed + " hands matched.";
+    var line = "Sticking: " + summary.stickHit + " of " + summary.stickNeed + " hands matched.";
+    if (summary.handMiss) line += " " + summary.handMiss + " wrong-hand.";
+    return line;
   }
 
   function dynLine(summary) {
