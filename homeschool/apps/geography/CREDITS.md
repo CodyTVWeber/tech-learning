@@ -8,7 +8,7 @@ Documentary-style pictures generated for this app (balloon, basket, aerial land,
 
 `images/us-chart.svg` is an original schematic navigator chart (state marks, river strokes, mountain ticks, compass). It is not a survey plat and is not copied from a copyrighted atlas.
 
-`images/hero-expedition.svg` is an original landing hero: a striped hot-air balloon over a vintage cartographic texture (graticule, stipple, compass rose, schematic land). Overhead warm light is a radial wash, not a stock filter.
+`images/hero-expedition.svg` is an original landing hero: a striped hot-air balloon over a vintage expedition chart. The contiguous United States, Alaska inset, and Hawaii chain are original low-poly coastline paths (not a survey plat). Mountains use engraved Lehmann hachures. Overhead warm light is a radial wash, not a stock filter.
 
 ## Text
 
