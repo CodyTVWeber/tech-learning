@@ -238,42 +238,143 @@
         '<svg class="hero-svg" viewBox="0 0 720 200" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">' +
           "<defs>" +
             '<linearGradient id="hs-desk" x1="0" y1="0" x2="0" y2="1">' +
-              '<stop offset="0" stop-color="#5c4230"/>' +
-              '<stop offset="1" stop-color="#322418"/>' +
+              '<stop offset="0" stop-color="#6a4a32"/>' +
+              '<stop offset="0.46" stop-color="#4a3426"/>' +
+              '<stop offset="1" stop-color="#2a1c12"/>' +
             "</linearGradient>" +
-            '<linearGradient id="hs-page" x1="0" y1="0" x2="0" y2="1">' +
-              '<stop offset="0" stop-color="#f6ead4"/>' +
-              '<stop offset="1" stop-color="#e8d9c0"/>' +
+            '<linearGradient id="hs-page" x1="0" y1="0" x2="0.12" y2="1">' +
+              '<stop offset="0" stop-color="#fbf3e2"/>' +
+              '<stop offset="0.55" stop-color="#f2e4cc"/>' +
+              '<stop offset="1" stop-color="#e2d0b0"/>' +
             "</linearGradient>" +
-            '<radialGradient id="hs-lamp" cx="50%" cy="0%" r="72%">' +
-              '<stop offset="0" stop-color="#d4a85a" stop-opacity="0.42"/>' +
+            '<linearGradient id="hs-page-edge" x1="0" y1="0" x2="1" y2="0">' +
+              '<stop offset="0" stop-color="#d8c4a0"/>' +
+              '<stop offset="1" stop-color="#f6ead4"/>' +
+            "</linearGradient>" +
+            '<linearGradient id="hs-brass" x1="0" y1="0" x2="1" y2="1">' +
+              '<stop offset="0" stop-color="#ead08a"/>' +
+              '<stop offset="0.45" stop-color="#d4a85a"/>' +
+              '<stop offset="1" stop-color="#8a6428"/>' +
+            "</linearGradient>" +
+            '<linearGradient id="hs-leather" x1="0" y1="0" x2="0" y2="1">' +
+              '<stop offset="0" stop-color="#314068"/>' +
+              '<stop offset="1" stop-color="#1a2240"/>' +
+            "</linearGradient>" +
+            '<radialGradient id="hs-lamp" cx="42%" cy="0%" r="70%">' +
+              '<stop offset="0" stop-color="#e6c07a" stop-opacity="0.5"/>' +
+              '<stop offset="0.55" stop-color="#d4a85a" stop-opacity="0.16"/>' +
               '<stop offset="1" stop-color="#243056" stop-opacity="0"/>' +
             "</radialGradient>" +
+            '<radialGradient id="hs-wax" cx="32%" cy="28%" r="72%">' +
+              '<stop offset="0" stop-color="#c45a52"/>' +
+              '<stop offset="0.55" stop-color="#8c2e32"/>' +
+              '<stop offset="1" stop-color="#5a1c22"/>' +
+            "</radialGradient>" +
+            '<filter id="hs-paper-shadow" x="-12%" y="-10%" width="128%" height="140%">' +
+              '<feDropShadow dx="1.5" dy="5" stdDeviation="3.2" flood-color="#1a120c" flood-opacity="0.42"/>' +
+            "</filter>" +
+            '<filter id="hs-brass-shadow" x="-20%" y="-20%" width="140%" height="150%">' +
+              '<feDropShadow dx="1" dy="2.4" stdDeviation="1.6" flood-color="#1a120c" flood-opacity="0.35"/>' +
+            "</filter>" +
+            '<pattern id="hs-tooth" width="6" height="6" patternUnits="userSpaceOnUse">' +
+              '<path d="M0 6 L6 0" stroke="#c4ae88" stroke-width="0.4" opacity="0.35"/>' +
+            "</pattern>" +
           "</defs>" +
           '<rect width="720" height="200" fill="url(#hs-desk)"/>' +
+          '<g fill="none" stroke="#1a120c" stroke-width="1.1" opacity="0.28">' +
+            '<path d="M0 28 Q160 40 360 26 T720 32"/>' +
+            '<path d="M0 64 Q200 76 390 60 T720 70"/>' +
+            '<path d="M0 108 Q170 96 400 112 T720 104"/>' +
+            '<path d="M0 152 Q220 164 430 148 T720 156"/>' +
+            '<path d="M0 188 Q180 176 360 190 T720 182"/>' +
+          "</g>" +
           '<rect width="720" height="200" fill="url(#hs-lamp)"/>' +
-          '<rect x="48" y="28" width="454" height="148" rx="16" fill="#243056"/>' +
-          '<rect x="62" y="40" width="426" height="124" rx="8" fill="url(#hs-page)"/>' +
-          '<path d="M88 68 h280 M88 90 h250 M88 112 h270 M88 134 h200" stroke="#2e3850" stroke-width="2.2" opacity="0.5"/>' +
-          '<circle cx="430" cy="78" r="28" fill="#8c2e32"/>' +
-          '<circle cx="430" cy="78" r="18" fill="none" stroke="#f3ead6" stroke-width="3"/>' +
-          '<rect x="528" y="36" width="130" height="70" rx="8" fill="#f3e6cf" transform="rotate(-7 593 71)"/>' +
-          '<rect x="540" y="48" width="106" height="10" fill="#b8893a" transform="rotate(-7 593 53)"/>' +
-          '<rect x="540" y="64" width="86" height="6" fill="#8c2e32" transform="rotate(-7 583 67)" opacity="0.7"/>' +
-          '<circle cx="636" cy="148" r="30" fill="#1c2438" stroke="#b8893a" stroke-width="5"/>' +
-          '<circle cx="636" cy="148" r="4" fill="#d4a85a"/>' +
-          '<path d="M636 148 L636 128 M636 148 L652 148" stroke="#d4a85a" stroke-width="3"/>' +
-          '<rect x="16" y="108" width="56" height="48" rx="8" fill="#1c2438"/>' +
-          '<circle cx="44" cy="120" r="10" fill="#314068"/>' +
-          '<rect x="34" y="78" width="20" height="34" fill="#b8893a"/>' +
-          '<path d="M22 74 h44 l-8 16 h-28 z" fill="#8a6428"/>' +
-          '<g transform="translate(528 118)">' +
-            '<rect x="0" y="16" width="88" height="22" fill="#8c2e32"/>' +
-            '<rect x="44" y="0" width="34" height="20" fill="#243056"/>' +
-            '<circle cx="20" cy="40" r="10" fill="#1c2438" stroke="#b8893a" stroke-width="2"/>' +
-            '<circle cx="58" cy="40" r="10" fill="#1c2438" stroke="#b8893a" stroke-width="2"/>' +
-            '<rect x="10" y="0" width="10" height="20" fill="#8a6428"/>' +
-            '<path d="M14 0 q12 -14 22 0" fill="#f3ead6" opacity="0.8"/>' +
+          '<g>' +
+            '<rect x="38" y="20" width="468" height="164" rx="3" fill="url(#hs-leather)"/>' +
+            '<rect x="38" y="20" width="468" height="164" rx="3" fill="none" stroke="url(#hs-brass)" stroke-width="1.35"/>' +
+            '<rect x="44" y="26" width="456" height="152" rx="2" fill="none" stroke="#ead08a" stroke-width="0.6" opacity="0.45"/>' +
+            '<rect x="36" y="18" width="8" height="8" fill="url(#hs-brass)"/>' +
+            '<rect x="500" y="18" width="8" height="8" fill="url(#hs-brass)"/>' +
+            '<rect x="36" y="176" width="8" height="8" fill="url(#hs-brass)"/>' +
+            '<rect x="500" y="176" width="8" height="8" fill="url(#hs-brass)"/>' +
+          "</g>" +
+          '<g filter="url(#hs-paper-shadow)">' +
+            '<path d="M58 40 l392 0 8 8 0 118 -8 8 -392 0 -6 -6 0 -122 z" fill="url(#hs-page-edge)"/>' +
+            '<rect x="56" y="38" width="392" height="128" fill="url(#hs-page)"/>' +
+            '<rect x="56" y="38" width="392" height="128" fill="url(#hs-tooth)" opacity="0.55"/>' +
+            '<path d="M56 38 h392 v128 h-392 z" fill="none" stroke="#2e2418" stroke-width="1.15"/>' +
+            '<path d="M96 38 v128" stroke="#8c2e32" stroke-width="1.1" opacity="0.55"/>' +
+            '<path d="M92 38 v128" stroke="#b8893a" stroke-width="0.6" opacity="0.7"/>' +
+            '<g fill="none" stroke="#2e3850" stroke-width="1.05" stroke-linecap="round" opacity="0.42">' +
+              '<path d="M110 64 h300"/>' +
+              '<path d="M110 82 h276"/>' +
+              '<path d="M110 100 h288"/>' +
+              '<path d="M110 118 h248"/>' +
+              '<path d="M110 136 h214"/>' +
+            "</g>" +
+            '<g fill="none" stroke="#1c2438" stroke-width="1.2" stroke-linecap="round" opacity="0.72">' +
+              '<path d="M118 60 c18 -8 36 6 52 0 14 -5 28 8 44 1"/>' +
+              '<path d="M118 78 c22 -6 40 8 62 2 18 -5 34 7 50 0"/>' +
+              '<path d="M118 96 c16 -7 38 4 54 -1 20 -6 32 9 58 2"/>' +
+            "</g>" +
+          "</g>" +
+          '<g filter="url(#hs-brass-shadow)">' +
+            '<circle cx="404" cy="72" r="27" fill="url(#hs-wax)"/>' +
+            '<circle cx="404" cy="72" r="27" fill="none" stroke="#5a1c22" stroke-width="1.2"/>' +
+            '<circle cx="404" cy="72" r="19" fill="none" stroke="#f3ead6" stroke-width="1.6" opacity="0.85"/>' +
+            '<path d="M404 58 l3.2 9.2 h9.6 l-7.8 5.6 3 9.2 -8 -5.6 -8 5.6 3 -9.2 -7.8 -5.6 h9.6 z" fill="#f3ead6" opacity="0.9"/>' +
+          "</g>" +
+          '<g transform="rotate(-8 586 72)" filter="url(#hs-paper-shadow)">' +
+            '<rect x="520" y="36" width="132" height="74" fill="#f3e6cf" stroke="#2e2418" stroke-width="1.1"/>' +
+            '<g fill="#322418">' +
+              '<circle cx="526" cy="46" r="2.1"/>' +
+              '<circle cx="526" cy="58" r="2.1"/>' +
+              '<circle cx="526" cy="70" r="2.1"/>' +
+              '<circle cx="526" cy="82" r="2.1"/>' +
+              '<circle cx="526" cy="94" r="2.1"/>' +
+            "</g>" +
+            '<rect x="534" y="36" width="1.2" height="74" fill="#c4ae88"/>' +
+            '<rect x="542" y="46" width="98" height="8" fill="url(#hs-brass)"/>' +
+            '<path d="M542 64 h86 M542 74 h70 M542 84 h78" stroke="#8c2e32" stroke-width="1.3" opacity="0.7"/>' +
+          "</g>" +
+          '<g transform="translate(14 46)">' +
+            '<path d="M18 86 h28 l4 48 h-36 z" fill="#1c2438"/>' +
+            '<ellipse cx="32" cy="86" rx="16" ry="7" fill="#314068"/>' +
+            '<ellipse cx="32" cy="86" rx="10" ry="4" fill="#d4a85a" opacity="0.35"/>' +
+            '<rect x="26" y="38" width="12" height="50" fill="url(#hs-brass)"/>' +
+            '<path d="M16 38 h32 l-6 14 h-20 z" fill="#8a6428"/>' +
+            '<path d="M32 8 c-10 14 -8 26 0 30 c8 -4 10 -16 0 -30 z" fill="#f3ead6" opacity="0.88"/>' +
+            '<path d="M32 8 c-10 14 -8 26 0 30 c8 -4 10 -16 0 -30 z" fill="none" stroke="#8a6428" stroke-width="1"/>' +
+          "</g>" +
+          '<g transform="translate(12 128)">' +
+            '<rect x="8" y="18" width="38" height="40" rx="3" fill="#1c2438" stroke="url(#hs-brass)" stroke-width="1.4"/>' +
+            '<rect x="14" y="24" width="26" height="16" fill="#314068"/>' +
+            '<path d="M20 8 h14 l4 12 h-22 z" fill="url(#hs-brass)"/>' +
+            '<path d="M48 6 q18 10 8 28" fill="none" stroke="#1c2438" stroke-width="1.4" stroke-linecap="round"/>' +
+            '<path d="M56 4 l18 6" stroke="#8a6428" stroke-width="2.2" stroke-linecap="round"/>' +
+          "</g>" +
+          '<g transform="translate(626 118)" filter="url(#hs-brass-shadow)">' +
+            '<circle cx="28" cy="36" r="30" fill="#1c2438"/>' +
+            '<circle cx="28" cy="36" r="30" fill="none" stroke="url(#hs-brass)" stroke-width="4.5"/>' +
+            '<circle cx="28" cy="36" r="24" fill="none" stroke="#ead08a" stroke-width="0.7" opacity="0.55"/>' +
+            '<g stroke="#d4a85a" stroke-width="1.4" stroke-linecap="round">' +
+              '<path d="M28 12 v5 M28 55 v5 M4 36 h5 M47 36 h5"/>' +
+            "</g>" +
+            '<path d="M28 36 L28 18" stroke="#f3ead6" stroke-width="2.1" stroke-linecap="round"/>' +
+            '<path d="M28 36 L46 36" stroke="#d4a85a" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<circle cx="28" cy="36" r="3.2" fill="#d4a85a"/>' +
+          "</g>" +
+          '<g transform="translate(508 118)" filter="url(#hs-brass-shadow)">' +
+            '<rect x="2" y="22" width="92" height="24" fill="#8c2e32" stroke="#2e2418" stroke-width="1"/>' +
+            '<rect x="48" y="6" width="36" height="20" fill="#243056" stroke="#2e2418" stroke-width="1"/>' +
+            '<rect x="80" y="26" width="22" height="14" fill="url(#hs-brass)"/>' +
+            '<circle cx="24" cy="48" r="11" fill="#1c2438" stroke="url(#hs-brass)" stroke-width="2"/>' +
+            '<circle cx="64" cy="48" r="11" fill="#1c2438" stroke="url(#hs-brass)" stroke-width="2"/>' +
+            '<circle cx="24" cy="48" r="2" fill="#d4a85a"/>' +
+            '<circle cx="64" cy="48" r="2" fill="#d4a85a"/>' +
+            '<rect x="12" y="2" width="9" height="22" fill="#8a6428"/>' +
+            '<path d="M16 2 q14 -16 24 0" fill="#f3ead6" opacity="0.82"/>' +
+            '<path d="M16 2 q14 -16 24 0" fill="none" stroke="#8a6428" stroke-width="0.8"/>' +
           "</g>" +
         "</svg>" +
         cap +
@@ -284,13 +385,17 @@
   function engineSvg() {
     return (
       '<svg class="engine" viewBox="0 0 160 80" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
-        '<rect x="8" y="40" width="110" height="28" fill="#8c2e32" stroke="#b8893a" stroke-width="2"/>' +
-        '<rect x="70" y="18" width="40" height="24" fill="#243056" stroke="#b8893a"/>' +
-        '<circle cx="36" cy="70" r="12" fill="#1c2438" stroke="#b8893a"/>' +
-        '<circle cx="88" cy="70" r="12" fill="#1c2438" stroke="#b8893a"/>' +
-        '<rect x="118" y="48" width="28" height="16" fill="#b8893a"/>' +
+        '<rect x="8" y="40" width="110" height="28" fill="#8c2e32" stroke="#8a6428" stroke-width="1.6"/>' +
+        '<rect x="70" y="18" width="40" height="24" fill="#243056" stroke="#d4a85a" stroke-width="1.3"/>' +
+        '<rect x="76" y="24" width="12" height="10" fill="#f3ead6" opacity="0.35"/>' +
+        '<circle cx="36" cy="70" r="12" fill="#1c2438" stroke="#d4a85a" stroke-width="2"/>' +
+        '<circle cx="88" cy="70" r="12" fill="#1c2438" stroke="#d4a85a" stroke-width="2"/>' +
+        '<circle cx="36" cy="70" r="2.4" fill="#d4a85a"/>' +
+        '<circle cx="88" cy="70" r="2.4" fill="#d4a85a"/>' +
+        '<rect x="118" y="48" width="28" height="16" fill="#b8893a" stroke="#8a6428" stroke-width="1"/>' +
         '<rect x="20" y="10" width="10" height="30" fill="#8a6428"/>' +
-        '<path d="M24 10 q16 -18 28 0" fill="#f3ead6" opacity="0.8"/>' +
+        '<path d="M24 10 q16 -18 28 0" fill="#f3ead6" opacity="0.82"/>' +
+        '<path d="M24 10 q16 -18 28 0" fill="none" stroke="#8a6428" stroke-width="0.8"/>' +
       "</svg>"
     );
   }
@@ -316,7 +421,8 @@
           '<p class="kicker">Time-traveler’s desk</p>' +
           '<h1 class="board-title">Railway of American eras</h1>' +
           (hidesLede() ? "" : '<p class="lede">Original station quizzes aligned to Cycle 3 U.S. history <em>topics</em>. Public-domain documents are quoted; memory-work sentences are not.</p>') +
-          '<div class="track-wrap"><div class="track">' + engineSvg() + stops + "</div></div>" +
+          '<div class="track-wrap"><div class="track">' + engineSvg() + stops +
+            '<span class="track-end" aria-hidden="true"></span></div></div>' +
           '<div class="actions">' +
             (state.band === "baby" ? '<button type="button" class="brass-btn touch" data-act="baby">Play car</button>' : "") +
             (pictureBand() ? '<button type="button" class="brass-btn touch" data-act="pictures">Picture tickets</button>' : "") +

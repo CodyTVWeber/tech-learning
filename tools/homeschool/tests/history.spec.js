@@ -68,6 +68,7 @@ test("standalone history shows a band picker, then the desk on a phone", async (
     const card = document.querySelector(".band-card");
     const cap = document.querySelector(".hero figcaption");
     const btn = document.querySelector(".topbar .icon-btn");
+    const svg = document.querySelector(".hero svg");
     const csCard = getComputedStyle(card);
     const csCap = cap ? getComputedStyle(cap) : null;
     const csBtn = btn ? getComputedStyle(btn) : null;
@@ -77,9 +78,14 @@ test("standalone history shows a band picker, then the desk on a phone", async (
       cardH: card.getBoundingClientRect().height,
       capPos: csCap && csCap.position,
       capBg: csCap && csCap.backgroundColor,
+      capFont: csCap && csCap.fontFamily,
+      capStyle: csCap && csCap.fontStyle,
       btnImage: csBtn && csBtn.backgroundImage,
       btnShadow: csBtn && csBtn.boxShadow,
       edges,
+      filters: svg ? svg.querySelectorAll("filter").length : 0,
+      shadows: svg ? svg.querySelectorAll("feDropShadow").length : 0,
+      paths: svg ? svg.querySelectorAll("path").length : 0,
     };
   });
   expect(craft.pageH, "picker height").toBeLessThan(1146);
@@ -87,9 +93,14 @@ test("standalone history shows a band picker, then the desk on a phone", async (
   expect(craft.cardH).toBeLessThanOrEqual(76);
   expect(craft.capPos).toBe("static");
   expect(craft.capBg).toMatch(/rgba?\(0, 0, 0, 0\)|transparent/);
+  expect(craft.capFont).toMatch(/Palatino|Iowan|Book Antiqua|Georgia/i);
+  expect(craft.capStyle).toBe("italic");
   expect(craft.btnImage).toBe("none");
   expect(craft.btnShadow).toBe("none");
   expect(new Set(craft.edges).size).toBeGreaterThanOrEqual(6);
+  expect(craft.filters).toBeGreaterThanOrEqual(1);
+  expect(craft.shadows).toBeGreaterThanOrEqual(1);
+  expect(craft.paths).toBeGreaterThanOrEqual(12);
   await minTarget(page, ".band-card");
   await minTarget(page, "#desk-menu-btn");
   await noClip(page, "#desk-menu-btn");
@@ -112,7 +123,7 @@ test("standalone history shows a band picker, then the desk on a phone", async (
   await noClip(page, ".station-stop .sign");
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/history-r2-mobile.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/history-r3-mobile.png" });
   await page.screenshot({ path: "/opt/cursor/artifacts/history-mobile-390x844.png", fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -137,31 +148,49 @@ test("desktop desk keeps the railway on screen", async ({ page }) => {
     const btn = document.querySelector(".topbar-tools .icon-btn");
     const brass = document.querySelector(".brass-btn");
     const sign = document.querySelector(".station-stop .sign");
+    const wrap = document.querySelector(".track-wrap");
+    const svg = document.querySelector(".hero svg");
     const csCap = cap ? getComputedStyle(cap) : null;
     const csBtn = btn ? getComputedStyle(btn) : null;
     const csBrass = brass ? getComputedStyle(brass) : null;
     const csSign = sign ? getComputedStyle(sign) : null;
+    const fade = wrap ? getComputedStyle(wrap, "::after") : null;
     return {
       capPos: csCap && csCap.position,
       capPad: csCap && parseFloat(csCap.paddingLeft),
+      capFont: csCap && csCap.fontFamily,
+      capStyle: csCap && csCap.fontStyle,
       btnImage: csBtn && csBtn.backgroundImage,
       btnBg: csBtn && csBtn.backgroundColor,
       brassImage: csBrass && csBrass.backgroundImage,
       brassShadow: csBrass && csBrass.boxShadow,
       signShadow: csSign && csSign.boxShadow,
+      fadeWidth: fade ? parseFloat(fade.width) : 0,
+      fadeImage: fade ? fade.backgroundImage : "",
+      fadeEvents: fade ? fade.pointerEvents : "",
+      filters: svg ? svg.querySelectorAll("filter").length : 0,
+      shadows: svg ? svg.querySelectorAll("feDropShadow").length : 0,
     };
   });
   expect(deskCraft.capPos).toBe("static");
   expect(deskCraft.capPad).toBeGreaterThanOrEqual(16);
+  expect(deskCraft.capFont).toMatch(/Palatino|Iowan|Book Antiqua|Georgia/i);
+  expect(deskCraft.capStyle).toBe("italic");
   expect(deskCraft.btnImage).toBe("none");
   expect(deskCraft.btnBg).toMatch(/rgba?\(0, 0, 0, 0\)|transparent/);
   expect(deskCraft.brassImage).toBe("none");
   expect(deskCraft.brassShadow).toBe("none");
   expect(String(deskCraft.signShadow)).not.toMatch(/2[0-9]px|3[0-9]px|40px/);
+  expect(deskCraft.fadeWidth).toBeGreaterThanOrEqual(56);
+  expect(deskCraft.fadeImage).toMatch(/gradient/i);
+  expect(deskCraft.fadeEvents).toBe("none");
+  expect(deskCraft.filters).toBeGreaterThanOrEqual(1);
+  expect(deskCraft.shadows).toBeGreaterThanOrEqual(1);
+  await expect(page.locator(".track-end")).toHaveCount(1);
   await noClip(page, ".hero figcaption");
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/history-r2-desktop.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/history-r3-desktop.png" });
   await page.screenshot({ path: "/opt/cursor/artifacts/history-desktop-1280x800.png", fullPage: true });
   expect(errors).toEqual([]);
 });
