@@ -13,20 +13,29 @@
 <body>
   <a class="skip" href="#main">Skip to trail</a>
   <div class="app" id="app">
-    <p class="untested-banner" role="status">Untested, awaiting parent test.</p>
-    <header class="mast">
-      <div class="mast-copy">
-        <p class="kicker">Herbarium bench</p>
-        <h1>Field Expedition</h1>
-        <p>Science · God's design</p>
-      </div>
-      <div class="mast-actions">
-        <span class="chip" id="band-pill">Trail</span>
-        <button type="button" class="quiet" id="btn-speak" aria-pressed="false" title="Read aloud">Read</button>
-        <button type="button" class="quiet" id="btn-camp" data-act="nav" data-id="camp">Map</button>
-        <button type="button" class="quiet" data-act="nav" data-id="picker">Trail</button>
-      </div>
-    </header>
+    <p class="untested-banner" hidden>Untested, awaiting parent test.</p>
+    <div class="field-chrome">
+      <header class="mast">
+        <div class="mast-copy">
+          <p class="kicker">Herbarium bench</p>
+          <h1>Field Expedition</h1>
+          <p>Science · God's design</p>
+        </div>
+        <div class="mast-actions">
+          <span class="chip" id="band-pill">Trail</span>
+          <button type="button" class="quiet" id="btn-speak" aria-pressed="false" title="Read aloud">Read</button>
+          <button type="button" class="quiet" data-act="nav" data-id="picker">Trail</button>
+        </div>
+      </header>
+      <nav class="tabs" aria-label="Field posts">
+        <button type="button" data-act="nav" data-view="camp" data-id="camp">Map</button>
+        <button type="button" data-act="nav" data-view="habitats" data-id="habitats">Habitats</button>
+        <button type="button" data-act="nav" data-view="tin" data-id="tin">Tin</button>
+        <button type="button" data-act="nav" data-view="lab" data-id="lab">Lab</button>
+        <button type="button" data-act="nav" data-view="body" data-id="body">Body</button>
+        <button type="button" data-act="nav" data-view="journal" data-id="journal">Journal</button>
+      </nav>
+    </div>
     <div class="field-hero" aria-hidden="true">
       <svg viewBox="0 0 720 200" preserveAspectRatio="xMidYMid meet" focusable="false">
         <defs>
@@ -63,19 +72,11 @@
         </g>
       </svg>
     </div>
-    <nav class="tabs" aria-label="Field posts">
-      <button type="button" data-act="nav" data-view="camp" data-id="camp">Map</button>
-      <button type="button" data-act="nav" data-view="habitats" data-id="habitats">Habitats</button>
-      <button type="button" data-act="nav" data-view="tin" data-id="tin">Tin</button>
-      <button type="button" data-act="nav" data-view="lab" data-id="lab">Lab</button>
-      <button type="button" data-act="nav" data-view="body" data-id="body">Body</button>
-      <button type="button" data-act="nav" data-view="journal" data-id="journal">Journal</button>
-    </nav>
     <main id="main">
       <section class="view" id="view-picker">
         <p class="kicker">Choose a trail</p>
         <h2>Which expedition?</h2>
-        <p class="lede">Pick the walk that fits the explorer. You can change trails later. No grades — only stamps, plates, and journal pages.</p>
+        <p class="lede">Pick a trail. Change it later. Stamps, not grades.</p>
         <div class="band-grid" id="band-grid"></div>
       </section>
 
@@ -102,7 +103,7 @@
       <section class="view" id="view-habitats">
         <p class="kicker">Habitats</p>
         <h2>Walk a place</h2>
-        <p class="lede">Every habitat is a stack of homes. Look, then stamp a find.</p>
+        <p class="lede">Look, then stamp a find.</p>
         <div class="grid wide" id="habitat-grid"></div>
       </section>
 
@@ -126,7 +127,7 @@
       <section class="view" id="view-magnify">
         <p class="kicker">Hand lens</p>
         <h2>Look closer</h2>
-        <p class="lede">Drag a finger across the plate. The copper lens enlarges the ink.</p>
+        <p class="lede">Drag across the plate. The lens enlarges the ink.</p>
         <div class="magnify-wrap" id="mag-wrap">
           <img id="mag-pic" class="hero-plate" src="images/specimens/oak-leaf.svg" alt="Plate under a hand lens">
           <div class="lens" id="lens" aria-hidden="true"></div>
@@ -138,7 +139,7 @@
       <section class="view" id="view-lab">
         <p class="kicker">Lab bench</p>
         <h2>Safe home experiments</h2>
-        <p class="lede">Print the steps. Ask a grown-up when the card says so. Toner-light sheets live in the printables folder.</p>
+        <p class="lede">Print the steps. Ask a grown-up when the card says so.</p>
         <p><a class="btn" href="printables/experiments.html">Open all printable labs</a></p>
         <div class="grid wide" id="lab-grid"></div>
       </section>
@@ -151,7 +152,7 @@
       <section class="view" id="view-body">
         <p class="kicker">Body station</p>
         <h2>Senses and inner workings</h2>
-        <p class="lede">The body is a designed workshop. Tap a sense. Older trails open the systems.</p>
+        <p class="lede">Tap a sense. Older trails open the systems.</p>
         <h3>Five senses</h3>
         <div class="grid" id="body-senses"></div>
         <h3>System trails</h3>
@@ -161,7 +162,7 @@
       <section class="view" id="view-machines">
         <p class="kicker">Machine shed</p>
         <h2>Six simple machines</h2>
-        <p class="lede">Levers in jaws. Ramps on hills. God filled the world with work-savers; people noticed and copied them.</p>
+        <p class="lede">Levers in jaws. Ramps on hills.</p>
         <div class="grid" id="machine-grid"></div>
       </section>
 
@@ -173,7 +174,7 @@
       <section class="view" id="view-weather">
         <p class="kicker">Weather hill</p>
         <h2>Sky notes</h2>
-        <p class="lede">Sun, wind, water on the move. Name the cloud. Watch a cycle in a bag.</p>
+        <p class="lede">Name the cloud. Watch a cycle in a bag.</p>
         <div class="grid" id="weather-grid"></div>
       </section>
 
@@ -185,7 +186,7 @@
       <section class="view" id="view-creation">
         <p class="kicker">Lookout</p>
         <h2>Creation field notes</h2>
-        <p class="lede">Public-domain Scripture and original notes. We look at kinds, records, design, and the sky.</p>
+        <p class="lede">Kinds, records, design, and the sky. Scripture: KJV.</p>
         <div id="creation-verses"></div>
         <div class="grid wide" id="creation-grid"></div>
       </section>
@@ -216,7 +217,7 @@
       <section class="view" id="view-journal">
         <p class="kicker">Field journal</p>
         <h2>Write what you saw</h2>
-        <p class="lede">Date, place, three true things. Pages stay on this device. No names required.</p>
+        <p class="lede">Date, place, three true things. No names required.</p>
         <p><a class="btn" href="printables/journal.html">Print a blank journal page</a>
            <a class="btn" href="printables/specimen-cards.html">Print specimen cards</a></p>
         <h3>Prompts</h3>

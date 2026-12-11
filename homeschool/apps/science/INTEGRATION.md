@@ -13,7 +13,7 @@ When `document.documentElement.dataset.runner === "1"`, **do not** register `sw.
 
 ## Untested
 
-Visible banner (not screen-reader-only): **Untested, awaiting parent test.**
+The colophon keeps **Untested, awaiting parent test.** Science hides its own top banner so field content starts high in the fold. The kit still shows `.hs-banner` in the runner.
 
 ## Precache
 
