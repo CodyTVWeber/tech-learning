@@ -11,6 +11,14 @@
     return '<p class="untested-banner" role="note">Untested, awaiting parent test.</p>';
   }
 
+  function audioStatusButton() {
+    var st = global.DrumAudio && global.DrumAudio.status ? global.DrumAudio.status() : { label: "Tap to enable", muted: false, unlocked: false };
+    var kind = st.muted ? "muted" : (st.unlocked ? "on" : "locked");
+    return '<button type="button" id="audio-status" class="audio-status is-' + kind +
+      '" data-act="audio-status" aria-pressed="' + (st.muted ? "true" : "false") + '">' +
+      esc(st.label) + "</button>";
+  }
+
   function appBar(ctx) {
     var pressed = ctx.muted ? "true" : "false";
     var mute = ctx.muted ? "Sound off" : "Sound on";
@@ -24,13 +32,24 @@
 
   function drumPad() {
     return '<div class="pad-dock">' +
-      '<div id="pad" class="pad" role="button" tabindex="0" aria-label="Snare drum pad">' +
+      '<div id="pad" class="pad" role="button" tabindex="0" aria-label="Snare drum pad. Left half left hand, right half right hand. Center is accent, edge is ghost.">' +
       '<div class="drum" aria-hidden="true">' +
       '<span class="drum-lugs"></span>' +
       '<span class="drum-shell"></span>' +
       '<span class="drum-hoop"></span>' +
-      '<span class="drum-head"><span class="drum-collar"></span></span>' +
+      '<span class="drum-head">' +
+      '<span class="zone-ring zone-edge"></span>' +
+      '<span class="zone-ring zone-mid"></span>' +
+      '<span class="zone-ring zone-center"></span>' +
+      '<span class="hand-split"></span>' +
+      '<span class="hand-flash hand-flash-L"></span>' +
+      '<span class="hand-flash hand-flash-R"></span>' +
+      '<span class="drum-collar"></span>' +
+      '<span class="hand-label hand-label-L">L</span>' +
+      '<span class="hand-label hand-label-R">R</span>' +
+      "</span>" +
       '<span class="drum-badge">Tap</span>' +
+      '<span id="ripple" class="ripple" hidden></span>' +
       "</div></div></div>";
   }
 
@@ -54,17 +73,58 @@
       "</div>";
   }
 
+  function speedLabel(speed) {
+    return Math.round((Number(speed) || 1) * 100) + "%";
+  }
+
+  function loopLabel(mode) {
+    if (mode === "bar") return "Loop bar";
+    if (mode === "phrase") return "Loop 2 bars";
+    return "Loop off";
+  }
+
+  function practiceTray(ctx) {
+    var s = ctx.state;
+    if (!s.practiceOpen || s.phase === "done") return "";
+    var running = s.phase === "run";
+    var spdDis = running ? " disabled" : "";
+    var lat = s.lineupMs != null ? s.lineupMs : Math.round((s.latencyMs || 0));
+    if (lat == null || !isFinite(lat)) lat = 0;
+    return '<div class="practice-tray" id="practice-tray">' +
+      '<button type="button" id="count-in" data-act="count-in" aria-pressed="' +
+      (s.countIn ? "true" : "false") + '">' + (s.countIn ? "Count-in on" : "Count-in off") + "</button>" +
+      '<button type="button" data-act="speed-down" aria-label="Slower practice"' + spdDis + ">−</button>" +
+      '<span class="practice-speed" id="practice-speed">' + esc(speedLabel(s.speed)) + "</span>" +
+      '<button type="button" data-act="speed-up" aria-label="Faster practice"' + spdDis + ">+</button>" +
+      '<button type="button" id="loop-mode" data-act="loop-mode" aria-pressed="' +
+      (s.loopMode === "off" ? "false" : "true") + '">' + esc(loopLabel(s.loopMode)) + "</button>" +
+      '<button type="button" data-act="latency-down" aria-label="Less offset">−</button>' +
+      '<span class="practice-ms" id="latency-ms">' + esc(lat) + " ms</span>" +
+      '<button type="button" data-act="latency-up" aria-label="More offset">+</button>' +
+      "</div>";
+  }
+
   function reportBlock(s) {
     if (!s.report) return s.endText ? '<p class="end-line">' + esc(s.endText) + "</p>" : "";
     var r = s.report;
     var html = '<div class="report" id="report">';
     if (s.endText) html += '<p class="end-line">' + esc(s.endText) + "</p>";
     html += '<p class="hit-line">' + esc(r.landedLine) + "</p>";
+    if (r.stickLine) html += '<p class="hit-line" id="stick-line">' + esc(r.stickLine) + "</p>";
+    if (r.dynLine) html += '<p class="hit-line" id="dyn-line">' + esc(r.dynLine) + "</p>";
     html += '<p class="mark-line">Shed mark: ' + esc(r.mark) + ". Timing: " + esc(r.lean) + ".</p>";
     if (r.streakLine) html += '<p class="hit-line">' + esc(r.streakLine) + "</p>";
     html += '<p class="tip">' + esc(r.tip) + "</p>";
     html += "</div>";
     return html;
+  }
+
+  function barText(s) {
+    var total = global.DrumStaff.measureCount(s.totalBeats);
+    var bar = (s.page || 0) + 1;
+    if (bar > total) bar = total;
+    if (bar < 1) bar = 1;
+    return "Bar " + bar + " / " + total;
   }
 
   function playStage(ctx) {
@@ -81,6 +141,8 @@
       if (hasNext) tools += '<button type="button" id="next" data-act="next">Next</button>';
     } else {
       tools += '<button type="button" class="btn-primary" id="start" data-act="start">' + startLabel + "</button>";
+      tools += '<button type="button" id="practice" data-act="practice" aria-pressed="' +
+        (s.practiceOpen ? "true" : "false") + '">Practice</button>';
     }
     tools += "</div>";
     var kind = ex.kind ? ' data-kind="' + esc(ex.kind) + '"' : "";
@@ -88,6 +150,8 @@
       '<section class="staff-pane" aria-label="Snare chart">' +
       '<header class="chart-head">' +
       '<h1 class="chart-title"><span>' + esc(ex.title) + "</span><span>" + esc(s.bpm || ex.bpm) + " BPM</span></h1>" +
+      '<div class="chart-status">' + audioStatusButton() +
+      '<p id="bar-indicator" class="bar-indicator">' + esc(barText(s)) + "</p></div>" +
       (s.endText ? "" : '<p class="blurb">' + esc(ex.blurb) + "</p>") +
       streak +
       "</header>" +
@@ -96,6 +160,7 @@
       '<div id="staff-host"></div></div>' +
       reportBlock(s) +
       metroBar(ctx) +
+      practiceTray(ctx) +
       tools +
       "</section>" +
       drumPad() +
@@ -109,6 +174,7 @@
         esc(label) + "</button>";
     }).join("");
     return '<div class="stage"><div class="sheet" id="bands">' +
+      audioStatusButton() +
       "<h1>Choose a band</h1>" +
       '<p class="lede">Pick who is playing. The drum line changes with the band.</p>' +
       buttons +
@@ -143,6 +209,7 @@
       "</div>" +
       (ctx.state.importMsg ? '<p class="lede" id="import-msg">' + esc(ctx.state.importMsg) + "</p>" : "");
     return '<div class="stage"><div class="sheet">' +
+      audioStatusButton() +
       '<button type="button" id="back" data-act="back">Back to the drum</button>' +
       '<button type="button" data-act="lineup">Line up taps</button>' +
       "<h1>Set list</h1>" +
@@ -160,14 +227,28 @@
   function lineupStage(ctx) {
     var save = ctx.state.lineupMs == null ? "" :
       '<button type="button" class="btn-primary" data-act="save-lineup">Save lineup</button>';
+    var lat = Number(ctx.state.latencyMs) || 0;
+    var motion = ctx.state.motionBoost ? "true" : "false";
     return '<div class="stage lineup-stage">' +
       '<div class="sheet">' +
+      audioStatusButton() +
       '<button type="button" id="back" data-act="back">Back to the drum</button>' +
       "<h1>Line up taps</h1>" +
       "<p class=\"lede\">You will hear eight clicks. Tap the pad with each click. We store the shift on this phone.</p>" +
       '<p class="end-line" id="lineup-msg">' + esc(ctx.state.lineupMsg) + "</p>" +
       '<button type="button" class="btn-primary" id="lineup-go" data-act="lineup-go">Hear the clicks</button>' +
       save +
+      '<h2>Offset</h2>' +
+      '<p class="lede">Shift audio and the playhead for headphone or phone lag.</p>' +
+      '<div class="latency-row">' +
+      '<label for="latency-slider">Offset</label>' +
+      '<input id="latency-slider" type="range" min="-250" max="250" step="5" value="' + esc(lat) +
+      '" data-act="latency-slider" aria-valuemin="-250" aria-valuemax="250" aria-valuenow="' + esc(lat) + '">' +
+      '<span id="latency-slider-ms">' + esc(lat) + " ms</span>" +
+      "</div>" +
+      '<button type="button" id="motion" data-act="motion" aria-pressed="' + motion + '">' +
+      (ctx.state.motionBoost ? "Motion boost on" : "Motion boost off") + "</button>" +
+      '<p class="lede">Motion boost uses this phone’s shake, if allowed. Rings still set the hit if motion is off.</p>' +
       "</div>" +
       drumPad() +
       "</div>";
@@ -189,38 +270,152 @@
     return body;
   }
 
-  function mountStaff(state) {
+  function prefersReduce() {
+    try {
+      return !!(global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function loopOpts(state) {
+    var total = global.DrumStaff.measureCount(state.totalBeats);
+    var looping = state.exercise && state.exercise.kind === "rudiment";
+    var loopStart = 0;
+    var loopBars = 0;
+    if (state.loopMode === "bar") {
+      loopStart = state.loopFrom != null ? state.loopFrom : (state.page || 0);
+      loopBars = 1;
+      looping = true;
+    } else if (state.loopMode === "phrase") {
+      loopStart = state.loopFrom != null ? state.loopFrom : ((state.page || 0) - ((state.page || 0) % 2));
+      loopBars = 2;
+      if (loopStart + loopBars > total) loopBars = Math.max(1, total - loopStart);
+      looping = true;
+    }
+    return { looping: looping, loopStart: loopStart, loopBars: loopBars, total: total };
+  }
+
+  function nextFor(state, current) {
+    var opts = loopOpts(state);
+    return global.DrumStaff.nextBar(current, opts.total, opts.looping, opts.loopStart, opts.loopBars);
+  }
+
+  var staffFitHooked = false;
+
+  function fitStaffWindow() {
+    var host = document.getElementById("staff-host");
+    var win = host && host.querySelector(".staff-window");
+    if (!host || !win || !host.classList.contains("is-rolling")) return;
+    var r = host.getBoundingClientRect();
+    var aw = global.DrumStaff.VW;
+    var ah = 248;
+    var w = r.width;
+    var h = r.height;
+    if (w < 8 || h < 8) return;
+    if (w / h > aw / ah) {
+      win.style.height = h + "px";
+      win.style.width = Math.max(8, Math.round(h * aw / ah)) + "px";
+    } else {
+      win.style.width = w + "px";
+      win.style.height = Math.max(8, Math.round(w * ah / aw)) + "px";
+    }
+  }
+
+  function hookStaffFit() {
+    if (staffFitHooked) return;
+    staffFitHooked = true;
+    global.addEventListener("resize", fitStaffWindow);
+  }
+
+  function mountStaff(state, flags) {
     var host = document.getElementById("staff-host");
     if (!host || !state.exercise) return;
+    flags = flags || {};
+    if (state.phase === "done") {
+      host.className = "is-long";
+      host.innerHTML = global.DrumStaff.summarySVG(state.notes, state.totalBeats);
+      return;
+    }
+    var current = state.page || 0;
+    var next = nextFor(state, current);
+    var from = flags.roll && state.prevPage != null && state.prevPage !== current ? state.prevPage : null;
+    var reduce = prefersReduce();
+    host.className = "is-rolling";
+    function frameHtml(fromBar) {
+      return '<div class="staff-window">' +
+        '<div class="staff-roll" id="staff-roll">' +
+        global.DrumStaff.rollingSVG(state.notes, state.totalBeats, {
+          current: current,
+          next: next,
+          from: fromBar,
+          showWords: true
+        }) + "</div>" +
+        '<div id="playhead" class="playhead" aria-hidden="true"></div></div>';
+    }
     var raw = 0;
     if (state.t0 && state.beatDur && state.phase === "run") {
       raw = (global.DrumAudio.now() - state.t0) / state.beatDur;
     }
-    var measures = global.DrumStaff.measureCount(state.totalBeats);
-    host.className = measures > 4 ? "is-long" : "is-fit";
-    host.innerHTML = global.DrumStaff.chartSVG(state.notes, state.totalBeats, raw, { showWords: true });
+    var rollFrom = (!reduce && from != null) ? from : null;
+    host.innerHTML = frameHtml(rollFrom);
+    hookStaffFit();
+    fitStaffWindow();
+    requestAnimationFrame(fitStaffWindow);
+    placePlayhead(state, raw);
+    refreshBar(state);
+    var roll = document.getElementById("staff-roll");
+    if (roll && rollFrom != null) {
+      roll.classList.add("is-roll");
+      var done = function () {
+        roll.removeEventListener("animationend", done);
+        state.prevPage = current;
+        host.innerHTML = frameHtml(null);
+        fitStaffWindow();
+        placePlayhead(state, raw);
+      };
+      roll.addEventListener("animationend", done);
+    }
+  }
+
+  function placePlayhead(state, absBeat) {
+    var lat = 0;
+    try { lat = Number(localStorage.getItem("hs.drums.latencyMs")) || 0; } catch (e) { lat = 0; }
+    var visual = absBeat;
+    if (state.phase === "run" && state.beatDur) visual = absBeat - (lat / 1000) / state.beatDur;
+    var pt = global.DrumStaff.playheadPoint(visual < 0 ? 0 : visual, state.totalBeats);
+    var inBar = visual < 0 ? 0 : Math.min(3.999, visual - (state.page || 0) * 4);
+    if (inBar < 0) inBar = 0;
+    var x = global.DrumStaff.xForBeat(inBar);
+    var pct = (x / global.DrumStaff.VW) * 100;
+    var el = document.getElementById("playhead");
+    if (el) el.style.left = pct + "%";
+    return pt;
+  }
+
+  function refreshBar(state) {
+    var el = document.getElementById("bar-indicator");
+    if (!el) return;
+    var total = global.DrumStaff.measureCount(state.totalBeats);
+    var bar = (state.page || 0) + 1;
+    if (bar > total) bar = total;
+    el.textContent = "Bar " + bar + " / " + total;
   }
 
   function movePlayhead(state, absBeat) {
-    var pt = global.DrumStaff.playheadPoint(absBeat, state.totalBeats);
-    var line = document.getElementById("playhead");
-    if (line) {
-      line.setAttribute("x1", String(pt.x));
-      line.setAttribute("x2", String(pt.x));
-      line.setAttribute("y1", String(pt.y1));
-      line.setAttribute("y2", String(pt.y2));
+    var total = global.DrumStaff.measureCount(state.totalBeats);
+    var beat = absBeat < 0 ? 0 : absBeat;
+    var page = Math.floor(beat / 4);
+    if (page >= total) page = total - 1;
+    if (page < 0) page = 0;
+    if (page !== state.page) {
+      state.prevPage = state.page;
+      state.page = page;
+      mountStaff(state, { roll: true });
+      return;
     }
-    var nodes = document.querySelectorAll("#staff .measure-bg");
-    var i;
-    for (i = 0; i < nodes.length; i++) {
-      var on = nodes[i].getAttribute("data-m") === String(pt.measure);
-      nodes[i].setAttribute("data-current", on ? "1" : "0");
-      nodes[i].setAttribute("opacity", on ? "0.12" : "0");
-    }
-    var current = document.querySelector('#staff .measure[data-m="' + pt.measure + '"]');
-    if (current && current.scrollIntoView) {
-      current.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }
+    placePlayhead(state, absBeat);
+    refreshBar(state);
   }
 
   function setMarker(i, word) {
@@ -237,6 +432,13 @@
       head.setAttribute("fill", hf);
       head.setAttribute("stroke", hf);
     }
+  }
+
+  function setStick(i, ok) {
+    var el = document.querySelector('#app .stick[data-i="' + i + '"]');
+    if (!el) return;
+    el.setAttribute("fill", ok ? "#2c6b4c" : "#8a3333");
+    el.setAttribute("data-hand", ok ? "match" : "miss");
   }
 
   function setLive(text) {
@@ -268,6 +470,34 @@
     el.textContent = "Streak " + n;
   }
 
+  function flashPad(hand, vel, x, y) {
+    var pad = document.getElementById("pad");
+    if (!pad) return;
+    pad.classList.add("is-hit");
+    if (hand === "L" || hand === "R") {
+      pad.classList.add("hit-" + hand);
+      setTimeout(function () { pad.classList.remove("hit-" + hand); }, 140);
+    }
+    if (vel) {
+      pad.classList.add("hit-vel-" + vel);
+      setTimeout(function () { pad.classList.remove("hit-vel-" + vel); }, 140);
+    }
+    var ripple = document.getElementById("ripple");
+    var drum = pad.querySelector(".drum");
+    if (ripple && drum && x != null && y != null) {
+      var box = drum.getBoundingClientRect();
+      var size = vel === "f" || vel === "ff" ? 72 : vel === "p" || vel === "pp" ? 36 : 52;
+      ripple.hidden = false;
+      ripple.style.width = size + "px";
+      ripple.style.height = size + "px";
+      ripple.style.left = (x - box.left - size / 2) + "px";
+      ripple.style.top = (y - box.top - size / 2) + "px";
+      ripple.classList.remove("is-pop");
+      void ripple.offsetWidth;
+      ripple.classList.add("is-pop");
+    }
+  }
+
   function updateHud(state, raw) {
     var el = document.getElementById("count");
     var view = document.querySelector("#app .staff-view");
@@ -297,12 +527,26 @@
     setStreak(state.streak);
   }
 
+  function refreshAudioStatus() {
+    var st = global.DrumAudio && global.DrumAudio.status ? global.DrumAudio.status() : null;
+    if (!st) return;
+    var nodes = document.querySelectorAll("#audio-status");
+    var i;
+    for (i = 0; i < nodes.length; i++) {
+      var btn = nodes[i];
+      btn.textContent = st.label;
+      btn.setAttribute("aria-pressed", st.muted ? "true" : "false");
+      btn.className = "audio-status is-" + (st.muted ? "muted" : (st.unlocked ? "on" : "locked"));
+    }
+    var muteBtn = document.getElementById("mute");
+    if (muteBtn) {
+      muteBtn.textContent = st.muted ? "Sound off" : "Sound on";
+      muteBtn.setAttribute("aria-pressed", st.muted ? "true" : "false");
+    }
+  }
+
   function refreshMuteButton() {
-    var btn = document.getElementById("mute");
-    if (!btn) return;
-    var on = global.DrumAudio.muted();
-    btn.textContent = on ? "Sound off" : "Sound on";
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    refreshAudioStatus();
   }
 
   function refreshMetroButton(on) {
@@ -319,18 +563,52 @@
     if (title) title.textContent = bpm + " BPM";
   }
 
+  function refreshPractice(state) {
+    var speed = document.getElementById("practice-speed");
+    if (speed) speed.textContent = speedLabel(state.speed);
+    var loop = document.getElementById("loop-mode");
+    if (loop) {
+      loop.textContent = loopLabel(state.loopMode);
+      loop.setAttribute("aria-pressed", state.loopMode === "off" ? "false" : "true");
+    }
+    var cin = document.getElementById("count-in");
+    if (cin) {
+      cin.textContent = state.countIn ? "Count-in on" : "Count-in off";
+      cin.setAttribute("aria-pressed", state.countIn ? "true" : "false");
+    }
+    var ms = document.getElementById("latency-ms");
+    var shown = state.lineupMs != null ? state.lineupMs : Math.round(state.latencyMs || 0);
+    if (ms) ms.textContent = shown + " ms";
+    var slider = document.getElementById("latency-slider");
+    if (slider) {
+      slider.value = String(shown);
+      slider.setAttribute("aria-valuenow", String(shown));
+    }
+    var sliderMs = document.getElementById("latency-slider-ms");
+    if (sliderMs) sliderMs.textContent = shown + " ms";
+  }
+
   global.DrumUI = {
     esc: esc,
     html: html,
     mountStaff: mountStaff,
     movePlayhead: movePlayhead,
+    placePlayhead: placePlayhead,
     setMarker: setMarker,
+    setStick: setStick,
     setLive: setLive,
     setPulse: setPulse,
     setStreak: setStreak,
+    flashPad: flashPad,
     updateHud: updateHud,
     refreshMuteButton: refreshMuteButton,
+    refreshAudioStatus: refreshAudioStatus,
     refreshMetroButton: refreshMetroButton,
-    refreshBpm: refreshBpm
+    refreshBpm: refreshBpm,
+    refreshPractice: refreshPractice,
+    refreshBar: refreshBar,
+    loopOpts: loopOpts,
+    nextFor: nextFor,
+    prefersReduce: prefersReduce
   };
 })(window);

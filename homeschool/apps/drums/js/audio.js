@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  var PEAK = { pp: 0.12, p: 0.22, mp: 0.36, mf: 0.5, f: 0.68, ff: 0.88 };
+  var PEAK = { pp: 0.22, p: 0.34, mp: 0.5, mf: 0.72, f: 0.9, ff: 1 };
   var ctx = null;
   var master = null;
   var countBus = null;
@@ -9,12 +9,17 @@
   var metroOn = true;
   var nodes = [];
   var soundCount = 0;
+  var clickCount = 0;
   var metroTimer = 0;
   var metroNext = 0;
   var metroBeat = 0;
   var metroBpm = 80;
   var metroPulse = null;
   var songSource = null;
+  var unlocked = false;
+  var primed = false;
+  var silentBuf = null;
+  var onStatus = null;
 
   function muted() {
     try {
@@ -25,13 +30,62 @@
     }
   }
 
+  function liveGain() {
+    var g = muted() ? 0 : 1;
+    return g === 0 || g === 1 ? g : 1;
+  }
+
+  function setPlaybackSession() {
+    try {
+      var session = global.navigator && navigator.audioSession;
+      if (session && session.type !== "playback") session.type = "playback";
+    } catch (e) {}
+  }
+
+  function notify() {
+    if (typeof onStatus === "function") {
+      try { onStatus(status()); } catch (e) {}
+    }
+  }
+
+  function prime(c) {
+    if (!c) return;
+    try {
+      if (!silentBuf || silentBuf.sampleRate !== c.sampleRate) {
+        silentBuf = c.createBuffer(1, Math.max(1, Math.floor(c.sampleRate * 0.05)), c.sampleRate);
+      }
+      var src = c.createBufferSource();
+      src.buffer = silentBuf;
+      var g = c.createGain();
+      g.gain.value = 0.0001;
+      src.connect(g);
+      g.connect(c.destination);
+      src.start(0);
+    } catch (e) {}
+    try {
+      var o = c.createOscillator();
+      var og = c.createGain();
+      og.gain.value = 0.0001;
+      o.connect(og);
+      og.connect(c.destination);
+      o.start(0);
+      o.stop(c.currentTime + 0.04);
+    } catch (e) {}
+  }
+
   function ensure() {
     if (ctx) return ctx;
     var AC = global.AudioContext || global.webkitAudioContext;
     if (!AC) return null;
-    ctx = new AC();
+    setPlaybackSession();
+    try {
+      ctx = new AC({ latencyHint: "interactive" });
+    } catch (e) {
+      ctx = new AC();
+    }
     master = ctx.createGain();
-    master.gain.value = muted() ? 0 : 1;
+    var g = liveGain();
+    master.gain.value = g;
     master.connect(ctx.destination);
     countBus = ctx.createGain();
     countBus.gain.value = 1;
@@ -39,32 +93,66 @@
     metroBus = ctx.createGain();
     metroBus.gain.value = metroOn ? 1 : 0;
     metroBus.connect(master);
+    ctx.addEventListener("statechange", function () {
+      if (ctx && ctx.state === "running") unlocked = true;
+      notify();
+    });
     return ctx;
   }
 
   function applyMute() {
     if (!ctx || !master) return;
-    master.gain.setValueAtTime(muted() ? 0 : 1, ctx.currentTime);
+    var g = liveGain();
+    try {
+      master.gain.cancelScheduledValues(ctx.currentTime);
+    } catch (e) {}
+    master.gain.setValueAtTime(g, ctx.currentTime);
+    notify();
   }
 
   function setMetro(on) {
     metroOn = !!on;
-    if (ctx && metroBus) metroBus.gain.setValueAtTime(metroOn ? 1 : 0, ctx.currentTime);
+    if (ctx && metroBus) {
+      metroBus.gain.setValueAtTime(metroOn ? 1 : 0, ctx.currentTime);
+    }
   }
 
   function unlockSync() {
+    setPlaybackSession();
     var c = ensure();
-    if (c && c.state === "suspended") c.resume();
+    if (!c) return null;
+    if (!primed || c.state !== "running") {
+      prime(c);
+      primed = true;
+    }
+    if (c.state === "suspended" || c.state === "interrupted") {
+      try {
+        var p = c.resume();
+        if (p && typeof p.then === "function") {
+          p.then(function () {
+            unlocked = true;
+            prime(c);
+            applyMute();
+            notify();
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+    if (c.state === "running") unlocked = true;
+    applyMute();
+    notify();
     return c;
   }
 
   function env(at, attack, hold, release, peak) {
     var g = ctx.createGain();
     var a = Math.max(0.001, attack);
-    g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), at + a);
-    g.gain.setValueAtTime(Math.max(0.0002, peak), at + a + hold);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + a + hold + release);
+    var p = Math.max(0.0002, peak);
+    var t = Math.max(at, ctx.currentTime);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(p, t + a);
+    g.gain.setValueAtTime(p, t + a + hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + release);
     return g;
   }
 
@@ -85,17 +173,28 @@
     return PEAK[dynamic] || PEAK.mf;
   }
 
+  function playWhen(c, when) {
+    var now = c.currentTime;
+    if (when == null || !isFinite(when)) return now;
+    return Math.max(now, when);
+  }
+
   function playSnare(when, dynamic) {
-    var c = ensure();
-    if (!c || muted()) return;
-    var t = Math.max(c.currentTime, when || c.currentTime);
+    var c = unlockSync();
+    if (!c) return;
+    if (muted()) return;
+    var t = playWhen(c, when);
     var peak = peakFor(dynamic);
+    var snap = dynamic === "ff" || dynamic === "f" ? 1 : dynamic === "p" || dynamic === "pp" ? 0 : 0.5;
+    var bodyHz = 168 + snap * 48;
+    var noiseHz = 900 + snap * 900;
+    var rattleHz = 2400 + snap * 1800;
 
     var body = c.createOscillator();
     body.type = "sine";
-    body.frequency.setValueAtTime(188, t);
-    body.frequency.exponentialRampToValueAtTime(72, t + 0.18);
-    var bg = env(t, 0.003, 0.018, 0.15, peak);
+    body.frequency.setValueAtTime(bodyHz, t);
+    body.frequency.exponentialRampToValueAtTime(64 + snap * 18, t + 0.18);
+    var bg = env(t, 0.003, 0.018, 0.12 + (1 - snap) * 0.06, peak);
     body.connect(bg);
     bg.connect(master);
     body.start(t);
@@ -106,8 +205,8 @@
     noise.buffer = noiseBuffer(c, 0.1);
     var hp = c.createBiquadFilter();
     hp.type = "highpass";
-    hp.frequency.setValueAtTime(1900, t);
-    var ng = env(t, 0.002, 0.01, 0.08, peak * 0.72);
+    hp.frequency.setValueAtTime(noiseHz, t);
+    var ng = env(t, 0.002, 0.01, 0.08, peak * (0.55 + snap * 0.28));
     noise.connect(hp);
     hp.connect(ng);
     ng.connect(master);
@@ -119,8 +218,8 @@
     rattle.buffer = noiseBuffer(c, 0.055);
     var hp2 = c.createBiquadFilter();
     hp2.type = "highpass";
-    hp2.frequency.setValueAtTime(4200, t);
-    var rg = env(t, 0.001, 0.006, 0.04, peak * 0.44);
+    hp2.frequency.setValueAtTime(rattleHz, t);
+    var rg = env(t, 0.001, 0.006, 0.04, peak * (0.22 + snap * 0.32));
     rattle.connect(hp2);
     hp2.connect(rg);
     rg.connect(master);
@@ -131,14 +230,14 @@
   }
 
   function playKick(when) {
-    var c = ensure();
+    var c = unlockSync();
     if (!c || muted()) return;
-    var t = Math.max(c.currentTime, when);
+    var t = playWhen(c, when);
     var osc = c.createOscillator();
     osc.type = "sine";
     osc.frequency.setValueAtTime(98, t);
     osc.frequency.exponentialRampToValueAtTime(42, t + 0.14);
-    var g = env(t, 0.004, 0.03, 0.16, 0.55);
+    var g = env(t, 0.004, 0.03, 0.16, 0.7);
     osc.connect(g);
     g.connect(master);
     osc.start(t);
@@ -147,15 +246,15 @@
   }
 
   function playHat(when) {
-    var c = ensure();
+    var c = unlockSync();
     if (!c || muted()) return;
-    var t = Math.max(c.currentTime, when);
+    var t = playWhen(c, when);
     var noise = c.createBufferSource();
     noise.buffer = noiseBuffer(c, 0.04);
     var hp = c.createBiquadFilter();
     hp.type = "highpass";
-    hp.frequency.setValueAtTime(7000, t);
-    var g = env(t, 0.001, 0.008, 0.03, 0.12);
+    hp.frequency.setValueAtTime(5000, t);
+    var g = env(t, 0.001, 0.008, 0.03, 0.22);
     noise.connect(hp);
     hp.connect(g);
     g.connect(master);
@@ -165,18 +264,23 @@
   }
 
   function scheduleClick(when, bus) {
-    var c = ensure();
+    var c = ctx || unlockSync();
     if (!c) return;
+    if (c.state !== "running") unlockSync();
+    if (muted()) return;
     var t = when;
+    if (t < c.currentTime - 0.02) return;
+    t = Math.max(t, c.currentTime);
     var osc = c.createOscillator();
     osc.type = "square";
     osc.frequency.setValueAtTime(bus === "count" ? 1320 : 1040, t);
-    var g = env(t, 0.002, 0.008, 0.03, bus === "count" ? 0.22 : 0.16);
+    var g = env(t, 0.002, 0.008, 0.04, bus === "count" ? 0.42 : 0.32);
     osc.connect(g);
     g.connect(bus === "metro" ? metroBus : countBus);
     osc.start(t);
-    osc.stop(t + 0.05);
+    osc.stop(t + 0.06);
     track(osc);
+    clickCount += 1;
   }
 
   function scheduleGroove(t0, beatDur, totalBeats) {
@@ -191,13 +295,14 @@
   }
 
   function playBuffer(buffer, when) {
-    var c = ensure();
+    var c = unlockSync();
     if (!c || !buffer) return;
+    if (muted()) return;
     stopSong();
     songSource = c.createBufferSource();
     songSource.buffer = buffer;
     songSource.connect(master);
-    songSource.start(Math.max(c.currentTime, when));
+    songSource.start(playWhen(c, when));
     track(songSource);
   }
 
@@ -229,6 +334,10 @@
 
   function metroSched() {
     if (!ctx) return;
+    if (ctx.state !== "running") {
+      try { ctx.resume(); } catch (e) {}
+      return;
+    }
     var horizon = ctx.currentTime + 0.12;
     var dur = 60 / metroBpm;
     while (metroNext < horizon) {
@@ -246,7 +355,7 @@
   }
 
   function startFreeMetro(bpm, onPulse) {
-    var c = ensure();
+    var c = unlockSync();
     if (!c) return;
     stopFreeMetro();
     metroBpm = bpm;
@@ -259,6 +368,24 @@
 
   function setMetroBpm(bpm) {
     metroBpm = bpm;
+  }
+
+  function status() {
+    var masterG = master ? master.gain.value : null;
+    var metroG = metroBus ? metroBus.gain.value : null;
+    var countG = countBus ? countBus.gain.value : null;
+    return {
+      hasContext: !!ctx,
+      state: ctx ? ctx.state : "none",
+      unlocked: unlocked && !!(ctx && ctx.state === "running"),
+      muted: muted(),
+      masterGain: masterG,
+      metroGain: metroG,
+      countGain: countG,
+      wired: !!(ctx && master && countBus && metroBus),
+      sampleRate: ctx ? ctx.sampleRate : 0,
+      label: muted() ? "Sound: Muted" : (unlocked && ctx && ctx.state === "running" ? "Audio: On" : "Tap to enable")
+    };
   }
 
   global.addEventListener("hs-mute", function () {
@@ -282,6 +409,9 @@
     stopFreeMetro: stopFreeMetro,
     setMetroBpm: setMetroBpm,
     stopAll: stopAll,
-    soundCount: function () { return soundCount; }
+    soundCount: function () { return soundCount; },
+    clickCount: function () { return clickCount; },
+    status: status,
+    onStatus: function (fn) { onStatus = fn; }
   };
 })(window);

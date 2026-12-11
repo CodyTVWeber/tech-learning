@@ -28,6 +28,12 @@
     return "trying";
   }
 
+  function velBucket(dynamic) {
+    if (dynamic === "pp" || dynamic === "p") return "p";
+    if (dynamic === "f" || dynamic === "ff") return "f";
+    return "mf";
+  }
+
   function summarize(notes, extras, bestStreak) {
     var need = playable(notes);
     var perfect = countJudge(notes, "Perfect");
@@ -39,6 +45,19 @@
       return n.offsetMs != null && (n.judge === "Perfect" || n.judge === "Good");
     }).map(function (n) { return n.offsetMs; });
     var avg = mean(offsets);
+    var stickNeed = need.filter(function (n) { return n.stick === "R" || n.stick === "L"; });
+    var stickHit = stickNeed.filter(function (n) {
+      return n.hand && n.hand === n.stick && (n.judge === "Perfect" || n.judge === "Good");
+    }).length;
+    var dynNeed = need.filter(function (n) {
+      var bucket = velBucket(n.dynamic);
+      return n.accent || bucket === "p" || bucket === "f";
+    });
+    var dynHit = dynNeed.filter(function (n) {
+      if (!(n.judge === "Perfect" || n.judge === "Good")) return false;
+      if (!n.vel) return false;
+      return velBucket(n.vel) === velBucket(n.dynamic);
+    }).length;
     return {
       need: need.length,
       perfect: perfect,
@@ -50,7 +69,11 @@
       lean: leanWord(avg),
       avgMs: Math.round(avg),
       bestStreak: bestStreak || 0,
-      mark: markWord(hitRate)
+      mark: markWord(hitRate),
+      stickNeed: stickNeed.length,
+      stickHit: stickHit,
+      dynNeed: dynNeed.length,
+      dynHit: dynHit
     };
   }
 
@@ -70,6 +93,12 @@
     }
     if (summary.miss >= 3 && kind === "rudiment") {
       return "Slow the clicks and say the sticking out loud, then tap.";
+    }
+    if (summary.stickNeed && summary.stickHit < summary.stickNeed / 2) {
+      return "Watch the R and L under the notes. Left half of the pad is L. Right half is R.";
+    }
+    if (summary.dynNeed && summary.dynHit < summary.dynNeed / 2) {
+      return "Center of the pad is an accent. The edge is a quiet ghost.";
     }
     if (summary.miss >= 3 && kind === "lesson") {
       return "Keep the backbeat on two and four. Ghost notes stay small.";
@@ -93,11 +122,24 @@
     return line;
   }
 
+  function stickLine(summary) {
+    if (!summary || !summary.stickNeed) return "";
+    return "Sticking: " + summary.stickHit + " of " + summary.stickNeed + " hands matched.";
+  }
+
+  function dynLine(summary) {
+    if (!summary || !summary.dynNeed) return "";
+    return "Dynamics: " + summary.dynHit + " of " + summary.dynNeed + " accents and ghosts matched.";
+  }
+
   global.DrumScore = {
     summarize: summarize,
     tip: tip,
     praise: praise,
     landedLine: landedLine,
-    markWord: markWord
+    stickLine: stickLine,
+    dynLine: dynLine,
+    markWord: markWord,
+    velBucket: velBucket
   };
 })(window);
