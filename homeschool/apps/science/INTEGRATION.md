@@ -11,6 +11,10 @@ Shape: `{ band, stars, stamps[], specimens[], experiments[], trails{}, journal[]
 
 When `document.documentElement.dataset.runner === "1"`, **do not** register `sw.js`. Resolve files with `HS.url(path)`. Standalone `index.html` may register `./sw.js`.
 
+## Small screens
+
+At `max-width: 760px` (including 390×844), field posts **Habitats, Tin, Lab, Body, Journal**, plus **Read** and **Trail**, live in an accessible hamburger (`#btn-menu` → `#field-menu`). **Map** stays on the chrome. Extra stamp counts and print links sit in `<details class="fold extras">` so the trail cards stay in the fold. Desktop keeps the full tab row and opens those folds.
+
 ## Untested
 
 The colophon keeps **Untested, awaiting parent test.** Science hides its own top banner so field content starts high in the fold. The kit still shows `.hs-banner` in the runner.

@@ -56,10 +56,46 @@
     return t.quiz || [];
   }
 
+  function isCompactNav() {
+    return window.matchMedia("(max-width: 760px)").matches;
+  }
+
+  function menuIsOpen() {
+    const chrome = $(".field-chrome");
+    return !!(chrome && chrome.classList.contains("menu-open"));
+  }
+
+  function setMenu(open) {
+    const chrome = $(".field-chrome");
+    const btn = $("#btn-menu");
+    const nav = $("#field-menu");
+    const scrim = $("#menu-scrim");
+    if (!chrome || !btn) return;
+    const compact = isCompactNav();
+    const show = open && compact;
+    chrome.classList.toggle("menu-open", show);
+    document.documentElement.dataset.fieldMenu = show ? "1" : "0";
+    btn.setAttribute("aria-expanded", show ? "true" : "false");
+    btn.setAttribute("aria-label", show ? "Close field posts" : "Open field posts");
+    if (nav) nav.setAttribute("aria-hidden", compact && !show ? "true" : "false");
+    if (scrim) scrim.hidden = !show;
+  }
+
+  function closeMenu() { setMenu(false); }
+
+  function toggleMenu() { setMenu(!menuIsOpen()); }
+
+  function syncFolds() {
+    if (!isCompactNav()) {
+      $$("details.fold.extras").forEach(function (d) { d.open = true; });
+    }
+  }
+
   function show(id) {
     state.view = id;
+    closeMenu();
     $$(".view").forEach(function (v) { v.classList.toggle("on", v.id === "view-" + id); });
-    $$(".tabs button").forEach(function (b) {
+    $$(".tabs button, .tabs-home button").forEach(function (b) {
       b.setAttribute("aria-current", b.getAttribute("data-view") === id ? "page" : "false");
     });
     AudioX.page();
@@ -741,6 +777,7 @@
   function toggleSpeech() {
     const on = Speech.toggle();
     syncSpeakBtn();
+    closeMenu();
     toast(on ? (Speech.supported ? "Read-aloud on." : "Read-aloud on — no voice on this device, words still show.") : "Read-aloud off.");
     if (on && Speech.supported) say("Read aloud is on.");
   }
@@ -770,6 +807,24 @@
     rebaseChrome();
     document.addEventListener("click", onClick);
     $("#btn-speak").addEventListener("click", toggleSpeech);
+    const menuBtn = $("#btn-menu");
+    if (menuBtn) {
+      menuBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        toggleMenu();
+      });
+    }
+    const scrim = $("#menu-scrim");
+    if (scrim) scrim.addEventListener("click", closeMenu);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeMenu();
+    });
+    window.addEventListener("resize", function () {
+      if (!isCompactNav()) closeMenu();
+      syncFolds();
+    });
+    closeMenu();
+    syncFolds();
     bindLens();
     bootSW();
     paintStats();
