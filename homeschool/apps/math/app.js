@@ -701,6 +701,8 @@
     };
 
     let screen = "map";
+    let menuOpen = false;
+    let extrasOpen = false;
     let justStowed = null;
     let island = null;
     let items = [];
@@ -883,20 +885,66 @@
       return shuffle(pool);
     }
 
+    function toolButtons(muteOn) {
+      return (
+        '<button type="button" class="voyage-mute" id="math-mute" aria-pressed="' +
+        (muteOn ? "true" : "false") +
+        '">' +
+        (muteOn ? "Sound off" : "Sound on") +
+        "</button>" +
+        '<button type="button" class="voyage-band-btn" id="math-reband">' +
+        esc(BAND_LABEL[band] || band) +
+        "</button>"
+      );
+    }
     function chrome(inner) {
+      if (inRunner()) return inner;
       const muteOn = muted();
-      const tools = inRunner()
-        ? ""
-        : '<div class="voyage-tools">' +
-          '<button type="button" class="voyage-mute" id="math-mute" aria-pressed="' +
-          (muteOn ? "true" : "false") +
-          '">' +
-          (muteOn ? "Sound off" : "Sound on") +
-          "</button>" +
-          '<button type="button" class="voyage-band-btn" id="math-reband">' +
-          esc(BAND_LABEL[band] || band) +
-          "</button></div>";
+      const open = menuOpen ? " is-open" : "";
+      const tools =
+        '<div class="voyage-tools' +
+        open +
+        '">' +
+        '<button type="button" class="voyage-menu-btn" id="math-menu" aria-expanded="' +
+        (menuOpen ? "true" : "false") +
+        '" aria-controls="math-menu-drawer" aria-label="' +
+        (menuOpen ? "Close menu" : "Open menu") +
+        '">' +
+        '<span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>' +
+        "</button>" +
+        '<div class="voyage-menu-backdrop" id="math-menu-backdrop"' +
+        (menuOpen ? "" : ' aria-hidden="true"') +
+        "></div>" +
+        '<div id="math-menu-drawer" class="voyage-menu-drawer' +
+        open +
+        '" role="navigation" aria-label="Voyage tools">' +
+        '<div class="voyage-menu-head"><p>Chart tools</p>' +
+        '<button type="button" id="math-menu-close">Close</button></div>' +
+        toolButtons(muteOn) +
+        "</div></div>";
       return tools + inner;
+    }
+    function setMenuOpen(on) {
+      menuOpen = !!on;
+      const drawer = document.getElementById("math-menu-drawer");
+      const back = document.getElementById("math-menu-backdrop");
+      const btn = document.getElementById("math-menu");
+      const close = document.getElementById("math-menu-close");
+      const tools = document.querySelector(".voyage-tools");
+      if (drawer) drawer.classList.toggle("is-open", menuOpen);
+      if (back) {
+        back.classList.toggle("is-open", menuOpen);
+        if (menuOpen) back.removeAttribute("aria-hidden");
+        else back.setAttribute("aria-hidden", "true");
+      }
+      if (tools) tools.classList.toggle("is-open", menuOpen);
+      if (btn) {
+        btn.setAttribute("aria-expanded", menuOpen ? "true" : "false");
+        btn.setAttribute("aria-label", menuOpen ? "Close menu" : "Open menu");
+        btn.classList.toggle("is-open", menuOpen);
+      }
+      if (menuOpen && close) close.focus();
+      else if (!menuOpen && btn) btn.focus();
     }
     function bindTools() {
       const mute = document.getElementById("math-mute");
@@ -917,6 +965,39 @@
           const next = new URL(location.href);
           next.searchParams.delete("band");
           location.href = next.href;
+        };
+      }
+      const menu = document.getElementById("math-menu");
+      if (menu) {
+        menu.onclick = function () {
+          setMenuOpen(!menuOpen);
+        };
+      }
+      const close = document.getElementById("math-menu-close");
+      if (close) {
+        close.onclick = function () {
+          setMenuOpen(false);
+        };
+      }
+      const back = document.getElementById("math-menu-backdrop");
+      if (back) {
+        back.onclick = function () {
+          setMenuOpen(false);
+        };
+      }
+      document.onkeydown = function (e) {
+        if (e.key === "Escape" && menuOpen) {
+          e.preventDefault();
+          setMenuOpen(false);
+        }
+      };
+      const extras = document.getElementById("math-extras");
+      if (extras) {
+        extras.onclick = function () {
+          extrasOpen = !extrasOpen;
+          extras.setAttribute("aria-expanded", extrasOpen ? "true" : "false");
+          const panel = document.getElementById("math-extras-panel");
+          if (panel) panel.classList.toggle("is-open", extrasOpen);
         };
       }
     }
@@ -975,6 +1056,13 @@
           "/" +
           data.islands.length +
           " chests</p>" +
+          '<button type="button" class="voyage-hear" id="math-hear-map">Hear the chart</button>' +
+          '<button type="button" class="voyage-extras-toggle" id="math-extras" aria-expanded="' +
+          (extrasOpen ? "true" : "false") +
+          '" aria-controls="math-extras-panel">Crew and watch</button>' +
+          '<div id="math-extras-panel" class="voyage-extras-panel' +
+          (extrasOpen ? " is-open" : "") +
+          '">' +
           '<div class="voyage-crew-row" aria-label="Crew">' +
           crewHtml +
           "</div>" +
@@ -993,9 +1081,7 @@
               );
             })
             .join("") +
-          "</div>" +
-          '<button type="button" class="voyage-hear" id="math-hear-map">Hear the chart</button>' +
-          "</aside>" +
+          "</div></div></aside>" +
           '<ol class="voyage-chart">' +
           data.islands
             .map(function (isl, idx) {

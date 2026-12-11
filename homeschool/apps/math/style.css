@@ -45,6 +45,7 @@ html {
     var(--abyss);
   font-family: var(--chart-face);
   min-height: 100%;
+  max-width: 100%;
   padding: 0 0 calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
 }
 
@@ -138,8 +139,11 @@ html[data-math-band="toddler"] .voyage button {
 
 .voyage-tools {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3) 0;
+  width: 100%;
+  max-width: 100%;
 }
 
 .voyage-mute,
@@ -147,6 +151,115 @@ html[data-math-band="toddler"] .voyage button {
 .voyage-back {
   background: var(--foam);
   flex: 1;
+}
+
+.voyage-menu-btn {
+  position: relative;
+  z-index: 8;
+  flex: none;
+  width: var(--target);
+  min-width: var(--target);
+  height: var(--target);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--foam);
+}
+
+.voyage-menu-btn span {
+  display: block;
+  height: 3px;
+  background: var(--teak);
+  border-radius: 2px;
+}
+
+.voyage-menu-btn.is-open span:nth-child(1) {
+  transform: translateY(9px) rotate(45deg);
+}
+
+.voyage-menu-btn.is-open span:nth-child(2) {
+  opacity: 0;
+}
+
+.voyage-menu-btn.is-open span:nth-child(3) {
+  transform: translateY(-9px) rotate(-45deg);
+}
+
+.voyage-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: none;
+  background: rgba(4, 28, 36, 0.46);
+}
+
+.voyage-menu-backdrop.is-open {
+  display: block;
+}
+
+.voyage-menu-drawer {
+  position: fixed;
+  z-index: 8;
+  top: 0;
+  left: 0;
+  display: none;
+  width: min(18.5rem, calc(100% - 24px));
+  max-width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  flex-direction: column;
+  gap: var(--space-3);
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 23px,
+      rgba(92, 51, 23, 0.05) 23px 24px
+    ),
+    var(--chart);
+  border-right: 1px solid rgba(92, 51, 23, 0.28);
+  box-shadow: 12px 0 28px rgba(4, 28, 36, 0.28);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.voyage-menu-drawer.is-open {
+  display: flex;
+}
+
+.voyage-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.voyage-menu-head p {
+  margin: 0;
+  font-family: var(--ui-face);
+  font-weight: 700;
+}
+
+.voyage-menu-drawer .voyage-mute,
+.voyage-menu-drawer .voyage-band-btn,
+.voyage-menu-drawer #math-menu-close {
+  width: 100%;
+  flex: none;
+}
+
+.voyage-extras-toggle {
+  width: 100%;
+  background: var(--foam);
+}
+
+.voyage-extras-panel {
+  display: none;
+  gap: var(--space-3);
+}
+
+.voyage-extras-panel.is-open {
+  display: grid;
 }
 
 .voyage-mast {
@@ -161,10 +274,10 @@ html[data-math-band="toddler"] .voyage button {
   position: relative;
   display: block;
   width: 100%;
-  height: min(42dvh, 360px);
-  min-height: 220px;
+  height: min(28dvh, 220px);
+  min-height: 160px;
   overflow: hidden;
-  background: linear-gradient(#9fd4dc 0 46%, #1a6a78 46% 100%);
+  background: linear-gradient(#7ebcc6 0 42%, #1a6a78 42% 100%);
 }
 
 .voyage-hero-art svg {
@@ -173,13 +286,15 @@ html[data-math-band="toddler"] .voyage button {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  object-position: 42% 78%;
 }
 
 .voyage-mast-copy {
   position: relative;
   margin: 0;
-  padding: var(--space-5) clamp(20px, 4vw, 40px) var(--space-4) clamp(20px, 4vw, 40px);
-  padding-right: 88px;
+  padding: 14px clamp(16px, 4vw, 40px) 12px;
+  padding-right: 76px;
   background:
     radial-gradient(ellipse at 12% 0%, rgba(255, 248, 230, 0.42), transparent 46%),
     repeating-linear-gradient(
@@ -1155,27 +1270,31 @@ html[data-math-band="toddler"] .voyage-array .voyage-cell {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start;
   min-height: 100dvh;
   padding: 0;
   color: var(--ink);
 }
 
 .voyage-picker .voyage-hero-art {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  inset: auto;
   z-index: 0;
   flex: none;
-  height: auto;
-  min-height: 100%;
+  height: min(32dvh, 260px);
+  min-height: 176px;
+}
+
+.voyage-picker .voyage-hero-art svg {
+  object-position: 40% 82%;
 }
 
 .voyage-picker .voyage-mast-copy {
   position: relative;
   z-index: 1;
   flex: none;
-  margin: 0 16px 10px;
-  padding: 20px 76px 18px 20px;
+  margin: -44px 14px 6px;
+  padding: 16px 72px 14px 16px;
   border: 1px solid rgba(92, 51, 23, 0.28);
   border-radius: 8px 16px 10px 14px;
   box-shadow:
@@ -1193,14 +1312,16 @@ html[data-math-band="toddler"] .voyage-array .voyage-cell {
   z-index: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px 16px;
+  gap: 12px 14px;
   align-items: start;
   margin: 0;
-  padding: 8px clamp(16px, 4vw, 36px) calc(28px + env(safe-area-inset-bottom, 0px));
+  padding: 4px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  width: 100%;
+  max-width: 100%;
   background: linear-gradient(
     to bottom,
     transparent,
-    rgba(4, 28, 36, 0.42) 18%,
+    rgba(4, 28, 36, 0.42) 12%,
     rgba(4, 28, 36, 0.72) 100%
   );
 }
@@ -1333,7 +1454,8 @@ html[data-math-band="toddler"] .voyage-array .voyage-cell {
 }
 
 body:has(.voyage-tools) .untested-banner {
-  top: calc(68px + env(safe-area-inset-top, 0px));
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  max-width: min(9.5rem, 38vw);
 }
 
 html[data-runner] .untested-banner,
@@ -1370,6 +1492,9 @@ html[data-runner] .voyage-picker .voyage-hero-art {
     transform: rotate(-6deg);
     transition: transform var(--base) var(--bounce);
   }
+  .voyage-menu-btn span {
+    transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1381,6 +1506,10 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   }
   .voyage-pick-grid button,
   .voyage-pick-grid button:nth-child(n) {
+    transform: none;
+  }
+  .voyage-menu-btn.is-open span:nth-child(1),
+  .voyage-menu-btn.is-open span:nth-child(3) {
     transform: none;
   }
 }
@@ -1398,8 +1527,42 @@ html[data-runner] .voyage-picker .voyage-hero-art {
     padding-left: clamp(16px, 4vw, 40px);
     padding-right: clamp(16px, 4vw, 40px);
   }
+  .voyage-menu-btn,
+  .voyage-menu-head,
+  .voyage-menu-backdrop,
+  .voyage-menu-backdrop.is-open {
+    display: none;
+  }
+  .voyage-menu-drawer,
+  .voyage-menu-drawer.is-open {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    width: auto;
+    height: auto;
+    flex: 1;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .voyage-menu-drawer .voyage-mute,
+  .voyage-menu-drawer .voyage-band-btn {
+    flex: 1;
+    width: auto;
+  }
   .voyage-hero-art {
-    height: min(46dvh, 420px);
+    height: min(38dvh, 320px);
+    min-height: 200px;
+  }
+  .voyage-hero-art svg {
+    object-position: 18% 62%;
+  }
+  .voyage-mast-copy {
+    padding: var(--space-5) clamp(20px, 4vw, 40px) var(--space-4);
+    padding-right: 88px;
   }
   .voyage-pick-grid button:nth-child(5) {
     width: min(64%, 26rem);
@@ -1414,15 +1577,20 @@ html[data-runner] .voyage-picker .voyage-hero-art {
     min-height: 100dvh;
   }
   .voyage-picker .voyage-hero-art {
+    position: absolute;
+    inset: 0;
     height: 100%;
     min-height: 100%;
+  }
+  .voyage-picker .voyage-hero-art svg {
+    object-position: 0% 58%;
   }
   .voyage-picker .voyage-mast-copy {
     grid-column: 1;
     grid-row: 1;
-    align-self: center;
-    margin: 48px 6% 48px 7%;
-    max-width: 32rem;
+    align-self: start;
+    margin: 52px 12% 0 6%;
+    max-width: 30rem;
     padding: 28px 88px 28px 28px;
     border-radius: 6px 18px 10px 16px;
     box-shadow:
@@ -1435,9 +1603,22 @@ html[data-runner] .voyage-picker .voyage-hero-art {
     z-index: 1;
     grid-column: 2;
     grid-row: 1;
-    align-self: center;
-    background: transparent;
-    padding: 48px clamp(20px, 3vw, 40px) 48px 8px;
+    align-self: stretch;
+    align-content: end;
+    background: linear-gradient(
+      90deg,
+      transparent 0,
+      rgba(4, 28, 36, 0.18) 18%,
+      rgba(4, 28, 36, 0.34) 100%
+    );
+    padding: 40px clamp(20px, 3.5vw, 44px) 56px 36px;
+  }
+  .voyage-pick-grid button:nth-child(2),
+  .voyage-pick-grid button:nth-child(4) {
+    margin-top: 6px;
+  }
+  .voyage-pick-grid button:nth-child(3) {
+    margin-right: 0;
   }
 }
 
@@ -1450,6 +1631,13 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   .voyage-legend {
     position: sticky;
     top: 12px;
+  }
+  .voyage-extras-toggle {
+    display: none;
+  }
+  .voyage-extras-panel,
+  .voyage-extras-panel.is-open {
+    display: grid;
   }
   .voyage-chart {
     display: grid;
