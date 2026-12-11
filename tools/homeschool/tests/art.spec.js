@@ -1,0 +1,197 @@
+import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import { clickKitMuteExpectQuiet, offlineReloadToddler } from "./helpers.js";
+
+const BASE = "/tech-learning/homeschool/";
+
+function onErrors(page, bucket) {
+  page.on("pageerror", (err) => bucket.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") bucket.push(msg.text());
+  });
+}
+
+async function noHorizontalOverflow(page) {
+  const box = await page.evaluate(() => {
+    const root = document.documentElement;
+    const body = document.body;
+    return {
+      root: root.scrollWidth <= root.clientWidth + 1,
+      body: body.scrollWidth <= body.clientWidth + 1,
+      sw: root.scrollWidth,
+      cw: root.clientWidth,
+    };
+  });
+  expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
+  expect(box.body).toBe(true);
+}
+
+async function minTarget(page, selector) {
+  const box = await page.locator(selector).first().boundingBox();
+  expect(box, selector).toBeTruthy();
+  expect(box.height, selector + " height").toBeGreaterThanOrEqual(56);
+  expect(box.width, selector + " width").toBeGreaterThanOrEqual(56);
+  return box;
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.clear(); } catch (e) {}
+  });
+});
+
+test("standalone art shows a band picker, then the atelier on a phone", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/art/index.html", { waitUntil: "load" });
+  await expect(page.locator("h1")).toContainText("Who is in the studio");
+  await expect(page.locator(".untested-banner")).toHaveText(/Untested, awaiting parent test/);
+  await expect(page.locator("[data-band]").first()).toBeVisible();
+  await expect(page.locator(".atelier-hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
+  const hero = page.locator(".atelier-hero");
+  await expect(hero).toBeVisible();
+  const ratio = await hero.evaluate((el) => getComputedStyle(el).aspectRatio);
+  expect(ratio.replace(/\s/g, "")).toMatch(/720\s*\/\s*160|4\.5/);
+  await minTarget(page, "[data-band]");
+  await noHorizontalOverflow(page);
+
+  await page.locator('[data-band="toddler"]').click();
+  await expect(page.locator("h1")).toContainText("Harbor Studio");
+  await expect(page.locator(".card").first()).toBeVisible();
+  await expect(page.locator(".atelier-hero")).toBeVisible();
+  await minTarget(page, ".card");
+  await minTarget(page, "#home-btn-top");
+  await minTarget(page, "#quiet-btn");
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/art-mobile-390x844.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("open canvas keeps 56px targets and hides the hero strip", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/art/index.html?band=early#canvas", { waitUntil: "load" });
+  await expect(page.locator("#paint")).toBeVisible();
+  await expect(page.locator("h1")).toContainText("Paint canvas");
+  await expect(page.locator("body")).toHaveAttribute("data-studio", "canvas");
+  await expect(page.locator(".atelier-hero")).toBeHidden();
+  const paint = await page.locator("#paint").boundingBox();
+  expect(paint).toBeTruthy();
+  expect(paint.height).toBeGreaterThan(120);
+  await minTarget(page, ".swatch");
+  await minTarget(page, "#undo");
+  await minTarget(page, "#home-btn");
+  const touch = await page.locator("#paint").evaluate((el) => getComputedStyle(el).touchAction);
+  expect(touch).toBe("none");
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("desktop studio uses two columns and stays on screen", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + "apps/art/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator("h1")).toContainText("Harbor Studio");
+  await expect(page.locator(".grid.two")).toBeVisible();
+  const cols = await page.locator(".grid.two").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
+  expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/art-desktop-1280x800.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("runner hides the atelier bar and kit mute reports quiet", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "Theo/play.html?app=art&band=primary", { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveAttribute("data-runner", "1");
+  await expect(page.locator("header.atelier-bar")).toBeHidden();
+  await expect(page.locator(".untested-banner")).toBeHidden();
+  await expect(page.locator(".hs-banner")).toContainText(/Untested, awaiting parent test/);
+  await expect(page.locator("h1")).toContainText("Harbor Studio");
+  await noHorizontalOverflow(page);
+  await clickKitMuteExpectQuiet(page);
+  expect(errors).toEqual([]);
+});
+
+test("color dock, mix pan, and looking wall keep learning paths", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/art/index.html?band=preschool", { waitUntil: "load" });
+  await page.locator('[data-go="colors"]').click();
+  await expect(page.locator("h1")).toContainText(/Red|Yellow|Blue|Orange|Green|Purple|White|Black/);
+  await minTarget(page, ".swatch");
+  await page.locator("#hear").click();
+  await page.locator("#home-btn").click();
+
+  await page.locator('[data-go="mix"]').click();
+  await expect(page.locator("h1")).toContainText("What do they make");
+  await expect(page.locator(".mix-pan")).toBeVisible();
+  await page.locator('.swatch[data-id="red"]').click();
+  await page.locator('.swatch[data-id="yellow"]').click();
+  await expect(page.locator(".prompt")).toContainText(/orange/i);
+  await page.locator("#home-btn").click();
+
+  await page.locator('[data-go="looking"]').click();
+  await expect(page.locator(".look-frame img")).toBeVisible();
+  await expect(page.locator("#next")).toBeVisible();
+  await minTarget(page, "#next");
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("query band and hash open the named studio view", async ({ page }) => {
+  await page.goto(BASE + "apps/art/index.html?band=upper#looking", { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveAttribute("data-band", "upper");
+  await expect(page.locator("body")).toHaveAttribute("data-studio", "looking");
+  await expect(page.locator(".look-frame img")).toBeVisible();
+  await page.locator("#home-btn").click();
+  await expect(page.locator("h1")).toContainText("Harbor Studio");
+  expect(page.url()).toMatch(/band=upper/);
+});
+
+test("standalone quiet button reports data-app-quiet", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.goto(BASE + "apps/art/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveAttribute("data-app-quiet", "0");
+  await page.locator("#quiet-btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-app-quiet", "1");
+  const stored = await page.evaluate(() => ({
+    mute: localStorage.getItem("hs.mute"),
+    quiet: localStorage.getItem("hs.art.quiet"),
+    engine: window.HSAudio && window.HSAudio.quiet,
+  }));
+  expect(stored.mute).toBe("1");
+  expect(stored.quiet).toBe("1");
+  expect(stored.engine).toBe(true);
+  await page.locator("#quiet-btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-app-quiet", "0");
+  expect(errors).toEqual([]);
+});
+
+test("art offline reload with ?band=toddler still opens the studio", async ({ page, context }) => {
+  const errors = [];
+  const failed = [];
+  onErrors(page, errors);
+  page.on("requestfailed", (req) => {
+    const url = req.url();
+    if (/favicon\.ico/.test(url)) return;
+    const err = req.failure();
+    failed.push(((err && err.errorText) || "failed") + " " + url);
+  });
+  await offlineReloadToddler(page, context, "art", failed);
+  await expect(page.locator("h1")).toContainText("Harbor Studio");
+  await page.locator('[data-go="canvas"]').click();
+  await expect(page.locator("#paint")).toBeVisible();
+  await noHorizontalOverflow(page);
+  expect(failed.filter((text) => /ERR_FAILED/.test(text))).toEqual([]);
+  expect(errors).toEqual([]);
+});

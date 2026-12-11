@@ -1,29 +1,83 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-app-quiet="0">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#24363c">
+  <meta name="theme-color" content="#c45a3a">
   <meta name="description" content="Harbor Studio art app: drawing lessons that finish on paper, colors and shapes, a paint canvas, and public-domain masterpieces.">
   <title>Harbor Studio — Art</title>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-studio="picker">
   <a class="skip" href="#view">Skip to studio</a>
-  <header class="top">
-    <button type="button" class="icon-btn" id="home-btn-top" aria-label="Studio home">
-      <svg viewBox="0 0 64 64" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M32 10L8 30h6v24h16V38h4v16h16V30h6z"/></svg>
-    </button>
-    <div class="brand">
-      <strong>Harbor Studio</strong>
-      <span>Art · look, mix, then paper</span>
+  <div class="atelier">
+    <p class="untested-banner" role="note">Untested, awaiting parent test.</p>
+    <header class="atelier-bar">
+      <button type="button" class="icon-btn" id="home-btn-top" aria-label="Studio home">
+        <svg viewBox="0 0 64 64" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M32 10L8 30h6v24h16V38h4v16h16V30h6z"/></svg>
+      </button>
+      <div class="brand">
+        <strong>Harbor Studio</strong>
+        <span>Look, mix, then paper</span>
+      </div>
+      <button type="button" class="chip" id="band-chip" hidden>Band</button>
+      <span class="stars" id="star-count" title="Stars collected">0</span>
+      <button type="button" class="icon-btn" id="quiet-btn" aria-label="Sound is on"></button>
+    </header>
+    <div class="atelier-hero" aria-hidden="true">
+      <svg viewBox="0 0 720 160" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <defs>
+          <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f6efe2"/>
+            <stop offset="1" stop-color="#e8d9c0"/>
+          </linearGradient>
+          <radialGradient id="skylight" cx="50%" cy="0%" r="72%">
+            <stop offset="0" stop-color="#f4ead0" stop-opacity="0.85"/>
+            <stop offset="1" stop-color="#e8d9c0" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#7aa3c8"/>
+            <stop offset="1" stop-color="#dce6f0"/>
+          </linearGradient>
+          <linearGradient id="canvas" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f7f1e4"/>
+            <stop offset="1" stop-color="#eadfc8"/>
+          </linearGradient>
+        </defs>
+        <rect width="720" height="160" fill="url(#wall)"/>
+        <rect width="720" height="160" fill="url(#skylight)"/>
+        <rect x="28" y="18" width="168" height="108" fill="#3c342c"/>
+        <rect x="38" y="28" width="148" height="88" fill="url(#sky)"/>
+        <path d="M38 72 h148" stroke="#e8d9c0" stroke-width="3"/>
+        <path d="M112 28 v88" stroke="#e8d9c0" stroke-width="3"/>
+        <rect x="214" y="22" width="72" height="56" fill="#3c342c"/>
+        <rect x="222" y="30" width="56" height="40" fill="#c45a3a"/>
+        <rect x="234" y="40" width="22" height="16" fill="#c48a28"/>
+        <g class="atelier-lamp">
+          <path d="M360 0 v18" stroke="#4a4038" stroke-width="3"/>
+          <path d="M332 18 h56 l-8 22 h-40 z" fill="#c48a28"/>
+          <ellipse cx="360" cy="44" rx="22" ry="8" fill="#f4ead0" fill-opacity="0.85"/>
+        </g>
+        <g class="atelier-easel">
+          <path d="M430 148 L488 44 L546 148" fill="none" stroke="#6a4a2a" stroke-width="7" stroke-linecap="round"/>
+          <path d="M456 96 h64" stroke="#6a4a2a" stroke-width="6"/>
+          <rect x="458" y="42" width="60" height="54" fill="#3c342c"/>
+          <rect x="464" y="48" width="48" height="42" fill="url(#canvas)"/>
+          <circle cx="478" cy="68" r="8" fill="#2f5f8a"/>
+          <circle cx="492" cy="72" r="7" fill="#c45a3a"/>
+          <circle cx="486" cy="78" r="5" fill="#c48a28"/>
+        </g>
+        <ellipse cx="628" cy="128" rx="64" ry="22" fill="#d4c4a8"/>
+        <ellipse cx="628" cy="118" rx="52" ry="16" fill="#cbb89a"/>
+        <circle cx="606" cy="114" r="10" fill="#c45a3a"/>
+        <circle cx="626" cy="110" r="10" fill="#c48a28"/>
+        <circle cx="646" cy="116" r="10" fill="#2f5f8a"/>
+        <path d="M660 96 l18 -28" stroke="#4a4038" stroke-width="4" stroke-linecap="round"/>
+        <path d="M674 64 l10 8" stroke="#4a4038" stroke-width="3" stroke-linecap="round"/>
+      </svg>
     </div>
-    <button type="button" class="chip" id="band-chip" hidden>Band</button>
-    <span class="stars" id="star-count" title="Stars collected">0</span>
-    <button type="button" class="icon-btn" id="quiet-btn" aria-label="Toggle sound"></button>
-  </header>
-  <p class="untested-banner" role="note">Untested, awaiting parent test.</p>
-  <main id="view"></main>
+    <main id="view"></main>
+  </div>
   <div class="toast" id="toast" hidden></div>
   <script src="content.js"></script>
   <script src="audio.js"></script>
