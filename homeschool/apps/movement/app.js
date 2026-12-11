@@ -18,6 +18,15 @@
     mute: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 24h12l14-12v40L22 40H10zM44 22l16 16M60 22L44 38"/></svg>'
   };
 
+  const bandMarks = {
+    baby: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="12" width="16" height="9" rx="1.5"/><circle cx="11" cy="23" r="2.4"/><circle cx="20" cy="23" r="2.4"/><path d="M9 12 L14 7 H21"/></svg>',
+    toddler: '<svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="11" cy="11" rx="3.2" ry="4.4"/><ellipse cx="11" cy="20" rx="2.4" ry="3.4"/><ellipse cx="21" cy="13" rx="3.2" ry="4.4"/><ellipse cx="21" cy="22" rx="2.4" ry="3.4"/></svg>',
+    preschool: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 6 L27 25 H5 Z"/><path d="M16 6 V25"/><path d="M11 25 V21 H21 V25"/></svg>',
+    early: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 22 C10 14 14 11 22 12 C24 16 23 22 18 24 C14 25 10 24 8 22 Z"/><path d="M18 12 C22 8 26 10 24 14"/></svg>',
+    primary: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 20 H22 L24 24 H9 Z"/><path d="M10 20 V12 C10 9 14 8 18 10 V20"/><path d="M9 24 H13"/></svg>',
+    upper: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="16" r="5"/><path d="M16 14 H26 V18 H16"/><path d="M22 14 V12"/><circle cx="12" cy="16" r="1.6"/></svg>'
+  };
+
   const state = {
     band: null,
     view: "home",
@@ -172,17 +181,26 @@
   function paintChrome() {
     const bandChip = document.getElementById("band-chip");
     const quietBtn = document.getElementById("quiet-btn");
-    const stars = document.getElementById("star-count");
+    const starNum = document.getElementById("star-num");
+    const plaqueStars = document.getElementById("plaque-stars");
+    const plaqueDrills = document.getElementById("plaque-drills");
+    const drillsDone = Object.keys(state.progress.done || {}).length;
     if (state.band) {
       bandChip.hidden = false;
       bandChip.textContent = bandMeta().label;
+      bandChip.setAttribute("title", "Change band");
     } else {
       bandChip.hidden = true;
     }
-    quietBtn.innerHTML = state.quiet ? icon.mute : icon.speaker;
+    const soundLabel = state.quiet ? "Muted" : "Sound";
+    quietBtn.innerHTML = (state.quiet ? icon.mute : icon.speaker) +
+      '<span class="ctrl-label">' + soundLabel + "</span>";
     quietBtn.setAttribute("aria-label", state.quiet ? "Sound is off" : "Sound is on");
+    quietBtn.setAttribute("title", state.quiet ? "Sound is off" : "Sound is on");
     quietBtn.setAttribute("aria-pressed", state.quiet ? "true" : "false");
-    stars.textContent = String(state.progress.stars);
+    if (starNum) starNum.textContent = String(state.progress.stars);
+    if (plaqueStars) plaqueStars.textContent = String(state.progress.stars);
+    if (plaqueDrills) plaqueDrills.textContent = String(drillsDone);
     HSAudio.setQuiet(state.quiet);
     if (state.band) document.documentElement.dataset.band = state.band;
     else delete document.documentElement.dataset.band;
@@ -228,7 +246,13 @@
 
   function pickerHTML() {
     const buttons = C.bands.map(function (b) {
-      return '<button type="button" data-band="' + b.id + '"><strong>' + b.label + "</strong><span>" + b.blurb + "</span></button>";
+      const mark = bandMarks[b.id] || bandMarks.toddler;
+      return (
+        '<button type="button" data-band="' + b.id + '">' +
+          '<span class="band-ring" aria-hidden="true">' + mark + "</span>" +
+          '<span class="band-copy"><strong>' + b.label + '</strong><span class="band-blurb">' + b.blurb + "</span></span>" +
+        "</button>"
+      );
     }).join("");
     return (
       '<article class="panel">' +
@@ -263,7 +287,7 @@
         '<p class="kicker">' + bandMeta().label + "</p>" +
         "<h1>Circus Parade</h1>" +
         '<p class="lede">' + C.parentNotes[state.band] + "</p>" +
-        '<div class="progress-peek"><span class="stars">★ ' + state.progress.stars + "</span><span>Ribbons " + state.progress.ribbons.length + "</span></div>" +
+        '<div class="progress-peek"><span class="stars">Stars ' + state.progress.stars + "</span><span>Ribbons " + state.progress.ribbons.length + "</span><span>Drills " + Object.keys(state.progress.done || {}).length + "</span></div>" +
       "</article>" +
       '<div class="grid">' + cards + "</div>" +
       (document.documentElement.dataset.runner

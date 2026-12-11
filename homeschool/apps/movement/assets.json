@@ -4,8 +4,8 @@
   "shortTitle": "Movement",
   "theme": "circus parade",
   "subject": "movement",
-  "version": 2,
-  "cache": "hs-movement-v4",
+  "version": 3,
+  "cache": "hs-movement-v5",
   "files": [
     "index.html",
     "styles.css",
