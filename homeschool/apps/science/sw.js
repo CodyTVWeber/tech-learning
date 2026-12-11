@@ -1,4 +1,4 @@
-const CACHE = "hs-science-v1";
+const CACHE = "hs-science-v2";
 const BASE = new URL("./", self.location);
 
 self.addEventListener("install", function (event) {

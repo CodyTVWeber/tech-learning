@@ -94,11 +94,12 @@
 
   function cardButton(opts) {
     const got = opts.got ? " got" : "";
-    return '<button class="card' + got + '" data-act="' + opts.act + '" data-id="' + opts.id + '">' +
-      img(opts.img, opts.alt || opts.title) +
-      '<span class="tag">' + (opts.tag || "") + "</span>" +
+    const feat = opts.featured ? " featured" : "";
+    const copy = '<span class="card-copy"><span class="tag">' + (opts.tag || "") + "</span>" +
       "<h3>" + opts.title + "</h3>" +
-      "<p>" + (opts.blurb || "") + "</p></button>";
+      "<p>" + (opts.blurb || "") + "</p></span>";
+    return '<button class="card' + got + feat + '" data-act="' + opts.act + '" data-id="' + opts.id + '">' +
+      img(opts.img, opts.alt || opts.title) + copy + "</button>";
   }
 
   function renderPicker() {
@@ -140,10 +141,19 @@
     if (state.band === "baby") { renderBaby(); return; }
     const p = progress();
     $("#camp-kicker").textContent = "Base camp · " + bandLabel();
-    $("#camp-lede").textContent = "A naturalist's field expedition. Walk habitats, stamp specimen cards, use a hand lens, and run safe home labs. God's design is the frame.";
+    $("#camp-lede").textContent = "Walk a habitat, stamp a plate, log it in the tin.";
     const posts = D.posts.filter(function (x) { return D.inBand(x, state.band); });
-    $("#camp-grid").innerHTML = posts.map(function (post) {
-      return cardButton({ act: "nav", id: post.view, img: post.img, title: post.label, blurb: post.blurb, tag: "trail post", alt: post.label });
+    $("#camp-grid").innerHTML = posts.map(function (post, i) {
+      return cardButton({
+        act: "nav",
+        id: post.view,
+        img: post.img,
+        title: post.label,
+        blurb: post.blurb,
+        tag: "trail",
+        alt: post.label,
+        featured: i === 0
+      });
     }).join("");
     const leaves = [];
     for (let i = 0; i < 12; i++) leaves.push('<span class="leaf' + (i < Math.min(12, p.stamps.length) ? " filled" : "") + '"></span>');
@@ -303,7 +313,7 @@
   function renderBody() {
     const senses = D.senses.filter(function (s) { return D.inBand(s, state.band); });
     $("#body-senses").innerHTML = senses.map(function (s) {
-      return cardButton({ act: "speak-now", id: s.id, img: s.img, title: s.name, blurb: s.organ + ". " + s.fact, tag: "sense", alt: s.name });
+      return cardButton({ act: "speak-now", id: s.id, img: s.img, title: s.name, blurb: s.organ, tag: "sense", alt: s.name });
     }).join("");
     const topics = D.topics.filter(function (t) { return D.inBand(t, state.band) && t.marker <= 12; });
     $("#body-systems").innerHTML = topics.length
@@ -760,7 +770,6 @@
     rebaseChrome();
     document.addEventListener("click", onClick);
     $("#btn-speak").addEventListener("click", toggleSpeech);
-    $("#btn-camp").addEventListener("click", function () { renderCamp(); });
     bindLens();
     bootSW();
     paintStats();

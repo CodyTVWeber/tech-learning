@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Load once, go offline, reload, play. Also checks the untested banner is visible."""
+"""Load once, go offline, reload, play. Colophon keeps the untested mark."""
 from __future__ import annotations
 
 import http.server
+import re
 import threading
 from pathlib import Path
 
@@ -36,21 +37,13 @@ def main() -> int:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(start + "?band=early", wait_until="networkidle")
         page.wait_for_selector("#view-camp.on, #view-baby.on, #view-picker.on")
-        banner = page.get_by_text("Untested, awaiting parent test.").first
-        banner.wait_for()
-        box = banner.bounding_box()
-        if not box or box["width"] < 80 or box["height"] < 12:
-            raise SystemExit("untested banner is not visibly laid out: %s" % box)
-        hidden = banner.evaluate(
-            """el => {
-              const s = getComputedStyle(el);
-              const tiny = s.width === '1px' || s.height === '1px';
-              return s.clip === 'rect(0px, 0px, 0px, 0px)' || (s.position === 'absolute' && tiny)
-                || s.display === 'none' || s.visibility === 'hidden';
-            }"""
-        )
-        if hidden:
-            raise SystemExit("untested banner is screen-reader-only or hidden")
+        mark = page.locator("footer.colophon")
+        mark.wait_for()
+        if not re.search(r"Untested, awaiting parent test", mark.inner_text() or ""):
+            raise SystemExit("colophon missing untested mark")
+        banner = page.locator(".untested-banner")
+        if banner.count() and banner.first.is_visible():
+            raise SystemExit("science top banner should stay hidden")
         try:
             page.evaluate("() => navigator.serviceWorker.ready")
         except Exception as e:
@@ -75,7 +68,7 @@ def main() -> int:
         page.wait_for_selector("#view-journal.on")
         if errors:
             print("page errors:", "\n".join(errors))
-        print("OFFLINE_OK", {"title": title.strip(), "labs": lab_count, "errors": len(errors), "banner": box})
+        print("OFFLINE_OK", {"title": title.strip(), "labs": lab_count, "errors": len(errors)})
         browser.close()
     httpd.shutdown()
     return 1 if errors else 0
