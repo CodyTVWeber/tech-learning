@@ -1,68 +1,181 @@
-/* Garden reading — soil beds, clay pots, seed-packet marks. Not a voyage. */
-:root {
-  --leaf: #2c5a32;
-  --soil: #5c3b22;
-  --path: #d9c89a;
-  --clay: #b04a32;
-  --sun: #e6b33a;
-  --ink: #1c1712;
-  --cream: #f6f1e4;
-  --hedge: #6b8f4e;
+/* Garden reading — sunlit letterpress desk, not a voyage or a shed. */
+html {
+  --linen: #f7f0e4;
+  --linen-ink: rgba(36, 25, 16, 0.07);
+  --desk: #6b3f24;
+  --desk-lit: #8a542e;
+  --walnut: #3a2416;
+  --lamp: #d4893a;
+  --lamp-deep: #9a5a18;
+  --moss: #2f5d3a;
+  --moss-lit: #3d7348;
+  --sky: #f3dcb0;
+  --ink: #241910;
+  --ink-soft: #5a4636;
+  --terracotta: #b55238;
+  --ok: #3d6b45;
+  --miss: #8a4038;
+  --target: 56px;
+  --radius: 6px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --fast: 150ms;
+  --base: 300ms;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --press-face: Georgia, "Century Schoolbook", "Palatino Linotype", "Times New Roman", serif;
+  --ui-face: "Gill Sans", Optima, "Segoe UI", system-ui, sans-serif;
+  --platen: 0 1px 0 rgba(247, 240, 228, 0.35) inset, 0 8px 18px rgba(36, 25, 16, 0.18);
 }
 
-.garden {
+.garden,
+.book {
+  box-sizing: border-box;
   color: var(--ink);
-  background: var(--path);
-  font-family: "Trebuchet MS", "Verdana", sans-serif;
+  font-family: var(--press-face);
   min-height: 100%;
-  padding-bottom: 48px;
   overflow-x: hidden;
-  position: relative;
+}
+
+.garden *,
+.garden *::before,
+.garden *::after,
+.book *,
+.book *::before,
+.book *::after {
+  box-sizing: border-box;
 }
 
 html,
 body {
   margin: 0;
-  max-width: 100%;
+  min-height: 100%;
   overflow-x: hidden;
 }
 
-.garden button,
-.book button {
-  font: inherit;
+body {
+  background: var(--desk);
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    --linen: #efe4d0;
+    --sky: #dcc48a;
+    --desk: #4a2c18;
+  }
+}
+
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -80px;
+  z-index: 4;
+  background: var(--lamp);
+  color: var(--ink);
+  padding: 8px 12px;
+  min-height: var(--target);
+  min-width: var(--target);
+  font-family: var(--ui-face);
   font-weight: 700;
-  min-height: 64px;
-  min-width: 64px;
-  border: 0;
+}
+
+.skip:focus {
+  top: 8px;
+}
+
+.garden {
+  background:
+    radial-gradient(ellipse at 80% -8%, rgba(243, 220, 176, 0.45) 0, transparent 42%),
+    repeating-linear-gradient(
+      90deg,
+      var(--desk) 0 22px,
+      var(--desk-lit) 22px 23px,
+      var(--desk) 23px 46px
+    );
+  padding: 0 0 calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+}
+
+.garden button,
+.book button,
+.skip {
+  font-family: var(--ui-face);
+  font-weight: 700;
+  min-height: var(--target);
+  min-width: var(--target);
+  border: 2px solid var(--walnut);
+  border-radius: var(--radius);
+  background: var(--linen);
+  color: var(--ink);
   cursor: pointer;
+  font-size: 1.05rem;
+  padding: 10px 12px;
 }
 
 .garden button {
-  border-bottom: 6px solid var(--soil);
-  background: var(--leaf);
-  color: var(--cream);
-  border-radius: 10px 10px 4px 4px;
   white-space: normal;
 }
 
 .garden button:focus-visible,
-.book button:focus-visible {
-  outline: 3px solid var(--sun);
+.book button:focus-visible,
+.skip:focus-visible {
+  outline: 3px solid var(--lamp);
   outline-offset: 3px;
 }
 
-.garden.band-toddler button,
-.garden.band-preschool button,
-.garden.band-early button {
+.garden button.btn-primary,
+.garden .garden-plot button,
+.garden-picker button,
+.book-nav button,
+.garden button.garden-hear {
+  background: var(--lamp);
+  border-color: var(--lamp-deep);
+}
+
+html[data-reading-band="baby"] .garden button,
+html[data-reading-band="toddler"] .garden button,
+html[data-reading-band="preschool"] .garden button,
+html[data-reading-band="baby"] .book-nav button,
+html[data-reading-band="toddler"] .book-nav button,
+html[data-reading-band="preschool"] .book-nav button {
   min-height: 64px;
+  font-size: 1.15rem;
+}
+
+@media (hover: hover) {
+  .garden button:hover,
+  .book-nav button:hover {
+    filter: brightness(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .garden button:active,
+  .book-nav button:active,
+  .book-words button:active {
+    transform: scale(0.98);
+    transition: transform var(--fast) var(--ease);
+  }
 }
 
 .garden-hero,
 .garden-art.garden-hero {
-  width: 100%;
-  height: 150px;
   display: block;
-  background: var(--leaf);
+  width: 100%;
+  height: auto;
+  aspect-ratio: 720 / 200;
+  overflow: hidden;
+  background: #f3dcb0;
+}
+
+.garden-hero svg,
+.garden-art.garden-hero svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .garden-art {
@@ -75,61 +188,121 @@ body {
   display: block;
 }
 
+.garden-mast {
+  position: relative;
+}
+
+.garden-desk-copy,
 .garden-intro {
-  padding: 12px 14px 0;
+  position: relative;
+  margin: var(--space-3);
+  padding: var(--space-4);
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 27px,
+      var(--linen-ink) 27px 28px
+    ),
+    var(--linen);
+  color: var(--ink);
+  border: 1px solid var(--walnut);
+  border-radius: var(--radius);
+  box-shadow: var(--platen);
 }
 
-.garden-intro h1 {
+.garden-desk-copy {
+  padding-right: 76px;
+}
+
+.garden-desk-copy h1,
+.garden-intro h1,
+.garden-picker h1,
+.book-cover-copy h1 {
+  margin: 0 0 var(--space-1);
+  font-size: 1.85rem;
+  letter-spacing: 0.01em;
+  line-height: 1.12;
+  text-wrap: balance;
+  color: var(--walnut);
+}
+
+.garden-desk-copy p,
+.garden-intro p,
+.garden-picker p {
   margin: 0;
-  color: var(--leaf);
-  font-size: 1.65rem;
-  line-height: 1.15;
+  color: var(--ink-soft);
+  text-wrap: pretty;
 }
 
-.garden-intro p {
-  margin: 8px 0 0;
+.garden-lamp {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 56px;
+  height: 56px;
+}
+
+.garden-kicker {
+  margin: 0 0 var(--space-2);
+  font-family: var(--ui-face);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  color: var(--terracotta);
 }
 
 .garden-blooms {
-  font-weight: 800;
-  color: var(--soil);
+  margin-top: var(--space-2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--moss);
 }
 
 .garden-stamps {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .garden-stamp {
   min-width: 40px;
   min-height: 40px;
   padding: 4px 8px;
-  background: var(--cream);
-  border: 3px solid var(--leaf);
-  color: var(--leaf);
-  font-weight: 800;
-  font-size: 0.8rem;
+  background: var(--linen);
+  border: 2px dashed var(--moss);
+  color: var(--moss);
+  font-family: var(--ui-face);
+  font-weight: 700;
+  font-size: 0.78rem;
 }
 
 .garden-path {
-  margin: 12px 0 0;
-  padding: 12px 10px 20px;
-  background: #cbb98a;
-  border-left: 16px solid var(--soil);
-  border-right: 16px solid var(--soil);
+  margin: var(--space-3);
+  padding: var(--space-4) var(--space-3) var(--space-5);
+  background:
+    linear-gradient(180deg, rgba(247, 240, 228, 0.14), transparent 22%),
+    repeating-linear-gradient(
+      90deg,
+      var(--desk) 0 18px,
+      #5a341c 18px 19px
+    );
+  border: 3px solid var(--walnut);
+  border-radius: var(--radius);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-4);
 }
 
 .garden-plot {
-  background: var(--soil);
-  color: var(--path);
-  padding: 0 0 10px;
-  border: 4px solid #8a6239;
-  border-bottom-width: 10px;
+  background: var(--linen);
+  color: var(--ink);
+  padding: 0 0 var(--space-2);
+  border: 2px solid var(--walnut);
+  border-top-width: 8px;
+  border-top-style: dotted;
+  border-radius: var(--radius);
+  box-shadow: var(--platen);
 }
 
 .garden-plot img,
@@ -138,7 +311,7 @@ body {
   height: 84px;
   object-fit: cover;
   display: block;
-  background: #7a8f6a;
+  background: var(--sky);
 }
 
 .garden-plot button {
@@ -151,7 +324,8 @@ body {
 }
 
 .garden-plot.is-locked button {
-  background: #7a6248;
+  background: #c4b49a;
+  border-color: var(--walnut);
   cursor: not-allowed;
 }
 
@@ -164,20 +338,33 @@ body {
 }
 
 .garden-prompt {
-  padding: 8px 14px 16px;
+  margin: var(--space-3);
+  padding: var(--space-4);
   text-align: center;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 27px,
+      var(--linen-ink) 27px 28px
+    ),
+    var(--linen);
+  border: 1px solid var(--walnut);
+  border-radius: var(--radius);
+  box-shadow: var(--platen);
 }
 
 .garden-prompt h2 {
   margin: 0 0 6px;
-  color: var(--leaf);
+  color: var(--walnut);
+  font-size: 1.45rem;
+  text-wrap: balance;
 }
 
 .garden-flowers {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding: 0 12px 16px;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-4);
 }
 
 .garden-flowers.cols-3 {
@@ -185,12 +372,11 @@ body {
 }
 
 .garden-flowers button {
-  border-radius: 50% 50% 12px 12px;
+  border-radius: var(--radius);
   padding: 8px;
-  background: var(--cream);
+  background: var(--linen);
   color: var(--ink);
-  border: 3px solid var(--leaf);
-  border-bottom-width: 8px;
+  border: 2px solid var(--moss);
 }
 
 .garden-letter {
@@ -212,18 +398,19 @@ body {
 }
 
 .garden-count {
-  font-weight: 800;
-  color: var(--soil);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--desk);
 }
 
 .garden-next h2 {
   margin: 8px 12px 0;
-  color: var(--cream);
+  color: var(--walnut);
 }
 
 .garden-next p {
   margin: 8px 12px;
-  color: var(--path);
+  color: var(--ink-soft);
 }
 
 .garden-next-line {
@@ -242,7 +429,7 @@ body {
   object-fit: cover;
   display: block;
   pointer-events: none;
-  background: #c5d4b0;
+  background: #e7f0df;
 }
 
 .garden-seeds {
@@ -257,20 +444,19 @@ body {
   min-width: 72px;
   min-height: 72px;
   padding: 8px 12px;
-  background: var(--cream);
+  background: var(--linen);
   color: var(--ink);
-  border: 3px solid var(--leaf);
-  border-bottom-width: 8px;
-  border-radius: 18px 18px 10px 10px;
+  border: 2px solid var(--moss);
 }
 
 .garden-seeds button.is-on {
-  background: #fff6cc;
-  border-color: var(--sun);
+  background: #fff4d4;
+  border-color: var(--lamp);
 }
 
 .garden-seeds button.is-right {
-  background: #cfe8c4;
+  background: #d7ead4;
+  border-color: var(--ok);
 }
 
 .garden-hear {
@@ -284,11 +470,13 @@ body {
 }
 
 .garden-flowers button.is-right {
-  background: #cfe8c4;
+  background: #d7ead4;
+  border-color: var(--ok);
 }
 
 .garden-flowers button.is-wrong {
-  background: #ecd3c4;
+  background: #f0d4cc;
+  border-color: var(--miss);
 }
 
 .garden-status {
@@ -311,8 +499,9 @@ body {
 
 .garden-passage {
   padding: 0 14px 12px;
-  font-size: 1.05rem;
-  line-height: 1.45;
+  font-size: 1.12rem;
+  line-height: 1.5;
+  max-width: 40rem;
 }
 
 .garden-passage img,
@@ -322,29 +511,27 @@ body {
   object-fit: cover;
   display: block;
   margin-bottom: 8px;
-  background: #b7c2a8;
+  background: #c4d6ba;
 }
 
 .garden-toolbar-top {
   position: sticky;
   top: 0;
   z-index: 3;
-  background: var(--path);
+  background: var(--desk);
   padding-top: 12px;
   padding-bottom: 8px;
 }
 
 .book {
-  --leaf: #2c5a32;
-  --soil: #5c3b22;
-  --sun: #e6b33a;
-  --ink: #1c1712;
-  --cream: #f6f1e4;
-  background: #fbf7ea;
-  color: var(--ink);
-  font-family: Georgia, "Times New Roman", serif;
-  min-height: 100%;
-  overflow-x: hidden;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 28px,
+      var(--linen-ink) 28px 29px
+    ),
+    var(--linen);
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
 
 .book-spread {
@@ -379,10 +566,8 @@ body {
   padding: 12px 14px 0;
 }
 
-.book-cover-copy h1 {
-  margin: 0 0 6px;
-  color: var(--leaf);
-  font-size: 1.8rem;
+.book-cover-copy .garden-kicker {
+  margin-bottom: 8px;
 }
 
 .book-dots {
@@ -400,7 +585,7 @@ body {
 }
 
 .book-dot.is-on {
-  background: var(--sun);
+  background: var(--lamp);
 }
 
 .book-words {
@@ -412,13 +597,11 @@ body {
 }
 
 .book-words button {
-  font-family: Georgia, serif;
+  font-family: var(--press-face);
   font-size: 1.7rem;
-  background: var(--cream);
-  color: #1c1712;
-  border: 3px solid #2c5a32;
-  border-bottom: 6px solid #5c3b22;
-  border-radius: 10px;
+  background: var(--linen);
+  color: var(--ink);
+  border: 2px solid var(--moss);
   min-height: 64px;
   min-width: 64px;
   padding: 8px 14px;
@@ -426,8 +609,8 @@ body {
 }
 
 .book-words button.is-on {
-  border-color: #e6b33a;
-  background: #fff6cc;
+  border-color: var(--lamp);
+  background: #fff4d4;
 }
 
 .book-long .book-art,
@@ -468,15 +651,11 @@ body {
 
 .book-nav button {
   flex: 1;
-  min-height: 64px;
-  min-width: 64px;
-  background: #2c5a32;
-  color: #f6f1e4;
-  border: 0;
-  border-bottom: 6px solid #5c3b22;
-  border-radius: 10px 10px 4px 4px;
-  font-family: "Trebuchet MS", "Verdana", sans-serif;
-  font-weight: 700;
+  min-height: var(--target);
+  min-width: var(--target);
+  background: var(--moss);
+  color: var(--linen);
+  border: 2px solid var(--walnut);
   font-size: 1rem;
   padding: 8px 6px;
   line-height: 1.2;
@@ -491,12 +670,12 @@ body {
   font-size: 2.6rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  color: var(--soil);
+  color: var(--walnut);
   margin: 8px 0;
 }
 
 .garden img.slot {
-  background: #b7c2a8;
+  background: #c4d6ba;
 }
 
 .garden-picker {
@@ -506,10 +685,18 @@ body {
   padding: 12px;
 }
 
+.garden-picker .garden-desk-copy {
+  margin: 0 0 8px;
+  padding-right: var(--space-4);
+}
+
 .garden-picker button {
   width: 100%;
   text-align: left;
   padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
 }
 
 .garden-picker strong {
@@ -520,21 +707,31 @@ body {
   display: block;
   font-weight: 600;
   font-size: 0.95rem;
-  color: var(--cream);
+  color: var(--walnut);
   opacity: 0.92;
 }
 
 .untested-banner {
   margin: 0;
   padding: 10px 12px;
-  background: #5c3b22;
-  color: #efe6d0;
+  background: var(--walnut);
+  color: var(--linen);
   font-weight: 700;
   text-align: center;
+  font-family: var(--ui-face);
+  position: sticky;
+  bottom: 0;
 }
 
-html[data-runner] .untested-banner {
+html[data-runner] .untested-banner,
+html[data-runner] .garden-mute {
   display: none;
+}
+
+html[data-runner] .garden,
+html[data-runner] .book {
+  min-height: calc(100dvh - 112px);
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
 
 .garden .sr-only,
@@ -549,7 +746,7 @@ html[data-runner] .untested-banner {
 .garden-celebrate {
   position: fixed;
   inset: 0;
-  background: rgba(28, 23, 18, 0.45);
+  background: rgba(36, 25, 16, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -562,13 +759,14 @@ html[data-runner] .untested-banner {
 }
 
 .garden-celebrate-card {
-  background: var(--cream);
-  border: 6px solid var(--leaf);
-  border-bottom-width: 14px;
+  background: var(--linen);
+  border: 4px solid var(--moss);
+  border-bottom-width: 10px;
   padding: 22px 18px;
   text-align: center;
   max-width: 20rem;
   width: 100%;
+  box-shadow: var(--platen);
 }
 
 .garden-celebrate-kicker {
@@ -576,15 +774,16 @@ html[data-runner] .untested-banner {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 0.8rem;
-  color: var(--soil);
+  color: var(--terracotta);
   font-weight: 800;
+  font-family: var(--ui-face);
 }
 
 .garden-celebrate-card p:last-child {
   margin: 8px 0 0;
   font-size: 1.25rem;
   font-weight: 800;
-  color: var(--leaf);
+  color: var(--walnut);
 }
 
 .garden-mute {
@@ -596,11 +795,87 @@ html[data-runner] .untested-banner {
   z-index: 2;
 }
 
+.garden-switch {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+
+.garden-desk-copy .garden-switch button,
+.garden-intro .garden-switch button {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .garden-celebrate-card {
+    animation: garden-bloom var(--base) var(--bounce);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .garden *,
   .book *,
   .garden-celebrate * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+@keyframes garden-bloom {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (min-width: 720px) {
+  .garden-mast,
+  .garden-desk-copy,
+  .garden-intro,
+  .garden-path,
+  .garden-picker,
+  .garden-toolbar,
+  .book-spread {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .garden-path {
+    width: calc(100% - 24px);
+  }
+}
+
+@media (min-width: 1080px) {
+  .garden-home {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) 1fr;
+    gap: var(--space-4);
+    align-items: start;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 var(--space-3);
+  }
+  .garden-home .garden-mast,
+  .garden-home .garden-desk-copy,
+  .garden-home .garden-path {
+    max-width: none;
+    width: auto;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .garden-home .garden-mast {
+    grid-column: 1 / -1;
+  }
+  .garden-home .garden-desk-copy {
+    position: sticky;
+    top: 12px;
+  }
+  .garden-path {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
   }
 }

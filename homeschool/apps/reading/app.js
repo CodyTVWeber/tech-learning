@@ -23,6 +23,8 @@
   };
 
   let audioCtx = null;
+  let masterGain = null;
+  let muteBound = false;
 
   function hs() {
     return window.HS || {};
@@ -44,11 +46,25 @@
     if (hs().setMuted) hs().setMuted(on);
     else localStorage.setItem("hs.mute", on ? "1" : "0");
   }
+  function hushAudio() {
+    if (masterGain && audioCtx) {
+      masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+    }
+    try {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } catch (e) {}
+  }
+  function applyMute(on) {
+    if (masterGain && audioCtx) {
+      masterGain.gain.setValueAtTime(on ? 0 : 1, audioCtx.currentTime);
+    }
+    if (on) hushAudio();
+  }
   if (window.HS && typeof HS.followMute === "function") {
-    HS.followMute(function (on) {
-      if (!on || !window.speechSynthesis) return;
-      try { window.speechSynthesis.cancel(); } catch (e) {}
-    });
+    HS.followMute(applyMute);
+    muteBound = true;
+  } else {
+    document.documentElement.dataset.appQuiet = muted() ? "1" : "0";
   }
   function inRunner() {
     return document.documentElement.dataset.runner === "1";
@@ -150,7 +166,12 @@
     if (muted() || !recipe || !recipe.length) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    if (!audioCtx) audioCtx = new AC();
+    if (!audioCtx) {
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = muted() ? 0 : 1;
+      masterGain.connect(audioCtx.destination);
+    }
     if (audioCtx.state === "suspended") audioCtx.resume();
     const t0 = audioCtx.currentTime;
     recipe.forEach(function (n) {
@@ -162,7 +183,7 @@
       g.gain.exponentialRampToValueAtTime(n.g || 0.08, t0 + (n.t || 0) + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + (n.t || 0) + (n.d || 0.18));
       o.connect(g);
-      g.connect(audioCtx.destination);
+      g.connect(masterGain || audioCtx.destination);
       o.start(t0 + (n.t || 0));
       o.stop(t0 + (n.t || 0) + (n.d || 0.18) + 0.02);
     });
@@ -262,10 +283,15 @@
       HS.appBase = HS.appBase || new URL("./", location.href).href;
       HS.subject = SUBJECT;
       document.documentElement.dataset.appBase = HS.appBase;
+      if (!muteBound && typeof HS.followMute === "function") {
+        HS.followMute(applyMute);
+        muteBound = true;
+      }
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", { scope: "./" });
     }
 
     const b = band();
+    document.documentElement.dataset.readingBand = b || "";
     if (!b) {
       showPicker(host);
       return;
@@ -273,8 +299,9 @@
     if (b === "baby") {
       host.className = "garden band-baby";
       host.innerHTML =
-        '<div class="garden-intro"><h1>Garden rest</h1><p>No garden lessons for this band yet. Open another home, or switch the plot.</p></div>' +
-        (inRunner() ? "" : '<p style="padding:12px"><button type="button" id="switch-plot">Switch plot</button></p>');
+        '<div class="garden-intro"><p class="garden-kicker">Letterpress desk</p><h1>Garden rest</h1><p>No garden lessons for this band yet. Open another home, or switch the plot.</p>' +
+        (inRunner() ? "" : '<p class="garden-switch"><button type="button" id="switch-plot">Switch plot</button></p>') +
+        "</div>";
       const sw = document.getElementById("switch-plot");
       if (sw)
         sw.onclick = function () {
@@ -396,16 +423,22 @@
     function muteBtn() {
       if (inRunner()) return "";
       return (
-        '<button type="button" class="garden-mute" id="mute-btn">' +
+        '<button type="button" class="garden-mute" id="mute-btn" aria-pressed="' +
+        (muted() ? "true" : "false") +
+        '">' +
         (muted() ? "Sound off" : "Sound on") +
         "</button>"
       );
+    }
+    function lampMark() {
+      return window.GardenArt && GardenArt.lamp ? GardenArt.lamp("garden-lamp") : "";
     }
     function bindMute() {
       const btn = document.getElementById("mute-btn");
       if (!btn) return;
       btn.onclick = function () {
-        setMuted(!muted());
+        if (hs().toggleMute) hs().toggleMute();
+        else setMuted(!muted());
         home();
       };
     }
@@ -440,8 +473,14 @@
       });
       host.innerHTML =
         muteBtn() +
+        '<div class="garden-home">' +
+        '<header class="garden-mast">' +
         img("hero", "garden-hero") +
-        '<div class="garden-intro"><h1>' +
+        "</header>" +
+        '<div class="garden-desk-copy">' +
+        lampMark() +
+        '<p class="garden-kicker">Letterpress desk</p>' +
+        "<h1>" +
         esc(data.title) +
         "</h1><p>" +
         esc(data.intro.body) +
@@ -450,15 +489,16 @@
         " · " +
         stampLabel(progress.stamps.length || 0) +
         (progress.totalMinutes ? " · " + progress.totalMinutes + " min in the sundial" : "") +
-        "</p><div class=\"garden-stamps\">" +
+        '</p><div class="garden-stamps">' +
         stamps +
-        "</div></div>" +
-        '<div class="garden-path">' +
-        plots +
         "</div>" +
         (inRunner()
           ? ""
-          : '<p style="padding:12px"><button type="button" id="switch-plot">Switch plot</button></p>');
+          : '<p class="garden-switch"><button type="button" id="switch-plot">Switch plot</button></p>') +
+        "</div>" +
+        '<div class="garden-path">' +
+        plots +
+        "</div></div>";
       bindMute();
       (data.beds || []).forEach(function (bed) {
         const bid = bed.id === "sounds" ? "go-sounds" : "go-" + bed.id;
@@ -764,7 +804,7 @@
       host.innerHTML =
         '<div class="garden-toolbar garden-toolbar-top"><button type="button" id="back-home">Garden</button></div>' +
         img("hero", "garden-hero") +
-        '<div class="garden-intro"><h1>Garden books</h1><p>The next book is on the path. Tap a word to hear it.</p></div>' +
+        '<div class="garden-intro"><p class="garden-kicker">Letterpress desk</p><h1>Garden books</h1><p>The next book is on the path. Tap a word to hear it.</p></div>' +
         '<div class="garden-path" id="book-list">' +
         plots +
         "</div>" +
@@ -833,7 +873,7 @@
           '<button type="button" id="t-home">Garden</button>' +
           '<button type="button" id="t-books">Books</button></div>' +
           img("hero", "garden-hero") +
-          '<div class="garden-intro"><h1>Sundial reading</h1><p class="garden-timer">' +
+          '<div class="garden-intro"><p class="garden-kicker">Letterpress desk</p><h1>Sundial reading</h1><p class="garden-timer">' +
           m +
           ":" +
           s +
@@ -978,9 +1018,11 @@
 
   function showPicker(host) {
     host.className = "garden";
+    document.documentElement.dataset.readingBand = "";
     host.innerHTML =
-      '<div class="garden-intro"><h1>Pick a band</h1><p>Pick a band. Names and ages stay off this page.</p></div>' +
       '<div class="garden-picker">' +
+      (window.GardenArt ? GardenArt.hero("garden-hero") : "") +
+      '<div class="garden-desk-copy"><p class="garden-kicker">Letterpress desk</p><h1>Pick a band</h1><p>Pick a band. Names and ages stay off this page.</p></div>' +
       BANDS.map(function (id) {
         return (
           '<button type="button" data-band="' +

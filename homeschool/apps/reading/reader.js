@@ -102,6 +102,7 @@
           '<div class="book-spread">' +
           picture(book.coverSlot, "book-art book-art-cover") +
           '<div class="book-cover-copy">' +
+          '<p class="garden-kicker">Picture book</p>' +
           "<h1>" +
           book.title +
           "</h1>" +
