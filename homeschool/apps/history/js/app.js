@@ -139,7 +139,7 @@
     var mute = HSAudio.isMuted();
     return (
       '<header class="topbar">' +
-        '<div class="brand enamel">Time-Travel Train<small>Tickets &amp; stamps</small></div>' +
+        '<div class="brand"><div class="enamel">Time-Travel Train<small>Chronicle desk</small></div></div>' +
         '<div class="topbar-tools">' +
           '<div class="stats" aria-live="polite">' +
             '<span>' + p.tickets.length + ' tix</span>' +
@@ -165,7 +165,9 @@
     root.innerHTML =
       '<div class="app-shell">' +
         header() +
+        deskHero("Pick a riding band. The desk holds tickets, wax seals, and the railway of eras.") +
         '<main id="main" class="main picker">' +
+          '<p class="kicker">Chronicle archive</p>' +
           "<h1>Choose a riding band</h1>" +
           '<p class="lede">No grades. Pick the ride that fits. You can change it any time.</p>' +
           '<div class="band-grid">' + cards + "</div>" +
@@ -173,16 +175,68 @@
       "</div>";
   }
 
+  function deskHero(caption) {
+    var cap = caption
+      ? "<figcaption>" + caption + "</figcaption>"
+      : "";
+    return (
+      '<figure class="hero">' +
+        '<svg class="hero-svg" viewBox="0 0 720 200" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">' +
+          "<defs>" +
+            '<linearGradient id="hs-desk" x1="0" y1="0" x2="0" y2="1">' +
+              '<stop offset="0" stop-color="#5c4230"/>' +
+              '<stop offset="1" stop-color="#322418"/>' +
+            "</linearGradient>" +
+            '<linearGradient id="hs-page" x1="0" y1="0" x2="0" y2="1">' +
+              '<stop offset="0" stop-color="#f6ead4"/>' +
+              '<stop offset="1" stop-color="#e8d9c0"/>' +
+            "</linearGradient>" +
+            '<radialGradient id="hs-lamp" cx="50%" cy="0%" r="72%">' +
+              '<stop offset="0" stop-color="#d4a85a" stop-opacity="0.42"/>' +
+              '<stop offset="1" stop-color="#243056" stop-opacity="0"/>' +
+            "</radialGradient>" +
+          "</defs>" +
+          '<rect width="720" height="200" fill="url(#hs-desk)"/>' +
+          '<rect width="720" height="200" fill="url(#hs-lamp)"/>' +
+          '<rect x="48" y="28" width="454" height="148" rx="16" fill="#243056"/>' +
+          '<rect x="62" y="40" width="426" height="124" rx="8" fill="url(#hs-page)"/>' +
+          '<path d="M88 68 h280 M88 90 h250 M88 112 h270 M88 134 h200" stroke="#2e3850" stroke-width="2.2" opacity="0.5"/>' +
+          '<circle cx="430" cy="78" r="28" fill="#8c2e32"/>' +
+          '<circle cx="430" cy="78" r="18" fill="none" stroke="#f3ead6" stroke-width="3"/>' +
+          '<rect x="528" y="36" width="130" height="70" rx="8" fill="#f3e6cf" transform="rotate(-7 593 71)"/>' +
+          '<rect x="540" y="48" width="106" height="10" fill="#b8893a" transform="rotate(-7 593 53)"/>' +
+          '<rect x="540" y="64" width="86" height="6" fill="#8c2e32" transform="rotate(-7 583 67)" opacity="0.7"/>' +
+          '<circle cx="636" cy="148" r="30" fill="#1c2438" stroke="#b8893a" stroke-width="5"/>' +
+          '<circle cx="636" cy="148" r="4" fill="#d4a85a"/>' +
+          '<path d="M636 148 L636 128 M636 148 L652 148" stroke="#d4a85a" stroke-width="3"/>' +
+          '<rect x="16" y="108" width="56" height="48" rx="8" fill="#1c2438"/>' +
+          '<circle cx="44" cy="120" r="10" fill="#314068"/>' +
+          '<rect x="34" y="78" width="20" height="34" fill="#b8893a"/>' +
+          '<path d="M22 74 h44 l-8 16 h-28 z" fill="#8a6428"/>' +
+          '<g transform="translate(528 118)">' +
+            '<rect x="0" y="16" width="88" height="22" fill="#8c2e32"/>' +
+            '<rect x="44" y="0" width="34" height="20" fill="#243056"/>' +
+            '<circle cx="20" cy="40" r="10" fill="#1c2438" stroke="#b8893a" stroke-width="2"/>' +
+            '<circle cx="58" cy="40" r="10" fill="#1c2438" stroke="#b8893a" stroke-width="2"/>' +
+            '<rect x="10" y="0" width="10" height="20" fill="#8a6428"/>' +
+            '<path d="M14 0 q12 -14 22 0" fill="#f3ead6" opacity="0.8"/>' +
+          "</g>" +
+        "</svg>" +
+        cap +
+      "</figure>"
+    );
+  }
+
   function engineSvg() {
     return (
-      '<svg class="engine" viewBox="0 0 160 80" aria-hidden="true">' +
-        '<rect x="8" y="40" width="110" height="28" fill="#6d2c28" stroke="#c4a056" stroke-width="2"/>' +
-        '<rect x="70" y="18" width="40" height="24" fill="#1d2a38" stroke="#c4a056"/>' +
-        '<circle cx="36" cy="70" r="12" fill="#1a140f" stroke="#c4a056"/>' +
-        '<circle cx="88" cy="70" r="12" fill="#1a140f" stroke="#c4a056"/>' +
-        '<rect x="118" y="48" width="28" height="16" fill="#c4a056"/>' +
-        '<rect x="20" y="10" width="10" height="30" fill="#8c4a30"/>' +
-        '<path d="M24 10 q16 -18 28 0" fill="#e6e0d4" opacity="0.8"/>' +
+      '<svg class="engine" viewBox="0 0 160 80" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+        '<rect x="8" y="40" width="110" height="28" fill="#8c2e32" stroke="#b8893a" stroke-width="2"/>' +
+        '<rect x="70" y="18" width="40" height="24" fill="#243056" stroke="#b8893a"/>' +
+        '<circle cx="36" cy="70" r="12" fill="#1c2438" stroke="#b8893a"/>' +
+        '<circle cx="88" cy="70" r="12" fill="#1c2438" stroke="#b8893a"/>' +
+        '<rect x="118" y="48" width="28" height="16" fill="#b8893a"/>' +
+        '<rect x="20" y="10" width="10" height="30" fill="#8a6428"/>' +
+        '<path d="M24 10 q16 -18 28 0" fill="#f3ead6" opacity="0.8"/>' +
       "</svg>"
     );
   }
@@ -203,17 +257,11 @@
     }).join("");
     root.innerHTML =
       '<div class="app-shell">' + header() +
+        deskHero("All aboard. Each stop is an era. Collect tickets and brass stamps.") +
         '<main id="main" class="main hub">' +
-          '<figure class="hero">' +
-            '<img src="' + assetUrl("images/hero-station.jpg") + '" alt="Steam locomotive at a brick railway station in evening light">' +
-            "<figcaption>All aboard. Each stop is an era. Collect tickets and brass stamps.</figcaption>" +
-          "</figure>" +
+          '<p class="kicker">Time-traveler’s desk</p>' +
           '<h1 class="board-title">Railway of American eras</h1>' +
           (hidesLede() ? "" : '<p class="lede">Original station quizzes aligned to Cycle 3 U.S. history <em>topics</em>. Public-domain documents are quoted; memory-work sentences are not.</p>') +
-          '<div class="photo-row">' +
-            '<img src="' + assetUrl("images/tickets.jpg") + '" alt="Antique railway tickets and a brass punch on a wooden counter">' +
-            '<img src="' + assetUrl("images/stamp-album.jpg") + '" alt="Open leather stamp album with wax seals">' +
-          "</div>" +
           '<div class="track-wrap"><div class="track">' + engineSvg() + stops + "</div></div>" +
           '<div class="actions">' +
             (state.band === "baby" ? '<button type="button" class="brass-btn touch" data-act="baby">Play car</button>' : "") +
@@ -223,6 +271,10 @@
             (hsBandAtLeast(state.band, "primary") ? '<button type="button" class="brass-btn secondary touch" data-act="presidents">Presidents car</button>' : "") +
             '<button type="button" class="brass-btn secondary touch" data-act="songs">Song car</button>' +
             (window.HS && HS.inRunner ? '<button type="button" class="brass-btn secondary touch" data-act="stamps">Stamps</button>' : "") +
+          "</div>" +
+          '<div class="photo-row">' +
+            '<img src="' + assetUrl("images/tickets.jpg") + '" alt="Antique railway tickets and a brass punch on a wooden counter">' +
+            '<img src="' + assetUrl("images/stamp-album.jpg") + '" alt="Open leather stamp album with wax seals">' +
           "</div>" +
         "</main></div>";
     HSAudio.chuff();
@@ -240,7 +292,7 @@
     if (st.id === "bill" && hsBandAtLeast(state.band, "early")) {
       extra = "<ol class=\"source-block\">" + HS_BILL.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>";
     }
-    var img = st.img ? '<img src="' + assetUrl("images/" + st.img) + '" alt="">' : "";
+    var img = st.img ? '<img class="station-photo" src="' + assetUrl("images/" + st.img) + '" alt="">' : "";
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main station">' +
@@ -589,7 +641,8 @@
     }
     var act = t.dataset.act;
     if (act === "mute") {
-      HSAudio.setMuted(!HSAudio.isMuted());
+      if (window.HS && typeof HS.toggleMute === "function") HS.toggleMute();
+      else HSAudio.setMuted(!HSAudio.isMuted());
       render();
       return;
     }

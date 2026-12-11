@@ -2,6 +2,7 @@
   "use strict";
 
   var ctx = null;
+  var master = null;
   var muted = false;
 
   function loadMute() {
@@ -17,6 +18,19 @@
   }
   loadMute();
 
+  function applyQuiet(on) {
+    muted = !!on;
+    if (master && ctx) {
+      try {
+        master.gain.setValueAtTime(muted ? 0 : 1, ctx.currentTime);
+      } catch (e) {
+        master.gain.value = muted ? 0 : 1;
+      }
+    }
+    if (muted) stopTalk();
+    document.documentElement.dataset.appQuiet = muted ? "1" : "0";
+  }
+
   function setMuted(value) {
     muted = !!value;
     try {
@@ -25,9 +39,11 @@
       } else {
         localStorage.setItem("hs.mute", muted ? "1" : "0");
         localStorage.setItem("hs.sound", muted ? "off" : "on");
+        applyQuiet(muted);
       }
-    } catch (e) {}
-    if (muted) stopTalk();
+    } catch (e) {
+      applyQuiet(muted);
+    }
   }
 
   function isMuted() {
@@ -40,18 +56,29 @@
       var AC = global.AudioContext || global.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = isMuted() ? 0 : 1;
+      master.connect(ctx.destination);
     }
     if (ctx.state === "suspended") ctx.resume();
     return ctx;
   }
 
+  function dest() {
+    var c = audio();
+    if (!c) return null;
+    return master || c.destination;
+  }
+
   function unlock() {
     var c = audio();
     if (!c) return;
+    var out = dest();
+    if (!out) return;
     var b = c.createBuffer(1, 1, 22050);
     var s = c.createBufferSource();
     s.buffer = b;
-    s.connect(c.destination);
+    s.connect(out);
     s.start(0);
   }
 
@@ -74,7 +101,7 @@
     o.frequency.setValueAtTime(freq, t);
     var g = envGain(c, t, 0.01, Math.max(0.02, dur - 0.05), 0.08, peak || 0.12);
     o.connect(g);
-    g.connect(c.destination);
+    g.connect(dest());
     o.start(t);
     o.stop(t + dur + 0.1);
   }
@@ -95,7 +122,7 @@
     var g = envGain(c, t, 0.005, dur * 0.3, dur * 0.6, peak || 0.08);
     src.connect(f);
     f.connect(g);
-    g.connect(c.destination);
+    g.connect(dest());
     src.start(t);
   }
 
@@ -111,7 +138,7 @@
       o.frequency.linearRampToValueAtTime(freq * 1.04, t + delay + 0.45);
       var g = envGain(c, t + delay, 0.04, 0.25, 0.25, 0.14);
       o.connect(g);
-      g.connect(c.destination);
+      g.connect(dest());
       o.start(t + delay);
       o.stop(t + delay + 0.7);
     }
@@ -142,7 +169,7 @@
       o.frequency.value = freq;
       var g = envGain(c, t + i * 0.12, 0.01, 0.15, 0.5, 0.1);
       o.connect(g);
-      g.connect(c.destination);
+      g.connect(dest());
       o.start(t + i * 0.12);
       o.stop(t + 0.9);
     });
@@ -189,7 +216,7 @@
     o.frequency.exponentialRampToValueAtTime(880, t + 0.28);
     var g = envGain(c, t, 0.02, 0.1, 0.2, 0.08);
     o.connect(g);
-    g.connect(c.destination);
+    g.connect(dest());
     o.start(t);
     o.stop(t + 0.4);
   }
@@ -249,12 +276,14 @@
     talk: talk,
     stopTalk: stopTalk,
     tone: tone,
+    get quiet() { return isMuted(); }
   };
 
   if (global.HS && typeof global.HS.followMute === "function") {
     global.HS.followMute(function (on) {
-      muted = !!on;
-      if (on) stopTalk();
+      applyQuiet(on);
     });
+  } else {
+    document.documentElement.dataset.appQuiet = isMuted() ? "1" : "0";
   }
 })(window);

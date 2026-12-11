@@ -1,6 +1,8 @@
 # History — Time-Travel Train
 
-Theme: a railway of American eras. Each stop is a Cycle 3 *history topic*. Kids collect tickets and brass stamps. Original quizzes, timelines, and songs. Public-domain Preamble and Bill of Rights text is quoted; recitation sentences are not.
+Theme: a railway of American eras, presented as a **chronicle archive** on a time-traveler’s desk (parchment, indigo ink, brass, wax seals). Each stop is a Cycle 3 *history topic*. Learners collect tickets and brass stamps. Original quizzes, timelines, and songs. Public-domain Preamble and Bill of Rights text is quoted; recitation sentences are not.
+
+Chrome: compact header on standalone pages. `html[data-runner]` hides the app header, untested banner, desk hero, photo strip, and board title so the kit keeps one mute control and one banner. Hero art is an inline SVG (`preserveAspectRatio="xMidYMid meet"`).
 
 ## Plug-in
 
@@ -8,7 +10,7 @@ Theme: a railway of American eras. Each stop is a Cycle 3 *history topic*. Kids 
 - Band: `?band=` else `localStorage['hs.band']` else a picker (runner always sets `?band=`)
 - Optional: `?week=1`–`24` opens that station
 - Progress: `HS.progressKey('history')` (`hs.progress.<folder>.history`) (stamps, tickets, stars, `updatedAt`)
-- Mute: `hs.mute` (`1` = muted), same key as the kit
+- Mute: `hs.mute` (`1` = muted), same key as the kit. `HS.followMute` zeros the WebAudio master gain, cancels speech, and reports `html[data-app-quiet]`. The standalone Sound button calls `HS.toggleMute()` when the kit is present. `HSAudio.quiet` is true while muted.
 - Do **not** register `sw.js` when `document.documentElement.dataset.runner === "1"`
 - Resolve files with `HS.url(...)` / `dataset.appBase` so the learner runner stays in scope
 - Visible banner on every load: **Untested, awaiting parent test.**
