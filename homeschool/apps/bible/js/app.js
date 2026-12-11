@@ -235,15 +235,15 @@
     const label = BIBLE.bands.find((x) => x.id === b).label;
     const screen = hashScreen();
     const hero = screen === "home" ? deskHero() : "";
-    return `<header class="mast">
+    return `${hero}
+      <header class="mast">
         <div class="mast-copy">
           <p class="kicker">Illuminated scripture desk</p>
           <h1>Shepherd’s Hillside</h1>
         </div>
         <button class="band-chip touchy" type="button" data-act="reband">${label}</button>
       </header>
-      ${hero}
-      <main id="stage">${inner}</main>
+      <main id="stage">${inner}<p class="colophon">Untested, awaiting parent test.</p></main>
       <nav class="dock" aria-label="Hillside paths">
         ${dockBtn("home", "Fold", screen)}
         ${dockBtn("memory", "Memory", screen)}
@@ -255,9 +255,9 @@
 
   function picker() {
     const buttons = BIBLE.bands.map((b) =>
-      `<button type="button" data-band="${b.id}"><strong>${b.label}</strong><span>${BAND_BLURB[b.id]}</span></button>`
+      `<button type="button" data-band="${b.id}" class="path path-${b.id}${b.id === "upper" ? " summit" : ""}"><strong>${b.label}</strong><span>${BAND_BLURB[b.id]}</span></button>`
     ).join("");
-    appEl.innerHTML = `<div class="app">
+    appEl.innerHTML = `<div class="app pick">
       ${deskHero()}
       <main id="stage">
       <div class="panel">
@@ -265,6 +265,7 @@
         <h2>How high is this climb?</h2>
         <p class="lead">Paths use stage names, not marks. You can change this later.</p>
         <div class="picker">${buttons}</div>
+        <p class="colophon">Untested, awaiting parent test.</p>
       </div>
       </main>
     </div>`;

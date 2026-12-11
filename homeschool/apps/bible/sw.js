@@ -1,4 +1,4 @@
-const CACHE = "hs-bible-v2";
+const CACHE = "hs-bible-v3";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     fetch("assets.json")
@@ -8,7 +8,11 @@ self.addEventListener("install", (event) => {
   );
 });
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k.startsWith("hs-bible-") && k !== CACHE).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
 });
 self.addEventListener("fetch", (event) => {
   event.respondWith(
