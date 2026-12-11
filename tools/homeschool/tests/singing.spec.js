@@ -45,11 +45,25 @@ test("standalone singing shows a band picker, then the loft on a phone", async (
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/singing/index.html", { waitUntil: "load" });
-  await expect(page.locator(".untested-banner")).toHaveText(/Untested, awaiting parent test/);
+  await expect(page.locator(".untested-banner")).toBeHidden();
   await expect(page.locator("h2")).toContainText("Which studio hour");
   await expect(page.locator(".loft-hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
+  await expect(page.locator(".loft-hero .caption")).toContainText(/A loft for finding your voice/i);
+  await expect(page.locator(".staff-row")).toHaveCount(6);
+  await expect(page.locator(".clef")).toBeVisible();
+  const art = await page.locator(".loft-hero-art").boundingBox();
+  const caption = await page.locator(".loft-hero .caption").boundingBox();
+  expect(caption.y, "caption sits below the loft drawing").toBeGreaterThanOrEqual(art.y + art.height - 1);
+  const upper = await page.locator('[data-band="upper"]').boundingBox();
+  expect(upper.height).toBeGreaterThanOrEqual(56);
+  expect(upper.y + upper.height, "Upper row stays on the 844px fold").toBeLessThanOrEqual(844);
+  const shadow = await page.locator(".staff-row .row-copy").first().evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(shadow.toLowerCase()).toMatch(/0px 0px 0px 1px/);
+  expect(shadow).not.toMatch(/\d{2,}px \d{2,}px/);
   await expect(page.locator("[data-band='toddler']")).toBeVisible();
   await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/singing-r1-mobile.png", fullPage: false });
 
   await page.locator("[data-band='toddler']").click();
   await expect(page.locator("h1")).toContainText("Choir Loft");
@@ -86,6 +100,17 @@ test("pitch rail keeps a large meter and 56px targets", async ({ page }) => {
 
 test("desktop loft uses two home tiles and stays on screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + "apps/singing/index.html", { waitUntil: "load" });
+  await expect(page.locator(".staff-row")).toHaveCount(6);
+  await expect(page.locator(".untested-banner")).toBeHidden();
+  const art = await page.locator(".loft-hero-art").boundingBox();
+  const caption = await page.locator(".loft-hero .caption").boundingBox();
+  expect(caption.y).toBeGreaterThanOrEqual(art.y + art.height - 1);
+  const upper = await page.locator('[data-band="upper"]').boundingBox();
+  expect(upper.y + upper.height).toBeLessThanOrEqual(800);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/singing-r1-desktop.png", fullPage: false });
+
   await page.goto(BASE + "apps/singing/index.html?band=primary", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Choir Loft");
   await expect(page.locator(".loft-hero svg")).toBeVisible();
