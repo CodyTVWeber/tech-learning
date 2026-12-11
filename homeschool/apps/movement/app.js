@@ -19,12 +19,12 @@
   };
 
   const bandMarks = {
-    baby: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="12" width="16" height="9" rx="1.5"/><circle cx="11" cy="23" r="2.4"/><circle cx="20" cy="23" r="2.4"/><path d="M9 12 L14 7 H21"/></svg>',
-    toddler: '<svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="11" cy="11" rx="3.2" ry="4.4"/><ellipse cx="11" cy="20" rx="2.4" ry="3.4"/><ellipse cx="21" cy="13" rx="3.2" ry="4.4"/><ellipse cx="21" cy="22" rx="2.4" ry="3.4"/></svg>',
-    preschool: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 6 L27 25 H5 Z"/><path d="M16 6 V25"/><path d="M11 25 V21 H21 V25"/></svg>',
-    early: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 22 C10 14 14 11 22 12 C24 16 23 22 18 24 C14 25 10 24 8 22 Z"/><path d="M18 12 C22 8 26 10 24 14"/></svg>',
-    primary: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 20 H22 L24 24 H9 Z"/><path d="M10 20 V12 C10 9 14 8 18 10 V20"/><path d="M9 24 H13"/></svg>',
-    upper: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="16" r="5"/><path d="M16 14 H26 V18 H16"/><path d="M22 14 V12"/><circle cx="12" cy="16" r="1.6"/></svg>'
+    baby: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6.5" y="13" width="19" height="8.5" rx="1.4"/><path d="M8.5 13 L13.5 7.5 H21.5 L24 13"/><circle cx="11.5" cy="23.2" r="2.3"/><circle cx="21.2" cy="23.2" r="2.3"/><path d="M13.5 7.5 V13"/></svg>',
+    toddler: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="8.2" r="2.4"/><path d="M11 11 V18"/><path d="M11 13 L7.5 16.5"/><path d="M11 13 L14.5 16.5"/><path d="M11 18 L8.5 24"/><path d="M11 18 L13.5 24"/><circle cx="21.5" cy="8.6" r="2.4"/><path d="M21.5 11.4 V19"/><path d="M21.5 13.4 L18.4 16.6"/><path d="M21.5 13.4 L24.6 16.6"/><path d="M21.5 19 L19.2 24.4"/><path d="M21.5 19 L23.8 24.4"/></svg>',
+    preschool: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 6 L27 22 H5 Z"/><path d="M16 6 V22"/><path d="M11.5 22 V18.5 H20.5 V22"/><path d="M16 6 L18 4.5"/></svg>',
+    early: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 20 C10.5 13 14 10.5 21.5 12 C24 16.5 22.5 22 18 23.5 C13.5 24.5 10 23 9 20 Z"/><path d="M18 12 C22 8.5 25.5 10.5 23.5 14.5"/><path d="M12.5 18.5 C14 17 17 16.5 19.5 18"/></svg>',
+    primary: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 19.5 H21.5 L24 24.2 H9.2 Z"/><path d="M10.5 19.5 V12.2 C10.5 9.4 14.2 8.4 18.2 10.4 V19.5"/><path d="M9.2 24.2 H13.4"/><path d="M20.2 12.2 H23"/></svg>',
+    upper: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12.5" cy="16" r="5.2"/><circle cx="12.5" cy="16" r="1.7"/><path d="M17 14.2 H26.2 V18 H17"/><path d="M22.2 14.2 V11.6"/><path d="M24.4 14.2 V12.4"/><path d="M8.6 21.6 L6.8 25.2"/><path d="M16.4 21.6 L18.2 25.2"/></svg>'
   };
 
   const state = {
@@ -207,8 +207,47 @@
     document.documentElement.dataset.appQuiet = state.quiet ? "1" : "0";
   }
 
+  function phoneMenu() {
+    return window.matchMedia && window.matchMedia("(max-width: 719px)").matches;
+  }
+
+  function closeMenu() {
+    const mast = document.querySelector("header.mast");
+    const btn = document.getElementById("menu-btn");
+    const panel = document.getElementById("mast-menu");
+    if (mast) mast.classList.remove("is-open");
+    if (btn) {
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-label", "Open gym menu");
+    }
+    if (panel) panel.setAttribute("aria-hidden", phoneMenu() ? "true" : "false");
+  }
+
+  function openMenu() {
+    const mast = document.querySelector("header.mast");
+    const btn = document.getElementById("menu-btn");
+    const panel = document.getElementById("mast-menu");
+    if (mast) mast.classList.add("is-open");
+    if (btn) {
+      btn.setAttribute("aria-expanded", "true");
+      btn.setAttribute("aria-label", "Close gym menu");
+    }
+    if (panel) panel.setAttribute("aria-hidden", "false");
+  }
+
+  function toggleMenu() {
+    const mast = document.querySelector("header.mast");
+    if (mast && mast.classList.contains("is-open")) closeMenu();
+    else openMenu();
+  }
+
+  function syncMenuForWidth() {
+    closeMenu();
+  }
+
   function go(view) {
     stopRun();
+    closeMenu();
     state.view = view;
     const url = new URL(location.href);
     url.hash = view === "home" ? "" : view;
@@ -282,17 +321,19 @@
         "</button>"
       );
     }).join("");
+    const extras =
+      '<p class="lede">' + C.parentNotes[state.band] + "</p>" +
+      (document.documentElement.dataset.runner
+        ? ""
+        : '<p class="note">Change band from the gym menu.</p>');
     document.getElementById("view").innerHTML =
       '<article class="panel">' +
         '<p class="kicker">' + bandMeta().label + "</p>" +
         "<h1>Circus Parade</h1>" +
-        '<p class="lede">' + C.parentNotes[state.band] + "</p>" +
         '<div class="progress-peek"><span class="stars">Stars ' + state.progress.stars + "</span><span>Ribbons " + state.progress.ribbons.length + "</span><span>Drills " + Object.keys(state.progress.done || {}).length + "</span></div>" +
       "</article>" +
-      '<div class="grid">' + cards + "</div>" +
-      (document.documentElement.dataset.runner
-        ? ""
-        : '<p class="note">Change band: tap the band chip in the header.</p>');
+      '<details class="fold extras"><summary>Coach notes</summary><div class="fold-body">' + extras + "</div></details>" +
+      '<div class="grid">' + cards + "</div>";
     document.getElementById("view").querySelectorAll("[data-go]").forEach(function (btn) {
       btn.addEventListener("click", function () { go(btn.getAttribute("data-go")); });
     });
@@ -594,7 +635,9 @@
         '<button type="button" class="btn" id="reset">Reset</button>' +
       "</div>" +
       '<div class="btn-row" id="targets"></div>' +
-      (skipChoices.length > 1 ? '<div class="btn-row" id="skips"></div>' : "") +
+      (skipChoices.length > 1
+        ? '<details class="fold extras"><summary>Count settings</summary><div class="fold-body"><div class="btn-row" id="skips"></div></div></details>'
+        : "") +
       '<div class="btn-row"><button type="button" class="btn btn-ghost" id="home-btn">Back</button></div>';
     function paint() {
       document.getElementById("num").textContent = String(state.run.n);
@@ -674,11 +717,11 @@
         '<div class="btn-row">' +
           '<button type="button" class="btn btn-main" id="next-line">Next line</button>' +
         "</div>" +
-        '<div class="btn-row">' +
+        '<details class="fold extras"><summary>More rhymes</summary><div class="fold-body"><div class="btn-row">' +
           list.map(function (item, idx) {
             return '<button type="button" class="btn' + (idx === state.run.i ? " btn-main" : "") + '" data-r="' + idx + '">' + item.title + "</button>";
           }).join("") +
-        "</div>" +
+        "</div></div></details>" +
         '<div class="btn-row"><button type="button" class="btn btn-ghost" id="home-btn">Back</button></div>';
       document.getElementById("next-line").addEventListener("click", function () {
         state.run.line += 1;
@@ -809,10 +852,10 @@
         '<button type="button" class="btn" id="min5">5 min</button>' +
         '<button type="button" class="btn" id="min10">10 min</button>' +
       "</div>" +
-      '<article class="panel"><p class="kicker">Bag packed?</p>' +
+      '<details class="fold extras"><summary>Bag packed?</summary><div class="fold-body">' +
       C.bag.map(function (item, i) {
         return '<label class="check"><input type="checkbox" data-bag="' + i + '"> ' + item + "</label>";
-      }).join("") + "</article>" +
+      }).join("") + "</div></details>" +
       '<div class="btn-row"><button type="button" class="btn btn-ghost" id="home-btn">Back</button></div>';
     paintTime();
     document.getElementById("start").addEventListener("click", function () {
@@ -923,7 +966,7 @@
       '<article class="panel"><p class="kicker">Collectibles, not grades</p><h1>Ribbon Board</h1>' +
       "<p>Stars collected: <strong>" + state.progress.stars + "</strong></p></article>" +
       '<article class="panel"><h2>Ribbons</h2><div class="collection">' + ribbons + "</div></article>" +
-      '<article class="panel"><h2>Stamps</h2><div class="collection">' + stamps + "</div></article>" +
+      '<details class="fold extras"><summary>Stamps</summary><div class="fold-body"><div class="collection">' + stamps + "</div></div></details>" +
       '<div class="btn-row"><button type="button" class="btn btn-ghost" id="home-btn">Back</button></div>';
     document.getElementById("home-btn").addEventListener("click", function () { go("home"); });
   }
@@ -946,6 +989,18 @@
       document.documentElement.dataset.appQuiet = state.quiet ? "1" : "0";
     }
     document.getElementById("home-btn-top").addEventListener("click", function () { go("home"); });
+    document.getElementById("menu-btn").addEventListener("click", function () {
+      toggleMenu();
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape") return;
+      const mast = document.querySelector("header.mast");
+      if (!mast || !mast.classList.contains("is-open")) return;
+      closeMenu();
+      const btn = document.getElementById("menu-btn");
+      if (btn && phoneMenu()) btn.focus();
+    });
+    window.addEventListener("resize", syncMenuForWidth);
     document.getElementById("quiet-btn").addEventListener("click", function () {
       if (window.HS && typeof window.HS.toggleMute === "function") {
         window.HS.toggleMute();
@@ -964,6 +1019,7 @@
     const hash = (location.hash || "").replace("#", "");
     if (hash && hash !== "home") state.view = hash;
     paintChrome();
+    syncMenuForWidth();
     render();
     window.scrollTo(0, 0);
     if (!document.documentElement.dataset.runner && "serviceWorker" in navigator) {

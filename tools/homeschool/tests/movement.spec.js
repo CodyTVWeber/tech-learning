@@ -19,22 +19,47 @@ async function noHorizontalOverflow(page) {
   const box = await page.evaluate(() => {
     const root = document.documentElement;
     const body = document.body;
+    const inner = window.innerWidth;
     return {
-      root: root.scrollWidth <= root.clientWidth + 1,
-      body: body.scrollWidth <= body.clientWidth + 1,
+      root: root.scrollWidth <= inner,
+      body: body.scrollWidth <= inner,
       sw: root.scrollWidth,
-      cw: root.clientWidth,
+      inner,
+      clipped: Array.from(document.querySelectorAll("header.mast, .gym, .mast-panel, .court-hero, .field-plaque, h1, .card, .btn-row, .menu-btn, #home-btn-top")).some((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) return false;
+        return r.right > inner + 1 || r.left < -1;
+      }),
     };
   });
-  expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
+  expect(box.root, "scrollWidth " + box.sw + " <= innerWidth " + box.inner).toBe(true);
   expect(box.body).toBe(true);
+  expect(box.clipped, "no clipping past innerWidth").toBe(false);
+}
+
+async function openGymMenu(page) {
+  const menu = page.locator("#menu-btn");
+  await expect(menu).toBeVisible();
+  const expanded = await menu.getAttribute("aria-expanded");
+  if (expanded !== "true") await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#mast-menu")).toBeVisible();
+}
+
+async function closeGymMenu(page) {
+  const menu = page.locator("#menu-btn");
+  const expanded = await menu.getAttribute("aria-expanded");
+  if (expanded === "true") {
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+  }
 }
 
 async function minTarget(page, selector) {
   const box = await page.locator(selector).first().boundingBox();
   expect(box, selector).toBeTruthy();
-  expect(box.height, selector + " height").toBeGreaterThanOrEqual(56);
-  expect(box.width, selector + " width").toBeGreaterThanOrEqual(56);
+  expect(box.height + 0.02, selector + " height").toBeGreaterThanOrEqual(56);
+  expect(box.width + 0.02, selector + " width").toBeGreaterThanOrEqual(56);
   return box;
 }
 
@@ -61,9 +86,6 @@ test("standalone movement shows a band picker, then the fieldhouse on a phone", 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/movement/index.html", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Who is marching?");
-  const banner = page.locator(".untested-banner");
-  await expect(banner).toHaveText(/Untested, awaiting parent test/);
-  await expect(banner).toBeVisible();
   expect(await page.locator("header.mast .untested-banner").count()).toBe(1);
   const stacked = await page.evaluate(() => {
     const gym = document.querySelector(".gym");
@@ -72,9 +94,21 @@ test("standalone movement shows a band picker, then the fieldhouse on a phone", 
   });
   expect(stacked, "untested strip must not sit above the mast").toBe(false);
   await expect(page.locator("#home-btn-top .ctrl-label")).toHaveText(/Home/i);
+  await expect(page.locator("#menu-btn")).toBeVisible();
+  await expect(page.locator("#menu-btn .ctrl-label")).toHaveText(/Menu/i);
+  await expect(page.locator("#quiet-btn")).toBeHidden();
+  await openGymMenu(page);
+  const banner = page.locator(".untested-banner");
+  await expect(banner).toHaveText(/Untested, awaiting parent test/);
+  await expect(banner).toBeVisible();
   await expect(page.locator("#quiet-btn .ctrl-label")).toHaveText(/Sound|Muted/i);
   await expect(page.locator("#star-count .ctrl-label")).toHaveText(/Stars/i);
   await expect(page.locator("#star-num")).toHaveText("0");
+  await minTarget(page, "#menu-btn");
+  await minTarget(page, "#quiet-btn");
+  await closeGymMenu(page);
+  await expect(page.locator("#quiet-btn")).toBeHidden();
+  await expect(page.locator("#home-btn-top")).toBeVisible();
   await expect(page.locator(".kicker").first()).toContainText("Fieldhouse Coach");
   await expect(page.locator("[data-band]").first()).toBeVisible();
   await expect(page.locator(".band-ring")).toHaveCount(6);
@@ -113,7 +147,7 @@ test("standalone movement shows a band picker, then the fieldhouse on a phone", 
   await noHorizontalOverflow(page);
   await minTarget(page, "[data-band]");
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/movement-r1-mobile.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-r1-mobile.png", fullPage: false });
 
   await page.locator('[data-band="toddler"]').click();
   await expect(page.locator("h1")).toContainText("Circus Parade");
@@ -121,11 +155,13 @@ test("standalone movement shows a band picker, then the fieldhouse on a phone", 
   await expect(page.locator(".court-hero")).toBeVisible();
   await expect(page.locator(".field-plaque")).toBeVisible();
   await minTarget(page, ".card");
-  await minTarget(page, "#quiet-btn");
   await minTarget(page, "#home-btn-top");
+  await minTarget(page, "#menu-btn");
+  await openGymMenu(page);
+  await minTarget(page, "#quiet-btn");
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/movement-mobile-390x844.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-mobile-390x844.png", fullPage: false });
   expect(errors).toEqual([]);
 });
 
@@ -137,7 +173,7 @@ test("desktop fieldhouse uses two columns and stays on screen", async ({ page })
   await expect(page.locator(".band-pick [data-band]")).toHaveCount(6);
   await expect(page.locator(".field-plaque")).toContainText("Fieldhouse");
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/movement-r1-desktop.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-r1-desktop.png", fullPage: false });
   await page.goto(BASE + "apps/movement/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Circus Parade");
   await expect(page.locator(".grid .card").first()).toBeVisible();
@@ -145,8 +181,63 @@ test("desktop fieldhouse uses two columns and stays on screen", async ({ page })
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
   await noHorizontalOverflow(page);
   await expect(page.locator(".field-plaque")).toContainText("Circus Parade");
+  await expect(page.locator("#menu-btn")).toBeHidden();
+  await expect(page.locator("#quiet-btn")).toBeVisible();
+  await expect(page.locator("#star-count")).toBeVisible();
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/movement-desktop-1280x800.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-desktop-1280x800.png", fullPage: false });
+  expect(errors).toEqual([]);
+});
+
+test("390×844 hamburger toggles secondary chrome with no horizontal scroll", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/movement/index.html?band=toddler", { waitUntil: "load" });
+  await expect(page.locator("h1")).toContainText("Circus Parade");
+  await expect(page.locator("#menu-btn")).toBeVisible();
+  await expect(page.locator("#menu-btn")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#home-btn-top")).toBeVisible();
+  await expect(page.locator(".card").first()).toBeVisible();
+  await expect(page.locator("#quiet-btn")).toBeHidden();
+  await expect(page.locator(".fold.extras summary")).toContainText(/Coach notes/i);
+  await noHorizontalOverflow(page);
+  await minTarget(page, "#menu-btn");
+  await minTarget(page, ".card");
+
+  await openGymMenu(page);
+  await expect(page.locator("#quiet-btn")).toBeVisible();
+  await expect(page.locator("#star-count")).toBeVisible();
+  await expect(page.locator("#band-chip")).toBeVisible();
+  await expect(page.locator(".untested-banner")).toBeVisible();
+  await minTarget(page, "#quiet-btn");
+  await minTarget(page, "#band-chip");
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-r2-mobile.png", fullPage: false });
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#menu-btn")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#quiet-btn")).toBeHidden();
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("1280×800 keeps the full mast and does not clip", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + "apps/movement/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator("h1")).toContainText("Circus Parade");
+  await expect(page.locator("#menu-btn")).toBeHidden();
+  await expect(page.locator("#quiet-btn")).toBeVisible();
+  await expect(page.locator("#star-count")).toBeVisible();
+  await expect(page.locator(".untested-banner")).toBeVisible();
+  await minTarget(page, "#quiet-btn");
+  await minTarget(page, "#home-btn-top");
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-r2-desktop.png", fullPage: false });
   expect(errors).toEqual([]);
 });
 

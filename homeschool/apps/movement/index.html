@@ -21,63 +21,82 @@
         <strong>Circus Parade</strong>
         <span>Movement · hardwood drills</span>
       </div>
-      <p class="untested-banner" role="note">Untested, awaiting parent test.</p>
-      <div class="mast-actions">
-        <button type="button" class="chip" id="band-chip" hidden title="Change band">Band</button>
-        <span class="stars ctrl" id="star-count" title="Stars collected">
-          <span class="ctrl-label">Stars</span>
-          <strong class="star-num" id="star-num">0</strong>
-        </span>
-        <button type="button" class="ctrl icon-btn" id="quiet-btn" aria-label="Sound is on" title="Sound" aria-pressed="false"></button>
+      <button type="button" class="ctrl icon-btn menu-btn" id="menu-btn" aria-expanded="false" aria-controls="mast-menu" aria-label="Open gym menu" title="Menu">
+        <span class="menu-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="ctrl-label">Menu</span>
+      </button>
+      <div class="mast-panel" id="mast-menu" role="region" aria-label="Gym menu">
+        <p class="untested-banner" role="note">Untested, awaiting parent test.</p>
+        <div class="mast-actions">
+          <button type="button" class="chip" id="band-chip" hidden title="Change band">Band</button>
+          <span class="stars ctrl" id="star-count" title="Stars collected">
+            <span class="ctrl-label">Stars</span>
+            <strong class="star-num" id="star-num">0</strong>
+          </span>
+          <button type="button" class="ctrl icon-btn" id="quiet-btn" aria-label="Sound is on" title="Sound" aria-pressed="false"></button>
+        </div>
       </div>
     </header>
     <div class="court-hero">
       <svg viewBox="0 0 720 300" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">
         <defs>
           <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#e2c48a"/>
-            <stop offset="0.45" stop-color="#d8b57c"/>
-            <stop offset="1" stop-color="#8a6230"/>
+            <stop offset="0" stop-color="#e6c992"/>
+            <stop offset="0.48" stop-color="#d4b07a"/>
+            <stop offset="1" stop-color="#9a6e3a"/>
           </linearGradient>
           <linearGradient id="bleacher" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#163528"/>
-            <stop offset="1" stop-color="#1f4a36"/>
+            <stop offset="0" stop-color="#1a3c2c"/>
+            <stop offset="1" stop-color="#163528"/>
           </linearGradient>
-          <radialGradient id="lamp" cx="50%" cy="8%" r="78%">
-            <stop offset="0" stop-color="#f3ead6" stop-opacity="0.48"/>
+          <radialGradient id="lamp" cx="50%" cy="6%" r="78%">
+            <stop offset="0" stop-color="#f3ead6" stop-opacity="0.36"/>
             <stop offset="1" stop-color="#8a6230" stop-opacity="0"/>
           </radialGradient>
         </defs>
         <rect width="720" height="300" fill="url(#floor)"/>
-        <g stroke="#b8894a" stroke-width="1" opacity="0.5">
-          <line x1="36" y1="0" x2="36" y2="300"/><line x1="72" y1="0" x2="72" y2="300"/>
-          <line x1="108" y1="0" x2="108" y2="300"/><line x1="144" y1="0" x2="144" y2="300"/>
-          <line x1="180" y1="0" x2="180" y2="300"/><line x1="216" y1="0" x2="216" y2="300"/>
-          <line x1="252" y1="0" x2="252" y2="300"/><line x1="288" y1="0" x2="288" y2="300"/>
-          <line x1="324" y1="0" x2="324" y2="300"/><line x1="360" y1="0" x2="360" y2="300"/>
-          <line x1="396" y1="0" x2="396" y2="300"/><line x1="432" y1="0" x2="432" y2="300"/>
-          <line x1="468" y1="0" x2="468" y2="300"/><line x1="504" y1="0" x2="504" y2="300"/>
-          <line x1="540" y1="0" x2="540" y2="300"/><line x1="576" y1="0" x2="576" y2="300"/>
-          <line x1="612" y1="0" x2="612" y2="300"/><line x1="648" y1="0" x2="648" y2="300"/>
-          <line x1="684" y1="0" x2="684" y2="300"/>
+        <g stroke="#8a6230" stroke-width="0.75" opacity="0.18">
+          <line x1="40" y1="0" x2="40" y2="300"/><line x1="80" y1="0" x2="80" y2="300"/>
+          <line x1="120" y1="0" x2="120" y2="300"/><line x1="160" y1="0" x2="160" y2="300"/>
+          <line x1="200" y1="0" x2="200" y2="300"/><line x1="240" y1="0" x2="240" y2="300"/>
+          <line x1="280" y1="0" x2="280" y2="300"/><line x1="320" y1="0" x2="320" y2="300"/>
+          <line x1="360" y1="0" x2="360" y2="300"/><line x1="400" y1="0" x2="400" y2="300"/>
+          <line x1="440" y1="0" x2="440" y2="300"/><line x1="480" y1="0" x2="480" y2="300"/>
+          <line x1="520" y1="0" x2="520" y2="300"/><line x1="560" y1="0" x2="560" y2="300"/>
+          <line x1="600" y1="0" x2="600" y2="300"/><line x1="640" y1="0" x2="640" y2="300"/>
+          <line x1="680" y1="0" x2="680" y2="300"/>
         </g>
-        <rect width="720" height="38" fill="url(#bleacher)"/>
-        <g stroke="#efe6d4" stroke-width="1" opacity="0.35">
-          <line x1="0" y1="12" x2="720" y2="12"/>
-          <line x1="0" y1="24" x2="720" y2="24"/>
+        <rect width="720" height="34" fill="url(#bleacher)"/>
+        <g stroke="#efe6d4" stroke-width="1" opacity="0.22">
+          <line x1="0" y1="11" x2="720" y2="11"/>
+          <line x1="0" y1="22" x2="720" y2="22"/>
         </g>
         <rect width="720" height="300" fill="url(#lamp)"/>
-        <rect x="28" y="52" width="664" height="224" fill="none" stroke="#1f4a36" stroke-width="6" rx="4"/>
-        <line x1="360" y1="52" x2="360" y2="276" stroke="#efe6d4" stroke-width="3"/>
-        <circle cx="360" cy="164" r="42" fill="none" stroke="#efe6d4" stroke-width="3"/>
-        <circle cx="360" cy="164" r="6" fill="#efe6d4"/>
-        <rect x="28" y="88" width="132" height="152" fill="#1f4a36" fill-opacity="0.14"/>
-        <rect x="28" y="88" width="132" height="152" fill="none" stroke="#d4783a" stroke-width="4"/>
-        <path d="M160 88 A76 76 0 0 1 160 240" fill="none" stroke="#efe6d4" stroke-width="3"/>
-        <rect x="560" y="88" width="132" height="152" fill="none" stroke="#d4783a" stroke-width="4"/>
-        <path d="M560 88 A76 76 0 0 0 560 240" fill="none" stroke="#efe6d4" stroke-width="3"/>
-        <rect x="28" y="148" width="18" height="32" fill="#163528"/>
-        <rect x="674" y="148" width="18" height="32" fill="#163528"/>
+        <rect x="36" y="50" width="648" height="228" fill="none" stroke="#1f4a36" stroke-width="2.25" rx="3"/>
+        <line x1="360" y1="50" x2="360" y2="278" stroke="#efe6d4" stroke-width="1.5" opacity="0.9"/>
+        <circle cx="360" cy="164" r="38" fill="none" stroke="#efe6d4" stroke-width="1.5"/>
+        <circle cx="360" cy="164" r="3.5" fill="#efe6d4"/>
+        <line x1="354" y1="164" x2="366" y2="164" stroke="#efe6d4" stroke-width="1.25"/>
+        <rect x="36" y="92" width="118" height="144" fill="#1f4a36" fill-opacity="0.08"/>
+        <rect x="36" y="92" width="118" height="144" fill="none" stroke="#c56a32" stroke-width="2"/>
+        <g stroke="#c56a32" stroke-width="1" opacity="0.7">
+          <line x1="70" y1="92" x2="70" y2="100"/><line x1="104" y1="92" x2="104" y2="100"/>
+          <line x1="70" y1="228" x2="70" y2="236"/><line x1="104" y1="228" x2="104" y2="236"/>
+        </g>
+        <path d="M154 92 A72 72 0 0 1 154 236" fill="none" stroke="#efe6d4" stroke-width="1.5"/>
+        <path d="M154 124 A40 40 0 0 1 154 204" fill="none" stroke="#efe6d4" stroke-width="1.15" opacity="0.55"/>
+        <rect x="566" y="92" width="118" height="144" fill="#1f4a36" fill-opacity="0.08"/>
+        <rect x="566" y="92" width="118" height="144" fill="none" stroke="#c56a32" stroke-width="2"/>
+        <g stroke="#c56a32" stroke-width="1" opacity="0.7">
+          <line x1="616" y1="92" x2="616" y2="100"/><line x1="650" y1="92" x2="650" y2="100"/>
+          <line x1="616" y1="228" x2="616" y2="236"/><line x1="650" y1="228" x2="650" y2="236"/>
+        </g>
+        <path d="M566 92 A72 72 0 0 0 566 236" fill="none" stroke="#efe6d4" stroke-width="1.5"/>
+        <path d="M566 124 A40 40 0 0 0 566 204" fill="none" stroke="#efe6d4" stroke-width="1.15" opacity="0.55"/>
+        <rect x="36" y="150" width="12" height="28" fill="#163528"/>
+        <rect x="672" y="150" width="12" height="28" fill="#163528"/>
+        <circle cx="54" cy="164" r="5" fill="none" stroke="#efe6d4" stroke-width="1.15"/>
+        <circle cx="666" cy="164" r="5" fill="none" stroke="#efe6d4" stroke-width="1.15"/>
       </svg>
       <aside class="field-plaque" aria-label="Parade progress">
         <p class="plaque-kicker">Fieldhouse</p>
