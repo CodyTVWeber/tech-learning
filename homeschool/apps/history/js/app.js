@@ -139,7 +139,11 @@
     var mute = HSAudio.isMuted();
     return (
       '<header class="topbar">' +
-        '<div class="brand"><div class="enamel">Time-Travel Train<small>Chronicle desk</small></div></div>' +
+        '<div class="brand">' +
+          '<span class="kicker">Chronicle archive</span>' +
+          "<strong>Time-Travel Train</strong>" +
+          "<small>Tickets and stamps</small>" +
+        "</div>" +
         '<div class="topbar-tools">' +
           '<div class="stats" aria-live="polite">' +
             '<span>' + p.tickets.length + ' tix</span>' +
@@ -154,11 +158,30 @@
     );
   }
 
+  function bandIcon(id) {
+    var icons = {
+      baby:
+        '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="14" width="14" height="10" fill="#c4a056"/><rect x="14" y="8" width="6" height="6" fill="#8a6428"/><circle cx="17" cy="6" r="2" fill="#e39a3a"/><rect x="8" y="16" width="4" height="6" fill="#8a6428"/></svg>',
+      toddler:
+        '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="10" width="20" height="12" fill="#f3e6cf" stroke="#8c2e32" stroke-width="1.5"/><circle cx="6" cy="16" r="2.2" fill="#322418"/><circle cx="26" cy="16" r="2.2" fill="#322418"/><path d="M12 14 h10 M12 18 h8" stroke="#b8893a" stroke-width="1.4"/></svg>',
+      preschool:
+        '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="12" y="6" width="8" height="4" fill="#b8893a"/><rect x="11" y="10" width="10" height="12" fill="#e39a3a" stroke="#322418" stroke-width="1.2"/><path d="M16 22 v5" stroke="#b8893a" stroke-width="2"/><circle cx="16" cy="16" r="2" fill="#f6ead4"/></svg>',
+      early:
+        '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="15" width="18" height="9" fill="#8c2e32"/><rect x="13" y="8" width="8" height="7" fill="#243056"/><rect x="21" y="17" width="7" height="5" fill="#b8893a"/><circle cx="9" cy="25" r="3" fill="#1c2438" stroke="#b8893a"/><circle cx="19" cy="25" r="3" fill="#1c2438" stroke="#b8893a"/><rect x="6" y="5" width="3" height="10" fill="#8a6428"/><path d="M7.5 5 q8 -8 12 0" fill="#f3ead6" opacity="0.85"/></svg>',
+      primary:
+        '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="#8c2e32"/><circle cx="16" cy="16" r="11" fill="none" stroke="#b8893a" stroke-width="1.6"/><path d="M16 8 l2.2 6.2 h6.5 l-5.2 3.8 2 6.2 -5.5 -3.8 -5.5 3.8 2 -6.2 -5.2 -3.8 h6.5 z" fill="#f3ead6"/></svg>',
+      upper:
+        '<svg viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,5 28,14 4,14" fill="#b8893a"/><rect x="6" y="14" width="20" height="12" fill="#243056"/><rect x="14" y="18" width="4" height="8" fill="#f3ead6"/><rect x="8" y="16" width="3" height="4" fill="#d4a85a"/><rect x="21" y="16" width="3" height="4" fill="#d4a85a"/></svg>'
+    };
+    return icons[id] || "";
+  }
+
   function picker() {
     var cards = HS_BANDS.map(function (b) {
       return (
         '<button type="button" class="band-card touch" data-band="' + b.id + '">' +
-          "<strong>" + b.label + "</strong>" + b.blurb +
+          '<span class="band-mark" aria-hidden="true">' + bandIcon(b.id) + "</span>" +
+          '<span class="band-copy"><strong>' + b.label + "</strong><em>" + b.blurb + "</em></span>" +
         "</button>"
       );
     }).join("");
@@ -167,7 +190,7 @@
         header() +
         deskHero("Pick a riding band. The desk holds tickets, wax seals, and the railway of eras.") +
         '<main id="main" class="main picker">' +
-          '<p class="kicker">Chronicle archive</p>' +
+          '<p class="kicker">Riding bands</p>' +
           "<h1>Choose a riding band</h1>" +
           '<p class="lede">No grades. Pick the ride that fits. You can change it any time.</p>' +
           '<div class="band-grid">' + cards + "</div>" +
