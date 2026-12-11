@@ -1,12 +1,12 @@
 (function (global) {
-  const LEAF = "#2c5a32";
-  const SOIL = "#5c3b22";
-  const SUN = "#e6b33a";
-  const CREAM = "#f6f1e4";
-  const CLAY = "#b04a32";
-  const PATH = "#d9c89a";
-  const SKY = "#c4d6ba";
+  const LEAF = "#2f5d3a";
+  const SOIL = "#6b3f24";
+  const SUN = "#d4893a";
+  const CLAY = "#b55238";
+  const SKY = "#f3dcb0";
   const POND = "#4a7a8a";
+  const WALNUT = "#3a2416";
+  const LINEN = "#f7f0e4";
   const FLOWERS = {
     s: "#e8d36a",
     m: "#7a9e6e",
@@ -108,72 +108,126 @@
     const svg =
       '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
       '<ellipse cx="78" cy="38" rx="22" ry="14" fill="#f3eee0" stroke="' +
-      SOIL +
+      WALNUT +
       '" stroke-width="2"/>' +
       '<ellipse cx="52" cy="62" rx="34" ry="22" fill="' +
       SUN +
       '"/>' +
-      '<rect x="44" y="44" width="8" height="36" fill="#1c1712"/>' +
-      '<rect x="58" y="44" width="8" height="36" fill="#1c1712"/>' +
-      '<circle cx="78" cy="58" r="4" fill="#1c1712"/>' +
+      '<rect x="44" y="44" width="8" height="36" fill="' +
+      WALNUT +
+      '"/>' +
+      '<rect x="58" y="44" width="8" height="36" fill="' +
+      WALNUT +
+      '"/>' +
+      '<circle cx="78" cy="58" r="4" fill="' +
+      WALNUT +
+      '"/>' +
       "</svg>";
     return wrap(svg, cls || "garden-bee", alt || "A honeybee");
   }
 
-  function hero(cls, alt) {
+  function lamp(cls, alt) {
     const svg =
-      '<svg viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid slice">' +
-      '<rect width="320" height="120" fill="' +
-      SKY +
+      '<svg viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<rect width="56" height="56" rx="6" fill="' +
+      LINEN +
+      '" stroke="' +
+      WALNUT +
+      '" stroke-width="2"/>' +
+      '<rect x="24" y="28" width="8" height="16" fill="' +
+      WALNUT +
       '"/>' +
-      '<circle cx="278" cy="28" r="18" fill="' +
+      '<path d="M16 28h24l-4-14H20z" fill="' +
       SUN +
+      '" stroke="' +
+      WALNUT +
       '"/>' +
-      '<rect y="78" width="320" height="42" fill="' +
-      SOIL +
-      '"/>' +
-      '<rect x="18" y="64" width="80" height="32" fill="' +
-      SOIL +
-      '"/>' +
-      '<rect x="120" y="70" width="80" height="26" fill="' +
-      SOIL +
-      '"/>' +
-      '<rect x="222" y="66" width="80" height="30" fill="' +
-      SOIL +
-      '"/>' +
-      '<circle cx="48" cy="62" r="10" fill="' +
-      CLAY +
-      '"/>' +
-      '<circle cx="158" cy="66" r="9" fill="' +
-      LEAF +
-      '"/>' +
-      '<circle cx="258" cy="64" r="11" fill="' +
-      SUN +
+      '<circle cx="28" cy="18" r="4" fill="' +
+      LINEN +
       '"/>' +
       "</svg>";
-    return wrap(svg, cls || "garden-hero", alt || "A kitchen garden in morning light");
+    return wrap(svg, cls || "garden-lamp", alt || "A desk lamp");
+  }
+
+  function hero(cls, alt) {
+    const svg =
+      '<svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
+      '<rect width="720" height="200" fill="' +
+      SKY +
+      '"/>' +
+      '<rect x="24" y="18" width="300" height="118" fill="#e7f0df" stroke="' +
+      WALNUT +
+      '" stroke-width="8"/>' +
+      '<circle cx="292" cy="42" r="16" fill="' +
+      SUN +
+      '"/>' +
+      '<rect x="40" y="92" width="80" height="28" fill="' +
+      SOIL +
+      '"/>' +
+      '<rect x="132" y="86" width="80" height="34" fill="' +
+      SOIL +
+      '"/>' +
+      '<rect x="224" y="90" width="80" height="30" fill="' +
+      SOIL +
+      '"/>' +
+      '<circle cx="72" cy="88" r="9" fill="' +
+      CLAY +
+      '"/>' +
+      '<circle cx="168" cy="82" r="8" fill="' +
+      LEAF +
+      '"/>' +
+      '<circle cx="260" cy="86" r="9" fill="' +
+      SUN +
+      '"/>' +
+      '<rect y="136" width="720" height="64" fill="' +
+      SOIL +
+      '"/>' +
+      '<rect x="360" y="118" width="140" height="18" fill="' +
+      LINEN +
+      '" stroke="' +
+      WALNUT +
+      '"/>' +
+      '<rect x="368" y="104" width="56" height="18" fill="' +
+      CLAY +
+      '"/>' +
+      '<rect x="520" y="86" width="12" height="50" fill="' +
+      WALNUT +
+      '"/>' +
+      '<path d="M500 86h52l-8-28h-36z" fill="' +
+      SUN +
+      '" stroke="' +
+      WALNUT +
+      '"/>' +
+      '<rect x="620" y="108" width="44" height="28" fill="' +
+      CLAY +
+      '"/>' +
+      '<rect x="612" y="100" width="60" height="10" fill="#8a4030"/>' +
+      "</svg>";
+    return wrap(svg, cls || "garden-hero", alt || "A kitchen garden in morning light, seen from a reading desk");
   }
 
   function bed(cls, alt) {
     const svg =
-      '<svg viewBox="0 0 240 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid slice">' +
+      '<svg viewBox="0 0 240 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
       '<rect width="240" height="90" fill="' +
-      PATH +
+      LINEN +
       '"/>' +
-      '<rect x="12" y="28" width="216" height="50" fill="' +
+      '<rect x="12" y="10" width="216" height="10" fill="none" stroke="' +
+      CLAY +
+      '" stroke-width="2" stroke-dasharray="6 4"/>' +
+      '<rect x="18" y="28" width="204" height="48" fill="' +
       SOIL +
       '"/>' +
-      '<rect x="12" y="22" width="216" height="10" fill="#8a6239"/>' +
-      '<circle cx="52" cy="48" r="10" fill="' +
+      '<circle cx="64" cy="48" r="10" fill="' +
       SUN +
       '"/>' +
-      '<circle cx="96" cy="52" r="9" fill="' +
+      '<circle cx="108" cy="52" r="9" fill="' +
       LEAF +
       '"/>' +
-      '<circle cx="140" cy="46" r="11" fill="' +
+      '<circle cx="152" cy="46" r="11" fill="' +
       CLAY +
       '"/>' +
-      '<circle cx="184" cy="50" r="8" fill="#8fbfd4"/>' +
+      '<circle cx="192" cy="50" r="8" fill="#8fbfd4"/>' +
       "</svg>";
     return wrap(svg, cls || "garden-bed-art", alt || "A soil bed");
   }
@@ -254,7 +308,7 @@
 
   function frame(sky, ground, inner) {
     return (
-      '<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid slice">' +
+      '<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
       '<rect width="200" height="120" fill="' +
       sky +
       '"/>' +
@@ -373,7 +427,7 @@
     }
     if (!svg) {
       svg =
-        '<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid slice">' +
+        '<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
         '<rect width="200" height="120" fill="' +
         SKY +
         '"/>' +
@@ -400,5 +454,5 @@
     return scene(s, cls, alt);
   }
 
-  global.GardenArt = { flower: flower, bee: bee, hero: hero, bed: bed, scene: scene, forSlot: forSlot };
+  global.GardenArt = { flower: flower, bee: bee, lamp: lamp, hero: hero, bed: bed, scene: scene, forSlot: forSlot };
 })(window);
