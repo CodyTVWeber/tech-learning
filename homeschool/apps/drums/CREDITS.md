@@ -4,6 +4,6 @@
 - Rudiment names and stickings (single stroke, double stroke, paradiddle, flam, drag, and related) are standard public-domain practice patterns.
 - Song lessons follow a gradual rock-groove teaching shape (backbeat, ghosts, phrase, dynamics). They are original lines, not quotations of published method books.
 - Snare, click, kick, and hat sounds are synthesized in the browser with Web Audio. No audio files are shipped. A family may load their own audio on the phone; it is not uploaded.
-- The staff, noteheads, rests, sticking, grace notes, and dual pads are drawn in SVG and CSS for this page. Longer pieces page four measures at a time with an incoming-page peek. Icons in `icons/` are solid placeholder fields from `tools/homeschool/png.py`.
+- The staff, noteheads, rests, sticking, grace notes, and dual pads are drawn in SVG and CSS for this page. Longer pieces page four measures at a time with a dedicated next-page preview strip. Icons in `icons/` are solid placeholder fields from `tools/homeschool/png.py`.
 - `images/shed-chart.png` and `images/shell-stamp.png` are solid placeholder fields from `tools/homeschool/png.py`, kept for a later picture pass. The play screen does not pretend they are photographs.
 - Scripture on the set list is Psalm 100:1, King James Version (public domain): “Make a joyful noise unto the LORD, all ye lands.”

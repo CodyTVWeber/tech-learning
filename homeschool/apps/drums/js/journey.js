@@ -134,6 +134,53 @@
     return "XP " + (journey.xp || 0) + " · Streak " + (journey.streak || 0);
   }
 
+  function unitTally(journey, unit, band) {
+    var items = itemsForUnit(unit, band);
+    var t = { total: items.length, bronze: 0, silver: 0, gold: 0, done: 0 };
+    items.forEach(function (ex) {
+      var tier = (journey.tiers && journey.tiers[ex.id]) || "";
+      if (tier) t.done += 1;
+      if (tier === "bronze") t.bronze += 1;
+      if (tier === "silver") t.silver += 1;
+      if (tier === "gold") t.gold += 1;
+    });
+    return t;
+  }
+
+  function nextRecommended(journey, band) {
+    var u;
+    var i;
+    var items;
+    var ex;
+    var tier;
+    for (u = 0; u < UNITS.length; u++) {
+      if (!unitUnlocked(journey, UNITS[u].id, band)) continue;
+      items = itemsForUnit(UNITS[u].id, band);
+      for (i = 0; i < items.length; i++) {
+        ex = items[i];
+        tier = (journey.tiers && journey.tiers[ex.id]) || "";
+        if (!tier) {
+          return { unit: UNITS[u], exercise: ex, reason: "Next recommended lesson" };
+        }
+      }
+    }
+    for (u = 0; u < UNITS.length; u++) {
+      items = itemsForUnit(UNITS[u].id, band);
+      for (i = 0; i < items.length; i++) {
+        ex = items[i];
+        tier = (journey.tiers && journey.tiers[ex.id]) || "";
+        if (tier !== "gold") {
+          return { unit: UNITS[u], exercise: ex, reason: "Polish this mark" };
+        }
+      }
+    }
+    items = itemsForUnit(0, band);
+    if (items[0]) {
+      return { unit: UNITS[0], exercise: items[0], reason: "Replay the path" };
+    }
+    return null;
+  }
+
   global.DrumJourney = {
     UNITS: UNITS,
     TIER_XP: TIER_XP,
@@ -144,6 +191,8 @@
     unitUnlocked: unitUnlocked,
     unitComplete: unitComplete,
     itemsForUnit: itemsForUnit,
+    unitTally: unitTally,
+    nextRecommended: nextRecommended,
     statsLine: statsLine,
     todayStamp: todayStamp
   };

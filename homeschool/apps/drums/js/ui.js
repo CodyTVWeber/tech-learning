@@ -29,10 +29,10 @@
     function pad(hand) {
       var label = hand === "L" ? "Left hand pad" : "Right hand pad";
       return '<div id="pad-' + hand.toLowerCase() + '" class="pad-rect" data-hand="' + hand +
-        '" role="button" tabindex="0" aria-label="' + label + '. Center is loud, rim is quiet.">' +
-        '<span class="zone-ring zone-edge"></span>' +
-        '<span class="zone-ring zone-mid"></span>' +
-        '<span class="zone-ring zone-center"></span>' +
+        '" role="button" tabindex="0" aria-label="' + label +
+        '. Bottom is quiet, top is loud.">' +
+        '<span class="pad-dyn pad-dyn-f" aria-hidden="true">f</span>' +
+        '<span class="pad-dyn pad-dyn-p" aria-hidden="true">p</span>' +
         '<span class="pad-hand">' + hand + "</span>" +
         '<span class="pad-keys">' + (hand === "L" ? "D / F" : "J / K") + "</span>" +
         '<span class="ripple" hidden></span>' +
@@ -135,6 +135,31 @@
     return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   }
 
+  function nativeFullscreenAvailable() {
+    var el = global.document && document.documentElement;
+    return !!(el && (el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen));
+  }
+
+  function isFullscreen() {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+    } catch (e) {}
+    return !!(document.documentElement && document.documentElement.classList.contains("is-fs-fallback"));
+  }
+
+  function refreshFsButton() {
+    var on = isFullscreen();
+    try {
+      document.documentElement.setAttribute("data-fs", on ? "1" : "0");
+      document.documentElement.classList.toggle("is-fullscreen", on);
+    } catch (e) {}
+    var btn = document.getElementById("fs-toggle");
+    if (!btn) return;
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.textContent = on ? "Exit" : "Full";
+    btn.setAttribute("aria-label", on ? "Exit fullscreen" : "Enter fullscreen");
+  }
+
   function installBlock(ctx) {
     var html = '<div class="install-row" id="install-row">';
     if (ctx.state.canInstall) {
@@ -185,6 +210,7 @@
     html += '<div id="menu-drawer" class="menu-drawer' + open + '" role="dialog" aria-label="Practice menu"' +
       (s.menuOpen ? "" : " hidden") + ">";
     html += '<div class="menu-head"><p>Menu</p><button type="button" data-act="menu-close">Close</button></div>';
+    html += '<button type="button" id="journey-menu" class="journey-menu-btn" data-act="journey">Snare Journey</button>';
     html += audioStatusButton(false, s.screen === "play" && audioLocked() ? "" : "audio-status");
     html += '<button type="button" id="mute" data-act="mute" aria-pressed="' + pressed + '">' + mute + "</button>";
     html += '<button type="button" id="band" data-act="band">' + band + "</button>";
@@ -215,6 +241,10 @@
     if (s.pulseOn) pulseClass += " is-on";
     if (s.pulseAccent) pulseClass += " is-accent";
     var pill = "";
+    var fsOn = isFullscreen();
+    var tip = s.fsTip
+      ? '<p id="fs-tip" class="fs-tip" role="status">' + esc(s.fsTip) + "</p>"
+      : '<p id="fs-tip" class="fs-tip" role="status" hidden></p>';
     return '<div class="play-chrome">' +
       '<button type="button" id="menu" class="menu-btn" data-act="menu" aria-expanded="' +
       (s.menuOpen ? "true" : "false") + '" aria-controls="menu-drawer" aria-label="Open menu">' +
@@ -222,12 +252,17 @@
       "</button>" +
       '<div class="chrome-title">' +
       '<h1 class="chart-title"><span>' + esc(ex.title) + "</span><span>" + esc(s.bpm || ex.bpm) + " BPM</span></h1>" +
+      '<div class="chrome-meta">' +
       '<p id="bar-indicator" class="bar-indicator">' + esc(barText(s)) + "</p>" +
-      "</div>" +
+      '<button type="button" id="journey-open" class="journey-pill" data-act="journey" aria-label="Open Snare Journey">Journey</button>' +
+      "</div></div>" +
       '<span id="metro-pulse" class="' + pulseClass + '" aria-hidden="true"></span>' +
       (audioLocked() ? audioStatusButton(true, "audio-status") : pill) +
+      '<button type="button" id="fs-toggle" class="fs-btn" data-act="fullscreen" aria-pressed="' +
+      (fsOn ? "true" : "false") + '" aria-label="' + (fsOn ? "Exit fullscreen" : "Enter fullscreen") + '">' +
+      (fsOn ? "Exit" : "Full") + "</button>" +
       '<button type="button" class="btn-primary" id="start" data-act="start">' + startLabel + "</button>" +
-      "</div>";
+      "</div>" + tip;
   }
 
   function playStage(ctx) {
@@ -248,7 +283,11 @@
       streak +
       '<div class="staff-view">' +
       '<p id="count" class="count" aria-hidden="true"></p>' +
-      '<div id="staff-host"></div></div>' +
+      '<div class="staff-stack" id="staff-stack">' +
+      '<div id="staff-host"></div>' +
+      '<aside id="next-preview" class="staff-preview" aria-label="Next page preview">' +
+      '<p class="preview-label" id="preview-label">Next page</p>' +
+      '<div id="preview-host"></div></aside></div></div>' +
       reportBlock(s) +
       nextBtn +
       "</section>" +
@@ -348,15 +387,61 @@
       "</div>" +
       '<button type="button" id="motion" data-act="motion" aria-pressed="' + motion + '">' +
       (ctx.state.motionBoost ? "Motion boost on" : "Motion boost off") + "</button>" +
-      '<p class="lede">Motion boost uses this phone’s shake, if allowed. Pad center is still loud. The rim is still quiet.</p>' +
+      '<p class="lede">Motion boost uses this phone’s shake, if allowed. The top of each pad is loud. The bottom is quiet.</p>' +
       "</div>" +
       dualPads() +
       "</div>";
   }
 
+  function journeyStage(ctx) {
+    var journey = ctx.journey || { xp: 0, streak: 0, tiers: {} };
+    var band = ctx.state.band;
+    var rec = global.DrumJourney && global.DrumJourney.nextRecommended
+      ? global.DrumJourney.nextRecommended(journey, band)
+      : null;
+    var units = (global.DrumJourney && global.DrumJourney.UNITS) || [];
+    var html = '<div class="stage journey-stage"><div class="sheet" id="journey">';
+    html += '<button type="button" id="back" data-act="back">Back to the drum</button>';
+    html += "<h1>Snare Journey</h1>";
+    html += '<p class="journey-stats" id="journey-stats">' +
+      esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
+    html += '<p class="lede">Units 0 through 7. Bronze, silver, and gold marks stay on this phone.</p>';
+    if (rec && rec.exercise) {
+      html += '<div class="journey-next" id="journey-next">';
+      html += "<p><strong>" + esc(rec.reason) + "</strong></p>";
+      html += "<p>Unit " + rec.unit.id + " · " + esc(rec.unit.title) + " · " + esc(rec.exercise.title) + "</p>";
+      html += '<button type="button" class="btn-primary" data-act="pick-line" data-id="' +
+        esc(rec.exercise.id) + '">Play next</button>';
+      html += "</div>";
+    }
+    html += '<ol class="journey-path">';
+    units.forEach(function (unit, idx) {
+      var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, band);
+      var tally = global.DrumJourney && global.DrumJourney.unitTally
+        ? global.DrumJourney.unitTally(journey, unit.id, band)
+        : { total: 0, bronze: 0, silver: 0, gold: 0, done: 0 };
+      var side = idx % 2 === 0 ? "is-left" : "is-right";
+      var status = !unlocked ? "is-locked" : (tally.done >= tally.total && tally.total ? "is-done" : "is-open");
+      html += '<li class="journey-node ' + side + " " + status + '">';
+      html += '<span class="path-stem" aria-hidden="true"></span>';
+      html += '<button type="button" class="node-btn" data-act="unit-jump" data-unit="' + unit.id + '">';
+      html += '<span class="node-badge">' + unit.id + "</span>";
+      html += "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>";
+      html += "<small>" + (unlocked ? esc(unit.blurb) : "XP and streak gate") + "</small>";
+      html += '<span class="tier-row">';
+      if (tally.gold) html += '<span class="stamp stamp-gold">' + tally.gold + " gold</span>";
+      if (tally.silver) html += '<span class="stamp stamp-silver">' + tally.silver + " silver</span>";
+      if (tally.bronze) html += '<span class="stamp stamp-bronze">' + tally.bronze + " bronze</span>";
+      if (!tally.done) html += '<span class="stamp stamp-mark">0 marks</span>';
+      html += "</span></button></li>";
+    });
+    html += "</ol></div></div>";
+    return html;
+  }
+
   function html(ctx) {
     var s = ctx.state;
-    var skip = s.screen === "pick" ? "#bands" : "#pad";
+    var skip = s.screen === "pick" ? "#bands" : (s.screen === "journey" ? "#journey" : "#pad");
     var body = "";
     body += '<a class="skip" href="' + skip + '">Skip to the drum</a>';
     body += '<p id="live" class="sr-only" aria-live="polite"></p>';
@@ -364,6 +449,7 @@
     if (s.screen === "pick") body += pickStage(ctx);
     else if (s.screen === "patterns") body += patternStage(ctx);
     else if (s.screen === "lineup") body += lineupStage(ctx);
+    else if (s.screen === "journey") body += journeyStage(ctx);
     else body += playStage(ctx);
     body += "</div>";
     return body;
@@ -433,13 +519,41 @@
     global.addEventListener("resize", fitStaffWindow);
   }
 
+  function mountPreview(state, peekBar) {
+    var box = document.getElementById("next-preview");
+    var host = document.getElementById("preview-host");
+    var label = document.getElementById("preview-label");
+    if (!box || !host || !global.DrumStaff.previewSVG) return;
+    var looping = loopOpts(state).looping;
+    var peek = peekBar != null ? peekBar : global.DrumStaff.nextPageBar(
+      state.page || 0,
+      global.DrumStaff.measureCount(state.totalBeats),
+      looping
+    );
+    host.innerHTML = global.DrumStaff.previewSVG(state.notes, state.totalBeats, {
+      current: state.page || 0,
+      looping: looping,
+      peek: peek,
+      showWords: true
+    });
+    box.hidden = false;
+    box.setAttribute("data-peek", String(peek));
+    box.classList.toggle("is-empty", peek < 0);
+    if (label) {
+      label.textContent = peek < 0 ? "Last page" : ("Next page · bar " + (peek + 1));
+    }
+  }
+
   function mountStaff(state, flags) {
     var host = document.getElementById("staff-host");
     if (!host || !state.exercise) return;
     flags = flags || {};
+    var previewBox = document.getElementById("next-preview");
+    var stack = document.getElementById("staff-stack");
     if (state.phase === "done") {
       host.className = "is-long";
       host.innerHTML = global.DrumStaff.summarySVG(state.notes, state.totalBeats);
+      if (previewBox) previewBox.hidden = true;
       return;
     }
     var current = state.page || 0;
@@ -447,6 +561,7 @@
     var from = flags.roll && state.prevPage != null && state.prevPage !== current ? state.prevPage : null;
     var reduce = prefersReduce();
     var looping = loopOpts(state).looping;
+    var total = global.DrumStaff.measureCount(state.totalBeats);
     host.className = "is-rolling";
     function frameHtml(fromBar) {
       return '<div class="staff-window">' +
@@ -465,7 +580,17 @@
       raw = (global.DrumAudio.now() - state.t0) / state.beatDur;
     }
     var rollFrom = (!reduce && from != null) ? from : null;
+    var fromPlan = from != null ? global.DrumStaff.pagePlan(from, total, looping) : null;
+    var toPlan = global.DrumStaff.pagePlan(current, total, looping);
+    var pageTurn = !!(fromPlan && fromPlan.page !== toPlan.page);
+    var previewPeek = pageTurn && rollFrom != null
+      ? global.DrumStaff.nextPageBar(from, total, looping)
+      : toPlan.peek;
     host.innerHTML = frameHtml(rollFrom);
+    mountPreview(state, previewPeek);
+    if (stack) {
+      stack.classList.toggle("is-promote", !!(pageTurn && rollFrom != null));
+    }
     hookStaffFit();
     fitStaffWindow();
     requestAnimationFrame(fitStaffWindow);
@@ -473,9 +598,7 @@
     refreshBar(state);
     var roll = document.getElementById("staff-roll");
     if (roll && rollFrom != null) {
-      var fromPlan = global.DrumStaff.pagePlan(from, global.DrumStaff.measureCount(state.totalBeats), looping);
-      var toPlan = global.DrumStaff.pagePlan(current, global.DrumStaff.measureCount(state.totalBeats), looping);
-      var shift = fromPlan.page !== toPlan.page ? (fromPlan.slots.length / (fromPlan.slots.length + toPlan.slots.length)) : 0.2;
+      var shift = pageTurn ? (fromPlan.slots.length / (fromPlan.slots.length + toPlan.slots.length)) : 0.2;
       roll.style.setProperty("--page-shift", "-" + Math.round(shift * 1000) / 10 + "%");
       roll.classList.add("is-roll");
       var done = function () {
@@ -484,6 +607,8 @@
         roll.removeEventListener("animationend", done);
         state.prevPage = current;
         host.innerHTML = frameHtml(null);
+        mountPreview(state, toPlan.peek);
+        if (stack) stack.classList.remove("is-promote");
         fitStaffWindow();
         placePlayhead(state, raw);
       };
@@ -742,6 +867,9 @@
     refreshBar: refreshBar,
     loopOpts: loopOpts,
     nextFor: nextFor,
-    prefersReduce: prefersReduce
+    prefersReduce: prefersReduce,
+    isFullscreen: isFullscreen,
+    refreshFsButton: refreshFsButton,
+    nativeFullscreenAvailable: nativeFullscreenAvailable
   };
 })(window);

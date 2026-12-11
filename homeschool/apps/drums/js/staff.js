@@ -312,12 +312,12 @@
     }
     var isNow = current === m;
     var isPeek = !endSlot && peekM != null && m === peekM;
-    var isNext = !endSlot && !isNow && (m === nextM || isPeek);
-    var tag = endSlot ? "End" : (isNow ? "Now" : (isPeek ? "Incoming" : (isNext ? "On deck" : "")));
+    var isNext = !endSlot && !isNow && !isPeek && m === nextM;
+    var tag = endSlot ? "End" : (isNow ? "Now" : (isPeek ? "Next page" : (isNext ? "On deck" : "")));
     var num = endSlot ? "" : String(m + 1);
-    var cls = "measure" + (endSlot ? " is-end" : isNow ? " is-now" : isPeek ? " is-peek is-next" : isNext ? " is-next" : " is-from");
+    var cls = "measure" + (endSlot ? " is-end" : isNow ? " is-now" : isPeek ? " is-peek" : isNext ? " is-next" : " is-from");
     var slotName = endSlot ? "end" : (isNow ? "current" : (isPeek ? "peek" : (isNext ? "next" : "from")));
-    var opacity = isPeek ? "0.55" : "1";
+    var opacity = "1";
     return '<g class="' + cls + '" data-m="' + m + '" data-slot="' + slotName + '" opacity="' + opacity + '">' +
       '<rect class="measure-bg" data-m="' + m + '" data-current="' + cur + '" x="10" y="' + y0 +
       '" width="400" height="' + (MH - 6) + '" rx="4" fill="' + ACCENT + '" opacity="' +
@@ -341,28 +341,36 @@
     return drawNotes(rowNotes, xOfNote, y, 1, showWords !== false);
   }
 
+  function nextPageBar(current, total, looping) {
+    total = Math.max(1, total || 1);
+    current = Math.max(0, Math.min(current || 0, total - 1));
+    if (total <= PAGE) {
+      if (looping && total > 1) return 0;
+      return -1;
+    }
+    var page = Math.floor(current / PAGE);
+    var nextStart = (page + 1) * PAGE;
+    if (nextStart < total) return nextStart;
+    if (looping) return 0;
+    return -1;
+  }
+
   function pagePlan(current, total, looping) {
     total = Math.max(1, total || 1);
     current = Math.max(0, Math.min(current || 0, total - 1));
     var next = current + 1 < total ? current + 1 : (looping ? 0 : -1);
+    var peek = nextPageBar(current, total, looping);
     if (total <= PAGE) {
       var all = [];
       var i;
       for (i = 0; i < total; i++) all.push(i);
-      return { page: 0, slots: all, current: current, next: next, peek: null, pageSize: PAGE };
+      return { page: 0, slots: all, current: current, next: next, peek: peek, pageSize: PAGE };
     }
     var page = Math.floor(current / PAGE);
     var start = page * PAGE;
     var slots = [];
     var n;
     for (n = 0; n < PAGE && start + n < total; n++) slots.push(start + n);
-    var lastVisible = slots[slots.length - 1];
-    var peek = null;
-    if (current === lastVisible) {
-      if (lastVisible + 1 < total) peek = lastVisible + 1;
-      else if (looping) peek = 0;
-    }
-    if (peek != null) slots.push(peek);
     return { page: page, slots: slots, current: current, next: next, peek: peek, pageSize: PAGE };
   }
 
@@ -405,10 +413,29 @@
       if (plan.slots[s] >= 0) body += drawBarNotes(notes, plan.slots[s], s, opts.showWords !== false);
     }
     var rows = plan.slots.length;
-    var label = "Snare staff, " + rows + " measures, incoming page peeks below";
+    var label = "Snare staff, " + rows + " measures on this page";
     return '<svg id="staff" data-rows="' + rows + '" data-page="' + plan.page +
       '" viewBox="0 0 ' + VW + " " + vh +
       '" role="img" aria-label="' + label + '">' + body + "</svg>";
+  }
+
+  function previewSVG(notes, totalBeats, opts) {
+    opts = opts || {};
+    var total = measureCount(totalBeats);
+    var peek = opts.peek != null ? opts.peek : nextPageBar(opts.current || 0, total, !!opts.looping);
+    var vh = TOP + MH + 6;
+    if (peek < 0) {
+      return '<svg id="preview-staff" class="preview-staff is-empty" data-rows="1" data-peek="-1" viewBox="0 0 ' +
+        VW + " " + vh + '" role="img" aria-label="Last page of the chart">' +
+        measureLayer(-1, -1, notes, 0, -1, null) +
+        "</svg>";
+    }
+    var body = measureLayer(peek, -1, notes, 0, peek, peek);
+    body += drawBarNotes(notes, peek, 0, opts.showWords !== false);
+    return '<svg id="preview-staff" class="preview-staff" data-rows="1" data-peek="' + peek +
+      '" viewBox="0 0 ' + VW + " " + vh +
+      '" role="img" aria-label="Next page preview, bar ' + (peek + 1) + ', including rests">' +
+      body + "</svg>";
   }
 
   function chartSVG(notes, totalBeats, playheadBeat, opts) {
@@ -465,8 +492,10 @@
     rollingSlots: rollingSlots,
     chartSVG: chartSVG,
     rollingSVG: rollingSVG,
+    previewSVG: previewSVG,
     pageSVG: pageSVG,
     summarySVG: summarySVG,
-    nextBar: nextBar
+    nextBar: nextBar,
+    nextPageBar: nextPageBar
   };
 })(window);

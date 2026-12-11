@@ -7,7 +7,7 @@ Theme: a drum-line practice shed. Bone chart paper in a maple frame, black rubbe
 ## Contract
 
 - Band: `?band=` else `localStorage['hs.band']` else a picker. Bands: `baby`, `toddler`, `preschool`, `early`, `primary`, `upper`. No ages on screen.
-- Runner (`html[data-runner]`) hides this app’s title, mute, and band bar. The kit chrome is the only kit bar. Play chrome keeps **Start** and the hamburger. A **Tap to enable** pill shows only while `AudioContext` is locked.
+- Runner (`html[data-runner]`) hides this app’s title, mute, and band bar. The kit chrome is the only kit bar. Play chrome keeps **Start**, a **Full** fullscreen toggle, a compact **Journey** pill, and the hamburger. A **Tap to enable** pill shows only while `AudioContext` is locked. Fullscreen uses the Fullscreen API (`requestFullscreen` / `webkitRequestFullscreen`). If the browser cannot hide chrome (common on iOS Safari), the page expands in place and a short Add to Home Screen tip appears.
 - Progress: `HS.progressKey('drums')` / `localStorage['hs.progress.drums']` when standalone — `{ stamps, lastId, latencyMs, metroOn, countIn, speed, loopMode, motionBoost, volume, mastery, lastRun, journey, updatedAt }`. Stamps are collectibles. Mastery stores `{ mark, bestHitRate, bestStreak, runs }` per piece id. `journey` stores `{ xp, streak, lastDay, tiers, bestBpm, dynBest }` with Bronze / Silver / Gold per piece. `lastRun` stores landed/need/mark only. No names, ages, or surnames. `lastDay` is a UTC date stamp only.
 - Latency calibration: `localStorage['hs.drums.latencyMs']` (also copied onto the progress object). Milliseconds to subtract from a tap, and to shift the playhead, for headphone or phone lag. Range −250 to 250.
 - Mute: `HS.muted()` / `hs.mute`. Default is **unmuted** (`hs.mute` is not `"1"`). The kit `hs-mute` event silences the snare, the clicks, the rock backing, loaded audio, and speech. Visual metronome pulse still moves. There is no private mute key. `HS.followMute` sets `html[data-app-quiet]`. Tapping **Tap to enable** or **Sound: Muted** unlocks Web Audio on the same gesture and clears mute.
@@ -16,11 +16,11 @@ Theme: a drum-line practice shed. Bone chart paper in a maple frame, black rubbe
 
 ## What plays
 
-The chart shows up to **four measures** at a time. When the playhead reaches the last visible measure of a longer piece, the next page peeks in (rests included) and the page advances with a short overlap, `150ms cubic-bezier(.22, 1, .36, 1)`, honoring `prefers-reduced-motion`. A **Bar 3 / 8** label tracks place.
+The chart shows up to **four measures** at a time on the active page. A dedicated **next-page preview** strip under the active staff always shows the incoming first bar of the next page (rests included) before the page turns. The page advances with a short overlap, `150ms cubic-bezier(.22, 1, .36, 1)`, honoring `prefers-reduced-motion`, and the preview promotes into the active page without a layout jump. A **Bar 3 / 8** label tracks place.
 
-Play chrome is compact: hamburger, title, pulse, Start. All other controls live in the hamburger drawer: audio/volume/mute, metronome, tempo/speed, unit and piece picker, scoring, latency, loop, count-in, audio/JSON import, PWA install.
+Play chrome is compact: hamburger, title, Journey pill, pulse, Full, Start. All other controls live in the hamburger drawer: **Snare Journey** first, then audio/volume/mute, metronome, tempo/speed, unit and piece picker, scoring, latency, loop, count-in, audio/JSON import, PWA install.
 
-Two **wide rectangular pads** sit side by side under the staff. Left pad is **L**, right pad is **R**. Each pad maps center → `ff`/`f` and rim → `p`/`pp`, blended with attack speed. Keys: `D`/`F` left, `J`/`K` right; Space/Enter still tap. Count-in is a toggleable one-bar `1-2-3-4`. Judging uses `AudioContext.currentTime`, not `setTimeout`.
+Two **wide rectangular pads** sit side by side under the staff. Left pad is **L**, right pad is **R**. Each pad maps **bottom → `pp`/`p`** and **top → `f`/`ff`**, blended with attack speed. Subtle `p` / `f` markers sit on the pad; there are no nested inner boxes. Keys: `D`/`F` left, `J`/`K` right; Space/Enter still tap. Pads use `touch-action: none`, and the dock uses `env(safe-area-inset-bottom)` plus `overscroll-behavior: none` so a quiet tap at the bottom does not trip the phone’s home-bar gesture. Count-in is a toggleable one-bar `1-2-3-4`. Judging uses `AudioContext.currentTime`, not `setTimeout`.
 
 Rudiments and every other piece play **once per Start** unless the loop control is on (`bar` / `2 bars` / `piece`) or the chart has an explicit `repeat` flag. Clicks and pulse respect `HS.muted()` / `data-app-quiet`. BPM is 40–200.
 
@@ -41,7 +41,7 @@ A shed stamp is written after a piece plays through with at least one Perfect or
 
 ## Journey (Units 0–7)
 
-Duolingo-style snare path persisted in `journey`. Bronze / silver / gold use hit rate, BPM target, and `pp`–`ff` dynamics. XP and a daily streak gate later units (every piece stays selectable so a parent can skip).
+Duolingo-style snare path persisted in `journey`. Open it in one tap from the header **Journey** pill or the first hamburger item (**Snare Journey**). The view maps Units 0–7 with Bronze / Silver / Gold badges, XP, streak, and the next recommended lesson. Bronze / silver / gold use hit rate, BPM target, and `pp`–`ff` dynamics. XP and a daily streak gate later units (every piece stays selectable so a parent can skip).
 
 - **Unit 0:** matched grip, optional traditional left, Full / Down / Up / Tap strokes, Bucks, quarters.
 - **Unit 1:** Single Stroke Roll, Single Stroke Four, Single Stroke Seven, eighths, weak-hand lead.
