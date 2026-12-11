@@ -15,7 +15,7 @@ Theme: a shepherd’s hillside, drawn as an **illuminated scripture desk** (ivor
 - No grades. Rewards are sheep, lanterns, and stars.
 - No runtime network. Web Speech for read-aloud when the browser has it. WebAudio for chimes.
 - Registers `sw.js` scoped to this folder so the app can run offline on its own, unless `document.documentElement.dataset.runner === "1"` (the learner runner already controls the page).
-- Visible banner on every screen, including the band picker: “Untested, awaiting parent test.” Not screen-reader-only.
+- Standalone screens keep “Untested, awaiting parent test.” as a desk colophon (`.colophon`), not a gold strip at the top. The kit banner covers the runner (`html[data-runner]`); the app hides its own mast and colophon there.
 
 Offline check (Playwright): load `index.html`, wait for the service worker, set offline, reload, pick a band, play Memory and a story. Passed.
 

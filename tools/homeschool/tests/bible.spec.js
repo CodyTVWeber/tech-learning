@@ -50,12 +50,60 @@ test("standalone bible shows a band picker, then the fold on a phone", async ({ 
   await page.goto(BASE + "apps/bible/index.html", { waitUntil: "load" });
   await expect(page.locator("h1, h2").first()).toContainText(/Shepherd|climb/i);
   await expect(page.locator(".untested-banner")).toHaveText(/Untested, awaiting parent test/);
+  await expect(page.locator(".untested-banner")).toBeHidden();
+  await expect(page.locator(".colophon")).toBeVisible();
+  await expect(page.locator(".colophon")).toHaveText(/Untested, awaiting parent test/);
   await expect(page.locator(".kicker").first()).toContainText(/Choose a path|Illuminated/i);
   await expect(page.locator("[data-band]").first()).toBeVisible();
   await expect(page.locator(".desk-hero svg")).toBeVisible();
   const svg = page.locator(".desk-hero svg");
   await expect(svg).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
+  const heroBox = await page.locator(".desk-hero").evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { radius: s.borderRadius, shadow: s.boxShadow, y: el.getBoundingClientRect().y };
+  });
+  expect(heroBox.shadow, "hero should not sit in a lifted box").toBe("none");
+  expect(heroBox.radius.replace(/ /g, "").split("/").every((part) =>
+    part.split(",").every((r) => parseFloat(r) === 0)
+  ), "hero radius " + heroBox.radius).toBe(true);
+  expect(heroBox.y, "hero should sit at the desk top, not under a gold strip").toBeLessThan(8);
+
+  const blurbs = await page.locator(".picker button span").evaluateAll((els) =>
+    els.map((el) => {
+      const s = getComputedStyle(el);
+      const rgb = s.color.match(/\d+/g) || [];
+      return {
+        font: parseFloat(s.fontSize),
+        r: Number(rgb[0]),
+        g: Number(rgb[1]),
+        b: Number(rgb[2]),
+        width: el.parentElement.getBoundingClientRect().width,
+        height: el.parentElement.getBoundingClientRect().height,
+        band: el.parentElement.getAttribute("data-band"),
+      };
+    })
+  );
+  expect(blurbs.length).toBe(6);
+  for (const b of blurbs) {
+    expect(b.font, b.band + " blurb px").toBeGreaterThanOrEqual(14);
+    if (b.band === "upper") {
+      expect(b.r + b.g + b.b, "summit ink stays light on olive").toBeGreaterThan(480);
+    } else {
+      expect(b.r, b.band + " ink").toBeLessThan(80);
+      expect(b.g, b.band + " ink").toBeLessThan(80);
+      expect(b.b, b.band + " ink").toBeLessThan(80);
+    }
+  }
+  const widths = new Set(blurbs.map((b) => Math.round(b.width / 4) * 4));
+  expect(widths.size, "asymmetric climb widths").toBeGreaterThan(2);
+  const baby = blurbs.find((b) => b.band === "baby");
+  const upper = blurbs.find((b) => b.band === "upper");
+  expect(upper.width).toBeGreaterThan(baby.width);
+  expect(upper.height).toBeGreaterThan(baby.height);
+  await minTarget(page, '[data-band="upper"]');
   await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r1-mobile.png", fullPage: true });
 
   await page.locator('[data-band="toddler"]').click();
   await expect(page.locator("header.mast h1")).toContainText("Shepherd’s Hillside");
@@ -66,7 +114,6 @@ test("standalone bible shows a band picker, then the fold on a phone", async ({ 
   const tile = await page.locator(".tile").first().boundingBox();
   expect(tile.height).toBeGreaterThanOrEqual(64);
   await noHorizontalOverflow(page);
-  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/bible-mobile-390x844.png", fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -120,13 +167,19 @@ test("stories, books, and heart paths stay on a phone", async ({ page }) => {
 
 test("desktop fold uses two columns and stays on screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + "apps/bible/index.html", { waitUntil: "load" });
+  await expect(page.locator(".picker [data-band]")).toHaveCount(6);
+  await expect(page.locator(".untested-banner")).toBeHidden();
+  await expect(page.locator(".colophon")).toBeVisible();
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r1-desktop.png", fullPage: true });
+
   await page.goto(BASE + "apps/bible/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator(".grid").first()).toBeVisible();
   await expect(page.locator(".desk-hero")).toBeVisible();
   const cols = await page.locator(".grid").first().evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
   await noHorizontalOverflow(page);
-  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/bible-desktop-1280x800.png", fullPage: true });
 });
 
