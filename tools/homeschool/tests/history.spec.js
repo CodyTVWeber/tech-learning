@@ -18,12 +18,25 @@ async function noHorizontalOverflow(page) {
     return {
       root: root.scrollWidth <= root.clientWidth + 1,
       body: body.scrollWidth <= body.clientWidth + 1,
+      vsInner: root.scrollWidth <= window.innerWidth,
+      bodyInner: body.scrollWidth <= window.innerWidth,
       sw: root.scrollWidth,
       cw: root.clientWidth,
+      iw: window.innerWidth,
     };
   });
   expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
   expect(box.body).toBe(true);
+  expect(box.vsInner, "scrollWidth " + box.sw + " innerWidth " + box.iw).toBe(true);
+  expect(box.bodyInner).toBe(true);
+}
+
+async function noClip(page, selector) {
+  const box = await page.locator(selector).first().boundingBox();
+  expect(box, selector + " clipped").toBeTruthy();
+  const vw = page.viewportSize();
+  expect(box.x, selector + " left").toBeGreaterThanOrEqual(-1);
+  expect(box.x + box.width, selector + " right").toBeLessThanOrEqual(vw.width + 1);
 }
 
 async function minTarget(page, selector) {
@@ -78,20 +91,28 @@ test("standalone history shows a band picker, then the desk on a phone", async (
   expect(craft.btnShadow).toBe("none");
   expect(new Set(craft.edges).size).toBeGreaterThanOrEqual(6);
   await minTarget(page, ".band-card");
+  await minTarget(page, "#desk-menu-btn");
+  await noClip(page, "#desk-menu-btn");
+  await noClip(page, ".brand strong");
   await noHorizontalOverflow(page);
-  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/history-r1-mobile.png" });
 
   await page.locator('[data-band="early"]').click();
   await expect(page.locator("h1.board-title")).toContainText("Railway of American eras");
   await expect(page.locator(".station-stop .sign").first()).toBeVisible();
   await expect(page.locator(".hero svg")).toBeVisible();
   await expect(page.locator(".untested-banner")).toBeHidden();
+  await expect(page.locator("#desk-menu-btn")).toBeVisible();
+  await expect(page.locator("#desk-menu")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Timeline car" })).toBeVisible();
+  await expect(page.getByText("More cars")).toBeVisible();
   await minTarget(page, ".station-stop");
-  await minTarget(page, ".topbar .icon-btn");
+  await minTarget(page, "#desk-menu-btn");
   const sign = await page.locator(".station-stop .sign").first().boundingBox();
   expect(sign.height).toBeGreaterThanOrEqual(56);
+  await noClip(page, ".station-stop .sign");
   await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/history-r2-mobile.png" });
   await page.screenshot({ path: "/opt/cursor/artifacts/history-mobile-390x844.png", fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -106,30 +127,41 @@ test("desktop desk keeps the railway on screen", async ({ page }) => {
   await expect(page.locator(".hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
   const cols = await page.locator(".photo-row").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
-  await minTarget(page, ".topbar .icon-btn");
+  await minTarget(page, ".topbar-tools .icon-btn");
+  await expect(page.locator("#desk-menu-btn")).toBeHidden();
+  await expect(page.locator("#desk-menu")).toBeVisible();
   await expect(page.locator(".enamel")).toHaveCount(0);
   await expect(page.locator(".untested-banner")).toBeHidden();
   const deskCraft = await page.evaluate(() => {
     const cap = document.querySelector(".hero figcaption");
-    const btn = document.querySelector(".topbar .icon-btn");
+    const btn = document.querySelector(".topbar-tools .icon-btn");
     const brass = document.querySelector(".brass-btn");
+    const sign = document.querySelector(".station-stop .sign");
     const csCap = cap ? getComputedStyle(cap) : null;
     const csBtn = btn ? getComputedStyle(btn) : null;
     const csBrass = brass ? getComputedStyle(brass) : null;
+    const csSign = sign ? getComputedStyle(sign) : null;
     return {
       capPos: csCap && csCap.position,
+      capPad: csCap && parseFloat(csCap.paddingLeft),
       btnImage: csBtn && csBtn.backgroundImage,
+      btnBg: csBtn && csBtn.backgroundColor,
       brassImage: csBrass && csBrass.backgroundImage,
       brassShadow: csBrass && csBrass.boxShadow,
+      signShadow: csSign && csSign.boxShadow,
     };
   });
   expect(deskCraft.capPos).toBe("static");
+  expect(deskCraft.capPad).toBeGreaterThanOrEqual(16);
   expect(deskCraft.btnImage).toBe("none");
+  expect(deskCraft.btnBg).toMatch(/rgba?\(0, 0, 0, 0\)|transparent/);
   expect(deskCraft.brassImage).toBe("none");
   expect(deskCraft.brassShadow).toBe("none");
+  expect(String(deskCraft.signShadow)).not.toMatch(/2[0-9]px|3[0-9]px|40px/);
+  await noClip(page, ".hero figcaption");
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/history-r1-desktop.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/history-r2-desktop.png" });
   await page.screenshot({ path: "/opt/cursor/artifacts/history-desktop-1280x800.png", fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -161,11 +193,50 @@ test("query params open a week station and the presidents car", async ({ page })
   await noHorizontalOverflow(page);
 
   await page.goto(BASE + "apps/history/index.html?band=upper", { waitUntil: "load" });
+  await page.locator("details.fold[data-fold='cars']").locator("summary").click();
   await page.getByRole("button", { name: "Presidents car" }).click();
   await expect(page.locator("#main")).toContainText(/of 47/);
   await expect(page.locator("#main")).toContainText(/president number|What number was/);
   await expect(page.locator(".choice")).toHaveCount(3);
   await minTarget(page, ".choice");
+  expect(errors).toEqual([]);
+});
+
+test("390 hamburger folds desk tools without clipping or horizontal scroll", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/history/index.html?band=early", { waitUntil: "load" });
+
+  const menuBtn = page.locator("#desk-menu-btn");
+  const menu = page.locator("#desk-menu");
+  await expect(menuBtn).toBeVisible();
+  await expect(menuBtn).toHaveAttribute("aria-expanded", "false");
+  await expect(menu).toBeHidden();
+  await minTarget(page, "#desk-menu-btn");
+  await noClip(page, "#desk-menu-btn");
+  await noClip(page, ".brand strong");
+  await noHorizontalOverflow(page);
+
+  await menuBtn.click();
+  await expect(menuBtn).toHaveAttribute("aria-expanded", "true");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Stamps" })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Sound" })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Band" })).toBeVisible();
+  await minTarget(page, "#desk-menu [data-act='stamps']");
+  await noClip(page, "#desk-menu [data-act='stamps']");
+  await noHorizontalOverflow(page);
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(menuBtn).toHaveAttribute("aria-expanded", "false");
+  await noHorizontalOverflow(page);
+
+  await menuBtn.click();
+  await expect(menu).toBeVisible();
+  await page.locator(".brand strong").click();
+  await expect(menu).toBeHidden();
   expect(errors).toEqual([]);
 });
 

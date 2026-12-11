@@ -169,7 +169,9 @@ body.band-early .touch {
   flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px 10px;
+  padding: 6px 12px;
+  position: relative;
+  z-index: 8;
   background:
     var(--lamp),
     linear-gradient(in oklch, var(--indigo-lit), var(--indigo-deep));
@@ -184,6 +186,33 @@ body.band-early .touch {
   min-height: 56px;
   padding: 6px 10px;
   font-size: 0.82rem;
+}
+
+.topbar .menu-btn {
+  display: none;
+  flex: 0 0 auto;
+  width: 56px;
+  min-width: 56px;
+  height: 56px;
+  padding: 14px 12px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+}
+
+.menu-bars {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 18px;
+  height: 12px;
+}
+
+.menu-bars span {
+  display: block;
+  height: 2px;
+  background: currentColor;
+  border-radius: 1px;
 }
 
 body.band-baby .topbar .icon-btn.touch,
@@ -203,7 +232,7 @@ body.band-early .topbar .icon-btn.touch {
 }
 
 .brand {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
   padding: 2px 0;
 }
@@ -219,6 +248,9 @@ body.band-early .topbar .icon-btn.touch {
 
 .brand strong {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--display);
   font-size: 1.05rem;
   font-weight: 600;
@@ -237,9 +269,12 @@ body.band-early .topbar .icon-btn.touch {
 }
 
 .icon-btn {
-  background: var(--brass);
-  color: var(--ink);
-  border: 1px solid var(--brass-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--cream);
+  border: 1px solid hsl(38 42% 78% / 0.38);
   border-radius: 0;
   padding: 8px 12px;
   box-shadow: none;
@@ -249,15 +284,16 @@ body.band-early .topbar .icon-btn.touch {
 }
 
 .icon-btn[aria-pressed="true"] {
-  background: var(--ink);
+  background: hsl(38 42% 78% / 0.12);
   color: var(--brass-lit);
-  border-color: var(--brass);
+  border-color: hsl(38 42% 72% / 0.7);
 }
 
 .stats {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin: 0;
   font-family: var(--body);
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
@@ -300,7 +336,7 @@ body.band-early .topbar .icon-btn.touch {
   position: static;
   margin: 8px 0 0;
   max-width: 42em;
-  padding: 0;
+  padding: 8px 12px 0;
   background: transparent;
   color: var(--ink-soft);
   font-size: 0.92rem;
@@ -407,6 +443,7 @@ body.band-early .topbar .icon-btn.touch {
 
 .track-wrap {
   overflow-x: auto;
+  max-width: 100%;
   padding: var(--space-4) var(--space-2) var(--space-3);
   background:
     var(--lamp),
@@ -468,8 +505,8 @@ body.band-early .topbar .icon-btn.touch {
   font-family: var(--display);
   letter-spacing: -0.02em;
   min-height: 72px;
-  border-radius: var(--r-in);
-  box-shadow: var(--lift), var(--edge);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px hsl(38 42% 78% / 0.22);
   text-wrap: balance;
 }
 
@@ -529,7 +566,7 @@ body.band-early .topbar .icon-btn.touch {
 }
 
 .brass-btn {
-  background: var(--brass);
+  background: var(--ticket);
   color: var(--ink);
   padding: 10px 16px;
   border: 1px solid var(--brass-deep);
@@ -754,11 +791,52 @@ body.band-early .topbar .icon-btn.touch {
   margin: 0 0 var(--space-2);
 }
 
+.fold {
+  margin: 10px 0 14px;
+}
+
+.fold-toggle {
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--body);
+  font-weight: 600;
+  color: var(--indigo);
+  padding: 8px 2px;
+  border-bottom: 1px solid hsl(28 32% 30% / 0.16);
+}
+
+.fold > summary {
+  list-style: none;
+}
+
+.fold > summary::-webkit-details-marker,
+.fold > summary::marker {
+  display: none;
+  content: "";
+}
+
+.fold > summary::before {
+  content: "▸ ";
+  color: var(--brass-deep);
+}
+
+.fold[open] > summary::before {
+  content: "▾ ";
+}
+
+.fold-body {
+  padding-top: 8px;
+}
+
 html[data-runner] .app-shell {
   max-width: none;
   min-height: calc(100dvh - 112px);
   background: var(--linen);
   box-shadow: none;
+}
+
+html[data-runner] .fold > summary {
+  display: none;
 }
 
 @media (min-width: 640px) {
@@ -768,6 +846,10 @@ html[data-runner] .app-shell {
     min-height: calc(100dvh - 44px);
   }
   .main { padding: var(--space-4) var(--space-4) var(--space-6, 32px); }
+  .hero figcaption {
+    padding: 12px 24px 0;
+  }
+  .fold > summary { display: none; }
   .band-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -787,21 +869,52 @@ html[data-runner] .app-shell {
 @media (max-width: 639px) {
   .topbar {
     padding: 4px 8px;
-    gap: 4px;
+    gap: 8px;
   }
+  .topbar .menu-btn { display: inline-flex; }
   .brand .kicker { display: none; }
   .brand small { display: none; }
   .brand strong { font-size: 0.98rem; }
-  .stats { display: none; }
-  .topbar-tools { gap: 4px; }
+  .topbar-tools {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0;
+    padding: 10px;
+    background: var(--indigo-deep);
+    border-bottom: 1px solid hsl(38 42% 78% / 0.22);
+    box-shadow: 0 10px 18px hsl(var(--sh) / 0.22);
+  }
+  .topbar-tools[hidden] { display: none; }
+  .topbar-tools .stats {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    color: hsl(38 42% 78%);
+  }
   .topbar .icon-btn.touch {
-    padding: 4px 8px;
-    font-size: 0.75rem;
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 0.88rem;
+    justify-content: center;
+  }
+  .menu-btn.icon-btn.touch {
+    width: 56px;
+    padding: 14px 12px;
   }
   .hero { margin-bottom: 8px; }
+  .hero figcaption { padding: 8px 10px 0; }
   .track-wrap {
     overflow-x: visible;
     padding: 12px 8px;
+    max-width: 100%;
   }
   .track {
     flex-direction: column;
@@ -830,6 +943,7 @@ html[data-runner] .app-shell {
   .station-stop .sign {
     width: auto;
     flex: 1;
+    min-width: 0;
     min-height: 56px;
   }
   .main { padding: 8px 10px 20px; }

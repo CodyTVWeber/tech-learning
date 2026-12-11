@@ -23,7 +23,12 @@
     preambleCard: null,
     preambleLock: false,
     babyOrder: [],
+    menuOpen: false,
   };
+
+  function isNarrow() {
+    return window.matchMedia("(max-width: 639px)").matches;
+  }
 
   function assetUrl(path) {
     if (window.HS && typeof window.HS.url === "function") return window.HS.url(path);
@@ -133,27 +138,53 @@
   }
   document.addEventListener("pointerdown", firstGesture);
 
+  function syncMenu() {
+    var open = !!state.menuOpen && isNarrow();
+    var btn = document.getElementById("desk-menu-btn");
+    var menu = document.getElementById("desk-menu");
+    var bar = document.querySelector(".topbar");
+    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (menu) menu.hidden = isNarrow() && !open;
+    if (bar) bar.classList.toggle("is-menu-open", open);
+  }
+
+  function foldBlock(id, label, inner) {
+    if (!inner) return "";
+    var open = !isNarrow() || inRunner();
+    return (
+      '<details class="fold" data-fold="' + id + '"' + (open ? " open" : "") + ">" +
+        '<summary class="fold-toggle touch">' + label + "</summary>" +
+        '<div class="fold-body">' + inner + "</div>" +
+      "</details>"
+    );
+  }
+
   function header() {
     if (inRunner()) return "";
     var p = HSProgress.load();
     var mute = HSAudio.isMuted();
+    var open = !!state.menuOpen && isNarrow();
+    var toolsHidden = isNarrow() && !open;
     return (
-      '<header class="topbar">' +
+      '<header class="topbar' + (open ? " is-menu-open" : "") + '">' +
         '<div class="brand">' +
           '<span class="kicker">Chronicle archive</span>' +
           "<strong>Time-Travel Train</strong>" +
           "<small>Tickets and stamps</small>" +
         "</div>" +
-        '<div class="topbar-tools">' +
-          '<div class="stats" aria-live="polite">' +
+        '<button type="button" class="menu-btn icon-btn touch" id="desk-menu-btn" data-act="menu" aria-expanded="' + (open ? "true" : "false") + '" aria-controls="desk-menu" aria-haspopup="true" aria-label="Desk menu">' +
+          '<span class="menu-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
+        "</button>" +
+        '<nav class="topbar-tools" id="desk-menu" aria-label="Desk tools"' + (toolsHidden ? " hidden" : "") + ">" +
+          '<p class="stats" aria-live="polite">' +
             '<span>' + p.tickets.length + ' tix</span>' +
             '<span>' + Object.keys(p.stamps).length + ' stamps</span>' +
             '<span>' + p.stars + ' ★</span>' +
-          "</div>" +
+          "</p>" +
           '<button type="button" class="icon-btn touch" data-act="stamps">Stamps</button>' +
           '<button type="button" class="icon-btn touch" data-act="mute" aria-pressed="' + mute + '">' + (mute ? "Off" : "Sound") + "</button>" +
           '<button type="button" class="icon-btn touch" data-act="band">Band</button>' +
-        "</div>" +
+        "</nav>" +
       "</header>"
     );
   }
@@ -290,15 +321,21 @@
             (state.band === "baby" ? '<button type="button" class="brass-btn touch" data-act="baby">Play car</button>' : "") +
             (pictureBand() ? '<button type="button" class="brass-btn touch" data-act="pictures">Picture tickets</button>' : "") +
             (state.band !== "baby" ? '<button type="button" class="brass-btn touch" data-act="timeline">Timeline car</button>' : "") +
-            (hsBandAtLeast(state.band, "early") ? '<button type="button" class="brass-btn secondary touch" data-act="preamble">Preamble fill-in</button>' : "") +
-            (hsBandAtLeast(state.band, "primary") ? '<button type="button" class="brass-btn secondary touch" data-act="presidents">Presidents car</button>' : "") +
-            '<button type="button" class="brass-btn secondary touch" data-act="songs">Song car</button>' +
-            (window.HS && HS.inRunner ? '<button type="button" class="brass-btn secondary touch" data-act="stamps">Stamps</button>' : "") +
           "</div>" +
-          '<div class="photo-row">' +
-            '<img src="' + assetUrl("images/tickets.jpg") + '" alt="Antique railway tickets and a brass punch on a wooden counter">' +
-            '<img src="' + assetUrl("images/stamp-album.jpg") + '" alt="Open leather stamp album with wax seals">' +
-          "</div>" +
+          foldBlock("cars", "More cars",
+            '<div class="actions">' +
+              (hsBandAtLeast(state.band, "early") ? '<button type="button" class="brass-btn secondary touch" data-act="preamble">Preamble fill-in</button>' : "") +
+              (hsBandAtLeast(state.band, "primary") ? '<button type="button" class="brass-btn secondary touch" data-act="presidents">Presidents car</button>' : "") +
+              '<button type="button" class="brass-btn secondary touch" data-act="songs">Song car</button>' +
+              (window.HS && HS.inRunner ? '<button type="button" class="brass-btn secondary touch" data-act="stamps">Stamps</button>' : "") +
+            "</div>"
+          ) +
+          (inRunner() ? "" : foldBlock("photos", "Desk photos",
+            '<div class="photo-row">' +
+              '<img src="' + assetUrl("images/tickets.jpg") + '" alt="Antique railway tickets and a brass punch on a wooden counter">' +
+              '<img src="' + assetUrl("images/stamp-album.jpg") + '" alt="Open leather stamp album with wax seals">' +
+            "</div>"
+          )) +
         "</main></div>";
     HSAudio.chuff();
   }
@@ -328,10 +365,14 @@
             '<div class="actions">' +
               '<button type="button" class="brass-btn touch" data-act="talk" data-text="' + encodeURIComponent(fact) + '">Read aloud</button>' +
               (state.band === "baby" || !quizzesFor(st).length ? "" : '<button type="button" class="brass-btn touch" data-act="quiz">Ticket quiz</button>') +
-              (state.band === "baby" ? "" : '<button type="button" class="brass-btn secondary touch" data-act="timeline">Timeline</button>') +
-              (hsBandAtLeast(state.band, "early") ? '<button type="button" class="brass-btn secondary touch" data-act="preamble">Preamble fill-in</button>' : "") +
-              '<button type="button" class="brass-btn secondary touch" data-act="songs">Song</button>' +
             "</div>" +
+            foldBlock("station-more", "More at this stop",
+              '<div class="actions">' +
+                (state.band === "baby" ? "" : '<button type="button" class="brass-btn secondary touch" data-act="timeline">Timeline</button>') +
+                (hsBandAtLeast(state.band, "early") ? '<button type="button" class="brass-btn secondary touch" data-act="preamble">Preamble fill-in</button>' : "") +
+                '<button type="button" class="brass-btn secondary touch" data-act="songs">Song</button>' +
+              "</div>"
+            ) +
           "</section>" +
         "</main></div>";
   }
@@ -433,7 +474,7 @@
               '<button type="button" class="brass-btn touch" data-act="talk" data-text="' + encodeURIComponent(song.lyrics) + '">Read the words</button>' +
             "</div>" +
             '<p class="muted">Original words and tune — not a recitation song from any curriculum.</p>' +
-            '<div class="actions">' + tabs + "</div>" +
+            (songs.length > 1 ? foldBlock("songs", "Other songs", '<div class="actions">' + tabs + "</div>") : "") +
           "</section>" +
         "</main></div>";
   }
@@ -449,10 +490,12 @@
           '<p class="muted"><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
           "<h1>Play car</h1>" +
           '<p class="lede">Tap each part of the train. Hear the whistle. Collect a first-ride stamp when every part sings.</p>' +
-          '<div class="photo-row">' +
-            '<img src="' + assetUrl("images/wheels-steam.jpg") + '" alt="Steam locomotive wheels and coupling rods">' +
-            '<img src="' + assetUrl("images/lantern.jpg") + '" alt="Brass railroad lantern glowing on a platform">' +
-          "</div>" +
+          foldBlock("baby-photos", "Engine photos",
+            '<div class="photo-row">' +
+              '<img src="' + assetUrl("images/wheels-steam.jpg") + '" alt="Steam locomotive wheels and coupling rods">' +
+              '<img src="' + assetUrl("images/lantern.jpg") + '" alt="Brass railroad lantern glowing on a platform">' +
+            "</div>"
+          ) +
           '<div class="hotspots">' + spots + "</div>" +
           "<h2>Which comes first?</h2>" +
           "<p>Tap the ship, then the lantern.</p>" +
@@ -663,14 +706,19 @@
       return;
     }
     var act = t.dataset.act;
+    if (act === "menu") {
+      state.menuOpen = !state.menuOpen;
+      syncMenu();
+      return;
+    }
     if (act === "mute") {
       if (window.HS && typeof HS.toggleMute === "function") HS.toggleMute();
       else HSAudio.setMuted(!HSAudio.isMuted());
       render();
       return;
     }
-    if (act === "band") { state.band = null; state.screen = "picker"; render(); return; }
-    if (act === "stamps") { state.screen = "stamps"; render(); return; }
+    if (act === "band") { state.menuOpen = false; state.band = null; state.screen = "picker"; render(); return; }
+    if (act === "stamps") { state.menuOpen = false; state.screen = "stamps"; render(); return; }
     if (act === "hub") { state.screen = "hub"; HSAudio.stopTalk(); render(); return; }
     if (act === "baby") { state.screen = "baby"; state.babyOrder = []; render(); return; }
     if (act === "pictures") { state.screen = "pictures"; render(); return; }
@@ -899,5 +947,31 @@
     }
   }
   document.body.className = state.band ? "band-" + state.band : "";
+
+  function onViewportChange() {
+    if (!isNarrow()) state.menuOpen = false;
+    syncMenu();
+    document.querySelectorAll("details.fold").forEach(function (el) {
+      el.open = !isNarrow() || inRunner();
+    });
+  }
+  var layoutMq = window.matchMedia("(max-width: 639px)");
+  if (layoutMq.addEventListener) layoutMq.addEventListener("change", onViewportChange);
+  else if (layoutMq.addListener) layoutMq.addListener(onViewportChange);
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Escape" || !state.menuOpen) return;
+    state.menuOpen = false;
+    syncMenu();
+  });
+
+  document.addEventListener("pointerdown", function (ev) {
+    if (!state.menuOpen || !isNarrow()) return;
+    var node = ev.target;
+    if (node && node.closest && node.closest("#desk-menu, #desk-menu-btn")) return;
+    state.menuOpen = false;
+    syncMenu();
+  });
+
   render();
 })();
