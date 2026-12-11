@@ -3,7 +3,7 @@
   "title": "Drum Line Shed",
   "shortTitle": "Drums",
   "theme": "drum line shed",
-  "version": "8",
+  "version": "9",
   "files": [
     "index.html",
     "manifest.webmanifest",

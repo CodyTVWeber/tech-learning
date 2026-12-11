@@ -104,7 +104,7 @@
     if (!data || !Array.isArray(data.notes)) throw new Error("chart notes");
     var notes = data.notes.map(function (n) {
       if (n.rest) return Rest(Number(n.beats) || 1);
-      return H(Number(n.beats) || 1, n.dynamic || "mf", n.stick || "R", {
+      return H(Number(n.beats) || 1, n.dynamic || "mf", (n.stick === "R" || n.stick === "L") ? n.stick : null, {
         grace: n.grace || 0,
         accent: !!n.accent
       });

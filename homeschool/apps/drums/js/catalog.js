@@ -66,10 +66,14 @@
     var beat = 0;
     if (KINDS.indexOf(ex.kind) === -1) throw new Error(ex.id + " kind");
     if (ex.bpm < 40 || ex.bpm > 200) throw new Error(ex.id + " bpm");
+    var needStick = ex.kind === "rudiment" || ex.unit === 0;
     ex.notes.forEach(function (note) {
       beat += note.beats;
       if (note.rest) return;
       if (DYN.indexOf(note.dynamic) === -1) throw new Error(ex.id + " dynamic");
+      if (needStick && note.stick !== "R" && note.stick !== "L") {
+        throw new Error(ex.id + " stick");
+      }
     });
     if (beat < 4 - 1e-3 || Math.min(Math.abs(beat % 4), Math.abs(4 - (beat % 4))) > 1e-3) {
       throw new Error(ex.id + " bars " + beat);
