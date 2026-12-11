@@ -17,7 +17,8 @@ Looks nothing like Shepherd’s Hillside (Bible) or Songbird Forest leftovers: m
 - Microphone is optional, local, never uploaded. Pitch matching still works by tapping matching calls if the mic is off.
 - Melodies are WebAudio oscillators, not audio files. First gesture primes a silent buffer and sets `navigator.audioSession.type = "playback"` when that API exists. `HS.followMute` zeros master gain, cancels speech, and reports `html[data-app-quiet]`.
 - Registers folder-scoped `sw.js` for standalone offline, unless `document.documentElement.dataset.runner === "1"` (the learner runner already controls the page).
-- Visible banner on every screen, including the band picker: “Untested, awaiting parent test.” Not screen-reader-only. Hidden when `html[data-runner]` (kit chrome keeps one banner). App mast is hidden in the runner.
+- Standalone chrome hides the app’s own “Untested, awaiting parent test.” banner so it does not clash with the loft hero. The kit still shows that banner in the runner (`html[data-runner]`). App mast is hidden in the runner.
+- Band picker is a musical staff (clef + hairline staff lines + note-cue rows), not six identical drop-shadow cards. Hero caption sits in its own bar under the loft drawing, never over the art.
 
 Offline check (Playwright): load `index.html`, wait for the service worker, set offline, reload, pick a band, match a pitch call and play a hymn melody.
 

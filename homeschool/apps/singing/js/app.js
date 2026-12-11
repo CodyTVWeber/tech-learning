@@ -75,8 +75,17 @@
     return url(SINGING.images[k] || SINGING.images.forest);
   }
 
+  const CLEF_SVG = `<svg class="clef" viewBox="0 0 28 88" aria-hidden="true" focusable="false">
+      <path fill="none" stroke="#1a2438" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+        d="M16 80c-7.5 0-11-5.5-7.2-9.4 4.2-4.2 12.4-2.4 12.6-11.2C21.6 44 12 42 11 26c-.6-9 4.8-16 9.6-20
+           M17 10c2.4 16-12 22-12 38 0 9 6.4 16 15 16 6.2 0 10.4-4.4 10.4-10.6 0-8.4-8.6-10.4-14.8-6.2
+           M16 82c0 5.2-5.4 7.4-8 3.6"/>
+      <circle cx="10.5" cy="84" r="2.4" fill="#1a2438"/>
+    </svg>`;
+
   function loftHero(caption) {
-    return `<div class="loft-hero">
+    return `<figure class="loft-hero">
+      <div class="loft-hero-art">
       <svg viewBox="0 0 720 200" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">
         <defs>
           <linearGradient id="loft-wall" x1="0" y1="0" x2="0" y2="1">
@@ -122,8 +131,9 @@
         <circle cx="360" cy="22" r="10" fill="#f0c060"/>
         <path d="M360 32 L352 46 L368 46 Z" fill="#e0a03a"/>
       </svg>
-      ${caption ? `<div class="caption">${caption}</div>` : ""}
-    </div>`;
+      </div>
+      ${caption ? `<figcaption class="caption">${caption}</figcaption>` : ""}
+    </figure>`;
   }
 
   function celebrate(title, sub) {
@@ -184,17 +194,25 @@
   }
 
   function picker() {
-    appEl.innerHTML = `<div class="app is-home">
+    const rows = SINGING.bands.map((b) =>
+      `<button type="button" class="staff-row touchy" data-band="${b.id}">
+        <span class="note-cue" aria-hidden="true"></span>
+        <span class="row-copy"><strong>${b.label}</strong><span>${BLURB[b.id]}</span></span>
+      </button>`
+    ).join("");
+    appEl.innerHTML = `<div class="app is-home is-pick">
       ${loftHero("A loft for finding your voice")}
       <main id="main">
-      <div class="panel">
+      <section class="panel score-plate">
         <p class="kicker">Choose a pew</p>
         <h2>Which studio hour?</h2>
         <p class="lead">Stage names only — no marks, no ages on the page.</p>
-        <div class="picker">${SINGING.bands.map((b) =>
-          `<button type="button" data-band="${b.id}"><strong>${b.label}</strong><span>${BLURB[b.id]}</span></button>`
-        ).join("")}</div>
-      </div>
+        <div class="staff-board">
+          ${CLEF_SVG}
+          <div class="staff-lines" aria-hidden="true"></div>
+          <div class="staff-picker">${rows}</div>
+        </div>
+      </section>
       </main>
     </div>`;
   }

@@ -91,19 +91,7 @@ img { max-width: 100%; display: block; }
 .skip:focus { top: 8px; }
 
 .untested-banner {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  margin: 0;
-  padding: 10px 14px;
-  text-align: center;
-  font-family: var(--sans);
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--ink);
-  background: var(--amber);
-  box-shadow: var(--edge);
+  display: none;
 }
 
 html[data-runner] .untested-banner,
@@ -118,6 +106,12 @@ html[data-runner] header.mast {
   margin: 0 auto;
   padding: 12px 12px calc(88px + env(safe-area-inset-bottom, 0px));
 }
+.app.is-pick {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
 
 .app.is-pitch,
 .app.is-rhythm,
@@ -130,6 +124,9 @@ html[data-runner] header.mast {
 
 html[data-runner] .app {
   padding-top: 8px;
+  min-height: calc(100dvh - 112px);
+}
+html[data-runner] .app.is-pick {
   min-height: calc(100dvh - 112px);
 }
 html[data-runner] .app.is-pitch,
@@ -167,15 +164,18 @@ html[data-runner] .app.is-solfege {
 .loft-hero {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 720 / 200;
-  overflow: hidden;
   margin: 0 0 12px;
-  border-radius: var(--r);
+  border-radius: var(--r-in);
   background: var(--navy-deep);
-  line-height: 0;
-  box-shadow: var(--lift), var(--edge);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px hsl(var(--sh) / 0.28);
   position: relative;
+}
+.loft-hero-art {
+  aspect-ratio: 720 / 200;
+  background: var(--navy-deep);
+  overflow: hidden;
+  line-height: 0;
 }
 .loft-hero svg {
   display: block;
@@ -183,18 +183,20 @@ html[data-runner] .app.is-solfege {
   height: 100%;
 }
 .loft-hero .caption {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 8px 14px 10px;
-  background: linear-gradient(transparent, hsl(var(--sh) / 0.72));
-  color: var(--loft-fg);
+  position: static;
+  display: block;
+  margin: 0;
+  padding: 12px 16px 14px;
+  background: #12192a;
+  color: #f7ecd0;
   font-family: var(--sans);
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  line-height: 1.3;
+  line-height: 1.35;
+  text-wrap: balance;
+  border-top: 1px solid #e2c08a;
 }
 
 .app.is-pitch .loft-hero,
@@ -293,7 +295,7 @@ h2 {
 .grid.one { grid-template-columns: 1fr; }
 .grid.birds { grid-template-columns: 1fr 1fr 1fr; }
 
-.tile, .btn, .choice, .row, .picker button, .solfege button, .tap-pad {
+.tile, .btn, .choice, .row, .solfege button, .tap-pad {
   font-family: var(--sans);
   font-weight: 700;
   color: var(--ink);
@@ -522,25 +524,142 @@ h2 {
 .row.done { background: oklch(0.88 0.06 145); }
 
 .picker { display: grid; gap: 10px; }
-.picker button {
-  min-height: 72px;
-  font-size: 1.05rem;
-  text-align: left;
-  display: block;
-  width: 100%;
+
+.score-plate {
+  flex: 0 1 auto;
+  overflow: visible;
+  padding: 12px 12px 18px;
+  margin-bottom: 0;
 }
-.picker button strong {
+.staff-board {
+  position: relative;
+  margin-top: 8px;
+  padding: 8px 6px 16px 36px;
+  overflow: visible;
+}
+.staff-board::after {
+  content: "";
+  position: absolute;
+  left: 34px;
+  top: 14px;
+  bottom: 18px;
+  width: 3px;
+  background: var(--navy);
+  pointer-events: none;
+}
+.staff-lines {
+  position: absolute;
+  left: 34px;
+  right: 6px;
+  top: 14px;
+  bottom: 18px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--navy), var(--navy)),
+    linear-gradient(var(--navy), var(--navy)),
+    linear-gradient(var(--navy), var(--navy)),
+    linear-gradient(var(--navy), var(--navy)),
+    linear-gradient(var(--navy), var(--navy));
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: 0 0%, 0 25%, 0 50%, 0 75%, 0 100%;
+  opacity: 0.45;
+}
+.clef {
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 28px;
+  height: 78%;
+  transform: translateY(-50%);
+  color: var(--navy);
+  pointer-events: none;
+  z-index: 2;
+}
+.staff-picker {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.staff-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  min-height: var(--target);
+  min-width: var(--target);
+  font-family: var(--sans);
+  font-size: 1.02rem;
+  font-weight: 800;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 2px 0;
+}
+.staff-row .note-cue {
+  display: block;
+  width: 16px;
+  height: 12px;
+  margin: 0 auto;
+  background: var(--navy);
+  border-radius: 50%;
+  transform: rotate(-18deg);
+  position: relative;
+}
+.staff-row .note-cue::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -16px;
+  width: 2px;
+  height: 18px;
+  background: var(--navy);
+}
+.staff-row:nth-child(even) .note-cue { transform: rotate(16deg); }
+.staff-row:nth-child(even) .note-cue::after {
+  top: auto;
+  bottom: -16px;
+  right: auto;
+  left: 0;
+}
+.staff-row:nth-child(3) .note-cue,
+.staff-row:nth-child(6) .note-cue {
+  background: var(--maple-deep);
+}
+.staff-row .row-copy {
+  min-width: 0;
+  min-height: calc(var(--target) - 8px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-right: 6px;
+  padding: 6px 14px;
+  background: rgb(244 239 228 / 0.92);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1px var(--navy),
+    inset 0 0 0 1px rgb(255 255 255 / 0.45);
+}
+.staff-row strong {
   display: block;
   font-family: var(--display);
+  font-size: 1.02rem;
   letter-spacing: -0.02em;
-  text-wrap: balance;
+  line-height: 1.15;
 }
-.picker button span {
+.staff-row span {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--ink-warm);
-  text-wrap: pretty;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .solfege {
@@ -652,11 +771,35 @@ body.band-early .dock button {
 @media (max-width: 430px) {
   header.mast { padding: 2px 0 8px; gap: 8px; }
   header.mast h1 { font-size: 1.05rem; }
-  .untested-banner { padding: 8px 10px; font-size: 0.78rem; }
   .app { padding-left: 10px; padding-right: 10px; }
   .loft-hero { margin-bottom: 8px; }
   .pitch-meter { min-height: 200px; }
   .dock button { font-size: 0.64rem; letter-spacing: 0.02em; }
+}
+
+@media (min-width: 720px) {
+  .staff-row .row-copy {
+    max-width: 34rem;
+    justify-self: start;
+  }
+  .loft-hero .caption {
+    font-size: 0.86rem;
+    letter-spacing: 0.14em;
+  }
+}
+
+@media (min-width: 720px) and (min-height: 900px) {
+  .staff-row span { white-space: normal; }
+  .staff-picker { gap: 8px; }
+}
+
+@media (max-height: 860px) {
+  .app.is-pick .loft-hero-art { aspect-ratio: 720 / 120; }
+  .app.is-pick .loft-hero .caption { padding: 10px 14px 12px; font-size: 0.72rem; }
+  .score-plate .lead { display: none; }
+  .score-plate { padding: 10px 10px 16px; }
+  .staff-board { padding: 4px 4px 14px 38px; }
+  .staff-row span { white-space: nowrap; }
 }
 
 @media (min-width: 1080px) {
