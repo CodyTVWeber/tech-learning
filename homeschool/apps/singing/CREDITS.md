@@ -20,8 +20,11 @@ Original learning songs written for this app: High Bird Low Bird, The Steady Nes
 
 No Classical Conversations songs. No copyrighted movie solfege lyrics.
 
+## Notation
+The studio-hour G-clef uses the public-domain Wikimedia Commons `GClef.svg` path (ineligible for copyright; common-property musical symbol). The loft banner’s mini staff uses the same path.
+
 ## Pictures
-Photorealistic stills generated for this app (Cursor image generation, 2026-11-13). Wildlife / forest documentary look, no people, no text in frame. The app shows these JPGs. `images/*.png` are kit placeholder slots the asset builder may repaint; they are not the pictures on screen.
+Photorealistic stills generated for this app (Cursor image generation, 2026-11-13). Wildlife / forest documentary look, no people, no text in frame. The app shows these JPGs. `images/*.png` are kit placeholder slots the asset builder may repaint; they are not the pictures on screen. The choir-loft stage banner is an original inline SVG.
 
 | File | What it shows |
 |---|---|

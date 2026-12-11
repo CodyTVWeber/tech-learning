@@ -726,14 +726,15 @@ h2 {
 }
 .clef {
   position: absolute;
-  left: 2px;
+  left: 5px;
   top: 50%;
-  width: 36px;
-  height: 88%;
-  transform: translateY(-50%);
+  width: 34px;
+  height: 91px;
+  transform: translateY(-52%);
   color: var(--navy);
   pointer-events: none;
   z-index: 2;
+  overflow: visible;
 }
 .staff-picker {
   position: relative;
