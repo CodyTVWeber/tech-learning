@@ -152,6 +152,17 @@
   function hero(cls, alt) {
     const svg =
       '<svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
+      '<defs><linearGradient id="garden-desk-fade" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="' +
+      SOIL +
+      '" stop-opacity="0.92"/>' +
+      '<stop offset="0.45" stop-color="' +
+      SOIL +
+      '" stop-opacity="0.42"/>' +
+      '<stop offset="1" stop-color="' +
+      LINEN +
+      '" stop-opacity="0"/>' +
+      "</linearGradient></defs>" +
       '<rect width="720" height="200" fill="' +
       SKY +
       '"/>' +
@@ -179,9 +190,7 @@
       '<circle cx="260" cy="86" r="9" fill="' +
       SUN +
       '"/>' +
-      '<rect y="136" width="720" height="64" fill="' +
-      SOIL +
-      '"/>' +
+      '<path d="M0 148 C 120 136, 240 158, 360 144 C 480 130, 600 156, 720 140 L 720 200 L 0 200 Z" fill="url(#garden-desk-fade)"/>' +
       '<rect x="360" y="118" width="140" height="18" fill="' +
       LINEN +
       '" stroke="' +

@@ -1,7 +1,9 @@
 /* Garden reading — sunlit letterpress desk, not a voyage or a shed. */
 html {
   --linen: #f7f0e4;
-  --linen-ink: rgba(36, 25, 16, 0.07);
+  --linen-ink: rgba(36, 25, 16, 0.055);
+  --parchment: #f6eedc;
+  --parchment-deep: #eadfc8;
   --desk: #6b3f24;
   --desk-lit: #8a542e;
   --walnut: #3a2416;
@@ -15,8 +17,10 @@ html {
   --terracotta: #b55238;
   --ok: #3d6b45;
   --miss: #8a4038;
+  --pond: #4a7a8a;
+  --sh: 28 32% 16%;
   --target: 56px;
-  --radius: 6px;
+  --radius: 8px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -25,11 +29,18 @@ html {
   --space-6: 32px;
   --fast: 150ms;
   --base: 300ms;
-  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --press-face: Georgia, "Century Schoolbook", "Palatino Linotype", "Times New Roman", serif;
-  --ui-face: "Gill Sans", Optima, "Segoe UI", system-ui, sans-serif;
-  --platen: 0 1px 0 rgba(247, 240, 228, 0.35) inset, 0 8px 18px rgba(36, 25, 16, 0.18);
+  --press-face: Palatino, "Palatino Linotype", "Iowan Old Style", "Book Antiqua", Georgia, serif;
+  --ui-face: Optima, "Gill Sans", "Segoe UI", system-ui, sans-serif;
+  --hairline: 0 0 0 1px hsl(var(--sh) / 0.14);
+  --platen:
+    0 0 0 1px hsl(28 42% 38% / 0.14),
+    0 1px 0 rgb(255 248 232 / 0.72) inset,
+    0 2px 4px hsl(22 48% 22% / 0.08),
+    0 10px 18px -8px hsl(22 48% 22% / 0.28),
+    0 4px 10px -4px hsl(142 22% 22% / 0.12);
+  -webkit-font-smoothing: antialiased;
 }
 
 .garden,
@@ -58,12 +69,14 @@ body {
 }
 
 body {
-  background: var(--desk);
+  background: var(--parchment);
 }
 
 @media (prefers-color-scheme: dark) {
   html {
     --linen: #efe4d0;
+    --parchment: #e8dcc6;
+    --parchment-deep: #dccfb6;
     --sky: #dcc48a;
     --desk: #4a2c18;
   }
@@ -89,13 +102,9 @@ body {
 
 .garden {
   background:
-    radial-gradient(ellipse at 80% -8%, rgba(243, 220, 176, 0.45) 0, transparent 42%),
-    repeating-linear-gradient(
-      90deg,
-      var(--desk) 0 22px,
-      var(--desk-lit) 22px 23px,
-      var(--desk) 23px 46px
-    );
+    radial-gradient(ellipse at 78% -8%, rgba(243, 220, 176, 0.58) 0, transparent 46%),
+    linear-gradient(180deg, hsl(28 42% 28% / 0.14) 0, transparent 132px),
+    var(--parchment);
   padding: 0 0 calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
 }
 
@@ -106,9 +115,9 @@ body {
   font-weight: 700;
   min-height: var(--target);
   min-width: var(--target);
-  border: 2px solid var(--walnut);
+  border: 1px solid hsl(var(--sh) / 0.22);
   border-radius: var(--radius);
-  background: var(--linen);
+  background: var(--parchment);
   color: var(--ink);
   cursor: pointer;
   font-size: 1.05rem;
@@ -127,12 +136,10 @@ body {
 }
 
 .garden button.btn-primary,
-.garden .garden-plot button,
-.garden-picker button,
-.book-nav button,
 .garden button.garden-hear {
   background: var(--lamp);
   border-color: var(--lamp-deep);
+  color: var(--walnut);
 }
 
 html[data-reading-band="baby"] .garden button,
@@ -149,6 +156,9 @@ html[data-reading-band="preschool"] .book-nav button {
   .garden button:hover,
   .book-nav button:hover {
     filter: brightness(1.04);
+  }
+  .garden-picker .garden-band:hover {
+    filter: none;
   }
 }
 
@@ -168,7 +178,9 @@ html[data-reading-band="preschool"] .book-nav button {
   height: auto;
   aspect-ratio: 720 / 200;
   overflow: hidden;
-  background: #f3dcb0;
+  background: transparent;
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent);
+  mask-image: linear-gradient(180deg, #000 62%, transparent);
 }
 
 .garden-hero svg,
@@ -196,16 +208,16 @@ html[data-reading-band="preschool"] .book-nav button {
 .garden-intro {
   position: relative;
   margin: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-5) var(--space-4) var(--space-4);
   background:
     repeating-linear-gradient(
       0deg,
-      transparent 0 27px,
-      var(--linen-ink) 27px 28px
+      transparent 0 29px,
+      var(--linen-ink) 29px 30px
     ),
-    var(--linen);
+    var(--parchment);
   color: var(--ink);
-  border: 1px solid var(--walnut);
+  border: 1px solid hsl(var(--sh) / 0.12);
   border-radius: var(--radius);
   box-shadow: var(--platen);
 }
@@ -218,10 +230,12 @@ html[data-reading-band="preschool"] .book-nav button {
 .garden-intro h1,
 .garden-picker h1,
 .book-cover-copy h1 {
-  margin: 0 0 var(--space-1);
-  font-size: 1.85rem;
-  letter-spacing: 0.01em;
-  line-height: 1.12;
+  margin: 0 0 var(--space-2);
+  font-family: var(--press-face);
+  font-size: clamp(1.9rem, 4.8vw, 2.55rem);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.08;
   text-wrap: balance;
   color: var(--walnut);
 }
@@ -244,10 +258,12 @@ html[data-reading-band="preschool"] .book-nav button {
 
 .garden-kicker {
   margin: 0 0 var(--space-2);
-  font-family: var(--ui-face);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-size: 0.72rem;
+  font-family: var(--press-face);
+  font-size: 1.05rem;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--terracotta);
 }
 
@@ -280,27 +296,19 @@ html[data-reading-band="preschool"] .book-nav button {
 .garden-path {
   margin: var(--space-3);
   padding: var(--space-4) var(--space-3) var(--space-5);
-  background:
-    linear-gradient(180deg, rgba(247, 240, 228, 0.14), transparent 22%),
-    repeating-linear-gradient(
-      90deg,
-      var(--desk) 0 18px,
-      #5a341c 18px 19px
-    );
-  border: 3px solid var(--walnut);
-  border-radius: var(--radius);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
 .garden-plot {
-  background: var(--linen);
+  background: var(--parchment);
   color: var(--ink);
   padding: 0 0 var(--space-2);
-  border: 2px solid var(--walnut);
-  border-top-width: 8px;
-  border-top-style: dotted;
+  border: 1px solid hsl(var(--sh) / 0.14);
   border-radius: var(--radius);
   box-shadow: var(--platen);
 }
@@ -317,6 +325,12 @@ html[data-reading-band="preschool"] .book-nav button {
 .garden-plot button {
   width: calc(100% - 16px);
   margin: 8px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--walnut);
+  font-family: var(--press-face);
+  font-size: 1.12rem;
+  text-align: left;
 }
 
 .garden-plot.is-locked {
@@ -324,8 +338,9 @@ html[data-reading-band="preschool"] .book-nav button {
 }
 
 .garden-plot.is-locked button {
-  background: #c4b49a;
-  border-color: var(--walnut);
+  background: hsl(36 22% 88% / 0.7);
+  border-color: transparent;
+  color: var(--ink-soft);
   cursor: not-allowed;
 }
 
@@ -518,7 +533,8 @@ html[data-reading-band="preschool"] .book-nav button {
   position: sticky;
   top: 0;
   z-index: 3;
-  background: var(--desk);
+  background: var(--parchment);
+  border-bottom: 1px solid hsl(var(--sh) / 0.1);
   padding-top: 12px;
   padding-bottom: 8px;
 }
@@ -681,46 +697,158 @@ html[data-reading-band="preschool"] .book-nav button {
 .garden-picker {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 14px;
+  padding: 20px 16px 28px;
 }
 
 .garden-picker .garden-desk-copy {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   padding-right: var(--space-4);
 }
 
-.garden-picker button {
+.garden-picker .garden-band {
+  position: relative;
+  overflow: visible;
   width: 100%;
   text-align: left;
-  padding: 10px 14px;
+  padding: 18px 18px 16px 20px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  gap: 4px;
+  font-family: var(--press-face);
+  font-weight: 600;
+  color: var(--ink);
+  border: 1px solid hsl(var(--sh) / 0.16);
+  border-radius: 4px 12px 6px 10px;
+  box-shadow: var(--platen);
+  background-color: var(--parchment);
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 28px,
+    var(--linen-ink) 28px 29px
+  );
 }
 
+.garden-picker .garden-band[data-band="baby"] {
+  background-color: #f4efe4;
+  border-radius: 10px 6px 12px 4px;
+}
+
+.garden-picker .garden-band[data-band="toddler"] {
+  background-color: #f1edd8;
+}
+
+.garden-picker .garden-band[data-band="preschool"] {
+  background-color: #f6e8d4;
+  border-radius: 6px 12px 4px 10px;
+}
+
+.garden-picker .garden-band[data-band="early"] {
+  background-color: #f7ead0;
+}
+
+.garden-picker .garden-band[data-band="primary"] {
+  background-color: #f3e4d0;
+  border-radius: 12px 5px 10px 6px;
+}
+
+.garden-picker .garden-band[data-band="upper"] {
+  background-color: #eef0dc;
+  border-radius: 5px 11px 8px 4px;
+}
+
+.garden-band-ribbon {
+  display: block;
+  position: absolute;
+  top: -11px;
+  width: 15px;
+  height: 38px;
+  pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  box-shadow: 1px 3px 6px hsl(var(--sh) / 0.28);
+}
+
+.garden-band[data-band="baby"] .garden-band-ribbon {
+  left: 18px;
+  height: 28px;
+  background: #cbb392;
+}
+
+.garden-band[data-band="toddler"] .garden-band-ribbon {
+  right: 22px;
+  left: auto;
+  height: 40px;
+  background: var(--moss);
+}
+
+.garden-band[data-band="preschool"] .garden-band-ribbon {
+  left: 28px;
+  height: 34px;
+  background: var(--terracotta);
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%);
+}
+
+.garden-band[data-band="early"] .garden-band-ribbon {
+  right: 16px;
+  left: auto;
+  height: 36px;
+  width: 13px;
+  background: var(--lamp);
+}
+
+.garden-band[data-band="primary"] .garden-band-ribbon {
+  left: 14px;
+  height: 44px;
+  width: 16px;
+  background: #8a4030;
+}
+
+.garden-band[data-band="upper"] .garden-band-ribbon {
+  right: 28px;
+  left: auto;
+  height: 32px;
+  background: var(--pond);
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 50% 82%, 14% 100%);
+}
+
+.garden-picker .garden-band strong,
 .garden-picker strong {
   display: block;
+  font-family: var(--press-face);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--walnut);
 }
 
-.garden-picker span {
+.garden-picker .garden-band[data-band="primary"] strong {
+  font-size: 1.7rem;
+}
+
+.garden-picker .garden-band > span:not(.garden-band-ribbon) {
   display: block;
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--walnut);
-  opacity: 0.92;
+  font-family: var(--ui-face);
+  font-weight: 500;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  opacity: 1;
 }
 
 .untested-banner {
-  margin: 0;
-  padding: 10px 12px;
-  background: var(--walnut);
-  color: var(--linen);
-  font-weight: 700;
+  margin: 8px auto 20px;
+  max-width: 36rem;
+  padding: 0 16px 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 400;
+  font-style: italic;
+  font-size: 0.95rem;
   text-align: center;
-  font-family: var(--ui-face);
-  position: sticky;
-  bottom: 0;
+  font-family: var(--press-face);
+  position: static;
 }
 
 html[data-runner] .untested-banner,
@@ -771,12 +899,13 @@ html[data-runner] .book {
 
 .garden-celebrate-kicker {
   margin: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.8rem;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 1.05rem;
+  font-style: italic;
   color: var(--terracotta);
-  font-weight: 800;
-  font-family: var(--ui-face);
+  font-weight: 600;
+  font-family: var(--press-face);
 }
 
 .garden-celebrate-card p:last-child {
@@ -803,6 +932,11 @@ html[data-runner] .book {
 .garden-desk-copy .garden-switch button,
 .garden-intro .garden-switch button {
   width: 100%;
+  background: transparent;
+  border: 1px solid hsl(var(--sh) / 0.2);
+  color: var(--walnut);
+  font-family: var(--press-face);
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -846,6 +980,21 @@ html[data-runner] .book {
   .garden-path {
     width: calc(100% - 24px);
   }
+  .garden-picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 18px;
+    width: calc(100% - 24px);
+  }
+  .garden-picker .garden-hero,
+  .garden-picker .garden-art,
+  .garden-picker .garden-desk-copy {
+    grid-column: 1 / -1;
+    max-width: none;
+    width: auto;
+    margin-left: 0;
+    margin-right: 0;
+  }
 }
 
 @media (min-width: 1080px) {
@@ -877,5 +1026,9 @@ html[data-runner] .book {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-4);
+  }
+  .garden-picker {
+    max-width: 1080px;
+    grid-template-columns: 1fr 1fr 1fr;
   }
 }

@@ -1,6 +1,14 @@
 (function () {
   const SUBJECT = "reading";
   const BANDS = ["baby", "toddler", "preschool", "early", "primary", "upper"];
+  const BAND_LABEL = {
+    baby: "Baby",
+    toddler: "Toddler",
+    preschool: "Preschool",
+    early: "Early",
+    primary: "Primary",
+    upper: "Upper",
+  };
   const BAND_BLURB = {
     baby: "Care time. No garden lessons yet.",
     toddler: "Letter sounds first — not names.",
@@ -299,7 +307,7 @@
     if (b === "baby") {
       host.className = "garden band-baby";
       host.innerHTML =
-        '<div class="garden-intro"><p class="garden-kicker">Letterpress desk</p><h1>Garden rest</h1><p>No garden lessons for this band yet. Open another home, or switch the plot.</p>' +
+        '<div class="garden-intro"><h1>Garden rest</h1><p>No garden lessons for this band yet. Open another home, or switch the plot.</p>' +
         (inRunner() ? "" : '<p class="garden-switch"><button type="button" id="switch-plot">Switch plot</button></p>') +
         "</div>";
       const sw = document.getElementById("switch-plot");
@@ -479,7 +487,6 @@
         "</header>" +
         '<div class="garden-desk-copy">' +
         lampMark() +
-        '<p class="garden-kicker">Letterpress desk</p>' +
         "<h1>" +
         esc(data.title) +
         "</h1><p>" +
@@ -804,7 +811,7 @@
       host.innerHTML =
         '<div class="garden-toolbar garden-toolbar-top"><button type="button" id="back-home">Garden</button></div>' +
         img("hero", "garden-hero") +
-        '<div class="garden-intro"><p class="garden-kicker">Letterpress desk</p><h1>Garden books</h1><p>The next book is on the path. Tap a word to hear it.</p></div>' +
+        '<div class="garden-intro"><h1>Garden books</h1><p>The next book is on the path. Tap a word to hear it.</p></div>' +
         '<div class="garden-path" id="book-list">' +
         plots +
         "</div>" +
@@ -873,7 +880,7 @@
           '<button type="button" id="t-home">Garden</button>' +
           '<button type="button" id="t-books">Books</button></div>' +
           img("hero", "garden-hero") +
-          '<div class="garden-intro"><p class="garden-kicker">Letterpress desk</p><h1>Sundial reading</h1><p class="garden-timer">' +
+          '<div class="garden-intro"><h1>Sundial reading</h1><p class="garden-timer">' +
           m +
           ":" +
           s +
@@ -1022,13 +1029,13 @@
     host.innerHTML =
       '<div class="garden-picker">' +
       (window.GardenArt ? GardenArt.hero("garden-hero") : "") +
-      '<div class="garden-desk-copy"><p class="garden-kicker">Letterpress desk</p><h1>Pick a band</h1><p>Pick a band. Names and ages stay off this page.</p></div>' +
+      '<div class="garden-desk-copy"><h1>Pick a band</h1><p>Pick a band. Names and ages stay off this page.</p></div>' +
       BANDS.map(function (id) {
         return (
-          '<button type="button" data-band="' +
+          '<button type="button" class="garden-band" data-band="' +
           id +
-          '"><strong>' +
-          id +
+          '"><span class="garden-band-ribbon" aria-hidden="true"></span><strong>' +
+          esc(BAND_LABEL[id]) +
           "</strong><span>" +
           esc(BAND_BLURB[id]) +
           "</span></button>"
