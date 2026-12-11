@@ -134,13 +134,14 @@
   function compassMark() {
     return (
       '<svg class="compass-mark" viewBox="0 0 48 48" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' +
-        '<circle cx="24" cy="24" r="22.5" fill="none" stroke="currentColor" stroke-width="1.4"/>' +
-        '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.55"/>' +
-        '<path d="M24 5 L28 24 L24 21.5 L20 24 Z" fill="currentColor"/>' +
-        '<path d="M24 43 L20 24 L24 26.5 L28 24 Z" fill="currentColor" opacity=".45"/>' +
-        '<path d="M5 24 L24 20 L21.5 24 L24 28 Z" fill="currentColor" opacity=".7"/>' +
-        '<path d="M43 24 L24 28 L26.5 24 L24 20 Z" fill="currentColor" opacity=".7"/>' +
-        '<circle cx="24" cy="24" r="2.2" fill="currentColor"/>' +
+        '<circle cx="24" cy="24" r="22.5" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
+        '<circle cx="24" cy="24" r="20.2" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.55"/>' +
+        '<circle cx="24" cy="24" r="14.5" fill="none" stroke="currentColor" stroke-width="0.6" opacity="0.7"/>' +
+        '<path d="M24 4.5 L28.4 20.6 L43.5 24 L28.4 27.4 L24 43.5 L19.6 27.4 L4.5 24 L19.6 20.6 Z" fill="currentColor"/>' +
+        '<path d="M24 4.5 L25.6 24 L24 28.2 L22.4 24 Z" fill="#eadcc3" opacity=".85"/>' +
+        '<path d="M33.4 14.6 L25.8 22.2 L33.4 33.4 L25.8 25.8 L14.6 33.4 L22.2 25.8 L14.6 14.6 L22.2 22.2 Z" fill="currentColor" opacity=".55"/>' +
+        '<circle cx="24" cy="24" r="3" fill="currentColor"/>' +
+        '<circle cx="24" cy="24" r="1.2" fill="#eadcc3"/>' +
       "</svg>"
     );
   }

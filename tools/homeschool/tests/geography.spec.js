@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
+import path from "node:path";
 import { clickKitMuteExpectQuiet } from "./helpers.js";
 
 const BASE = "/tech-learning/homeschool/";
@@ -151,7 +152,7 @@ test("geography landing is a compact chart table on a phone", async ({ page }) =
   await noClip(page);
 
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/geography-r2-mobile.png", fullPage: false });
+  await page.screenshot({ path: "/opt/cursor/artifacts/geography-r3-mobile.png", fullPage: false });
   expect(errors).toEqual([]);
 });
 
@@ -193,7 +194,7 @@ test("geography landing holds craft at desktop width", async ({ page }) => {
   await noHorizontalOverflow(page);
   await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/geography-r2-desktop.png", fullPage: false });
+  await page.screenshot({ path: "/opt/cursor/artifacts/geography-r3-desktop.png", fullPage: false });
   expect(errors).toEqual([]);
 });
 
@@ -293,6 +294,19 @@ test("geography 390 hamburger toggles with no sideways scroll", async ({ page })
   await noHorizontalOverflow(page);
   await noClip(page);
   expect(errors).toEqual([]);
+});
+
+test("landing chart SVG is a US silhouette with engraved hachures", () => {
+  const svg = fs.readFileSync(
+    path.join(process.cwd(), "../../homeschool/apps/geography/images/hero-expedition.svg"),
+    "utf8"
+  );
+  expect(svg).toMatch(/hachure/i);
+  expect(svg).toMatch(/GREAT LAKES/);
+  expect(svg).toMatch(/PLAINS/);
+  expect(svg).toMatch(/ATLANTIC/);
+  expect(svg, "no inverted-triangle mountain icons").not.toMatch(/<polygon\b/);
+  expect(svg).toMatch(/balloon-craft/);
 });
 
 test("runner hides the atlas bar and kit mute reports quiet", async ({ page }) => {

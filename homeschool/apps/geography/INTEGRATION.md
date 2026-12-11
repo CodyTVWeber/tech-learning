@@ -13,7 +13,7 @@ Theme: a balloon over a U.S. expedition chart, framed as an **atlas cartographer
 - Chart fetch: `HS.url('images/us-chart.svg')` (inline SVG for hit-testing)
 - Visible banner: kit chrome in the runner. Geography’s own yellow banner is hidden in `css/balloon.css` so standalone landing is not a 2010s alert strip. The phrase remains in `index.html` for the parent-test mark.
 - Phone chrome (`max-width: 879px`): Log / Sound / Band live in an accessible hamburger (`aria-label="Menu"`, `aria-expanded`, `aria-controls="geo-menu"`). Notes, photos, and song tabs sit in `<details class="extras-fold">`. Primary flights, band cards, and quiz choices stay on the table.
-- Standalone SW cache `hs-geography-v8`.
+- Standalone SW cache `hs-geography-v9`.
 
 ## Bands
 
