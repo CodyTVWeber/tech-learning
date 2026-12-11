@@ -1,6 +1,6 @@
 # Reading — Garden
 
-Theme: garden, shown as a **sunlit letterpress reading desk** looking onto soil beds (linen page, oak desk, lamp amber, Georgia type — not a voyage chart and not a drum shed). A bee speaks **sounds**. Letter **sounds** first for `toddler` and `preschool` (never letter names as the first prompt). Picture-book reader for every band that has books.
+Theme: garden, shown as a **sunlit letterpress reading desk** looking onto soil beds (linen parchment cards, oak desk, lamp amber, Palatino display — not a voyage chart and not a drum shed). Standalone band picker uses title-case band names (Primary, not `primary`) on paper cards. The required “Untested, awaiting parent test.” line is a quiet footnote, not a sticky bar; the kit still shows the runner banner. A bee speaks **sounds**. Letter **sounds** first for `toddler` and `preschool` (never letter names as the first prompt). Picture-book reader for every band that has books.
 
 Band via `HS.getBand()` (`?band=` else `hs.band`). Unset stays unset — standalone shows the plot picker; the runner always passes `?band=`. Standalone loads kit `audio.js`, `tts.js`, and `progress.js` so TTS, cues, and progress match the runner. Read-aloud uses `HS.speak`. The service worker matches `?band=` with `ignoreSearch` and falls back to `index.html` when offline. Progress: `HS.progressKey('reading')` (`hs.progress.<folder>.reading`).
 
