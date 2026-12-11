@@ -187,5 +187,7 @@
     HS.followMute(function (on) {
       if (on) Ship.hush();
     });
+  } else {
+    document.documentElement.dataset.appQuiet = muted() ? "1" : "0";
   }
 })(window);

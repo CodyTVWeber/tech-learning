@@ -1,6 +1,6 @@
 # Math — Treasure Voyage
 
-Theme: pirate treasure voyage (deep water, rope, brass, island chart, crew, chests). No skulls. Band via `HS.getBand` (`?band=` then `hs.band`); standalone shows a picker if both are unset. Progress: `HS.progressKey('math')` (`hs.progress.<folder>.math`). Art is original SVG/CSS (coins, islands, ship, crew). Placeholder PNGs stay in `images.json` for the later picture wave.
+Theme: pirate treasure voyage (deep water, rope, brass, island chart, crew, chests). No skulls. Band via `HS.getBand` (`?band=` then `hs.band`); standalone shows a picker if both are unset. Progress: `HS.progressKey('math')` (`hs.progress.<folder>.math`). Art is original SVG/CSS in `art.js` (coins, islands, ship, crew, compass). Placeholder PNGs stay in `images.json` for the later picture wave. Visual identity is a chart table on deep water (Palatino chart type, brass accent, teak cabin) — not the drum shed and not the garden.
 
 ## Bands
 

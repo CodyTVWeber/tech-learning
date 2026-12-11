@@ -45,21 +45,6 @@
     fraction: 1,
   };
   const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
-  const ISLE_EXTRAS = {
-    "island-count": '<span class="isle-crate"></span><span class="isle-crate is-2"></span>',
-    "island-add": '<span class="isle-pier"></span><span class="isle-pier is-2"></span>',
-    "island-place": '<span class="isle-stack"></span>',
-    "island-facts": '<span class="isle-bags"></span>',
-    "island-share": '<span class="isle-split"></span>',
-    "island-skip": '<span class="isle-buoy"></span><span class="isle-buoy is-2"></span><span class="isle-buoy is-3"></span>',
-    "island-money": '<span class="isle-purse"></span>',
-    "island-time": '<span class="isle-clock"></span>',
-    "island-measure": '<span class="isle-rope"></span>',
-    "island-shape": '<span class="isle-tri"></span>',
-    "island-story": '<span class="isle-book"></span>',
-    "island-long": '<span class="isle-desk"></span>',
-    "island-sense": '<span class="isle-spit"></span><span class="isle-spit is-2"></span>',
-  };
 
   function hs() {
     return window.HS || {};
@@ -243,140 +228,10 @@
   }
 
   function coinSvg() {
-    return (
-      '<svg class="voyage-coin-svg" viewBox="0 0 64 64" aria-hidden="true">' +
-      '<circle class="c-rim" cx="32" cy="32" r="30"/>' +
-      '<circle class="c-inner" cx="32" cy="32" r="24"/>' +
-      '<path class="c-hull" d="M18 40h28l-6 8H24z"/>' +
-      '<path class="c-mast" d="M32 16v24"/>' +
-      '<path class="c-sail" d="M32 16l14 18H32z"/>' +
-      "</svg>"
-    );
-  }
-  function artShip(cls) {
-    return (
-      '<div class="' +
-      esc(cls || "voyage-hero-art") +
-      '" aria-hidden="true"><svg viewBox="0 0 320 132">' +
-      '<rect width="320" height="50" fill="#7ec8d4"/>' +
-      '<rect y="50" width="320" height="82" fill="#165566"/>' +
-      '<ellipse cx="160" cy="108" rx="140" ry="14" fill="#0e4a57"/>' +
-      '<path d="M48 92h224l-28 16H76z" fill="#6b3a1f" stroke="#1a120c" stroke-width="2"/>' +
-      '<rect x="154" y="28" width="6" height="64" fill="#1a120c"/>' +
-      '<path d="M160 28l52 44H160z" fill="#f3e2c4" stroke="#1a120c"/>' +
-      '<path d="M160 40l-40 32h40z" fill="#ecd6b0" stroke="#1a120c"/>' +
-      '<circle cx="268" cy="36" r="14" fill="#f3e2c4"/><circle cx="268" cy="36" r="8" fill="#c49a3c"/>' +
-      "</svg></div>"
-    );
-  }
-  function artChest(open, cls) {
-    return (
-      '<div class="' +
-      esc(cls || "") +
-      '"><div class="voyage-chest-box' +
-      (open ? " is-open" : "") +
-      '" aria-hidden="true"></div></div>'
-    );
-  }
-  function artCrew(id, cls) {
-    const c = CREW[id] || CREW.pip;
-    return (
-      '<div class="' +
-      esc(cls || "voyage-porthole") +
-      '" aria-hidden="true"><svg class="voyage-crew-svg" viewBox="0 0 64 64">' +
-      '<circle cx="32" cy="36" r="16" fill="#f3d2a8" stroke="#1a120c" stroke-width="2"/>' +
-      '<circle cx="26" cy="34" r="2.4" fill="#1a120c"/>' +
-      '<circle cx="38" cy="34" r="2.4" fill="#1a120c"/>' +
-      '<path d="M26 42c2.4 2.6 9.6 2.6 12 0" fill="none" stroke="#1a120c" stroke-width="2" stroke-linecap="round"/>' +
-      '<path d="M14 28h36l-5-14H19z" fill="' +
-      c.hat +
-      '" stroke="#1a120c" stroke-width="2"/>' +
-      '<rect x="18" y="48" width="28" height="10" rx="3" fill="' +
-      c.scarf +
-      '" stroke="#1a120c" stroke-width="2"/>' +
-      "</svg></div>"
-    );
-  }
-  function isleScene(id) {
-    const scenes = {
-      count: '<rect x="36" y="28" width="248" height="62" rx="8" fill="#f7f1dc" stroke="#1a120c" stroke-width="3"/>' + dots(48, 40, 5, 2, 46, 28),
-      tide: '<path d="M20 78c30-16 50 16 80 0s50 16 80 0 50 16 80 0 40 8 60 0" fill="none" stroke="#f3e2c4" stroke-width="6"/>' + coin(150, 48),
-      facts: '<rect x="24" y="70" width="272" height="14" fill="#6b3a1f" stroke="#1a120c"/>' + coin(70, 40) + coin(118, 40) + '<path d="M170 36h70" stroke="#8a2a2a" stroke-width="8"/>' + coin(250, 40),
-      regroup: '<rect x="36" y="34" width="70" height="54" fill="#6b3a1f" stroke="#1a120c" stroke-width="3"/>' + '<path d="M48 40l46 42M94 40L48 82" stroke="#e8c56a" stroke-width="4"/>' + coin(150, 48) + coin(198, 56) + coin(246, 44),
-      place: crate(40, 30) + crate(120, 30) + crate(200, 30),
-      match: coin(40, 48) + coin(88, 48) + coin(136, 48) + '<rect x="190" y="30" width="90" height="58" rx="6" fill="#f7f1dc" stroke="#1a120c" stroke-width="3"/>' + dots(204, 42, 3, 2, 22, 20),
-      skip: buoy(70, 70, 18) + buoy(150, 52, 26) + buoy(240, 34, 34),
-      money: '<ellipse cx="160" cy="64" rx="70" ry="36" fill="#7a3a4a" stroke="#1a120c" stroke-width="3"/>' + '<rect x="118" y="40" width="84" height="16" rx="6" fill="#c49a3c" stroke="#1a120c"/>' + coin(160, 72),
-      time: '<circle cx="160" cy="58" r="40" fill="#f7f1dc" stroke="#1a120c" stroke-width="4"/>' + '<path d="M160 58V30M160 58l22 10" stroke="#1a120c" stroke-width="4" stroke-linecap="round"/>',
-      measure: '<path d="M24 70h272" stroke="#c49a3c" stroke-width="8"/>' + '<path d="M24 58v24M96 62v16M168 58v24M240 62v16M296 58v24" stroke="#1a120c" stroke-width="3"/>',
-      shape: '<polygon points="70,90 120,28 170,90" fill="#3d6b4f" stroke="#1a120c" stroke-width="3"/>' + '<rect x="200" y="40" width="70" height="50" fill="#1a4a6b" stroke="#1a120c" stroke-width="3"/>',
-      story: '<path d="M70 28h80v64H70z" fill="#f3e2c4" stroke="#1a120c" stroke-width="3"/>' + '<path d="M150 28h80v64h-80z" fill="#ecd6b0" stroke="#1a120c" stroke-width="3"/>' + '<path d="M86 44h48M86 58h48M166 44h48M166 58h40" stroke="#6b3a1f" stroke-width="3"/>',
-      rows: dots(50, 36, 4, 3, 56, 24),
-      times: '<rect x="70" y="22" width="180" height="78" fill="#0e4a57" stroke="#f3e2c4" stroke-width="3"/>' + dots(86, 32, 3, 3, 52, 22),
-      share: hull(40) + hull(180),
-      frac: '<rect x="40" y="40" width="240" height="40" fill="#ecd6b0" stroke="#1a120c" stroke-width="3"/>' + '<rect x="40" y="40" width="120" height="40" fill="#c49a3c" stroke="#1a120c" stroke-width="3"/>',
-      dec: '<text x="70" y="78" font-size="48" font-family="Trebuchet MS,sans-serif" fill="#f7f1dc" stroke="#1a120c" stroke-width="2">0</text>' + '<circle cx="160" cy="70" r="8" fill="#c49a3c" stroke="#1a120c"/>' + '<text x="190" y="78" font-size="48" font-family="Trebuchet MS,sans-serif" fill="#e8c56a" stroke="#1a120c" stroke-width="2">3</text>',
-      long: '<path d="M90 24h160M90 24v70" fill="none" stroke="#f3e2c4" stroke-width="6"/>' + '<text x="110" y="72" font-size="28" font-family="Trebuchet MS,sans-serif" fill="#f7f1dc">145</text>',
-      mix: '<rect x="48" y="22" width="100" height="70" fill="#f7f1dc" stroke="#1a120c" stroke-width="3"/>' + '<rect x="172" y="22" width="100" height="70" fill="#e8c56a" stroke="#1a120c" stroke-width="3"/>',
-      laws: '<rect x="36" y="30" width="100" height="60" fill="#3d6b4f" stroke="#1a120c"/>' + dots(48, 38, 3, 2, 28, 24) + '<rect x="180" y="24" width="70" height="78" fill="#1a4a6b" stroke="#1a120c"/>' + dots(192, 32, 2, 3, 28, 22),
-      bond: '<rect x="50" y="28" width="220" height="64" rx="6" fill="#f7f1dc" stroke="#6b3a1f" stroke-width="4"/>' + dots(66, 38, 5, 2, 40, 28),
-      sense: coin(70, 62) + coin(108, 50) + coin(146, 66) + coin(250, 58),
-      next: coin(90, 56) + '<path d="M160 40v36M142 58h36" stroke="#f3e2c4" stroke-width="8"/>' + coin(230, 56),
-      peek: '<rect x="90" y="40" width="140" height="52" fill="#6b3a1f" stroke="#1a120c" stroke-width="3"/>' + '<path d="M90 40h140l-16-16H106z" fill="#c49a3c" stroke="#1a120c"/>',
-      rock: '<path d="M40 80h240l-30 16H70z" fill="#6b3a1f" stroke="#1a120c"/>' + '<path d="M160 20l50 48h-50z" fill="#f3e2c4" stroke="#1a120c"/>',
-    };
-    return scenes[id] || scenes.count;
-    function coin(x, y) {
-      return '<circle cx="' + x + '" cy="' + y + '" r="16" fill="#e8c56a" stroke="#1a120c" stroke-width="3"/>';
-    }
-    function dots(x, y, cols, rows, dx, dy) {
-      let s = "";
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) s += coin(x + c * dx, y + r * dy);
-      }
-      return s;
-    }
-    function crate(x, y) {
-      return '<rect x="' + x + '" y="' + y + '" width="64" height="52" fill="#8a5a2b" stroke="#1a120c" stroke-width="3"/>' + '<path d="M' + x + " " + (y + 26) + "h64M" + (x + 32) + " " + y + "v52\" stroke=\"#e8c56a\" stroke-width=\"3\"/>";
-    }
-    function buoy(x, y, r) {
-      return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#c4493c" stroke="#1a120c" stroke-width="3"/>' + '<rect x="' + (x - 3) + '" y="' + (y + r) + '" width="6" height="16" fill="#1a120c"/>';
-    }
-    function hull(x) {
-      return '<path d="M' + x + " 78h120l-16 16H" + (x + 16) + 'z" fill="#6b3a1f" stroke="#1a120c"/>' + '<path d="M' + (x + 50) + " 30l28 40h-28z\" fill=\"#f3e2c4\" stroke=\"#1a120c\"/>";
-    }
+    return window.VoyageArt ? VoyageArt.coin() : "";
   }
   function artIsland(slot, cls, opts) {
-    opts = opts || {};
-    if (slot === "hero" || slot === "cabin" || slot === "paper") return artShip(cls);
-    if (slot === "chest") return artChest(false, cls);
-    if (slot === "chest-open") return artChest(true, cls);
-    if (slot && slot.indexOf("crew-") === 0) return artCrew(slot.slice(5), cls);
-    const id = opts.id || "";
-    const stowed = !!opts.stowed;
-    const crew = opts.crew || "pip";
-    const flag = stowed
-      ? '<polygon points="236,10 236,52 292,30" fill="#c49a3c" stroke="#1a120c" stroke-width="2"/>' +
-        '<rect x="232" y="8" width="5" height="78" fill="#1a120c"/>' +
-        '<rect x="168" y="72" width="40" height="26" rx="2" fill="#6b3a1f" stroke="#f3e2c4" stroke-width="2"/>' +
-        '<path d="M168 72h40l-6-10h-28z" fill="#e8c56a" stroke="#1a120c"/>' +
-        '<circle cx="28" cy="28" r="16" fill="#f3d2a8" stroke="#1a120c" stroke-width="2"/>' +
-        '<circle cx="23" cy="26" r="2" fill="#1a120c"/><circle cx="33" cy="26" r="2" fill="#1a120c"/>' +
-        '<path d="M22 33c2 2 8 2 10 0" fill="none" stroke="#1a120c" stroke-width="2"/>'
-      : "";
-    return (
-      '<div class="voyage-isle ' +
-      esc(cls || "") +
-      '" data-isle="' +
-      esc(id || slot || "") +
-      '" aria-hidden="true"><svg viewBox="0 0 320 112" preserveAspectRatio="xMidYMid slice">' +
-      '<rect width="320" height="112" fill="#165566"/>' +
-      '<path d="M0 78c40-18 70 10 110 0s70 12 110 0 60 8 100 0v34H0z" fill="#0e4a57"/>' +
-      '<ellipse cx="160" cy="86" rx="120" ry="22" fill="#e2c48a" stroke="#c49a3c" stroke-width="3"/>' +
-      isleScene(id || slot || "") +
-      flag +
-      "</svg></div>"
-    );
+    return window.VoyageArt ? VoyageArt.island(slot, cls, opts) : "";
   }
   function coinsHtml(n, tap, selected, gone) {
     n = Math.max(0, Math.min(24, Number(n) || 0));
@@ -773,7 +628,7 @@
     if (band === "baby") {
       document.documentElement.dataset.mathBand = band;
       host.innerHTML =
-        '<div class="voyage-cabin voyage-note"><h1>Treasure Voyage</h1>' +
+        '<div class="voyage-cabin voyage-note"><p class="voyage-kicker">Chart table</p><h1>Treasure Voyage</h1>' +
         "<p>Care time is not a lesson track. A home that leaves math off does not keep this chart on the device. Count coins together, with a grown-up, when you want. There is no voyage to sail here.</p>" +
         '<button type="button" id="math-reband">Choose another band</button></div>';
       const re = document.getElementById("math-reband");
@@ -1025,7 +880,9 @@
       const tools = inRunner()
         ? ""
         : '<div class="voyage-tools">' +
-          '<button type="button" class="voyage-mute" id="math-mute">' +
+          '<button type="button" class="voyage-mute" id="math-mute" aria-pressed="' +
+          (muteOn ? "true" : "false") +
+          '">' +
           (muteOn ? "Sound off" : "Sound on") +
           "</button>" +
           '<button type="button" class="voyage-band-btn" id="math-reband">Band: ' +
@@ -1079,17 +936,34 @@
           );
         })
         .join("");
+      const hail = justStowed
+        ? (function () {
+            const hailed = data.islands.find(function (x) {
+              return x.id === justStowed;
+            });
+            const member = hailed && CREW[hailed.crew];
+            return member
+              ? '<p class="voyage-hail">' + esc(member.name) + " is aboard. The chest is on the chart.</p>"
+              : "";
+          })()
+        : "";
       host.innerHTML = chrome(
-        art("hero", "voyage-hero-art") +
-          '<div class="voyage-map">' +
+        '<header class="voyage-mast">' +
+          art("hero", "voyage-hero-art") +
+          '<div class="voyage-mast-copy">' +
+          (window.VoyageArt ? VoyageArt.compass("voyage-compass") : "") +
+          '<p class="voyage-kicker">Chart table</p>' +
           "<h1>Treasure Voyage</h1>" +
           "<p>" +
           esc(data.title) +
           " · " +
           esc(BAND_LABEL[band]) +
-          ' · <span class="voyage-doubloons">This visit: ' +
+          "</p></div></header>" +
+          '<div class="voyage-map">' +
+          '<aside class="voyage-legend">' +
+          '<p class="voyage-doubloons">This visit: ' +
           visitDoubloons +
-          " doubloons</span> · " +
+          " doubloons · " +
           done +
           "/" +
           data.islands.length +
@@ -1097,17 +971,7 @@
           '<div class="voyage-crew-row" aria-label="Crew">' +
           crewHtml +
           "</div>" +
-          (justStowed
-            ? (function () {
-                const hailed = data.islands.find(function (x) {
-                  return x.id === justStowed;
-                });
-                const member = hailed && CREW[hailed.crew];
-                return member
-                  ? '<p class="voyage-hail">' + esc(member.name) + " is aboard. The chest is on the chart.</p>"
-                  : "";
-              })()
-            : "") +
+          hail +
           '<div class="voyage-diff" role="group" aria-label="Difficulty">' +
           ["easier", "steady", "harder"]
             .map(function (d) {
@@ -1124,11 +988,13 @@
             .join("") +
           "</div>" +
           '<button type="button" class="voyage-hear" id="math-hear-map">Hear the chart</button>' +
+          "</aside>" +
           '<ol class="voyage-chart">' +
           data.islands
             .map(function (isl, idx) {
               const stowed = progress.chests[chestKey(isl.id)];
               const now = sailing === isl.id;
+              const n = String(idx + 1).padStart(2, "0");
               return (
                 '<li><button type="button" class="voyage-island-btn' +
                 (stowed ? " is-stowed" : "") +
@@ -1137,13 +1003,13 @@
                 esc(isl.id) +
                 '">' +
                 art(isl.slot, "voyage-island-pic", { id: isl.id, stowed: !!stowed, crew: isl.crew }) +
-                '<span class="voyage-island-label">' +
-                (idx + 1) +
-                ". " +
+                '<span class="voyage-island-meta"><span class="voyage-island-idx">' +
+                n +
+                '</span><span class="voyage-island-label">' +
                 esc(isl.label) +
                 (stowed ? " · chest stowed" : "") +
                 (now ? '<span class="voyage-now-tag">Now sailing</span>' : "") +
-                "</span></button></li>"
+                "</span></span></button></li>"
               );
             })
             .join("") +
@@ -1275,7 +1141,7 @@
           "</p></div>" +
           '<div class="voyage-actions">' +
           '<button type="button" class="voyage-hear" id="math-hear">Hear the technique</button>' +
-          '<button type="button" id="math-start">Cast off</button></div>' +
+          '<button type="button" class="btn-primary" id="math-start">Cast off</button></div>' +
           '<button type="button" class="voyage-back" id="math-back">Back to the chart</button></div>'
       );
       bindTools();
@@ -1793,7 +1659,7 @@
           '<div class="voyage-actions"><button type="button" class="voyage-hear" id="math-hear">Hear it</button></div>' +
           visual(item) +
           choiceBox +
-          '<p class="voyage-status" id="math-status">' +
+          '<p class="voyage-status" id="math-status" role="status">' +
           (missTeach ? '<span class="voyage-teach"><strong>Look:</strong> ' + esc(missTeach) + "</span>" : "") +
           "</p>" +
           '<button type="button" class="voyage-back" id="math-back">Back to the chart</button></div>'
@@ -2090,7 +1956,6 @@
     }
 
     function renderPaper() {
-      const member = CREW[island.crew];
       host.innerHTML = chrome(
         art("paper", "voyage-hero-art") +
           '<div class="voyage-cabin voyage-paper">' +
@@ -2106,7 +1971,7 @@
           '<p class="voyage-doubloons">This visit: ' +
           visitDoubloons +
           " doubloons</p>" +
-          '<div class="voyage-actions"><button type="button" id="math-stow">Stow the chest</button>' +
+          '<div class="voyage-actions"><button type="button" class="btn-primary" id="math-stow">Stow the chest</button>' +
           '<button type="button" class="voyage-back" id="math-again">Sail this island again</button></div></div>'
       );
       bindTools();
@@ -2133,9 +1998,6 @@
         render();
       };
       speak("Drop anchor. Now do this on paper.");
-      if (member) {
-        /* first-name only */
-      }
     }
 
     function renderChest() {
@@ -2155,7 +2017,7 @@
               " is aboard.</p>"
             : "") +
           art("crew-" + (island.crew || "pip"), "voyage-porthole-lg") +
-          '<div class="voyage-actions"><button type="button" id="math-chart">Back to the chart</button></div></div>'
+          '<div class="voyage-actions"><button type="button" class="btn-primary" id="math-chart">Back to the chart</button></div></div>'
       );
       bindTools();
       document.getElementById("math-chart").onclick = function () {
@@ -2183,6 +2045,8 @@
   function renderPicker(host) {
     host.innerHTML =
       '<div class="voyage-picker">' +
+      (window.VoyageArt ? VoyageArt.ship("voyage-hero-art") : "") +
+      '<p class="voyage-kicker">Chart table</p>' +
       "<h1>Treasure Voyage</h1>" +
       "<p>Pick a band. Names and ages stay off this page.</p>" +
       '<div class="voyage-pick-grid">' +

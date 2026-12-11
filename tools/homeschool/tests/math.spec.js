@@ -1,0 +1,110 @@
+import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import { clickKitMuteExpectQuiet } from "./helpers.js";
+
+const BASE = "/tech-learning/homeschool/";
+
+function onErrors(page, bucket) {
+  page.on("pageerror", (err) => bucket.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") bucket.push(msg.text());
+  });
+}
+
+async function noHorizontalOverflow(page) {
+  const box = await page.evaluate(() => {
+    const root = document.documentElement;
+    const body = document.body;
+    return {
+      root: root.scrollWidth <= root.clientWidth + 1,
+      body: body.scrollWidth <= body.clientWidth + 1,
+      sw: root.scrollWidth,
+      cw: root.clientWidth,
+    };
+  });
+  expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
+  expect(box.body).toBe(true);
+}
+
+async function minTarget(page, selector) {
+  const box = await page.locator(selector).first().boundingBox();
+  expect(box, selector).toBeTruthy();
+  expect(box.height, selector + " height").toBeGreaterThanOrEqual(56);
+  expect(box.width, selector + " width").toBeGreaterThanOrEqual(56);
+  return box;
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.clear(); } catch (e) {}
+  });
+});
+
+test("standalone math shows a band picker, then the chart on a phone", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/math/index.html", { waitUntil: "load" });
+  await expect(page.locator("h1")).toContainText("Treasure Voyage");
+  await expect(page.locator(".untested-banner")).toHaveText(/Untested, awaiting parent test/);
+  await expect(page.locator("[data-band]").first()).toBeVisible();
+  await noHorizontalOverflow(page);
+
+  await page.locator('[data-band="toddler"]').click();
+  await expect(page.locator("h1")).toContainText("Treasure Voyage");
+  await expect(page.locator(".voyage-island-btn").first()).toBeVisible();
+  await expect(page.locator(".voyage-compass")).toBeVisible();
+  await expect(page.locator(".voyage-crew-row")).toBeVisible();
+  await minTarget(page, ".voyage-island-btn");
+  await minTarget(page, "#math-hear-map");
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/math-mobile-chart-390x844.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("Cast off opens a crate and keeps 56px targets", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/math/index.html?band=toddler", { waitUntil: "load" });
+  await page.locator(".voyage-island-btn").first().click();
+  await expect(page.locator("#math-start")).toBeVisible();
+  await minTarget(page, "#math-start");
+  await page.locator("#math-start").click();
+  await expect(page.locator(".voyage-cabin h2")).toBeVisible();
+  await minTarget(page, "#math-hear");
+  await minTarget(page, "#math-back");
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/math-mobile-cabin-390x844.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("desktop chart uses two columns and stays on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + "apps/math/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator(".voyage-chart")).toBeVisible();
+  const cols = await page.locator(".voyage-chart").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
+  expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/math-desktop-chart-1280x800.png", fullPage: true });
+});
+
+test("runner hides voyage tools and kit mute reports quiet", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "Theo/play.html?app=math&band=primary", { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveAttribute("data-runner", "1");
+  await expect(page.locator(".voyage-tools")).toHaveCount(0);
+  await expect(page.locator(".untested-banner")).toBeHidden();
+  await expect(page.locator(".hs-banner")).toContainText(/Untested, awaiting parent test/);
+  await expect(page.locator("h1")).toContainText("Treasure Voyage");
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/math-mobile-runner-390x844.png", fullPage: true });
+  await clickKitMuteExpectQuiet(page);
+  expect(errors).toEqual([]);
+});
