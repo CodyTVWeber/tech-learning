@@ -16,7 +16,7 @@ Theme: a drum-line practice shed. Bone chart paper in a maple frame, black rubbe
 
 ## What plays
 
-Top half is a one-line percussion staff (quarter, eighth, half, quarter rest). A playhead sweeps the measure, then the next measure pages in. Bottom half is the snare pad (`pointerdown`, one hit per finger). Count-in is four clicks. Judging uses `AudioContext.currentTime`, not `setTimeout`.
+The chart is a one-line percussion staff (quarter, eighth, half, quarter rest) showing **every measure** of the current line stacked, with beat numbers and a playhead on the active bar. On a phone the snare pad sits in a rubber dock at the **bottom** of the screen so the chart has room above it. The pad uses `pointerdown` (one hit per finger). Count-in is four clicks. Judging uses `AudioContext.currentTime`, not `setTimeout`.
 
 | Band | Lines |
 | --- | --- |

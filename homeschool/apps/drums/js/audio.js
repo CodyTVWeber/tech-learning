@@ -1,15 +1,13 @@
-/* Snare = noise burst (wires) + sine body (shell). Clicks are short ticks.
-   Scheduling uses AudioContext times. Mute follows HS.muted() / hs.mute. */
 (function (global) {
   "use strict";
 
-  let ctx = null;
-  let master = null;
-  let countBus = null;
-  let metroBus = null;
-  let metroOn = true;
-  let nodes = [];
-  let soundCount = 0;
+  var ctx = null;
+  var master = null;
+  var countBus = null;
+  var metroBus = null;
+  var metroOn = true;
+  var nodes = [];
+  var soundCount = 0;
 
   function muted() {
     try {
@@ -22,7 +20,7 @@
 
   function ensure() {
     if (ctx) return ctx;
-    const AC = global.AudioContext || global.webkitAudioContext;
+    var AC = global.AudioContext || global.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
     master = ctx.createGain();
@@ -48,14 +46,14 @@
   }
 
   function unlockSync() {
-    const c = ensure();
+    var c = ensure();
     if (c && c.state === "suspended") c.resume();
     return c;
   }
 
   function env(at, attack, hold, release, peak) {
-    const g = ctx.createGain();
-    const a = Math.max(0.001, attack);
+    var g = ctx.createGain();
+    var a = Math.max(0.001, attack);
     g.gain.setValueAtTime(0.0001, at);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), at + a);
     g.gain.setValueAtTime(Math.max(0.0002, peak), at + a + hold);
@@ -68,49 +66,66 @@
     if (nodes.length > 80) nodes = nodes.slice(-40);
   }
 
-  function playSnare(when) {
-    const c = ensure();
-    if (!c || muted()) return;
-    const t = Math.max(c.currentTime, when || c.currentTime);
+  function noiseBuffer(c, dur) {
+    var buffer = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate);
+    var data = buffer.getChannelData(0);
+    var i;
+    for (i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    return buffer;
+  }
 
-    const body = c.createOscillator();
+  function playSnare(when) {
+    var c = ensure();
+    if (!c || muted()) return;
+    var t = Math.max(c.currentTime, when || c.currentTime);
+
+    var body = c.createOscillator();
     body.type = "sine";
-    body.frequency.setValueAtTime(196, t);
-    body.frequency.exponentialRampToValueAtTime(78, t + 0.16);
-    const bg = env(t, 0.004, 0.02, 0.14, 0.55);
+    body.frequency.setValueAtTime(188, t);
+    body.frequency.exponentialRampToValueAtTime(72, t + 0.18);
+    var bg = env(t, 0.003, 0.018, 0.15, 0.5);
     body.connect(bg);
     bg.connect(master);
     body.start(t);
-    body.stop(t + 0.2);
+    body.stop(t + 0.22);
     track(body);
 
-    const dur = 0.09;
-    const buffer = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    const noise = c.createBufferSource();
-    noise.buffer = buffer;
-    const hp = c.createBiquadFilter();
+    var noise = c.createBufferSource();
+    noise.buffer = noiseBuffer(c, 0.1);
+    var hp = c.createBiquadFilter();
     hp.type = "highpass";
-    hp.frequency.setValueAtTime(1800, t);
-    const ng = env(t, 0.002, 0.012, 0.07, 0.38);
+    hp.frequency.setValueAtTime(1900, t);
+    var ng = env(t, 0.002, 0.01, 0.08, 0.36);
     noise.connect(hp);
     hp.connect(ng);
     ng.connect(master);
     noise.start(t);
-    noise.stop(t + dur);
+    noise.stop(t + 0.1);
     track(noise);
+
+    var rattle = c.createBufferSource();
+    rattle.buffer = noiseBuffer(c, 0.055);
+    var hp2 = c.createBiquadFilter();
+    hp2.type = "highpass";
+    hp2.frequency.setValueAtTime(4200, t);
+    var rg = env(t, 0.001, 0.006, 0.04, 0.22);
+    rattle.connect(hp2);
+    hp2.connect(rg);
+    rg.connect(master);
+    rattle.start(t);
+    rattle.stop(t + 0.055);
+    track(rattle);
     soundCount += 1;
   }
 
   function scheduleClick(when, bus) {
-    const c = ensure();
+    var c = ensure();
     if (!c) return;
-    const t = when;
-    const osc = c.createOscillator();
+    var t = when;
+    var osc = c.createOscillator();
     osc.type = "square";
     osc.frequency.setValueAtTime(bus === "count" ? 1320 : 1040, t);
-    const g = env(t, 0.002, 0.008, 0.03, 0.18);
+    var g = env(t, 0.002, 0.008, 0.03, 0.18);
     osc.connect(g);
     g.connect(bus === "metro" ? metroBus : countBus);
     osc.start(t);
@@ -120,7 +135,7 @@
 
   function stopAll() {
     nodes.forEach(function (node) {
-      try { node.stop(); } catch (e) { /* already stopped */ }
+      try { node.stop(); } catch (e) {}
     });
     nodes = [];
   }

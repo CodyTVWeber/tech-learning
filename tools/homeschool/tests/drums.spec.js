@@ -49,6 +49,21 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test("drums chart shows more than one measure above a low pad on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await expect(page.locator("#staff .measure")).toHaveCount(2);
+  const pad = await page.locator("#pad").boundingBox();
+  const staff = await page.locator("#staff").boundingBox();
+  expect(pad).toBeTruthy();
+  expect(staff).toBeTruthy();
+  expect(staff.y).toBeLessThan(pad.y);
+  expect(pad.y).toBeGreaterThan(844 * 0.45);
+  expect(pad.y + pad.height).toBeLessThanOrEqual(845);
+  expect(staff.height).toBeGreaterThan(120);
+  await noHorizontalOverflow(page);
+});
+
 test("drums page loads, judges a pad tap, and stays within the screen", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
