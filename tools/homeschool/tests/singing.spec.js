@@ -16,14 +16,32 @@ async function noHorizontalOverflow(page) {
     const root = document.documentElement;
     const body = document.body;
     return {
-      root: root.scrollWidth <= root.clientWidth + 1,
-      body: body.scrollWidth <= body.clientWidth + 1,
+      root: root.scrollWidth <= window.innerWidth + 1,
+      body: body.scrollWidth <= window.innerWidth + 1,
       sw: root.scrollWidth,
-      cw: root.clientWidth,
+      iw: window.innerWidth,
     };
   });
-  expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
+  expect(box.root, "scrollWidth " + box.sw + " innerWidth " + box.iw).toBe(true);
   expect(box.body).toBe(true);
+}
+
+async function noClip(page) {
+  const hit = await page.evaluate(() => {
+    const vw = window.innerWidth;
+    const nodes = [...document.querySelectorAll("button, a, h1, h2, .row-copy, .tile, .clef, .mast, .dock, .loft-hero")];
+    for (const el of nodes) {
+      const s = getComputedStyle(el);
+      if (s.display === "none" || s.visibility === "hidden") continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      if (r.right > vw + 1) {
+        return { name: el.className || el.id || el.tagName, right: r.right, vw };
+      }
+    }
+    return null;
+  });
+  expect(hit, hit ? JSON.stringify(hit) : "").toBeNull();
 }
 
 async function minTarget(page, selector) {
@@ -32,6 +50,24 @@ async function minTarget(page, selector) {
   expect(box.height, selector + " height").toBeGreaterThanOrEqual(56);
   expect(box.width, selector + " width").toBeGreaterThanOrEqual(56);
   return box;
+}
+
+async function openMenu(page) {
+  const drawer = page.locator("#menu-drawer");
+  if (await drawer.isVisible().catch(() => false)) return;
+  await expect(page.locator("#menu")).toBeVisible();
+  await page.locator("#menu").click();
+  await expect(drawer).toBeVisible();
+}
+
+async function goLoft(page, id) {
+  const menu = page.locator("#menu");
+  if (await menu.isVisible()) {
+    await openMenu(page);
+    await page.locator(`#menu-drawer [data-go="${id}"]`).click();
+    return;
+  }
+  await page.locator(`.dock [data-go="${id}"]`).click();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -60,22 +96,69 @@ test("standalone singing shows a band picker, then the loft on a phone", async (
   const shadow = await page.locator(".staff-row .row-copy").first().evaluate((el) => getComputedStyle(el).boxShadow);
   expect(shadow.toLowerCase()).toMatch(/0px 0px 0px 1px/);
   expect(shadow).not.toMatch(/\d{2,}px \d{2,}px/);
+  const wrap = await page.locator(".staff-row .row-copy span").first().evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { whiteSpace: s.whiteSpace, textOverflow: s.textOverflow };
+  });
+  expect(wrap.whiteSpace).not.toBe("nowrap");
+  expect(wrap.textOverflow).not.toBe("ellipsis");
   await expect(page.locator("[data-band='toddler']")).toBeVisible();
   await noHorizontalOverflow(page);
-  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/singing-r1-mobile.png", fullPage: false });
+  await noClip(page);
 
   await page.locator("[data-band='toddler']").click();
   await expect(page.locator("h1")).toContainText("Choir Loft");
   await expect(page.locator(".loft-hero")).toBeVisible();
-  await expect(page.locator(".dock")).toBeVisible();
+  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator(".dock")).toBeHidden();
   await minTarget(page, ".tile");
-  await minTarget(page, ".dock button");
+  await minTarget(page, "#menu");
   const tile = await page.locator(".tile").first().boundingBox();
   expect(tile.height).toBeGreaterThanOrEqual(64);
   await noHorizontalOverflow(page);
+  await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/singing-r2-mobile.png", fullPage: false });
   await page.screenshot({ path: "/opt/cursor/artifacts/singing-mobile-390x844.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("390×844 hamburger folds nav and does not scroll sideways", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/singing/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#menu")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#menu-drawer")).toBeHidden();
+  await expect(page.locator(".dock")).toBeHidden();
+  await expect(page.locator(".mast-band")).toBeHidden();
+  await expect(page.locator(".loft-extra")).toBeVisible();
+  await expect(page.locator(".loft-extra").first()).not.toHaveAttribute("open");
+  await minTarget(page, "#menu");
+  await minTarget(page, ".tile");
+  await noHorizontalOverflow(page);
+  await noClip(page);
+
+  await openMenu(page);
+  await expect(page.locator("#menu")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#menu-drawer")).toBeVisible();
+  await expect(page.locator("#menu-drawer [data-go='pitch']")).toBeVisible();
+  await minTarget(page, "#menu-drawer [data-go='pitch']");
+  await minTarget(page, "#menu-drawer [data-act='menu-close']");
+  await noHorizontalOverflow(page);
+
+  await page.locator("#menu-drawer [data-act='menu-close']").click();
+  await expect(page.locator("#menu-drawer")).toBeHidden();
+  await expect(page.locator("#menu")).toHaveAttribute("aria-expanded", "false");
+
+  await openMenu(page);
+  await page.locator("#menu-drawer [data-go='pitch']").click();
+  await expect(page.locator("[data-act='hearpitch']")).toBeVisible();
+  await expect(page.locator("#menu-drawer")).toBeHidden();
+  await minTarget(page, "[data-act='hearpitch']");
+  await noHorizontalOverflow(page);
+  await noClip(page);
   expect(errors).toEqual([]);
 });
 
@@ -90,7 +173,7 @@ test("pitch rail keeps a large meter and 56px targets", async ({ page }) => {
   expect(meter.height).toBeGreaterThanOrEqual(160);
   await minTarget(page, "[data-act='hearpitch']");
   await minTarget(page, ".choice");
-  await minTarget(page, ".dock button");
+  await minTarget(page, "#menu");
   await page.locator("[data-act='hearpitch']").click();
   await page.locator(".choice", { hasText: "Same" }).click();
   await expect(page.locator("#celebrate")).toHaveClass(/show/);
@@ -103,22 +186,36 @@ test("desktop loft uses two home tiles and stays on screen", async ({ page }) =>
   await page.goto(BASE + "apps/singing/index.html", { waitUntil: "load" });
   await expect(page.locator(".staff-row")).toHaveCount(6);
   await expect(page.locator(".untested-banner")).toBeHidden();
+  await expect(page.locator("#menu")).toBeHidden();
   const art = await page.locator(".loft-hero-art").boundingBox();
   const caption = await page.locator(".loft-hero .caption").boundingBox();
   expect(caption.y).toBeGreaterThanOrEqual(art.y + art.height - 1);
   const upper = await page.locator('[data-band="upper"]').boundingBox();
   expect(upper.y + upper.height).toBeLessThanOrEqual(800);
+  const wrap = await page.locator(".staff-row .row-copy span").first().evaluate((el) => getComputedStyle(el).whiteSpace);
+  expect(wrap).not.toBe("nowrap");
+  const pill = await page.locator(".staff-row .row-copy").first().evaluate((el) => {
+    const row = el.parentElement.getBoundingClientRect();
+    const copy = el.getBoundingClientRect();
+    return { rowRight: row.right, copyRight: copy.right };
+  });
+  expect(pill.rowRight - pill.copyRight, "staff pills stretch toward the right barline").toBeLessThan(24);
+  await noHorizontalOverflow(page);
+  await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/singing-r1-desktop.png", fullPage: false });
+  await page.screenshot({ path: "/opt/cursor/artifacts/singing-r2-desktop.png", fullPage: false });
 
   await page.goto(BASE + "apps/singing/index.html?band=primary", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Choir Loft");
   await expect(page.locator(".loft-hero svg")).toBeVisible();
-  const cols = await page.locator(".app.is-home .grid").first().evaluate((el) => getComputedStyle(el).gridTemplateColumns);
+  await expect(page.locator("#menu")).toBeHidden();
+  await expect(page.locator(".dock")).toBeVisible();
+  const cols = await page.locator(".app.is-home .grid.grove").first().evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
   await noHorizontalOverflow(page);
+  await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/singing-desktop-1280x800.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/singing-desktop-1280x800.png", fullPage: false });
 });
 
 test("rhythm, solfege, and songs keep query band and hash routes", async ({ page }) => {
@@ -128,11 +225,11 @@ test("rhythm, solfege, and songs keep query band and hash routes", async ({ page
   await page.goto(BASE + "apps/singing/index.html?band=preschool#rhythm", { waitUntil: "load" });
   await expect(page.locator("#pad")).toBeVisible();
   await minTarget(page, "#pad");
-  await page.locator("[data-go='solfege']").click();
+  await goLoft(page, "solfege");
   await expect(page.locator(".solfege button").first()).toBeVisible();
   await page.locator(".solfege button").first().click();
   await expect(page.locator("#sol-hint")).not.toHaveText(/Hand sign waits/);
-  await page.locator("[data-go='songs']").click();
+  await goLoft(page, "songs");
   await expect(page.locator("h2").first()).toContainText("Public-domain hymns");
   await expect(page.locator("[data-song]").first()).toBeVisible();
   await page.locator("[data-song]").first().click();
@@ -154,6 +251,8 @@ test("runner hides the mast and kit mute reports quiet", async ({ page }) => {
   await expect(page.locator(".hs-banner")).toContainText(/Untested, awaiting parent test/);
   await expect(page.locator("#app-root .panel h2").first()).toBeVisible();
   await expect(page.locator(".loft-hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
+  await expect(page.locator(".dock")).toBeVisible();
+  await minTarget(page, ".dock button");
   await noHorizontalOverflow(page);
   await clickKitMuteExpectQuiet(page);
   const probe = await page.evaluate(() => window.ForestSynth && ForestSynth.status && ForestSynth.status());
@@ -202,7 +301,7 @@ test("offline reload with ?band=toddler still renders the loft", async ({ page, 
   }
   expect(navError, "offline reload of ?band=toddler").not.toMatch(/ERR_FAILED|net::/);
   await expect(page.locator("h1")).toContainText("Choir Loft");
-  await page.locator(".dock [data-go='pitch']").click();
+  await goLoft(page, "pitch");
   await expect(page.locator("[data-act='hearpitch']")).toBeVisible();
   await noHorizontalOverflow(page);
   expect(failed.filter((text) => /ERR_FAILED/.test(text))).toEqual([]);

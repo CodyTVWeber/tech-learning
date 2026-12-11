@@ -18,7 +18,8 @@ Looks nothing like Shepherd’s Hillside (Bible) or Songbird Forest leftovers: m
 - Melodies are WebAudio oscillators, not audio files. First gesture primes a silent buffer and sets `navigator.audioSession.type = "playback"` when that API exists. `HS.followMute` zeros master gain, cancels speech, and reports `html[data-app-quiet]`.
 - Registers folder-scoped `sw.js` for standalone offline, unless `document.documentElement.dataset.runner === "1"` (the learner runner already controls the page).
 - Standalone chrome hides the app’s own “Untested, awaiting parent test.” banner so it does not clash with the loft hero. The kit still shows that banner in the runner (`html[data-runner]`). App mast is hidden in the runner.
-- Band picker is a musical staff (clef + hairline staff lines + note-cue rows), not six identical drop-shadow cards. Hero caption sits in its own bar under the loft drawing, never over the art.
+- Band picker is a musical staff (clef + hairline staff lines + note-cue rows), not six identical drop-shadow cards. Hero caption sits in its own bar under the loft drawing, never over the art. Pew blurbs wrap on small screens (no ellipsis). The clef is an inline SVG G-clef; staff pills stretch to a right barline on desktop.
+- Standalone phones (`max-width: 719px`, including 390×844): overflowing mast controls and loft tabs fold into an accessible hamburger (`#menu` / `#menu-drawer`, Escape and backdrop close). Primary drill controls stay on the page. Settings and extras (studio notes, mic list, extra song shelves) sit in `<details>` toggles. The runner still hides the mast and keeps the bottom dock; do not paint a second header.
 
 Offline check (Playwright): load `index.html`, wait for the service worker, set offline, reload, pick a band, match a pitch call and play a hymn melody.
 

@@ -75,12 +75,18 @@
     return url(SINGING.images[k] || SINGING.images.forest);
   }
 
-  const CLEF_SVG = `<svg class="clef" viewBox="0 0 28 88" aria-hidden="true" focusable="false">
-      <path fill="none" stroke="#1a2438" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
-        d="M16 80c-7.5 0-11-5.5-7.2-9.4 4.2-4.2 12.4-2.4 12.6-11.2C21.6 44 12 42 11 26c-.6-9 4.8-16 9.6-20
-           M17 10c2.4 16-12 22-12 38 0 9 6.4 16 15 16 6.2 0 10.4-4.4 10.4-10.6 0-8.4-8.6-10.4-14.8-6.2
-           M16 82c0 5.2-5.4 7.4-8 3.6"/>
-      <circle cx="10.5" cy="84" r="2.4" fill="#1a2438"/>
+  const CLEF_SVG = `<svg class="clef" viewBox="0 0 28 100" aria-hidden="true" focusable="false">
+      <path fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"
+        d="M15.2 7.2
+           C18.6 24.5 6.2 32.5 7.4 53
+           C8.4 69.5 19.8 74.2 22.6 62.2
+           C24.8 52.4 14.2 50.6 11.6 60.4
+           C9.2 69.8 16.4 77.2 23 76.4
+           M15.2 7.2
+           C13.6 2.8 10.4 4.2 11.6 10.8
+           M17.8 84.5
+           C10.4 86.2 8.2 78.6 14.4 75.2"/>
+      <circle cx="11.2" cy="90.6" r="3.6" fill="currentColor"/>
     </svg>`;
 
   function loftHero(caption) {
@@ -166,6 +172,42 @@
     return "is-home";
   }
 
+  function pathButtons(screen, extraClass) {
+    const sc = screen.startsWith("song/") ? "songs" : screen;
+    return [
+      ["home", "Loft"],
+      ["pitch", "Pitch"],
+      ["rhythm", "Beat"],
+      ["solfege", "Solfege"],
+      ["songs", "Songs"]
+    ].map(([id, label]) => {
+      const on = sc === id ? " on" : "";
+      return `<button type="button" class="${extraClass || ""}${on}" data-go="${id}">${label}</button>`;
+    }).join("");
+  }
+  function setMenu(open) {
+    const btn = $("#menu");
+    const drawer = $("#menu-drawer");
+    const back = $("#menu-backdrop");
+    if (!btn || !drawer) return;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    drawer.hidden = !open;
+    if (back) back.hidden = !open;
+    drawer.classList.toggle("is-open", open);
+    document.body.classList.toggle("menu-open", open);
+    if (open) {
+      const close = drawer.querySelector("[data-act='menu-close']");
+      if (close) close.focus();
+    } else if (document.contains(btn)) {
+      btn.focus();
+    }
+  }
+  function toggleMenu() {
+    const btn = $("#menu");
+    setMenu(btn && btn.getAttribute("aria-expanded") !== "true");
+  }
+
   function shell(inner) {
     const b = band();
     const label = SINGING.bands.find((x) => x.id === b).label;
@@ -176,16 +218,27 @@
         <p class="kicker">Solfege studio</p>
         <h1>Choir Loft</h1>
       </div>
-      <button class="band-chip touchy" type="button" data-act="reband">${label}</button>
+      <button class="band-chip touchy mast-band" type="button" data-act="reband">${label}</button>
+      <button type="button" id="menu" class="menu-btn touchy" data-act="menu" aria-expanded="false" aria-controls="menu-drawer" aria-label="Open menu">
+        <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+      </button>
     </header>
+    <div id="menu-backdrop" class="menu-backdrop" hidden data-act="menu-close"></div>
+    <nav id="menu-drawer" class="menu-drawer" hidden role="dialog" aria-modal="true" aria-label="Loft menu">
+      <div class="menu-head">
+        <p>Loft menu</p>
+        <button type="button" class="btn touchy" data-act="menu-close">Close</button>
+      </div>
+      <p class="tiny menu-kicker">Paths</p>
+      ${pathButtons(screen, "menu-link touchy")}
+      <p class="tiny menu-kicker">Studio hour</p>
+      <button type="button" class="btn primary wide touchy" data-act="reband">Change pew · ${label}</button>
+      <p class="tiny">Mic stays on this device. Public-domain hymns only.</p>
+    </nav>
     ${showHero ? loftHero("Voices join the loft as skills grow") : ""}
     <main id="main">${inner}</main>
     <nav class="dock" aria-label="Loft paths">
-      <button type="button" data-go="home" class="${screen==="home"?"on":""}">Loft</button>
-      <button type="button" data-go="pitch" class="${screen==="pitch"?"on":""}">Pitch</button>
-      <button type="button" data-go="rhythm" class="${screen==="rhythm"?"on":""}">Beat</button>
-      <button type="button" data-go="solfege" class="${screen==="solfege"?"on":""}">Solfege</button>
-      <button type="button" data-go="songs" class="${screen==="songs"?"on":""}">Songs</button>
+      ${pathButtons(screen, "")}
     </nav>`;
   }
 
@@ -194,6 +247,7 @@
   }
 
   function picker() {
+    document.body.classList.remove("menu-open");
     const rows = SINGING.bands.map((b) =>
       `<button type="button" class="staff-row touchy" data-band="${b.id}">
         <span class="note-cue" aria-hidden="true"></span>
@@ -225,16 +279,19 @@
         <h2>Open the score. Lift the tone.</h2>
         <p class="lead">Match a pitch, keep a beat, climb Do–Re–Mi, and sing public-domain hymns. Original studio songs teach the skills. Nothing is uploaded. The mic stays on this device, and only if you allow it.</p>
         ${choirHtml()}
-        <div class="grid" style="margin-top:12px">
+        <div class="grid grove" style="margin-top:12px">
           <button class="tile touchy" type="button" data-go="pitch"><span class="ico">Pitch rail</span><strong>Pitch matching</strong></button>
           <button class="tile touchy" type="button" data-go="rhythm"><span class="ico">Pulse</span><strong>Rhythm</strong></button>
           <button class="tile touchy" type="button" data-go="solfege"><span class="ico">Scale</span><strong>Solfege</strong></button>
           <button class="tile touchy" type="button" data-go="songs"><span class="ico">Shelf</span><strong>Hymns &amp; songs</strong></button>
         </div>
       </section>
-      <section class="panel">
-        <p class="tiny">Mic is ${p.mic && PitchMic.allowed ? "on (local only)" : "off"}. Public-domain hymns plus original learning songs. No class-copyrighted lyrics.</p>
-      </section>
+      <details class="loft-extra">
+        <summary class="touchy">Studio notes</summary>
+        <div class="extra-body">
+          <p class="tiny">Mic is ${p.mic && PitchMic.allowed ? "on (local only)" : "off"}. Public-domain hymns plus original learning songs. No class-copyrighted lyrics.</p>
+        </div>
+      </details>
     `);
   }
 
@@ -268,16 +325,21 @@
         <img class="story-art" src="${img(t.img)}" alt="">
         <p class="lead">${young ? "Hear the call. Tap the picture of the bird that sang." : "Hear the pitch. Match with your voice, or tap High / Same / Low if the mic stays off."}</p>
         ${meter}
-        <div class="mic-warn">The microphone is optional. If you allow it, sound is measured here only. It is never sent anywhere.</div>
         <div class="grid">
           <button class="btn sky touchy" type="button" data-act="hearpitch">Hear the pitch</button>
           <button class="btn amber touchy" type="button" data-act="mic">${micOn ? "Stop mic" : "Allow mic (local)"}</button>
         </div>
         <p class="tiny">${young ? "Which bird sang? (works with no mic)" : "Which call matches? (works with no mic)"}</p>
         <div class="grid ${young ? "birds" : ""}" id="match-birds"></div>
-        <div class="list" style="margin-top:10px">
-          ${list.map((x) => `<button class="row ${x.id===t.id?"done":""} touchy" type="button" data-pitch="${x.id}">${x.label}</button>`).join("")}
-        </div>
+        <details class="loft-extra">
+          <summary class="touchy">Mic and pitch list</summary>
+          <div class="extra-body">
+            <div class="mic-warn">The microphone is optional. If you allow it, sound is measured here only. It is never sent anywhere.</div>
+            <div class="list" style="margin-top:10px">
+              ${list.map((x) => `<button class="row ${x.id===t.id?"done":""} touchy" type="button" data-pitch="${x.id}">${x.label}</button>`).join("")}
+            </div>
+          </div>
+        </details>
       </section>
     `);
     const box = $("#match-birds");
@@ -450,17 +512,23 @@
         <p class="lead">Melodies are played by the device, not by a recording. Lyrics are old enough to share.</p>
         <div class="list">${hymns.map(row).join("")}</div>
       </section>
-      ${tunes.length ? `<section class="panel">
-        <p class="kicker">Practice stand</p>
-        <h2>Teaching tunes</h2>
-        <p class="lead">Pitch games, not church hymns.</p>
-        <div class="list">${tunes.map(row).join("")}</div>
-      </section>` : ""}
-      <section class="panel">
-        <p class="kicker">Studio book</p>
-        <h2>Original learning songs</h2>
-        <div class="list">${orig.map(row).join("")}</div>
-      </section>
+      ${tunes.length ? `<details class="loft-extra">
+        <summary class="touchy">Teaching tunes</summary>
+        <div class="extra-body">
+          <p class="kicker">Practice stand</p>
+          <h2>Teaching tunes</h2>
+          <p class="lead">Pitch games, not church hymns.</p>
+          <div class="list">${tunes.map(row).join("")}</div>
+        </div>
+      </details>` : ""}
+      <details class="loft-extra">
+        <summary class="touchy">Original learning songs</summary>
+        <div class="extra-body">
+          <p class="kicker">Studio book</p>
+          <h2>Original learning songs</h2>
+          <div class="list">${orig.map(row).join("")}</div>
+        </div>
+      </details>
     `);
   }
 
@@ -511,7 +579,19 @@
       return;
     }
     if (t.dataset.band) { setBand(t.dataset.band); go("home"); return; }
-    if (t.dataset.go) { go(t.dataset.go); return; }
+    if (t.dataset.go) {
+      document.body.classList.remove("menu-open");
+      go(t.dataset.go);
+      return;
+    }
+    if (t.dataset.act === "menu") {
+      toggleMenu();
+      return;
+    }
+    if (t.dataset.act === "menu-close") {
+      setMenu(false);
+      return;
+    }
     if (t.dataset.act === "reband") {
       localStorage.removeItem(KEY_BAND);
       const url = new URL(location.href);
@@ -650,6 +730,9 @@
     }
   });
 
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setMenu(false);
+  });
   window.addEventListener("hashchange", render);
   if (document.documentElement.dataset.runner !== "1" && "serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
