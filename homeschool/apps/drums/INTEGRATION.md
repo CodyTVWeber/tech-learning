@@ -2,53 +2,58 @@
 
 Subject id: `drums`  
 Entry: `homeschool/apps/drums/index.html`  
-Theme: a drum-line practice shed. Bone chart paper in a maple frame, black rubber floor, one snare pad. Cool steel wall, maple frame. Not the circus, the ship, or the forest.
+Theme: a drum-line practice shed. Bone chart paper in a maple frame, black rubber floor, two wide snare pads. Cool steel wall, maple frame. Not the circus, the ship, or the forest.
 
 ## Contract
 
 - Band: `?band=` else `localStorage['hs.band']` else a picker. Bands: `baby`, `toddler`, `preschool`, `early`, `primary`, `upper`. No ages on screen.
-- Runner (`html[data-runner]`) hides this app’s title, mute, and band bar. The kit chrome is the only bar. The chart and the pad are the first screen. An **Audio: On / Tap to enable / Sound: Muted** control stays on the chart so a locked or muted engine is visible even when the app bar is hidden.
-- Progress: `HS.progressKey('drums')` / `localStorage['hs.progress.drums']` when standalone — `{ stamps, lastId, latencyMs, metroOn, countIn, speed, loopMode, motionBoost, mastery, lastRun, updatedAt }`. Stamps are collectibles. Mastery stores `{ mark, bestHitRate, bestStreak, runs }` per piece id. `lastRun` stores landed/need/mark only. No names, ages, or surnames.
+- Runner (`html[data-runner]`) hides this app’s title, mute, and band bar. The kit chrome is the only kit bar. Play chrome keeps **Start** and the hamburger. A **Tap to enable** pill shows only while `AudioContext` is locked.
+- Progress: `HS.progressKey('drums')` / `localStorage['hs.progress.drums']` when standalone — `{ stamps, lastId, latencyMs, metroOn, countIn, speed, loopMode, motionBoost, volume, mastery, lastRun, journey, updatedAt }`. Stamps are collectibles. Mastery stores `{ mark, bestHitRate, bestStreak, runs }` per piece id. `journey` stores `{ xp, streak, lastDay, tiers, bestBpm, dynBest }` with Bronze / Silver / Gold per piece. `lastRun` stores landed/need/mark only. No names, ages, or surnames. `lastDay` is a UTC date stamp only.
 - Latency calibration: `localStorage['hs.drums.latencyMs']` (also copied onto the progress object). Milliseconds to subtract from a tap, and to shift the playhead, for headphone or phone lag. Range −250 to 250.
 - Mute: `HS.muted()` / `hs.mute`. Default is **unmuted** (`hs.mute` is not `"1"`). The kit `hs-mute` event silences the snare, the clicks, the rock backing, loaded audio, and speech. Visual metronome pulse still moves. There is no private mute key. `HS.followMute` sets `html[data-app-quiet]`. Tapping **Tap to enable** or **Sound: Muted** unlocks Web Audio on the same gesture and clears mute.
-- Standalone registers `./sw.js` (ignoreSearch, navigate falls back to cached `index.html`). The runner does not register it.
-- Precache list: `assets.json`. New runtime JS files must be listed there.
+- Standalone registers `./sw.js` (ignoreSearch, navigate falls back to cached `index.html`). The runner does not register it. Standalone is installable: `manifest.webmanifest`, 192/512 and maskable icons, `beforeinstallprompt` **Install app** in the hamburger (iOS Safari gets an Add to Home Screen hint).
+- Precache list: `assets.json`. New runtime JS, CSS, manifest, and icon files must be listed there.
 
 ## What plays
 
-The chart is a **rolling two-row staff**: the **current bar on top** and the **next (“on deck”) bar below**. The playhead stays on the top row. When playback crosses a bar line, the on-deck bar shifts up and the following bar loads below. A **Bar 3 / 8** label tracks place. Transitions honor `prefers-reduced-motion`. Short rudiment loops show the next loop bar on deck. On a phone the snare pad sits in a rubber dock at the **bottom** of the screen.
+The chart shows up to **four measures** at a time. When the playhead reaches the last visible measure of a longer piece, the next page peeks in (rests included) and the page advances with a short overlap, `150ms cubic-bezier(.22, 1, .36, 1)`, honoring `prefers-reduced-motion`. A **Bar 3 / 8** label tracks place.
 
-The pad uses `pointerdown` (one hit per finger, multi-touch). Left half is **L**, right half is **R**. Concentric rings: center accent (`f`), mid (`mf`), edge ghost (`p`). Keys: `D`/`F` left, `J`/`K` right; Space/Enter still tap. Count-in is a toggleable one-bar `1-2-3-4`. Judging uses `AudioContext.currentTime`, not `setTimeout`.
+Play chrome is compact: hamburger, title, pulse, Start. All other controls live in the hamburger drawer: audio/volume/mute, metronome, tempo/speed, unit and piece picker, scoring, latency, loop, count-in, audio/JSON import, PWA install.
 
-The metronome row lives in the chart frame: pulse, BPM − / +, and Clicks on/off. Practice (count-in, 50%–125% speed, bar/2-bar loop, ±ms offset) opens from a Practice button and does not replace the pad. Clicks and pulse respect `HS.muted()` / `data-app-quiet` (pulse may continue while sound is off). BPM is 40–200.
+Two **wide rectangular pads** sit side by side under the staff. Left pad is **L**, right pad is **R**. Each pad maps center → `ff`/`f` and rim → `p`/`pp`, blended with attack speed. Keys: `D`/`F` left, `J`/`K` right; Space/Enter still tap. Count-in is a toggleable one-bar `1-2-3-4`. Judging uses `AudioContext.currentTime`, not `setTimeout`.
+
+Rudiments and every other piece play **once per Start** unless the loop control is on (`bar` / `2 bars` / `piece`) or the chart has an explicit `repeat` flag. Clicks and pulse respect `HS.muted()` / `data-app-quiet`. BPM is 40–200.
 
 | Band | Content |
 | --- | --- |
 | baby | Four Steady |
 | toddler | Four Steady, Quiet Middle |
-| preschool | those, plus Walk and Wait, Single Stroke, Flam |
+| preschool | those, plus Walk and Wait, Unit 0 strokes, Single Stroke Roll, Flam |
 | early | those, plus After One, Little Pairs, more rudiments, Backbeat Door, Ghost Hall |
 | primary | those, plus Split Line, Long and Short, Five Stroke, Flam Accent, song lessons, Yard Gate, Porch Light |
-| upper | all lines, rudiments, song lessons, and play-along |
+| upper | all lines, Units 0–7, song lessons, and play-along |
 
 Homes: preschool, early, primary, and upper are on. Toddler and baby are `none` in `stages.json` (the standalone page still runs `?band=toddler` for the offline check).
 
-Set list groups: Shed lines, Rudiments, Song lessons, Play-along. Rudiments loop until Stop. Song lessons and play-along add a synthesized kick/hat groove (original, not a published track).
+Set list groups: Shed lines, Unit 0, Rudiments (Units 1–7), Table of time, Song lessons, Play-along.
 
-A shed stamp is written after a piece plays through with at least one Perfect or Good. Stopping early does not stamp. The end of a (non-looping) piece shows landed notes, sticking and dynamics when they apply, longest streak, a timing lean (early / late / steady), a shed mark (trying / steady / locked), and a short next tip. It does not show a school grade.
+A shed stamp is written after a piece plays through with at least one Perfect or Good. Stopping early does not stamp. The end of a (non-looping) piece shows landed notes, sticking and dynamics when they apply, longest streak, a timing lean, a shed mark (trying / steady / locked), a journey tier when earned, and a short next tip. It does not show a school grade.
 
-## Rudiments and sticking
+## Journey (Units 0–7)
 
-Core snare rudiments (single stroke, double stroke, paradiddle, flam, drag, five stroke, flam accent, double paradiddle) are original practice lines with R/L sticking under the notes. Flams and drags draw grace notes. They are public-domain sticking patterns, not copies of a method book. Hits on the left/right pad (or `D`/`F` vs `J`/`K`) are scored against the written hand.
+Duolingo-style snare path persisted in `journey`. Bronze / silver / gold use hit rate, BPM target, and `pp`–`ff` dynamics. XP and a daily streak gate later units (every piece stays selectable so a parent can skip).
 
-## Song lessons
+- **Unit 0:** matched grip, optional traditional left, Full / Down / Up / Tap strokes, Bucks, quarters.
+- **Unit 1:** Single Stroke Roll, Single Stroke Four, Single Stroke Seven, eighths, weak-hand lead.
+- **Unit 2:** Long Roll (open double), Buzz Eights, S-P-OO-L press, triplets.
+- **Unit 3:** Flam, Flam Accent, Flam Tap, Flamacue, Swiss Army Triplet, sixteenths.
+- **Unit 4:** Drag, Single/Double Drag Tap, Lesson 25, snare zones (center / edge / rim / cross-stick).
+- **Unit 5:** Paradiddle, Double / Triple / Inverted, Single Paradiddle-Diddle, sextuplets.
+- **Unit 6:** 5, 7, 9, 10, 11, 13, 15, 17-stroke rolls.
+- **Unit 7:** Flam paradiddles, drag paradiddles, ratamacues, sixteenth accent grid, 32nds.
 
-Graduated original rock-snare lessons (groove on 2 and 4, ghosts, eight-bar phrases, verse/chorus dynamics, stop-time, half-time to four, fills and turnarounds). Inspired by the *idea* of a gradual rock method, not quotations of published etudes.
-
-## Play-along
-
-Bundled: **Yard Gate** (16 original bars) and **Porch Light** (8 bars), synthesized backing. Load-a-song: a local audio file and/or a JSON chart (`title`, `bpm`, `notes[]` with `beats`, `rest`, `dynamic`, `stick`, `grace`, `accent`). Files stay in memory on this phone. No upload, no CDN.
+26 Standard American (NARD) rudiments plus Inverted Paradiddle, Triple Paradiddle, Single Paradiddle-Diddle, and 17-Stroke Roll. Public-domain stickings, not method-book copies.
 
 ## Sounds
 
-Web Audio only unless the family loads their own audio file. The snare is a short high-passed noise burst plus a falling sine body, scaled by pad velocity (`p` / `mf` / `f`). Clicks are square ticks on a dedicated bus. Kick/hat backing is synthesized. AudioContext is created and resumed **inside** `pointerdown` / `touchstart` / `click` / `keydown`, with a silent buffer prime for iOS Safari and `navigator.audioSession = playback` when present. Default master and click-bus gains are 1 (audible) unless muted. Young bands hear the piece `audioText` through `HS.speak` when Start is pressed.
+Web Audio only unless the family loads their own audio file. The snare is a short high-passed noise burst plus a falling sine body, scaled by pad velocity (`pp` through `ff`). Clicks are square ticks on a dedicated bus. Kick/hat backing is synthesized. AudioContext is created and resumed **inside** `pointerdown` / `touchstart` / `click` / `keydown`, with a silent 50ms buffer plus oscillator prime for iOS Safari and `navigator.audioSession.type = "playback"` when present. Default master and click-bus gains are 1 (audible) unless muted. Young bands hear the piece `audioText` through `HS.speak` when Start is pressed.

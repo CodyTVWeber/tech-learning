@@ -12,7 +12,8 @@
       dynamic: dynamic || "mf",
       stick: stick || null,
       grace: extra.grace || 0,
-      accent: !!extra.accent
+      accent: !!extra.accent,
+      zone: extra.zone || null
     };
   }
 
@@ -34,6 +35,7 @@
       (arr || []).forEach(function (ex) { out.push(ex); });
     }
     add(global.DRUM_LINES);
+    add(global.DRUM_STROKES);
     add(global.DRUM_RUDIMENTS);
     add(global.DRUM_LESSONS);
     add(global.DRUM_SONGS);
@@ -51,10 +53,11 @@
   }
 
   function grouped(band) {
-    var groups = { line: [], rudiment: [], lesson: [], song: [] };
+    var groups = { line: [], rudiment: [], lesson: [], song: [], units: [[], [], [], [], [], [], [], []] };
     forBand(band).forEach(function (ex) {
       var kind = ex.kind || "line";
       if (groups[kind]) groups[kind].push(ex);
+      if (ex.unit != null && groups.units[ex.unit]) groups.units[ex.unit].push(ex);
     });
     return groups;
   }
@@ -68,14 +71,22 @@
       if (note.rest) return;
       if (DYN.indexOf(note.dynamic) === -1) throw new Error(ex.id + " dynamic");
     });
-    if (beat < 4 || Math.abs(beat % 4) > 1e-6) throw new Error(ex.id + " bars " + beat);
+    if (beat < 4 - 1e-3 || Math.min(Math.abs(beat % 4), Math.abs(4 - (beat % 4))) > 1e-3) {
+      throw new Error(ex.id + " bars " + beat);
+    }
   }
 
   function checkAll() {
+    var errs = [];
     list().forEach(function (ex) {
-      if (!ex.kind) ex.kind = "line";
-      if (ex.kind !== "line") checkItem(ex);
+      try {
+        if (!ex.kind) ex.kind = "line";
+        if (ex.kind !== "line") checkItem(ex);
+      } catch (e) {
+        errs.push(e.message);
+      }
     });
+    if (errs.length) throw new Error(errs.join("; "));
   }
 
   global.DrumNotes = { hit: hit, rest: rest, flam: flam, drag: drag };
