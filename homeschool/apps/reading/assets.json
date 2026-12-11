@@ -3,7 +3,7 @@
   "title": "Garden reading",
   "shortTitle": "Reading",
   "theme": "garden",
-  "version": "6",
+  "version": "7",
   "files": [
     "index.html",
     "style.css",
