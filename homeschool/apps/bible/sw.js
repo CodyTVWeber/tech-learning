@@ -1,4 +1,4 @@
-const CACHE = "hs-bible-v3";
+const CACHE = "hs-bible-v4";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     fetch("assets.json")

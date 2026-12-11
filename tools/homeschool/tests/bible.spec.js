@@ -15,15 +15,53 @@ async function noHorizontalOverflow(page) {
   const box = await page.evaluate(() => {
     const root = document.documentElement;
     const body = document.body;
+    const iw = window.innerWidth;
     return {
-      root: root.scrollWidth <= root.clientWidth + 1,
-      body: body.scrollWidth <= body.clientWidth + 1,
+      rootOk: root.scrollWidth <= iw + 1 && root.scrollWidth <= root.clientWidth + 1,
+      bodyOk: body.scrollWidth <= iw + 1 && body.scrollWidth <= body.clientWidth + 1,
       sw: root.scrollWidth,
       cw: root.clientWidth,
+      iw,
     };
   });
-  expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
-  expect(box.body).toBe(true);
+  expect(box.rootOk, "scrollWidth " + box.sw + " innerWidth " + box.iw).toBe(true);
+  expect(box.bodyOk).toBe(true);
+}
+
+async function noClip(page) {
+  const bad = await page.evaluate(() => {
+    const iw = window.innerWidth;
+    const out = [];
+    document.querySelectorAll("header.mast, nav.dock, main, .menu-btn, .tile, h1, h2, .band-chip").forEach((el) => {
+      const s = getComputedStyle(el);
+      if (s.display === "none" || s.visibility === "hidden") return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      if (r.right > iw + 1 || r.left < -1) {
+        out.push(el.tagName + "." + String(el.className).slice(0, 40) + " L" + Math.round(r.left) + " R" + Math.round(r.right));
+      }
+    });
+    return out;
+  });
+  expect(bad, bad.join(" | ")).toEqual([]);
+}
+
+async function openMenu(page) {
+  const mast = page.locator("header.mast .menu-btn");
+  const dock = page.locator(".dock .menu-btn");
+  if (await mast.isVisible()) await mast.click();
+  else await dock.click();
+  await expect(page.locator("#hill-menu")).toBeVisible();
+}
+
+async function goPath(page, id) {
+  const tab = page.locator('.dock button[data-go="' + id + '"]:not(.menu-btn)');
+  if (await tab.isVisible()) {
+    await tab.click();
+    return;
+  }
+  await openMenu(page);
+  await page.locator('#hill-menu [data-go="' + id + '"]').click();
 }
 
 async function minTarget(page, selector) {
@@ -102,19 +140,62 @@ test("standalone bible shows a band picker, then the fold on a phone", async ({ 
   expect(upper.height).toBeGreaterThan(baby.height);
   await minTarget(page, '[data-band="upper"]');
   await noHorizontalOverflow(page);
+  await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r1-mobile.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r2-picker-390.png", fullPage: true });
 
   await page.locator('[data-band="toddler"]').click();
   await expect(page.locator("header.mast h1")).toContainText("Shepherd’s Hillside");
   await expect(page.locator(".desk-hero")).toBeVisible();
   await expect(page.locator(".dock")).toBeVisible();
+  await expect(page.locator("header.mast .menu-btn")).toBeVisible();
+  await expect(page.locator(".band-chip")).toBeHidden();
+  await expect(page.locator('.dock button[data-go="stories"]')).toBeHidden();
   await minTarget(page, ".tile");
   await minTarget(page, ".dock button");
+  await minTarget(page, "header.mast .menu-btn");
   const tile = await page.locator(".tile").first().boundingBox();
   expect(tile.height).toBeGreaterThanOrEqual(64);
   await noHorizontalOverflow(page);
-  await page.screenshot({ path: "/opt/cursor/artifacts/bible-mobile-390x844.png", fullPage: true });
+  await noClip(page);
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r2-mobile.png" });
+  expect(errors).toEqual([]);
+});
+
+test("390×844 hamburger toggles extra tabs without horizontal scroll", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/bible/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator("header.mast .menu-btn")).toBeVisible();
+  await expect(page.locator("#hill-menu")).toBeHidden();
+  await minTarget(page, "header.mast .menu-btn");
+  await minTarget(page, '.dock button[data-go="home"]');
+  await minTarget(page, '.dock button[data-go="memory"]');
+  await expect(page.locator(".tile").first()).toBeVisible();
+  await expect(page.locator(".fold.extras summary")).toBeVisible();
+  await expect(page.locator(".flock")).toBeHidden();
+  await page.locator(".fold.extras summary").click();
+  await expect(page.locator(".flock")).toBeVisible();
+  await openMenu(page);
+  await expect(page.locator("#hill-menu")).toBeVisible();
+  await expect(page.locator('#hill-menu [data-go="stories"]')).toBeVisible();
+  await minTarget(page, '#hill-menu [data-act="closemenu"]');
+  await page.locator('#hill-menu [data-act="closemenu"]').click();
+  await expect(page.locator("#hill-menu")).toBeHidden();
+  await openMenu(page);
+  await page.locator('#hill-menu [data-go="books"]').click();
+  await expect(page.locator("h2")).toContainText(/Books of the Bible/);
+  await expect(page.locator("#hill-menu")).toBeHidden();
+  await noHorizontalOverflow(page);
+  await noClip(page);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + "apps/bible/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator("header.mast .menu-btn")).toBeHidden();
+  await expect(page.locator('.dock button[data-go="books"]')).toBeVisible();
+  await noHorizontalOverflow(page);
+  await noClip(page);
   expect(errors).toEqual([]);
 });
 
@@ -128,6 +209,7 @@ test("memory pasture keeps 56px targets and the verse stays on screen", async ({
   await expect(page.locator(".folio-index")).toContainText(/Memory pasture/);
   await minTarget(page, "#choices .choice, #choices .btn");
   await minTarget(page, ".dock button");
+  await page.locator(".fold.settings summary").click();
   await minTarget(page, '[data-tr="kjv"]');
   await page.locator('[data-tr="web"]').click();
   await expect(page.locator('[data-tr="web"]')).toHaveClass(/on/);
@@ -143,7 +225,7 @@ test("stories, books, and heart paths stay on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/bible/index.html?band=early", { waitUntil: "load" });
 
-  await page.locator('.dock button[data-go="stories"]').click();
+  await goPath(page, "stories");
   await expect(page.locator("h2")).toContainText(/first light|Lamb/i);
   await minTarget(page, ".row");
   await page.locator(".row").first().click();
@@ -151,14 +233,14 @@ test("stories, books, and heart paths stay on a phone", async ({ page }) => {
   await minTarget(page, "[data-storydone], [data-speak]");
   await noHorizontalOverflow(page);
 
-  await page.locator('.dock button[data-go="books"]').click();
+  await goPath(page, "books");
   await expect(page.locator("h2")).toContainText(/Books of the Bible/);
   await minTarget(page, "[data-act='bookquiz']");
   await page.locator("[data-act='bookquiz']").click();
   await expect(page.locator("[data-nextbook]").first()).toBeVisible();
   await minTarget(page, "[data-nextbook]");
 
-  await page.locator('.dock button[data-go="character"]').click();
+  await goPath(page, "character");
   await expect(page.locator("h2")).toContainText(/Character qualities/);
   await minTarget(page, "[data-qual]");
   await noHorizontalOverflow(page);
@@ -172,15 +254,21 @@ test("desktop fold uses two columns and stays on screen", async ({ page }) => {
   await expect(page.locator(".untested-banner")).toBeHidden();
   await expect(page.locator(".colophon")).toBeVisible();
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r1-desktop.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r2-picker-1280.png", fullPage: true });
 
   await page.goto(BASE + "apps/bible/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator(".grid").first()).toBeVisible();
   await expect(page.locator(".desk-hero")).toBeVisible();
+  await expect(page.locator("header.mast .menu-btn")).toBeHidden();
+  await expect(page.locator(".band-chip")).toBeVisible();
+  await expect(page.locator('.dock button[data-go="stories"]')).toBeVisible();
   const cols = await page.locator(".grid").first().evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
+  const measure = await page.locator("#stage").evaluate((el) => el.getBoundingClientRect().width);
+  expect(measure).toBeLessThanOrEqual(640);
   await noHorizontalOverflow(page);
-  await page.screenshot({ path: "/opt/cursor/artifacts/bible-desktop-1280x800.png", fullPage: true });
+  await noClip(page);
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r2-desktop.png" });
 });
 
 test("runner hides the mast and kit mute reports quiet", async ({ page }) => {
@@ -194,6 +282,7 @@ test("runner hides the mast and kit mute reports quiet", async ({ page }) => {
   await expect(page.locator(".hs-banner")).toContainText(/Untested, awaiting parent test/);
   await expect(page.locator("#stage h2")).toContainText(/gather the sheep/i);
   await expect(page.locator(".desk-hero")).toBeVisible();
+  await expect(page.locator(".dock .menu-btn")).toBeVisible();
   await noHorizontalOverflow(page);
   await clickKitMuteExpectQuiet(page);
   expect(errors).toEqual([]);
@@ -207,6 +296,7 @@ test("band query and hash screens survive a reload", async ({ page }) => {
   await expect(page.locator("body")).toHaveClass(/band-preschool/);
   await page.reload({ waitUntil: "load" });
   await expect(page.locator("#verse-full")).toBeVisible();
+  await page.locator(".fold.settings summary").click();
   await expect(page.locator('[data-tr="kjv"]')).toBeVisible();
   expect(errors).toEqual([]);
 });

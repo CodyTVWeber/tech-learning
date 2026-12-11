@@ -146,19 +146,22 @@ html[data-runner] .colophon {
 }
 
 .colophon {
-  margin: 16px 0 4px;
+  margin: 28px 0 8px;
   padding: 0;
   font-family: var(--ui);
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: 0.01em;
+  font-size: 0.68rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  opacity: 0.62;
 }
 
 header.mast,
 #stage {
   width: 100%;
-  max-width: 720px;
+  max-width: 38rem;
   margin-left: auto;
   margin-right: auto;
 }
@@ -175,6 +178,7 @@ header.mast {
   gap: var(--space-2);
   padding: 8px 16px 10px;
   color: var(--cedar-deep);
+  min-width: 0;
 }
 
 header.mast h1 {
@@ -207,8 +211,125 @@ header.mast .kicker {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   box-shadow: var(--lift), var(--edge);
 }
+
+.menu-btn {
+  display: none;
+  position: relative;
+  z-index: 37;
+  flex: 0 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: var(--target);
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 14px 12px;
+  background: var(--gold);
+  color: var(--cedar-deep);
+  box-shadow: var(--lift), var(--edge);
+}
+.menu-btn span {
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 1px;
+}
+.menu-btn[aria-expanded="true"] {
+  background: var(--olive);
+  color: var(--ivory);
+}
+
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: hsl(28 32% 10% / 0.45);
+}
+.menu-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 36;
+  width: min(20rem, 92vw);
+  max-width: 100%;
+  overflow: auto;
+  padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--vellum);
+  color: var(--ink);
+  box-shadow: var(--lift);
+}
+.menu-drawer[hidden],
+.menu-backdrop[hidden] {
+  display: none;
+}
+.menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.menu-head p {
+  margin: 0;
+  font-family: var(--ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--olive);
+}
+.menu-drawer > button {
+  width: 100%;
+  margin-bottom: 8px;
+  justify-content: center;
+  text-align: center;
+}
+.menu-drawer .menu-head .btn {
+  width: auto;
+  margin: 0;
+}
+
+.fold {
+  margin: 12px 0 0;
+  border-top: 1px solid hsl(38 42% 42% / 0.28);
+  padding-top: 4px;
+  min-width: 0;
+}
+.fold summary {
+  font-family: var(--ui);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--olive);
+  cursor: pointer;
+  min-height: var(--target);
+  min-width: var(--target);
+  display: flex;
+  align-items: center;
+  list-style: none;
+}
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::marker { content: ""; }
+.fold summary::before {
+  content: "";
+  width: 0.45em;
+  height: 0.45em;
+  border-right: 2px solid var(--olive);
+  border-bottom: 2px solid var(--olive);
+  transform: rotate(-45deg);
+  margin-right: 10px;
+  flex: 0 0 auto;
+}
+.fold[open] summary::before {
+  transform: rotate(45deg);
+  margin-top: -4px;
+}
+.fold-body { min-width: 0; }
 
 .folio,
 .panel {
@@ -256,6 +377,7 @@ p.lead {
   line-height: 1.45;
   color: var(--ink-soft);
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .verse {
@@ -265,6 +387,7 @@ p.lead {
   color: var(--ink);
   margin: 0 0 8px;
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .ref {
@@ -278,6 +401,7 @@ p.lead {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  min-width: 0;
 }
 .grid > * { min-width: 0; }
 .grid.one { grid-template-columns: 1fr; }
@@ -374,6 +498,7 @@ a:focus-visible {
   bottom: 0;
   z-index: 25;
   display: flex;
+  flex-wrap: nowrap;
   gap: 6px;
   padding: 8px 8px calc(12px + env(safe-area-inset-bottom, 0px));
   background: var(--cedar-deep);
@@ -395,6 +520,12 @@ a:focus-visible {
   text-align: center;
   justify-content: center;
   padding: 6px 4px;
+}
+.dock .menu-btn {
+  flex: 0 0 var(--target);
+  width: var(--target);
+  background: var(--gold);
+  color: var(--cedar-deep);
 }
 .dock button.on,
 .dock button[aria-current="page"] {
@@ -726,10 +857,16 @@ body.band-preschool {
     background: var(--vellum);
   }
   header.mast {
-    padding: 2px 16px 8px;
+    padding: 2px 12px 8px;
   }
-  header.mast h1 { font-size: 1.05rem; }
-  header.mast .kicker { font-size: 0.62rem; }
+  header.mast h1 {
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+  }
+  header.mast .kicker { display: none; }
+  .band-chip { display: none; }
+  .menu-btn-mast { display: flex; }
+  .dock-extra { display: none; }
   .app {
     min-height: 100dvh;
     padding: 0 0 calc(84px + env(safe-area-inset-bottom, 0px));
@@ -739,10 +876,21 @@ body.band-preschool {
   }
   #stage { padding: 6px 14px 12px; }
   .folio,
-  .panel { padding: 12px; }
+  .panel {
+    padding: 12px;
+    overflow-wrap: anywhere;
+  }
   .app.pick .panel { padding: 4px 0 8px; }
   .story-art { aspect-ratio: 16 / 6; }
-  .dock button { font-size: 0.68rem; }
+  .dock button { font-size: 0.78rem; }
+  .picker button[data-band] { max-width: 100%; }
+}
+
+html[data-runner] .menu-btn-mast {
+  display: none !important;
+}
+@media (max-width: 430px) {
+  html[data-runner] .menu-btn-dock { display: flex; }
 }
 
 @media (min-width: 720px) {
@@ -751,6 +899,9 @@ body.band-preschool {
   }
   header.mast h1 { font-size: 1.7rem; }
   #stage { padding: 8px 20px 24px; }
+  .fold > summary { display: none; }
+  .fold { border-top: 0; padding-top: 10px; }
+  .fold > .fold-body { display: block !important; }
 }
 
 html[data-runner="1"] .app {
