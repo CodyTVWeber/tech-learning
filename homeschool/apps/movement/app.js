@@ -89,6 +89,7 @@
       } catch (e) { /* ignore */ }
     }
     if (window.HSAudio) HSAudio.setQuiet(state.quiet);
+    document.documentElement.dataset.appQuiet = state.quiet ? "1" : "0";
     paintChrome();
   }
 
@@ -155,7 +156,7 @@
     const file = item ? item.file : "poses/march.svg";
     const alt = item ? item.alt : ((mv && mv.name) || "Parade pose");
     return (
-      '<figure class="pose-wrap"><img class="pose-still" src="' + u("images/" + file) + '" alt="' + esc(alt) + '"></figure>'
+      '<figure class="pose-wrap"><img class="pose-still" src="' + u("images/" + file) + '" alt="' + esc(alt) + '" width="240" height="320"></figure>'
     );
   }
 
@@ -180,8 +181,12 @@
     }
     quietBtn.innerHTML = state.quiet ? icon.mute : icon.speaker;
     quietBtn.setAttribute("aria-label", state.quiet ? "Sound is off" : "Sound is on");
+    quietBtn.setAttribute("aria-pressed", state.quiet ? "true" : "false");
     stars.textContent = String(state.progress.stars);
     HSAudio.setQuiet(state.quiet);
+    if (state.band) document.documentElement.dataset.band = state.band;
+    else delete document.documentElement.dataset.band;
+    document.documentElement.dataset.appQuiet = state.quiet ? "1" : "0";
   }
 
   function go(view) {
@@ -227,7 +232,7 @@
     }).join("");
     return (
       '<article class="panel">' +
-        '<p class="kicker">Circus Parade</p>' +
+        '<p class="kicker">Fieldhouse Coach</p>' +
         "<h1>Who is marching?</h1>" +
         '<p class="lede">Pick a band. You can change it later. Nothing here is a grade.</p>' +
         '<div class="band-pick">' + buttons + "</div>" +
@@ -254,10 +259,6 @@
       );
     }).join("");
     document.getElementById("view").innerHTML =
-      '<figure class="hero">' +
-        '<img src="' + u("images/circus-parade-hero.jpg") + '" alt="A circus parade wagon and horse on a dusty fairground">' +
-        "<figcaption>Join the parade · earn ribbons</figcaption>" +
-      "</figure>" +
       '<article class="panel">' +
         '<p class="kicker">' + bandMeta().label + "</p>" +
         "<h1>Circus Parade</h1>" +
@@ -267,7 +268,7 @@
       '<div class="grid">' + cards + "</div>" +
       (document.documentElement.dataset.runner
         ? ""
-        : '<p class="note" style="color:var(--cream);border-color:var(--brass)">Change band: tap the ticket in the header.</p>');
+        : '<p class="note">Change band: tap the band chip in the header.</p>');
     document.getElementById("view").querySelectorAll("[data-go]").forEach(function (btn) {
       btn.addEventListener("click", function () { go(btn.getAttribute("data-go")); });
     });
@@ -304,7 +305,7 @@
         "<h1>" + title + "</h1>" +
         '<p class="lede">Watch, hear the cue, then do the move. Modest shapes only.</p>' +
       "</article>" +
-      '<div class="move-stage" id="stage">' + poseBlock({ id: "march", name: "Ready" }) + '<p class="kicker">Ready</p><h2>Tap start</h2></div>' +
+      '<div class="move-stage" id="stage">' + poseBlock({ id: "march", name: "Ready" }) + '<p class="kicker">Ready</p><h2 class="cue-name">Tap start</h2></div>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn btn-main" id="go-btn">Start the parade</button>' +
         '<button type="button" class="btn" id="next-btn">Next move</button>' +
@@ -316,14 +317,14 @@
       document.getElementById("stage").innerHTML =
         poseBlock(mv) +
         '<p class="kicker">Move ' + (i + 1) + " of " + ids.length + "</p>" +
-        "<h2>" + mv.name + "</h2>" +
+        '<h2 class="cue-name">' + mv.name + "</h2>" +
         '<p class="move-how">' + mv.how + "</p>";
       speak(mv.say);
       HSAudio.blip("toot");
     }
     function finish() {
       stopRun();
-      document.getElementById("stage").innerHTML = poseBlock({ id: "bow", name: "Bow" }) + "<h2>Parade rest</h2><p>Bow to the crowd.</p>";
+      document.getElementById("stage").innerHTML = poseBlock({ id: "bow", name: "Bow" }) + '<h2 class="cue-name">Parade rest</h2><p>Bow to the crowd.</p>';
       speak("Parade rest. Bow to the crowd.");
       award({ stars: 1, ribbon: kind === "ballet" ? "cream" : kind === "tap" ? "blue" : kind === "street" ? "green" : "red", stamp: "horse", done: "parade-" + (kind || "all"), msg: "A parade ribbon!" });
     }
@@ -361,7 +362,7 @@
     root.innerHTML =
       '<article class="panel"><p class="kicker">Listen first</p><h1>Ringmaster Says</h1>' +
       '<p class="lede">Tap the picture only when you hear “Ringmaster says”. A bare name is a trap — wait it out.</p></article>' +
-      '<div class="move-stage" id="stage">' + poseBlock({ id: "statue", name: "Ready" }) + "<h2>Listen</h2></div>" +
+      '<div class="move-stage" id="stage">' + poseBlock({ id: "statue", name: "Ready" }) + '<h2 class="cue-name">Listen</h2></div>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn btn-main" id="did">I did the move</button>' +
         '<button type="button" class="btn btn-ghost" id="home-btn">Back</button>' +
@@ -383,7 +384,7 @@
       const stage = document.getElementById("stage");
       if (state.run.round >= state.run.total) {
         const passed = state.run.score >= Math.ceil(state.run.total * 0.6);
-        stage.innerHTML = poseBlock({ id: "bow", name: "Bow" }) + "<h2>" + (passed ? "The ring is yours" : "Listen and try again") + "</h2>";
+        stage.innerHTML = poseBlock({ id: "bow", name: "Bow" }) + '<h2 class="cue-name">' + (passed ? "The ring is yours" : "Listen and try again") + "</h2>";
         if (passed) award({ stars: 1, ribbon: "gold", stamp: "star", done: "ringmaster", msg: "Gold ribbon!" });
         else toast("Move only when Ringmaster says.");
         current = null;
@@ -396,7 +397,7 @@
       const line = trap ? mv.name : "Ringmaster says " + mv.name;
       stage.innerHTML =
         poseBlock(mv) +
-        '<p class="kicker">Cue ' + (state.run.round + 1) + "</p><h2>" + line + "</h2>" +
+        '<p class="kicker">Cue ' + (state.run.round + 1) + '</p><h2 class="cue-name">' + line + "</h2>" +
         '<p class="move-how">' + mv.how + "</p>" +
         '<p class="move-how" id="cue-clock">' + (trap ? "Trap — wait " : "Do it — ") + current.left + "</p>";
       speak(line);
@@ -444,10 +445,10 @@
     const holdFor = state.band === "toddler" ? 5 : state.band === "preschool" ? 4 : 3;
     const root = document.getElementById("view");
     root.innerHTML =
-      '<figure class="hero"><img src="' + u("images/freeze-ring.jpg") + '" alt="Empty circus ring under a spotlight"><figcaption>Freeze band</figcaption></figure>' +
+      '<figure class="photo-plate"><img src="' + u("images/freeze-ring.jpg") + '" alt="Empty circus ring under a spotlight" width="320" height="240"><figcaption>Freeze band</figcaption></figure>' +
       '<article class="panel"><p class="kicker">Move with the drums</p><h1>Freeze Band</h1>' +
       '<p class="lede">Dance while the calliope plays. When it stops, hold the statue for the whole count. Tap only if you moved.</p></article>' +
-      '<div class="move-stage" id="stage">' + poseBlock({ id: "statue", name: "Statue" }) + '<div class="beat-lamp" id="lamp"></div><h2>Band is still</h2></div>' +
+      '<div class="move-stage" id="stage">' + poseBlock({ id: "statue", name: "Statue" }) + '<div class="beat-lamp" id="lamp"></div><h2 class="cue-name">Band is still</h2></div>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn btn-main" id="start">Start the band</button>' +
         '<button type="button" class="btn btn-warn" id="moved" disabled>I moved</button>' +
@@ -642,7 +643,7 @@
         return '<span class="dot' + (idx === state.run.line ? " on" : "") + '"></span>';
       }).join("");
       root.innerHTML =
-        '<figure class="hero"><img src="' + u("images/lap-quilt.jpg") + '" alt="Lap quilt and wooden circus blocks"><figcaption>Lap tent</figcaption></figure>' +
+        '<figure class="photo-plate"><img src="' + u("images/lap-quilt.jpg") + '" alt="Lap quilt and wooden circus blocks" width="320" height="240"><figcaption>Lap tent</figcaption></figure>' +
         '<article class="panel"><p class="kicker">' + r.source + "</p><h1>" + r.title + "</h1>" +
         '<p class="note">' + r.grownup + "</p></article>" +
         '<div class="move-stage"><p class="rhyme-line" id="line">' + line + '</p><div class="dots">' + dots + '</div></div>' +
@@ -750,7 +751,7 @@
       '<p class="lede">Tap a word to hear it. These are home-practice names, not a studio syllabus.</p></article>' +
       rows.map(function (g, i) {
         return '<button type="button" class="card" data-g="' + i + '" style="grid-template-columns:1fr;padding:12px 16px;min-height:64px">' +
-          '<span class="copy"><span>Tap to hear</span><strong>' + g.term + "</strong><span style='display:block;margin-top:4px;text-transform:none;letter-spacing:0;font-family:var(--serif);color:var(--ink)'>" + g.def + "</span></span></button>";
+          '<span class="copy"><span>Tap to hear</span><strong>' + g.term + "</strong><span style='display:block;margin-top:4px;text-transform:none;letter-spacing:0;color:var(--ink-soft)'>" + g.def + "</span></span></button>";
       }).join("") +
       '<div class="btn-row"><button type="button" class="btn btn-ghost" id="home-btn">Back</button></div>';
     root.querySelectorAll("[data-g]").forEach(function (btn) {
@@ -843,7 +844,7 @@
           return '<button type="button" class="btn" data-m="' + id + '" aria-pressed="' + on + '">' + C.moves[id].name + "</button>";
         }).join("") + "</div>" +
         '<p class="lede" style="margin-top:12px">Order: ' + (state.run.picked.map(function (id) { return C.moves[id].name; }).join(" → ") || "none yet") + "</p>" +
-        '<div class="move-stage" id="stage">' + poseBlock({ id: "march", name: "Parade" }) + "<h2>Your parade</h2></div>" +
+        '<div class="move-stage" id="stage">' + poseBlock({ id: "march", name: "Parade" }) + '<h2 class="cue-name">Your parade</h2></div>' +
         '<div class="btn-row">' +
           '<button type="button" class="btn btn-main" id="play">Play sequence</button>' +
           '<button type="button" class="btn" id="clear">Clear</button>' +
@@ -871,7 +872,7 @@
             return;
           }
           const mv = C.moves[state.run.picked[i]];
-          document.getElementById("stage").innerHTML = poseBlock(mv) + "<h2>" + mv.name + "</h2><p>" + mv.how + "</p>";
+          document.getElementById("stage").innerHTML = poseBlock(mv) + '<h2 class="cue-name">' + mv.name + "</h2><p>" + mv.how + "</p>";
           speak(mv.say);
           i += 1;
           state.run.timeout = setTimeout(step, 5000);
@@ -894,7 +895,7 @@
       return '<div class="stamp-badge' + (got ? " got" : "") + '">' + (got ? "★ " : "") + s.name + "</div>";
     }).join("");
     root.innerHTML =
-      '<figure class="hero"><img src="' + u("images/circus-ribbons.jpg") + '" alt="Prize ribbons on navy cloth"><figcaption>Prize board</figcaption></figure>' +
+      '<figure class="photo-plate"><img src="' + u("images/circus-ribbons.jpg") + '" alt="Prize ribbons on navy cloth" width="320" height="240"><figcaption>Prize board</figcaption></figure>' +
       '<article class="panel"><p class="kicker">Collectibles, not grades</p><h1>Ribbon Board</h1>' +
       "<p>Stars collected: <strong>" + state.progress.stars + "</strong></p></article>" +
       '<article class="panel"><h2>Ribbons</h2><div class="collection">' + ribbons + "</div></article>" +
@@ -915,8 +916,17 @@
     window.addEventListener("hs-mute", function (ev) {
       applyQuiet(!!(ev.detail && ev.detail.muted), true);
     });
+    if (window.HS && typeof window.HS.followMute === "function") {
+      window.HS.followMute(function (on) { applyQuiet(!!on, true); });
+    } else {
+      document.documentElement.dataset.appQuiet = state.quiet ? "1" : "0";
+    }
     document.getElementById("home-btn-top").addEventListener("click", function () { go("home"); });
     document.getElementById("quiet-btn").addEventListener("click", function () {
+      if (window.HS && typeof window.HS.toggleMute === "function") {
+        window.HS.toggleMute();
+        return;
+      }
       applyQuiet(!readQuiet(), false);
     });
     document.getElementById("band-chip").addEventListener("click", function () {

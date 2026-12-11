@@ -3,27 +3,71 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#8e1d1a">
-  <meta name="description" content="Circus Parade movement app: follow-the-leader, freeze band, step counting, and lap rhymes. Offline homeschool practice.">
-  <title>Circus Parade — Movement</title>
+  <meta name="theme-color" content="#1f4a36">
+  <meta name="description" content="Fieldhouse Coach movement gym: Circus Parade drills, freeze band, step counting, and practice timer. Offline homeschool practice.">
+  <title>Fieldhouse Coach — Movement</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip" href="#view">Skip to activity</a>
-  <header class="top">
-    <button type="button" class="icon-btn" id="home-btn-top" aria-label="Parade home">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M32 10L8 30h6v24h16V38h4v16h16V30h6z"/></svg>
-    </button>
-    <div class="brand">
-      <strong>Circus Parade</strong>
-      <span>Movement · ribbons, not grades</span>
+  <div class="gym" id="gym">
+    <p class="untested-banner" role="note">Untested, awaiting parent test.</p>
+    <header class="mast">
+      <button type="button" class="icon-btn" id="home-btn-top" aria-label="Parade home">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M32 10L8 30h6v24h16V38h4v16h16V30h6z"/></svg>
+      </button>
+      <div class="brand">
+        <p class="kicker">Fieldhouse Coach</p>
+        <strong>Circus Parade</strong>
+        <span>Movement · hardwood drills</span>
+      </div>
+      <div class="mast-actions">
+        <button type="button" class="chip" id="band-chip" hidden>Band</button>
+        <span class="stars" id="star-count" title="Stars collected">0</span>
+        <button type="button" class="icon-btn" id="quiet-btn" aria-label="Toggle sound"></button>
+      </div>
+    </header>
+    <div class="court-hero" aria-hidden="true">
+      <svg viewBox="0 0 720 200" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <defs>
+          <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d8b57c"/>
+            <stop offset="1" stop-color="#8a6230"/>
+          </linearGradient>
+          <radialGradient id="lamp" cx="50%" cy="0%" r="72%">
+            <stop offset="0" stop-color="#f3ead6" stop-opacity="0.55"/>
+            <stop offset="1" stop-color="#8a6230" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="720" height="200" fill="url(#floor)"/>
+        <g stroke="#b8894a" stroke-width="1" opacity="0.55">
+          <line x1="36" y1="0" x2="36" y2="200"/><line x1="72" y1="0" x2="72" y2="200"/>
+          <line x1="108" y1="0" x2="108" y2="200"/><line x1="144" y1="0" x2="144" y2="200"/>
+          <line x1="180" y1="0" x2="180" y2="200"/><line x1="216" y1="0" x2="216" y2="200"/>
+          <line x1="252" y1="0" x2="252" y2="200"/><line x1="288" y1="0" x2="288" y2="200"/>
+          <line x1="324" y1="0" x2="324" y2="200"/><line x1="360" y1="0" x2="360" y2="200"/>
+          <line x1="396" y1="0" x2="396" y2="200"/><line x1="432" y1="0" x2="432" y2="200"/>
+          <line x1="468" y1="0" x2="468" y2="200"/><line x1="504" y1="0" x2="504" y2="200"/>
+          <line x1="540" y1="0" x2="540" y2="200"/><line x1="576" y1="0" x2="576" y2="200"/>
+          <line x1="612" y1="0" x2="612" y2="200"/><line x1="648" y1="0" x2="648" y2="200"/>
+          <line x1="684" y1="0" x2="684" y2="200"/>
+        </g>
+        <rect width="720" height="200" fill="url(#lamp)"/>
+        <rect x="18" y="18" width="684" height="164" fill="none" stroke="#1f4a36" stroke-width="8" rx="6"/>
+        <rect x="18" y="18" width="168" height="164" fill="#1f4a36" fill-opacity="0.18"/>
+        <path d="M186 42 L186 158 L78 186 L78 14 Z" fill="none" stroke="#d4783a" stroke-width="5"/>
+        <circle cx="186" cy="100" r="46" fill="none" stroke="#efe6d4" stroke-width="4"/>
+        <circle cx="360" cy="100" r="28" fill="none" stroke="#efe6d4" stroke-width="3"/>
+        <line x1="360" y1="18" x2="360" y2="182" stroke="#efe6d4" stroke-width="3"/>
+        <rect x="534" y="28" width="148" height="44" rx="6" fill="#163528"/>
+        <rect x="542" y="36" width="52" height="28" rx="4" fill="#2a2218"/>
+        <rect x="622" y="36" width="52" height="28" rx="4" fill="#2a2218"/>
+        <text x="568" y="58" text-anchor="middle" fill="#d4783a" font-size="22" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="800">12</text>
+        <text x="648" y="58" text-anchor="middle" fill="#efe6d4" font-size="22" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="800">08</text>
+      </svg>
     </div>
-    <button type="button" class="chip" id="band-chip" hidden>Band</button>
-    <span class="stars" id="star-count" title="Stars collected">0</span>
-    <button type="button" class="icon-btn" id="quiet-btn" aria-label="Toggle sound"></button>
-  </header>
-  <p class="untested-banner" role="note">Untested, awaiting parent test.</p>
-  <main id="view"></main>
+    <main id="view"></main>
+  </div>
   <div class="toast" id="toast" hidden></div>
   <script src="content.js"></script>
   <script src="audio.js"></script>

@@ -6,12 +6,13 @@ Plug this folder in as subject `movement`. Do not rewrite files here unless the 
 - URL: `/homeschool/apps/movement/` (GitHub Pages: `/tech-learning/homeschool/apps/movement/`)
 - Entry: `index.html`
 - Theme name to show in nav: **Circus Parade**
+- Visual chrome: **Fieldhouse Coach** (hardwood gym floor). Drill copy stays Circus Parade.
 - Home blurb: Join the parade. Earn ribbons. Follow-the-leader, freeze band, step counts, lap rhymes.
 
 ## Contract
 - Band: `?band=` (`baby` | `toddler` | `preschool` | `early` | `primary` | `upper`). Else `localStorage['hs.band']`. Else in-app picker. No exact ages on screen.
 - Progress: `HS.progressKey('movement')` (`hs.progress.<folder>.movement`) — `{ stars, ribbons[], stamps[], done{}, updated }`. Stars/ribbons/stamps only; never grades.
-- Quiet toggle: `localStorage['hs.movement.quiet']`
+- Quiet toggle: kit `HS.muted()` / `hs.mute` is the contract. `HS.followMute` silences WebAudio and speech and sets `html[data-app-quiet]`. Standalone still mirrors `localStorage['hs.movement.quiet']`. A standalone quiet button calls `HS.toggleMute()` when the kit is loaded.
 - Precache: read `assets.json` → `files`. Standalone `sw.js` precaches that list. Do **not** register it inside the learner runner (`dataset.runner`).
 - Visible banner: “Untested, awaiting parent test.” (not screen-reader-only).
 - Images: `images.json` slots. Generated stills ship in `images/`.

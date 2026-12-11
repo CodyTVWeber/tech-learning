@@ -1,0 +1,245 @@
+import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import {
+  BASE,
+  assertNoHorizontalOverflow,
+  clickKitMuteExpectQuiet,
+  offlineReloadToddler,
+  trackErrFailed,
+} from "./helpers.js";
+
+function onErrors(page, bucket) {
+  page.on("pageerror", (err) => bucket.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") bucket.push(msg.text());
+  });
+}
+
+async function noHorizontalOverflow(page) {
+  const box = await page.evaluate(() => {
+    const root = document.documentElement;
+    const body = document.body;
+    return {
+      root: root.scrollWidth <= root.clientWidth + 1,
+      body: body.scrollWidth <= body.clientWidth + 1,
+      sw: root.scrollWidth,
+      cw: root.clientWidth,
+    };
+  });
+  expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
+  expect(box.body).toBe(true);
+}
+
+async function minTarget(page, selector) {
+  const box = await page.locator(selector).first().boundingBox();
+  expect(box, selector).toBeTruthy();
+  expect(box.height, selector + " height").toBeGreaterThanOrEqual(56);
+  expect(box.width, selector + " width").toBeGreaterThanOrEqual(56);
+  return box;
+}
+
+async function cueSize(page) {
+  return page.locator(".cue-name, .move-stage h2, .counter, .timer").first().evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      fontSize: parseFloat(style.fontSize),
+      tabular: /tabular-nums/.test(style.fontVariantNumeric),
+      tracking: style.letterSpacing,
+    };
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.clear(); } catch (e) {}
+  });
+});
+
+test("standalone movement shows a band picker, then the fieldhouse on a phone", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/movement/index.html", { waitUntil: "load" });
+  await expect(page.locator("h1")).toContainText("Who is marching?");
+  await expect(page.locator(".untested-banner")).toHaveText(/Untested, awaiting parent test/);
+  await expect(page.locator(".kicker").first()).toContainText("Fieldhouse Coach");
+  await expect(page.locator("[data-band]").first()).toBeVisible();
+  await expect(page.locator(".court-hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
+  await noHorizontalOverflow(page);
+  await minTarget(page, "[data-band]");
+
+  await page.locator('[data-band="toddler"]').click();
+  await expect(page.locator("h1")).toContainText("Circus Parade");
+  await expect(page.locator(".card").first()).toBeVisible();
+  await expect(page.locator(".court-hero")).toBeVisible();
+  await minTarget(page, ".card");
+  await minTarget(page, "#quiet-btn");
+  await minTarget(page, "#home-btn-top");
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-mobile-390x844.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("desktop fieldhouse uses two columns and stays on screen", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + "apps/movement/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator("h1")).toContainText("Circus Parade");
+  await expect(page.locator(".grid .card").first()).toBeVisible();
+  const cols = await page.locator(".grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
+  expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-desktop-1280x800.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("URL band, hash, and query params open the named drill", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/movement/index.html?band=preschool#freeze", { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveAttribute("data-band", "preschool");
+  await expect(page.locator("h1")).toContainText("Freeze Band");
+  await expect(page.locator("#start")).toBeVisible();
+  await minTarget(page, "#start");
+  await minTarget(page, "#home-btn");
+  await noHorizontalOverflow(page);
+
+  await page.goto(BASE + "apps/movement/index.html?band=primary#count", { waitUntil: "load" });
+  await expect(page.locator("h1")).toContainText("Step Counter");
+  await expect(page.locator("#num")).toHaveText("0");
+  expect(await cueSize(page)).toMatchObject({ tabular: true });
+  const count = await cueSize(page);
+  expect(count.fontSize).toBeGreaterThanOrEqual(40);
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("follow-the-leader cues are across-the-room readable with 56px targets", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/movement/index.html?band=toddler", { waitUntil: "load" });
+  await page.locator('[data-go="parade"]').click();
+  await expect(page.locator("h1")).toContainText("Join the Parade");
+  await expect(page.locator(".cue-name")).toContainText("Tap start");
+  const ready = await cueSize(page);
+  expect(ready.fontSize).toBeGreaterThanOrEqual(40);
+  await minTarget(page, "#go-btn");
+  await minTarget(page, "#next-btn");
+  await page.locator("#go-btn").click();
+  await expect(page.locator(".cue-name")).not.toHaveText("Tap start");
+  await expect(page.locator(".pose-still")).toBeVisible();
+  const pose = await page.locator(".pose-wrap").evaluate((el) => {
+    const img = el.querySelector("img");
+    const style = getComputedStyle(el);
+    return {
+      ratio: style.aspectRatio,
+      fit: img && getComputedStyle(img).objectFit,
+    };
+  });
+  expect(pose.fit).toBe("contain");
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("practice timer uses tabular numbers and a 56px start control", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/movement/index.html?band=early#practice", { waitUntil: "load" });
+  await expect(page.locator("h1")).toContainText("Practice Tent");
+  await expect(page.locator("#clock")).toHaveText(/5:00|10:00|\d:\d\d/);
+  const clock = await page.locator("#clock").evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      fontSize: parseFloat(style.fontSize),
+      tabular: /tabular-nums/.test(style.fontVariantNumeric),
+    };
+  });
+  expect(clock.tabular).toBe(true);
+  expect(clock.fontSize).toBeGreaterThanOrEqual(40);
+  await minTarget(page, "#start");
+  await minTarget(page, "#min5");
+  await page.locator("#start").click();
+  await expect(page.locator("#clock")).toBeVisible();
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("step counter, freeze band, and wagon watch keep existing drills", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/movement/index.html?band=toddler#count", { waitUntil: "load" });
+  await expect(page.locator("h1")).toContainText("Step Counter");
+  await page.locator("#step").click();
+  await expect(page.locator("#num")).toHaveText("1");
+  await minTarget(page, "#step");
+
+  await page.locator("#home-btn").click();
+  await page.locator('[data-go="freeze"]').click();
+  await expect(page.locator("h1")).toContainText("Freeze Band");
+  await page.locator("#start").click();
+  await expect(page.locator("#stage")).toBeVisible();
+
+  await page.locator("#home-btn").click();
+  await page.locator('[data-go="peek"]').click();
+  await expect(page.locator("h1")).toContainText("Wagon Watch");
+  await page.locator("#flap").click();
+  await expect(page.locator("#flap")).toHaveAttribute("aria-expanded", "true");
+  await page.locator("#toot").click();
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("progress writes a privacy-safe movement key", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/movement/index.html?band=toddler#count", { waitUntil: "load" });
+  await page.locator('[data-t="2"]').click();
+  await page.locator("#step").click();
+  await page.locator("#step").click();
+  await expect(page.locator("#room-win")).toBeVisible();
+  await page.locator("#room-win").click();
+  const stored = await page.evaluate(() => {
+    const raw = localStorage.getItem("hs.progress.standalone.movement");
+    return raw ? JSON.parse(raw) : null;
+  });
+  expect(stored).toBeTruthy();
+  expect(stored.stars).toBeGreaterThanOrEqual(1);
+  expect(stored.ribbons).toContain("blue");
+  expect(JSON.stringify(stored)).not.toMatch(/Joey|Theo|Bella|grade|birthday|last name/i);
+  expect(errors).toEqual([]);
+});
+
+test("runner hides the mast and kit mute reports quiet", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "Theo/play.html?app=movement&band=primary", { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveAttribute("data-runner", "1");
+  await expect(page.locator("header.mast")).toBeHidden();
+  await expect(page.locator(".untested-banner")).toBeHidden();
+  await expect(page.locator(".hs-banner")).toContainText(/Untested, awaiting parent test/);
+  await expect(page.locator("h1")).toContainText("Circus Parade");
+  await expect(page.locator(".court-hero")).toBeVisible();
+  await noHorizontalOverflow(page);
+  await clickKitMuteExpectQuiet(page);
+  expect(errors).toEqual([]);
+});
+
+test("standalone toddler movement reloads offline", async ({ page, context }) => {
+  const errors = [];
+  const failed = [];
+  onErrors(page, errors);
+  trackErrFailed(page, failed);
+  await offlineReloadToddler(page, context, "movement", failed);
+  await expect(page.locator("h1")).toContainText(/Circus Parade|Who is marching/);
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
