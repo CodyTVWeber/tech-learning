@@ -14,8 +14,8 @@ Plug this folder in as subject `movement`. Do not rewrite files here unless the 
 - Progress: `HS.progressKey('movement')` (`hs.progress.<folder>.movement`) — `{ stars, ribbons[], stamps[], done{}, updated }`. Stars/ribbons/stamps only; never grades.
 - Quiet toggle: kit `HS.muted()` / `hs.mute` is the contract. `HS.followMute` silences WebAudio and speech and sets `html[data-app-quiet]`. Standalone still mirrors `localStorage['hs.movement.quiet']`. A standalone quiet button calls `HS.toggleMute()` when the kit is loaded.
 - Precache: read `assets.json` → `files`. Standalone `sw.js` precaches that list. Do **not** register it inside the learner runner (`dataset.runner`).
-- Visible “Untested, awaiting parent test.” plaque lives **inside** the gym mast (not a stacked strip above the header). Hidden in the runner; the kit banner remains. Not screen-reader-only.
-- At `max-width: 719px` (phone floor `390×844`) the mast folds band chip, stars, sound, and the untested plaque into an accessible **Menu** hamburger (`#menu-btn` / `#mast-menu`, `aria-expanded`, Escape to close). Home, title, and primary drill controls stay on screen. Coach notes, bag check, extra rhymes, count skips, and stamps sit in `<details class="fold extras">`. Desktop (`1280×800`) keeps the full mast. Standalone cache is `hs-movement-v6`.
+- Visible “Untested, awaiting parent test.” fieldhouse tag lives **inside** the gym mast (not a stacked strip above the header). Muted forest/chalk locker stamp — not a loud orange pill. Hidden in the runner; the kit banner remains. Not screen-reader-only.
+- At `max-width: 719px` (phone floor `390×844`) the mast folds band chip, stars, sound, and the untested tag into an accessible **Menu** hamburger (`#menu-btn` / `#mast-menu`, `aria-expanded`, Escape to close). Home, title, and primary drill controls stay on screen. Coach notes, bag check, extra rhymes, count skips, and stamps sit in `<details class="fold extras">`. Desktop (`1280×800`) keeps the full mast. Standalone cache is `hs-movement-v7`.
 - Images: `images.json` slots. Generated stills ship in `images/`.
 
 ## Coverage

@@ -119,22 +119,22 @@ body {
 .untested-banner {
   display: block;
   margin: 0;
-  padding: 6px 10px;
-  max-width: 11.5rem;
+  padding: 5px 9px;
+  max-width: 11.25rem;
   font-family: var(--display);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.25;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
   text-align: center;
   text-wrap: balance;
   text-transform: uppercase;
-  background: var(--amber);
-  color: var(--ink);
-  border-radius: var(--r-in);
+  background: rgb(32 52 42 / 0.62);
+  color: rgb(226 216 196 / 0.82);
+  border-radius: 2px;
   box-shadow:
-    0 0 0 1px oklch(0.55 0.12 55 / 0.35),
-    inset 0 1px 0 rgb(255 255 255 / 0.35);
+    0 0 0 1px rgb(196 176 140 / 0.22),
+    inset 0 1px 0 rgb(239 230 212 / 0.1);
 }
 
 header.mast {
@@ -236,8 +236,8 @@ header.mast {
 
 .field-plaque {
   position: absolute;
-  right: 10px;
-  top: 48px;
+  top: calc(100% * 50 / 300 + 4px);
+  right: calc(100% * 36 / 720);
   z-index: 1;
   min-width: 118px;
   padding: 8px 10px 10px;
@@ -250,6 +250,16 @@ header.mast {
     0 0 0 3px #2a2218,
     0 8px 16px hsl(var(--sh) / 0.35);
   line-height: 1.2;
+}
+.field-plaque::before {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: -5px;
+  height: 5px;
+  background: linear-gradient(#d4b07a, #8a6230);
+  border-radius: 1px 1px 0 0;
 }
 .plaque-kicker {
   margin: 0 0 2px;
@@ -271,15 +281,18 @@ header.mast {
 .plaque-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 0;
   margin: 0;
+  background: #0e0c09;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px oklch(0.7 0.08 70 / 0.28);
 }
 .plaque-stats div {
-  background: #0e0c09;
   padding: 4px 6px 6px;
-  border-radius: 2px;
   text-align: center;
-  box-shadow: inset 0 0 0 1px oklch(0.7 0.08 70 / 0.28);
+}
+.plaque-stats div:first-child {
+  box-shadow: inset -1px 0 0 oklch(0.7 0.08 70 / 0.28);
 }
 .plaque-stats dt {
   font-family: var(--display);
@@ -1024,8 +1037,6 @@ html[data-app-quiet="1"] .beat-lamp.on {
     margin-top: 20px;
   }
   .field-plaque {
-    top: 56px;
-    right: 16px;
     min-width: 136px;
   }
 }
@@ -1100,9 +1111,6 @@ html[data-app-quiet="1"] .beat-lamp.on {
   }
   .court-hero { min-height: 0; }
   .field-plaque {
-    top: 10px;
-    bottom: auto;
-    right: 8px;
     min-width: 96px;
     max-width: 42%;
     padding: 6px 8px 8px;
