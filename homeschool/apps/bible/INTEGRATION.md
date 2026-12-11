@@ -17,6 +17,7 @@ Theme: a shepherd’s hillside, drawn as an **illuminated scripture desk** (ivor
 - Registers `sw.js` scoped to this folder so the app can run offline on its own, unless `document.documentElement.dataset.runner === "1"` (the learner runner already controls the page).
 - Standalone screens keep “Untested, awaiting parent test.” as a quiet desk colophon (`.colophon`), not a gold strip at the top. The kit banner covers the runner (`html[data-runner]`); the app hides its own mast and colophon there.
 - At `390×844`, secondary mast controls (band chip, kicker) and extra dock tabs (Stories, Books, Heart) fold into an accessible hamburger (`aria-label="Menu"`, `#hill-menu`). Fold and Memory stay on the dock. The runner hides the mast, so the hamburger sits on the dock there. Settings and extras (translation, flock) collapse behind `<details>` on small screens and stay open from `720px`.
+- Standalone service worker cache is `hs-bible-v5`. Verse text sits in a parchment `.verse-card`; path chips and done-rows stay quiet (no gold/olive status blobs).
 
 Offline check (Playwright): load `index.html`, wait for the service worker, set offline, reload, pick a band, play Memory and a story. Passed.
 
