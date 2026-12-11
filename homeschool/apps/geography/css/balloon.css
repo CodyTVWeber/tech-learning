@@ -143,11 +143,15 @@ body.band-early .touch {
 
 .app-shell {
   min-height: 100dvh;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
 }
 
 .topbar {
+  position: relative;
+  z-index: 21;
   flex: 0 0 auto;
   background: var(--sea-deep);
   color: var(--foam);
@@ -161,6 +165,7 @@ body.band-early .touch {
   align-items: center;
   gap: 8px;
   width: 100%;
+  min-width: 0;
   min-height: var(--target);
   padding: 4px 10px;
   background:
@@ -169,12 +174,128 @@ body.band-early .touch {
 }
 
 .topbar-tools {
-  display: flex;
+  display: none;
   flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   margin-left: auto;
   flex: none;
+}
+
+.menu-btn {
+  position: relative;
+  z-index: 20;
+  flex: 0 0 auto;
+  margin-left: auto;
+  width: var(--target);
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 14px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-bars {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 22px;
+  height: 16px;
+}
+
+.menu-bars span {
+  display: block;
+  height: 2px;
+  background: var(--foam);
+  border-radius: 1px;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu-bars span {
+    transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease);
+  }
+}
+
+.menu-btn[aria-expanded="true"] .menu-bars span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+.menu-btn[aria-expanded="true"] .menu-bars span:nth-child(2) {
+  opacity: 0;
+}
+.menu-btn[aria-expanded="true"] .menu-bars span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  background: hsl(var(--sh) / 0.42);
+}
+
+.menu-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 19;
+  width: min(320px, 92vw);
+  max-width: 100%;
+  height: 100dvh;
+  overflow: auto;
+  padding: 72px 14px 24px;
+  background: var(--vellum);
+  color: var(--ink);
+  box-shadow:
+    -12px 0 28px hsl(var(--sh) / 0.28),
+    inset 1px 0 0 var(--vellum-edge);
+}
+
+.menu-drawer[hidden],
+.menu-backdrop[hidden] {
+  display: none;
+}
+
+.menu-kicker {
+  margin: 0 0 10px;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brass-deep);
+  font-weight: 700;
+}
+
+.menu-drawer .stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--sea-deep);
+  margin: 0 0 12px;
+}
+
+.menu-drawer .icon-btn {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0 0 8px;
+  background: var(--sea);
+  color: var(--foam);
+  box-shadow: var(--edge), var(--ring);
+}
+
+.menu-drawer .icon-btn[aria-pressed="true"] {
+  background: var(--table-deep);
+}
+
+body.menu-open {
+  overflow: hidden;
 }
 
 .brand {
@@ -320,18 +441,19 @@ html[data-runner] .app-shell {
 .geo-hero {
   display: block;
   width: 100%;
+  max-width: 100%;
   margin: 0;
   line-height: 0;
   overflow: hidden;
   background: var(--table-deep);
-  aspect-ratio: 720 / 280;
+  aspect-ratio: 720 / 240;
 }
 .geo-hero svg,
 .geo-hero img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .picker-shell {
@@ -531,10 +653,53 @@ h2 { font-size: 1.25rem; }
   background: color-mix(in oklab, var(--brass) 16%, var(--vellum-lit));
 }
 
-@media (max-width: 899px) {
+@media (max-width: 879px) {
   .band-card[data-band="primary"] {
     grid-column: 1 / -1;
   }
+}
+
+.extras-fold {
+  margin: 0 0 12px;
+  background: color-mix(in oklab, var(--vellum) 88%, var(--table));
+  border-radius: var(--r-in);
+  box-shadow: var(--ring);
+  min-width: 0;
+}
+
+.extras-fold > summary {
+  list-style: none;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--sea-deep);
+  padding: 8px 12px;
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+}
+
+.extras-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.extras-fold > summary::after {
+  content: "";
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--brass-deep);
+  border-bottom: 2px solid var(--brass-deep);
+  transform: rotate(45deg);
+}
+
+.extras-fold[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: 6px;
+}
+
+.extras-body {
+  padding: 0 12px 12px;
+  min-width: 0;
 }
 
 .band-card-summit {
@@ -958,6 +1123,11 @@ path[data-feature].glow {
   }
 }
 
+@media (max-width: 879px) {
+  .topbar-tools { display: none; }
+  .menu-btn { display: flex; }
+}
+
 @media (max-width: 640px) {
   .topbar-inner {
     padding: 4px 8px;
@@ -976,13 +1146,8 @@ path[data-feature].glow {
     text-overflow: ellipsis;
   }
   .compass-mark { width: 28px; height: 28px; }
-  .stats { display: none; }
-  .topbar-tools {
-    margin-left: auto;
-    width: auto;
-    flex-wrap: nowrap;
-  }
-  .geo-hero { aspect-ratio: 720 / 260; }
+  .topbar-tools { display: none; }
+  .geo-hero { aspect-ratio: 720 / 240; }
   .picker-copy h1 { font-size: 1.35rem; }
   .hero { margin-bottom: 8px; }
   .hero figcaption {
@@ -1012,6 +1177,14 @@ path[data-feature].glow {
 }
 
 @media (min-width: 880px) {
+  .menu-btn,
+  .menu-drawer,
+  .menu-backdrop {
+    display: none;
+  }
+  .topbar-tools {
+    display: flex;
+  }
   .flight-list {
     grid-template-columns: 1fr 1fr;
   }
@@ -1024,18 +1197,35 @@ path[data-feature].glow {
     margin: 0 auto;
     width: 100%;
   }
+  .band-card-summit {
+    grid-column: auto;
+  }
   .picker-copy {
     max-width: 1100px;
     margin: 0 auto;
     width: 100%;
-    padding-left: 16px;
-    padding-right: 16px;
+    padding: 8px 16px 6px;
+  }
+  .picker-copy h1 {
+    font-size: 1.35rem;
+    margin-bottom: 4px;
   }
   .geo-hero {
     max-width: 1100px;
     margin: 0 auto;
-    aspect-ratio: 720 / 280;
+    aspect-ratio: 720 / 240;
     height: auto;
+  }
+  .extras-fold > summary {
+    display: none;
+  }
+  .extras-fold {
+    background: transparent;
+    box-shadow: none;
+    margin: 0 0 12px;
+  }
+  .extras-body {
+    padding: 0;
   }
 }
 
@@ -1055,5 +1245,12 @@ path[data-feature].glow {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+  .menu-btn[aria-expanded="true"] .menu-bars span:nth-child(1),
+  .menu-btn[aria-expanded="true"] .menu-bars span:nth-child(3) {
+    transform: none;
+  }
+  .menu-btn[aria-expanded="true"] .menu-bars span:nth-child(2) {
+    opacity: 1;
   }
 }

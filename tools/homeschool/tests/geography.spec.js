@@ -15,15 +15,41 @@ async function noHorizontalOverflow(page) {
   const box = await page.evaluate(() => {
     const root = document.documentElement;
     const body = document.body;
+    const iw = window.innerWidth;
     return {
       root: root.scrollWidth <= root.clientWidth + 1,
       body: body.scrollWidth <= body.clientWidth + 1,
+      inner: root.scrollWidth <= iw + 1,
       sw: root.scrollWidth,
       cw: root.clientWidth,
+      iw: iw,
     };
   });
   expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
   expect(box.body).toBe(true);
+  expect(box.inner, "scrollWidth " + box.sw + " innerWidth " + box.iw).toBe(true);
+}
+
+async function noClip(page) {
+  const clipped = await page.evaluate(() => {
+    const vw = window.innerWidth;
+    const bad = [];
+    const nodes = document.body.querySelectorAll("*");
+    for (const el of nodes) {
+      if (el.classList.contains("skip")) continue;
+      if (el.hasAttribute("hidden")) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      if (r.right > vw + 1.5) {
+        const name = (el.className && String(el.className).trim()) || el.tagName;
+        bad.push(name + " right=" + Math.round(r.right) + " vw=" + vw);
+      }
+    }
+    return bad.slice(0, 10);
+  });
+  expect(clipped, "clipped: " + clipped.join("; ")).toEqual([]);
 }
 
 async function minTarget(page, selector) {
@@ -89,10 +115,12 @@ test("geography landing is a compact chart table on a phone", async ({ page }) =
   });
   expect(title.size, "display title not 13px").toBeGreaterThanOrEqual(18);
 
-  const log = await page.locator(".topbar .icon-btn").first().boundingBox();
-  expect(log.height).toBeGreaterThanOrEqual(56);
-  expect(log.width).toBeGreaterThanOrEqual(56);
-  expect(Math.abs(title.y - log.y), "title and tools on one row").toBeLessThan(24);
+  const menu = await page.locator(".topbar .menu-btn").first().boundingBox();
+  expect(menu.height).toBeGreaterThanOrEqual(56);
+  expect(menu.width).toBeGreaterThanOrEqual(56);
+  expect(Math.abs(title.y - menu.y), "title and tools on one row").toBeLessThan(24);
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
+  await expect(page.locator(".topbar-tools")).toBeHidden();
 
   const baby = await page.locator('[data-band="baby"] strong').boundingBox();
   const toddler = await page.locator('[data-band="toddler"] strong').boundingBox();
@@ -120,9 +148,10 @@ test("geography landing is a compact chart table on a phone", async ({ page }) =
   const last = await page.locator(".band-card-summit").boundingBox();
   expect(last.y + last.height, "cards fill the mobile fold").toBeGreaterThan(844 * 0.78);
   await noHorizontalOverflow(page);
+  await noClip(page);
 
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/geography-r1-mobile.png", fullPage: false });
+  await page.screenshot({ path: "/opt/cursor/artifacts/geography-r2-mobile.png", fullPage: false });
   expect(errors).toEqual([]);
 });
 
@@ -156,8 +185,15 @@ test("geography landing holds craft at desktop width", async ({ page }) => {
   await expect(page.locator(".geo-hero svg")).toBeVisible();
   await expect(page.locator(".band-card-summit")).toBeVisible();
   await expect(page.locator(".untested-banner")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeHidden();
+  const cols = await page.locator(".band-grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
+  expect(cols.split(" ").length).toBe(3);
+  const upper = await page.locator(".band-card-summit").boundingBox();
+  expect(upper.y + upper.height, "Upper band above the desktop fold").toBeLessThanOrEqual(800);
+  await noHorizontalOverflow(page);
+  await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/geography-r1-desktop.png", fullPage: false });
+  await page.screenshot({ path: "/opt/cursor/artifacts/geography-r2-desktop.png", fullPage: false });
   expect(errors).toEqual([]);
 });
 
@@ -197,7 +233,8 @@ test("geography keeps band query, hash screens, and runner chrome hidden", async
   await page.goto(BASE + "apps/geography/?band=early", { waitUntil: "load" });
   await expect(page.locator(".flight-btn").first()).toBeVisible();
   await expect(page).toHaveURL(/band=early/);
-  await page.getByRole("button", { name: "Log" }).click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("dialog", { name: "Expedition menu" }).getByRole("button", { name: "Log" }).click();
   await expect(page.locator("h2")).toContainText("Expedition log");
   await expect(page).toHaveURL(/#stamps/);
 
@@ -210,6 +247,51 @@ test("geography keeps band query, hash screens, and runner chrome hidden", async
   await expect(page.locator(".geo-hero")).toHaveCount(0);
   await expect(page.locator(".flight-btn").first()).toBeVisible();
   await clickKitMuteExpectQuiet(page);
+  expect(errors).toEqual([]);
+});
+
+test("geography 390 hamburger toggles with no sideways scroll", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/geography/", { waitUntil: "load" });
+
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await expect(menu).toBeVisible();
+  await minTarget(page, ".menu-btn");
+  const drawer = page.getByRole("dialog", { name: "Expedition menu" });
+  await expect(drawer).toBeHidden();
+  await noHorizontalOverflow(page);
+  await noClip(page);
+
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Log" })).toBeVisible();
+  await expect(drawer.getByRole("button", { name: /Sound|Off/ })).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Band" })).toBeVisible();
+  await minTarget(page, "#geo-menu .icon-btn");
+  await noHorizontalOverflow(page);
+  await noClip(page);
+
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(drawer).toBeHidden();
+  await noHorizontalOverflow(page);
+
+  await page.locator('[data-band="early"]').click();
+  await expect(page.locator(".flight-btn").first()).toBeVisible();
+  await expect(page.locator(".extras-fold")).toBeVisible();
+  await expect(page.locator(".extras-fold")).not.toHaveAttribute("open");
+  await expect(page.getByRole("button", { name: "Open the chart" })).toBeVisible();
+  await page.locator(".extras-fold summary").click();
+  await expect(page.locator(".extras-fold")).toHaveAttribute("open");
+  await noHorizontalOverflow(page);
+  await noClip(page);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await noHorizontalOverflow(page);
+  await noClip(page);
   expect(errors).toEqual([]);
 });
 

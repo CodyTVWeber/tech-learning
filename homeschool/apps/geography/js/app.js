@@ -16,6 +16,8 @@
     capQ: null,
     capLive: "",
     capLock: false,
+    menuOpen: false,
+    songId: null,
   };
 
   function assetUrl(path) {
@@ -61,6 +63,36 @@
 
   function inRunner() {
     return document.documentElement.dataset.runner === "1";
+  }
+
+  function wide() {
+    return window.matchMedia("(min-width: 880px)").matches;
+  }
+
+  function extrasBlock(inner, label) {
+    return (
+      '<details class="extras-fold"' + (wide() ? " open" : "") + ">" +
+        '<summary class="touch">' + (label || "More on this table") + "</summary>" +
+        '<div class="extras-body">' + inner + "</div>" +
+      "</details>"
+    );
+  }
+
+  function toolButtons() {
+    var p = HSProgress.load();
+    var mute = HSAudio.isMuted();
+    return (
+      '<div class="stats"><span class="stat"><b>' + p.pins.length + "</b> pins</span><span class=\"stat\"><b>" +
+        Object.keys(p.stamps).length + "</b> stamps</span><span class=\"stat\"><b>" + p.stars + "</b> stars</span></div>" +
+      '<button type="button" class="icon-btn touch" data-act="stamps">Log</button>' +
+      '<button type="button" class="icon-btn touch" data-act="mute" aria-pressed="' + mute + '">' + (mute ? "Off" : "Sound") + "</button>" +
+      '<button type="button" class="icon-btn touch" data-act="band">Band</button>'
+    );
+  }
+
+  function closeMenu() {
+    state.menuOpen = false;
+    document.body.classList.remove("menu-open");
   }
 
   var HASH_SCREENS = {
@@ -231,8 +263,8 @@
     if (inRunner()) return "";
     return (
       '<figure class="geo-hero" aria-hidden="true">' +
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" preserveAspectRatio="xMidYMid meet" focusable="false">' +
-          '<image href="' + assetUrl("images/hero-expedition.svg") + '" width="720" height="280" preserveAspectRatio="xMidYMid meet"/>' +
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" preserveAspectRatio="xMidYMid meet" focusable="false">' +
+          '<image href="' + assetUrl("images/hero-expedition.svg") + '" width="720" height="240" preserveAspectRatio="xMidYMid meet"/>' +
         "</svg>" +
       "</figure>"
     );
@@ -240,8 +272,9 @@
 
   function header() {
     if (inRunner()) return "";
-    var p = HSProgress.load();
-    var mute = HSAudio.isMuted();
+    var open = state.menuOpen;
+    var tools = toolButtons();
+    document.body.classList.toggle("menu-open", open);
     return (
       '<header class="topbar"><div class="topbar-inner">' +
         '<div class="brand">' + compassMark() +
@@ -250,13 +283,16 @@
             "<strong>Expedition</strong>" +
           "</div>" +
         "</div>" +
-        '<div class="topbar-tools">' +
-          '<div class="stats"><span class="stat"><b>' + p.pins.length + "</b> pins</span><span class=\"stat\"><b>" +
-            Object.keys(p.stamps).length + "</b> stamps</span><span class=\"stat\"><b>" + p.stars + "</b> stars</span></div>" +
-          '<button type="button" class="icon-btn touch" data-act="stamps">Log</button>' +
-          '<button type="button" class="icon-btn touch" data-act="mute" aria-pressed="' + mute + '">' + (mute ? "Off" : "Sound") + "</button>" +
-          '<button type="button" class="icon-btn touch" data-act="band">Band</button>' +
-        "</div>" +
+        '<button type="button" class="menu-btn icon-btn touch" data-act="menu" aria-expanded="' +
+          (open ? "true" : "false") + '" aria-controls="geo-menu" aria-label="Menu">' +
+          '<span class="menu-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
+        "</button>" +
+        '<div class="topbar-tools">' + tools + "</div>" +
+      "</div>" +
+      '<button type="button" class="menu-backdrop" data-act="menu-close" aria-label="Close menu"' + (open ? "" : " hidden") + "></button>" +
+      '<div id="geo-menu" class="menu-drawer" role="dialog" aria-label="Expedition menu"' +
+        (open ? "" : " hidden") + ">" +
+        '<p class="menu-kicker">Chart case</p>' + tools +
       "</div></header>"
     );
   }
@@ -301,6 +337,16 @@
         "</button>"
       );
     }).join("");
+    var extraInner =
+      (hidesLede() ? "" : '<p class="lede">Original flights aligned to Cycle 3 U.S. geography <em>topics</em>. Public names of states, capitals, and features. No recitation sentences.</p>') +
+      '<div class="photo-row">' +
+        '<img src="' + assetUrl("images/basket-map.jpg") + '" alt="Wicker balloon basket rim with a brass compass and folded map">' +
+        '<img src="' + assetUrl("images/aerial-usa.jpg") + '" alt="High-altitude aerial of North American land and water">' +
+      "</div>" +
+      '<div class="actions">' +
+        '<button type="button" class="brass-btn secondary touch" data-act="songs">Song</button>' +
+        (window.HS && HS.inRunner ? '<button type="button" class="brass-btn secondary touch" data-act="stamps">Log</button>' : "") +
+      "</div>";
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
@@ -308,17 +354,11 @@
           '<h1 class="board-title">Expedition board</h1>' +
           (state.band === "baby" ? '<div class="actions"><button type="button" class="brass-btn touch" data-act="baby">Sky play</button></div>' : "") +
           (pictureBand() ? '<div class="actions"><button type="button" class="brass-btn touch" data-act="pictures">Picture places</button></div>' : "") +
-          (hidesLede() ? "" : '<p class="lede">Original flights aligned to Cycle 3 U.S. geography <em>topics</em>. Public names of states, capitals, and features. No recitation sentences.</p>') +
-          '<div class="photo-row">' +
-            '<img src="' + assetUrl("images/basket-map.jpg") + '" alt="Wicker balloon basket rim with a brass compass and folded map">' +
-            '<img src="' + assetUrl("images/aerial-usa.jpg") + '" alt="High-altitude aerial of North American land and water">' +
-          "</div>" +
+          extrasBlock(extraInner, "Notes and song") +
           '<div class="basket-panel"><div class="flight-list">' + list + "</div>" +
             '<div class="actions">' +
               (state.band === "baby" ? "" : '<button type="button" class="brass-btn touch" data-act="map">Open the chart</button>') +
               (state.band === "upper" ? '<button type="button" class="brass-btn touch" data-act="capitals">All 50 capitals</button>' : "") +
-              '<button type="button" class="brass-btn secondary touch" data-act="songs">Song</button>' +
-              (window.HS && HS.inRunner ? '<button type="button" class="brass-btn secondary touch" data-act="stamps">Log</button>' : "") +
             "</div></div>" +
         "</main></div>";
     HSAudio.wind();
@@ -464,8 +504,11 @@
               '<button type="button" class="brass-btn touch" data-act="melody" data-song="' + song.id + '">Play the tune</button>' +
               '<button type="button" class="brass-btn touch" data-act="talk" data-text="' + encodeURIComponent(song.lyrics) + '">Read the words</button>' +
             "</div>" +
-            '<p>Original words and tune — not a curriculum song.</p>' +
-            '<div class="actions">' + tabs + "</div>" +
+            extrasBlock(
+              "<p>Original words and tune — not a curriculum song.</p>" +
+              '<div class="actions">' + tabs + "</div>",
+              "More songs"
+            ) +
           "</section>" +
         "</main></div>";
   }
@@ -621,10 +664,33 @@
       return;
     }
     var act = t.dataset.act;
+    if (act === "menu") {
+      state.menuOpen = !state.menuOpen;
+      render();
+      requestAnimationFrame(function () {
+        if (state.menuOpen) {
+          var first = document.querySelector("#geo-menu button");
+          if (first) first.focus();
+        } else {
+          var mb = document.querySelector(".menu-btn");
+          if (mb) mb.focus();
+        }
+      });
+      return;
+    }
+    if (act === "menu-close") {
+      closeMenu();
+      render();
+      requestAnimationFrame(function () {
+        var mb = document.querySelector(".menu-btn");
+        if (mb) mb.focus();
+      });
+      return;
+    }
     if (act === "mute") { HSAudio.setMuted(!HSAudio.isMuted()); render(); return; }
-    if (act === "band") { state.band = null; render(); return; }
-    if (act === "stamps") { state.screen = "stamps"; render(); return; }
-    if (act === "hub") { state.screen = "hub"; HSAudio.stopTalk(); render(); return; }
+    if (act === "band") { closeMenu(); state.band = null; render(); return; }
+    if (act === "stamps") { closeMenu(); state.screen = "stamps"; render(); return; }
+    if (act === "hub") { closeMenu(); state.screen = "hub"; HSAudio.stopTalk(); render(); return; }
     if (act === "baby") { state.screen = "baby"; render(); return; }
     if (act === "pictures") { state.screen = "pictures"; render(); return; }
     if (act === "capitals") {
@@ -766,8 +832,35 @@
     else if (state.band === "baby") state.screen = "baby";
     else if (pictureBand()) state.screen = "pictures";
     else state.screen = "hub";
+    closeMenu();
     render();
   });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Escape" || !state.menuOpen) return;
+    closeMenu();
+    render();
+    requestAnimationFrame(function () {
+      var mb = document.querySelector(".menu-btn");
+      if (mb) mb.focus();
+    });
+  });
+
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(min-width: 880px)");
+    var onWide = function (e) {
+      var matches = e && typeof e.matches === "boolean" ? e.matches : mq.matches;
+      document.querySelectorAll(".extras-fold").forEach(function (d) {
+        d.open = matches;
+      });
+      if (matches && state.menuOpen) {
+        closeMenu();
+        render();
+      }
+    };
+    if (mq.addEventListener) mq.addEventListener("change", onWide);
+    else if (mq.addListener) mq.addListener(onWide);
+  }
 
   document.body.className = state.band ? "band-" + state.band : "";
   render();

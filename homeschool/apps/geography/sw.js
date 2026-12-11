@@ -1,4 +1,4 @@
-var CACHE = "hs-geography-v7";
+var CACHE = "hs-geography-v8";
 var ASSETS = [
   "./",
   "./index.html",
