@@ -2,7 +2,7 @@
 
 Theme: a railway of American eras, presented as a **chronicle archive** on a time-traveler’s desk (parchment, indigo ink, brass, wax seals). Each stop is a Cycle 3 *history topic*. Learners collect tickets and brass stamps. Original quizzes, timelines, and songs. Public-domain Preamble and Bill of Rights text is quoted; recitation sentences are not.
 
-Chrome: compact header on standalone pages. `html[data-runner]` hides the app header, untested banner, desk hero, photo strip, and board title so the kit keeps one mute control and one banner. Hero art is an inline SVG (`preserveAspectRatio="xMidYMid meet"`).
+Chrome: compact editorial header on standalone pages. History hides its own untested banner; the kit still shows one banner in the runner. `html[data-runner]` hides the app header, desk hero, photo strip, and board title so the kit keeps one mute control. Hero art is an inline SVG (`preserveAspectRatio="xMidYMid meet"`) with the caption under the artwork, not over it. Band picker uses compact era-edged rows. Stamps / Sound / Band are matte brass hairline controls.
 
 ## Plug-in
 
@@ -13,7 +13,7 @@ Chrome: compact header on standalone pages. `html[data-runner]` hides the app he
 - Mute: `hs.mute` (`1` = muted), same key as the kit. `HS.followMute` zeros the WebAudio master gain, cancels speech, and reports `html[data-app-quiet]`. The standalone Sound button calls `HS.toggleMute()` when the kit is present. `HSAudio.quiet` is true while muted.
 - Do **not** register `sw.js` when `document.documentElement.dataset.runner === "1"`
 - Resolve files with `HS.url(...)` / `dataset.appBase` so the learner runner stays in scope
-- Visible banner on every load: **Untested, awaiting parent test.**
+- History’s own untested banner is hidden. The kit `.hs-banner` still reads **Untested, awaiting parent test.** inside the runner.
 
 ## Bands
 
