@@ -284,16 +284,29 @@ html[data-runner] #app .app-bar { display: none; }
   flex: 1;
   min-height: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 0 var(--space-2) var(--space-2);
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 #app #staff-host svg {
   width: 100%;
   height: auto;
-  max-height: 100%;
   display: block;
+}
+
+#app #staff-host.is-fit {
+  align-items: center;
+}
+
+#app #staff-host.is-fit svg {
+  max-height: 100%;
+}
+
+#app #staff-host.is-long svg {
+  max-height: none;
 }
 
 #app .staff-view.is-countin #staff-host {
@@ -334,6 +347,72 @@ html[data-runner] #app .app-bar { display: none; }
 #app .word-perfect { color: var(--perfect); }
 #app .word-good { color: var(--good); }
 #app .word-miss { color: var(--miss); }
+
+#app .metro-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  min-height: var(--target);
+  width: 100%;
+}
+
+#app .metro-pulse {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: var(--space-2);
+  border-radius: 50%;
+  background: var(--nickel-dark);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+#app .metro-pulse.is-on { background: var(--worklight); }
+#app .metro-pulse.is-accent { background: var(--maple); }
+
+#app .metro-bpm {
+  flex: none;
+  min-width: 3.2ch;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#app .metro-bar button {
+  flex: none;
+  min-width: var(--target);
+}
+
+#app .metro-bar #metro {
+  flex: 1 1 auto;
+}
+
+#app .streak {
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--maple-deep);
+}
+
+#app .report {
+  flex: none;
+  padding: var(--space-2) var(--space-4);
+}
+
+#app .hit-line,
+#app .mark-line,
+#app .tip {
+  margin: 0 0 var(--space-1);
+  font-size: 0.95rem;
+}
+
+#app .tip {
+  font-family: var(--chart);
+  color: var(--ink);
+}
 
 #app .tools {
   flex: none;
@@ -503,6 +582,47 @@ html[data-runner] #app .app-bar { display: none; }
   font-size: 1.45rem;
   line-height: 1.15;
   text-wrap: balance;
+}
+
+#app .sheet h2 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-family: var(--chart);
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+
+#app .load-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+#app .file-btn {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 8px 12px;
+  font-weight: 700;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+#app .sr-file {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#app .stamp-mark {
+  background: var(--paper);
+  border: 1px solid var(--maple-deep);
 }
 
 #app .band-btn,

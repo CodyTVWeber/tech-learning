@@ -20,6 +20,8 @@
     "Leave the rests quiet, and tap when a note arrives.",
     "Try the line again. The drum will wait for your hands."
   ];
+  var BPM_MIN = 40;
+  var BPM_MAX = 200;
 
   var state = {
     band: "",
@@ -32,6 +34,7 @@
     beatDur: 1,
     raf: 0,
     metro: true,
+    bpm: 80,
     lastJudge: "",
     tapWord: "",
     shownCount: "",
@@ -40,7 +43,18 @@
     lineupClicks: [],
     lineupTaps: [],
     lineupMsg: "Tap the pad each time you hear a click.",
-    lineupMs: null
+    lineupMs: null,
+    extraTaps: 0,
+    streak: 0,
+    bestStreak: 0,
+    lastPulseBeat: null,
+    report: null,
+    loopCount: 0,
+    importBuffer: null,
+    importChart: false,
+    importMsg: "",
+    pulseOn: false,
+    pulseAccent: false
   };
   var downs = new Set();
 
@@ -49,9 +63,15 @@
   }
 
   function linesFor(band) {
+    if (global.DrumCatalog) return global.DrumCatalog.forBand(band);
     return (global.DRUM_LINES || []).filter(function (ex) {
       return ex.bands.indexOf(band) !== -1;
     });
+  }
+
+  function groupsFor(band) {
+    if (global.DrumCatalog) return global.DrumCatalog.grouped(band);
+    return { line: linesFor(band), rudiment: [], lesson: [], song: [] };
   }
 
   function windowsFor(band) {
@@ -59,6 +79,13 @@
     if (band === "primary") return { perfect: 0.075, good: 0.15 };
     if (band === "early") return { perfect: 0.09, good: 0.18 };
     return { perfect: 0.1, good: 0.2 };
+  }
+
+  function clampBpm(n) {
+    var bpm = Math.round(Number(n) || 80);
+    if (bpm < BPM_MIN) bpm = BPM_MIN;
+    if (bpm > BPM_MAX) bpm = BPM_MAX;
+    return bpm;
   }
 
   function latencySec() {
@@ -122,8 +149,32 @@
     state.raf = 0;
   }
 
+  function onMetroPulse(beat) {
+    state.pulseOn = true;
+    state.pulseAccent = beat === 0;
+    global.DrumUI.setPulse(beat);
+  }
+
+  function stopIdleMetro() {
+    global.DrumAudio.stopFreeMetro();
+    state.pulseOn = false;
+    state.pulseAccent = false;
+  }
+
+  function startIdleMetro() {
+    if (state.screen !== "play" || state.phase === "run") return;
+    if (!state.metro) {
+      stopIdleMetro();
+      return;
+    }
+    global.DrumAudio.setMetro(state.metro);
+    global.DrumAudio.setMetroBpm(state.bpm);
+    global.DrumAudio.startFreeMetro(state.bpm, onMetroPulse);
+  }
+
   function stopQuiet() {
     cancelFrame();
+    stopIdleMetro();
     global.DrumAudio.stopAll();
     cancelSpeech();
     state.phase = "ready";
@@ -138,9 +189,13 @@
         beats: n.beats,
         rest: !!n.rest,
         dynamic: n.rest ? null : n.dynamic,
+        stick: n.stick || null,
+        grace: n.grace || 0,
+        accent: !!n.accent,
         onset: beat,
         time: null,
-        judge: ""
+        judge: "",
+        offsetMs: null
       };
       beat += n.beats;
       return row;
@@ -152,6 +207,19 @@
     state.endText = "";
     state.stampedThis = false;
     state.lastJudge = "";
+    state.extraTaps = 0;
+    state.report = null;
+    state.lastPulseBeat = null;
+  }
+
+  function adoptExercise(ex) {
+    state.exercise = ex;
+    state.bpm = clampBpm(ex.bpm);
+    if (ex.id !== "import") {
+      state.importBuffer = null;
+      state.importChart = false;
+    }
+    prepare();
   }
 
   function adoptBand(band) {
@@ -162,19 +230,27 @@
     } catch (e) {}
     var list = linesFor(band);
     var saved = loadProgress().lastId;
-    state.exercise = list.filter(function (ex) { return ex.id === saved; })[0] || list[0];
-    prepare();
+    var found = list.filter(function (ex) { return ex.id === saved; })[0] || list[0];
+    adoptExercise(found);
     state.phase = "ready";
     state.screen = "play";
   }
 
-  function mark(i, word) {
+  function mark(i, word, offsetMs) {
     var note = state.notes[i];
     if (!note || note.judge) return;
     note.judge = word;
+    note.offsetMs = offsetMs;
     state.lastJudge = word;
+    if (word === "Perfect" || word === "Good") {
+      state.streak += 1;
+      if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    } else {
+      state.streak = 0;
+    }
     global.DrumUI.setMarker(i, word);
     global.DrumUI.setLive(word);
+    global.DrumUI.setStreak(state.streak);
   }
 
   function judge(now) {
@@ -190,11 +266,14 @@
     if (!best || bestAbs > win.good) {
       state.lastJudge = "Miss";
       state.tapWord = "Miss";
+      state.streak = 0;
+      state.extraTaps += 1;
       global.DrumUI.setLive("Miss");
+      global.DrumUI.setStreak(state.streak);
       return "Miss";
     }
     var word = bestAbs <= win.perfect ? "Perfect" : "Good";
-    mark(best.i, word);
+    mark(best.i, word, (adj - best.time) * 1000);
     state.tapWord = word;
     return word;
   }
@@ -204,7 +283,7 @@
     var adj = now - latencySec();
     state.notes.forEach(function (n) {
       if (n.rest || n.judge || n.time == null) return;
-      if (adj > n.time + win.good) mark(n.i, "Miss");
+      if (adj > n.time + win.good) mark(n.i, "Miss", (adj - n.time) * 1000);
     });
   }
 
@@ -219,12 +298,22 @@
     return now > end + 0.02;
   }
 
+  function pulsePlayhead(raw) {
+    var beat;
+    if (raw < 0) beat = Math.floor(raw + 4);
+    else beat = Math.floor(raw);
+    if (beat === state.lastPulseBeat) return;
+    state.lastPulseBeat = beat;
+    onMetroPulse(((raw < 0 ? beat : beat) % 4 + 4) % 4);
+  }
+
   function frame() {
     if (state.phase !== "run") return;
     var now = global.DrumAudio.now();
     var raw = state.beatDur ? (now - state.t0) / state.beatDur : 0;
     global.DrumUI.movePlayhead(state, raw);
     global.DrumUI.updateHud(state, raw);
+    pulsePlayhead(raw);
     sweep(now);
     if (pieceOver(now)) {
       finish();
@@ -236,6 +325,7 @@
   function beginPiece() {
     if (!state.exercise) return;
     cancelFrame();
+    stopIdleMetro();
     global.DrumAudio.stopAll();
     prepare();
     var ctx = global.DrumAudio.ensure();
@@ -245,7 +335,7 @@
       paint();
       return;
     }
-    var beat = 60 / state.exercise.bpm;
+    var beat = 60 / state.bpm;
     var first = ctx.currentTime + 0.08;
     var t0 = first + 4 * beat;
     state.beatDur = beat;
@@ -257,45 +347,98 @@
     var b;
     for (b = 0; b < clicks; b++) global.DrumAudio.scheduleClick(t0 + b * beat, "metro");
     global.DrumAudio.setMetro(state.metro);
+    if (state.importBuffer) global.DrumAudio.playBuffer(state.importBuffer, t0);
+    else if (state.exercise.backing === "rock") {
+      global.DrumAudio.scheduleGroove(t0, beat, state.totalBeats);
+    }
     state.phase = "run";
     state.screen = "play";
-    var prog = loadProgress();
-    prog.lastId = state.exercise.id;
-    saveProgress(prog);
+    if (state.exercise.id !== "import") {
+      var prog = loadProgress();
+      prog.lastId = state.exercise.id;
+      prog.metroOn = state.metro;
+      saveProgress(prog);
+    }
     paint();
     state.raf = requestAnimationFrame(frame);
+  }
+
+  function writeMastery(summary) {
+    var prog = loadProgress();
+    var id = state.exercise.id;
+    if (id === "import") return prog;
+    prog.lastId = id;
+    prog.stamps = prog.stamps || {};
+    prog.mastery = prog.mastery || {};
+    var prev = prog.mastery[id] || {};
+    var bestRate = Math.max(prev.bestHitRate || 0, summary.hitRate);
+    var bestStreak = Math.max(prev.bestStreak || 0, summary.bestStreak);
+    prog.mastery[id] = {
+      mark: global.DrumScore.markWord(bestRate),
+      bestHitRate: bestRate,
+      bestStreak: bestStreak,
+      runs: (prev.runs || 0) + 1
+    };
+    prog.lastRun = {
+      id: id,
+      landed: summary.landed,
+      need: summary.need,
+      mark: summary.mark
+    };
+    prog.metroOn = state.metro;
+    if (summary.landed > 0) {
+      if (!prog.stamps[id]) prog.stamps[id] = new Date().toISOString();
+      state.stampedThis = true;
+    }
+    saveProgress(prog);
+    return prog;
+  }
+
+  function buildReport(summary) {
+    return {
+      landedLine: global.DrumScore.landedLine(summary),
+      mark: summary.mark,
+      lean: summary.lean,
+      streakLine: summary.bestStreak ? "Best streak this run: " + summary.bestStreak + "." : "",
+      tip: global.DrumScore.tip(summary, state.exercise)
+    };
   }
 
   function finish() {
     if (state.phase !== "run") return;
     cancelFrame();
     global.DrumAudio.stopAll();
+    var summary = global.DrumScore.summarize(state.notes, state.extraTaps, state.bestStreak);
+    writeMastery(summary);
+    var looping = state.exercise.kind === "rudiment";
+    if (looping) {
+      state.loopCount += 1;
+      beginPiece();
+      return;
+    }
     state.phase = "done";
-    var hits = state.notes.filter(function (n) {
-      return n.judge === "Perfect" || n.judge === "Good";
-    });
     var list = linesFor(state.band);
     var idx = Math.max(0, list.findIndex(function (ex) { return ex.id === state.exercise.id; }));
-    state.stampedThis = hits.length > 0;
-    var prog = loadProgress();
-    prog.lastId = state.exercise.id;
-    prog.stamps = prog.stamps || {};
-    if (hits.length > 0) {
-      if (!prog.stamps[state.exercise.id]) prog.stamps[state.exercise.id] = new Date().toISOString();
-      state.endText = PRAISE[idx % PRAISE.length] + " A shed stamp is saved.";
+    if (summary.landed > 0) {
+      state.endText = PRAISE[idx % PRAISE.length] + " " + global.DrumScore.praise(summary);
     } else {
       state.endText = KEEP[idx % KEEP.length];
     }
-    saveProgress(prog);
+    state.report = buildReport(summary);
     paint();
-    speak(state.endText);
+    speak(state.endText + " " + state.report.tip);
+    startIdleMetro();
   }
 
   function stopToReady() {
     stopQuiet();
     if (state.exercise) prepare();
     state.screen = "play";
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.loopCount = 0;
     paint();
+    startIdleMetro();
   }
 
   function lineupFrame() {
@@ -336,6 +479,7 @@
 
   function beginLineup() {
     cancelFrame();
+    stopIdleMetro();
     global.DrumAudio.stopAll();
     var ctx = global.DrumAudio.unlockSync();
     var start = function () {
@@ -395,19 +539,25 @@
       global.DrumAudio.playSnare(now);
       return;
     }
+    var dyn = "mf";
     if (state.phase === "run" && state.t0) {
       var raw = (now - state.t0) / state.beatDur;
       var win = windowsFor(state.band);
+      var near = global.__drums.openNoteNear(now);
+      if (near && state.notes[near.i]) dyn = state.notes[near.i].dynamic || "mf";
       if (raw >= -((win.good / state.beatDur) + 0.02)) judge(now);
     }
-    global.DrumAudio.playSnare(now);
+    global.DrumAudio.playSnare(now, dyn);
   }
 
   function uiCtx() {
+    var prog = loadProgress();
     return {
       state: state,
       lines: linesFor(state.band),
-      stamps: (loadProgress().stamps) || {},
+      groups: groupsFor(state.band),
+      stamps: prog.stamps || {},
+      mastery: prog.mastery || {},
       muted: global.DrumAudio.muted(),
       bandLabels: BAND_LABEL
     };
@@ -429,7 +579,9 @@
       stopToReady();
       return;
     }
-    if (young(state.band) && state.exercise) speak(state.exercise.audioText);
+    if (young(state.band) && state.exercise && state.loopCount === 0) speak(state.exercise.audioText);
+    state.streak = 0;
+    state.bestStreak = 0;
     var ctx = global.DrumAudio.unlockSync();
     if (ctx && ctx.state !== "running") ctx.resume().then(beginPiece);
     else beginPiece();
@@ -448,6 +600,7 @@
     state.screen = "play";
     state.phase = "ready";
     paint();
+    startIdleMetro();
   }
 
   function chooseBand(band) {
@@ -455,17 +608,19 @@
     stopQuiet();
     adoptBand(band);
     paint();
+    startIdleMetro();
   }
 
   function chooseLine(id) {
     var found = linesFor(state.band).filter(function (ex) { return ex.id === id; })[0];
     if (!found) return;
     stopQuiet();
-    state.exercise = found;
-    prepare();
+    adoptExercise(found);
     state.screen = "play";
     state.phase = "ready";
+    state.loopCount = 0;
     paint();
+    startIdleMetro();
   }
 
   function goNext() {
@@ -475,9 +630,9 @@
       openPatterns();
       return;
     }
-    state.exercise = list[idx + 1];
-    prepare();
+    adoptExercise(list[idx + 1]);
     state.screen = "play";
+    state.loopCount = 0;
     var ctx = global.DrumAudio.unlockSync();
     if (ctx && ctx.state !== "running") ctx.resume().then(beginPiece);
     else beginPiece();
@@ -486,10 +641,21 @@
   function toggleMetro() {
     state.metro = !state.metro;
     global.DrumAudio.setMetro(state.metro);
-    var btn = document.getElementById("metro");
-    if (!btn) return;
-    btn.textContent = state.metro ? "Clicks on" : "Clicks off";
-    btn.setAttribute("aria-pressed", state.metro ? "true" : "false");
+    var prog = loadProgress();
+    prog.metroOn = state.metro;
+    saveProgress(prog);
+    global.DrumUI.refreshMetroButton(state.metro);
+    if (state.phase === "run") return;
+    if (state.metro) startIdleMetro();
+    else stopIdleMetro();
+  }
+
+  function nudgeBpm(delta) {
+    if (state.phase === "run") return;
+    state.bpm = clampBpm(state.bpm + delta);
+    global.DrumAudio.setMetroBpm(state.bpm);
+    global.DrumUI.refreshBpm(state.bpm);
+    if (state.metro) startIdleMetro();
   }
 
   function toggleMute() {
@@ -504,6 +670,45 @@
     }
   }
 
+  function loadAudioFile(file) {
+    if (!file) return;
+    global.DrumAudio.unlockSync();
+    file.arrayBuffer().then(function (buf) {
+      return global.DrumAudio.decodeArrayBuffer(buf);
+    }).then(function (audioBuf) {
+      state.importBuffer = audioBuf;
+      if (!state.importChart) {
+        adoptExercise(global.DrumSongs.fromAudio(audioBuf.duration, state.bpm || 90));
+      }
+      state.importMsg = "Audio loaded on this phone.";
+      state.screen = "play";
+      state.phase = "ready";
+      paint();
+      startIdleMetro();
+    }).catch(function () {
+      state.importMsg = "That audio file could not be read on this phone.";
+      paint();
+    });
+  }
+
+  function loadChartFile(file) {
+    if (!file) return;
+    file.text().then(function (text) {
+      var ex = global.DrumSongs.parseChart(text);
+      state.importChart = true;
+      if (state.importBuffer) ex.backing = false;
+      adoptExercise(ex);
+      state.importMsg = "Chart loaded on this phone.";
+      state.screen = "play";
+      state.phase = "ready";
+      paint();
+      startIdleMetro();
+    }).catch(function () {
+      state.importMsg = "That chart could not be read. Use a JSON chart with notes and bpm.";
+      paint();
+    });
+  }
+
   function onClick(e) {
     var btn = e.target.closest && e.target.closest("button");
     var app = document.getElementById("app");
@@ -513,6 +718,8 @@
     else if (act === "band") { stopQuiet(); state.screen = "pick"; paint(); }
     else if (act === "patterns") openPatterns();
     else if (act === "metro") toggleMetro();
+    else if (act === "bpm-down") nudgeBpm(-2);
+    else if (act === "bpm-up") nudgeBpm(2);
     else if (act === "start") onStart();
     else if (act === "back") backToPlay();
     else if (act === "lineup") { stopQuiet(); state.screen = "lineup"; state.phase = "ready"; paint(); }
@@ -521,6 +728,16 @@
     else if (act === "pick-band") chooseBand(btn.getAttribute("data-band"));
     else if (act === "pick-line") chooseLine(btn.getAttribute("data-id"));
     else if (act === "next") goNext();
+  }
+
+  function onChange(e) {
+    var input = e.target;
+    if (!input || input.tagName !== "INPUT" || input.type !== "file") return;
+    var act = input.getAttribute("data-act");
+    var file = input.files && input.files[0];
+    if (act === "song-audio") loadAudioFile(file);
+    else if (act === "song-chart") loadChartFile(file);
+    input.value = "";
   }
 
   function onPointerDown(e) {
@@ -572,8 +789,12 @@
   }
 
   function boot() {
+    if (global.DrumCatalog) global.DrumCatalog.checkAll();
+    var saved = loadProgress();
+    if (saved.metroOn === false) state.metro = false;
     var app = document.getElementById("app");
     app.addEventListener("click", onClick);
+    app.addEventListener("change", onChange);
     app.addEventListener("pointerdown", onPointerDown);
     app.addEventListener("pointerup", onPointerUp);
     app.addEventListener("pointercancel", onPointerUp);
@@ -593,6 +814,7 @@
     }
     global.addEventListener("pagehide", function () {
       cancelFrame();
+      stopIdleMetro();
       global.DrumAudio.stopAll();
       cancelSpeech();
     });
@@ -624,7 +846,11 @@
     },
     lastJudge: function () { return state.lastJudge; },
     soundCount: function () { return global.DrumAudio.soundCount(); },
-    phase: function () { return state.phase; }
+    phase: function () { return state.phase; },
+    bpm: function () { return state.bpm; },
+    metro: function () { return state.metro; },
+    report: function () { return state.report; },
+    kind: function () { return state.exercise && state.exercise.kind; }
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
