@@ -3,15 +3,18 @@
   "title": "Drum Line Shed",
   "shortTitle": "Drums",
   "theme": "drum line shed",
-  "version": "4",
+  "version": "6",
   "files": [
     "index.html",
+    "manifest.webmanifest",
     "css/shed.css",
     "js/exercises.js",
     "js/catalog.js",
     "js/rudiments.js",
+    "js/strokes.js",
     "js/lessons.js",
     "js/songs.js",
+    "js/journey.js",
     "js/score.js",
     "js/audio.js",
     "js/staff.js",
@@ -21,6 +24,10 @@
     "assets.json",
     "images.json",
     "images/shed-chart.png",
-    "images/shell-stamp.png"
+    "images/shell-stamp.png",
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "icons/maskable-192.png",
+    "icons/maskable-512.png"
   ]
 }

@@ -95,10 +95,10 @@
       return "Slow the clicks and say the sticking out loud, then tap.";
     }
     if (summary.stickNeed && summary.stickHit < summary.stickNeed / 2) {
-      return "Watch the R and L under the notes. Left half of the pad is L. Right half is R.";
+      return "Watch the R and L under the notes. The left pad is L. The right pad is R.";
     }
     if (summary.dynNeed && summary.dynHit < summary.dynNeed / 2) {
-      return "Center of the pad is an accent. The edge is a quiet ghost.";
+      return "Center of each pad is an accent. The rim is a quiet ghost.";
     }
     if (summary.miss >= 3 && kind === "lesson") {
       return "Keep the backbeat on two and four. Ghost notes stay small.";

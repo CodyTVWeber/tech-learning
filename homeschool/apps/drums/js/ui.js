@@ -7,50 +7,40 @@
     });
   }
 
-  function banner() {
-    return '<p class="untested-banner" role="note">Untested, awaiting parent test.</p>';
+  function audioLocked() {
+    var st = global.DrumAudio && global.DrumAudio.status ? global.DrumAudio.status() : { unlocked: false, muted: false };
+    return !st.unlocked;
   }
 
-  function audioStatusButton() {
+  function audioStatusButton(compact, id) {
     var st = global.DrumAudio && global.DrumAudio.status ? global.DrumAudio.status() : { label: "Tap to enable", muted: false, unlocked: false };
     var kind = st.muted ? "muted" : (st.unlocked ? "on" : "locked");
-    return '<button type="button" id="audio-status" class="audio-status is-' + kind +
+    var cls = "audio-status is-" + kind + (compact ? " is-pill" : "");
+    var attr = id ? ' id="' + id + '"' : "";
+    var label = compact
+      ? (st.muted ? "Muted" : (st.unlocked ? "On" : "Tap"))
+      : st.label;
+    return '<button type="button"' + attr + ' class="' + cls +
       '" data-act="audio-status" aria-pressed="' + (st.muted ? "true" : "false") + '">' +
-      esc(st.label) + "</button>";
+      esc(label) + "</button>";
   }
 
-  function appBar(ctx) {
-    var pressed = ctx.muted ? "true" : "false";
-    var mute = ctx.muted ? "Sound off" : "Sound on";
-    var band = esc(ctx.bandLabels[ctx.state.band] || "Band");
-    return '<header class="app-bar">' +
-      '<p class="brand">Drum Line Shed</p>' +
-      '<button type="button" id="mute" data-act="mute" aria-pressed="' + pressed + '">' + mute + "</button>" +
-      '<button type="button" id="band" data-act="band">' + band + "</button>" +
-      "</header>";
-  }
-
-  function drumPad() {
-    return '<div class="pad-dock">' +
-      '<div id="pad" class="pad" role="button" tabindex="0" aria-label="Snare drum pad. Left half left hand, right half right hand. Center is accent, edge is ghost.">' +
-      '<div class="drum" aria-hidden="true">' +
-      '<span class="drum-lugs"></span>' +
-      '<span class="drum-shell"></span>' +
-      '<span class="drum-hoop"></span>' +
-      '<span class="drum-head">' +
-      '<span class="zone-ring zone-edge"></span>' +
-      '<span class="zone-ring zone-mid"></span>' +
-      '<span class="zone-ring zone-center"></span>' +
-      '<span class="hand-split"></span>' +
-      '<span class="hand-flash hand-flash-L"></span>' +
-      '<span class="hand-flash hand-flash-R"></span>' +
-      '<span class="drum-collar"></span>' +
-      '<span class="hand-label hand-label-L">L</span>' +
-      '<span class="hand-label hand-label-R">R</span>' +
-      "</span>" +
-      '<span class="drum-badge">Tap</span>' +
-      '<span id="ripple" class="ripple" hidden></span>' +
-      "</div></div></div>";
+  function dualPads() {
+    function pad(hand) {
+      var label = hand === "L" ? "Left hand pad" : "Right hand pad";
+      return '<div id="pad-' + hand.toLowerCase() + '" class="pad-rect" data-hand="' + hand +
+        '" role="button" tabindex="0" aria-label="' + label + '. Center is loud, rim is quiet.">' +
+        '<span class="zone-ring zone-edge"></span>' +
+        '<span class="zone-ring zone-mid"></span>' +
+        '<span class="zone-ring zone-center"></span>' +
+        '<span class="pad-hand">' + hand + "</span>" +
+        '<span class="pad-keys">' + (hand === "L" ? "D / F" : "J / K") + "</span>" +
+        '<span class="ripple" hidden></span>' +
+        "</div>";
+    }
+    return '<div class="pad-dock" id="pad" role="group" aria-label="Left and right snare pads">' +
+      pad("L") + pad("R") +
+      "</div>";
   }
 
   function metroBar(ctx) {
@@ -63,7 +53,7 @@
     var downDis = running ? " disabled" : "";
     var upDis = running ? " disabled" : "";
     return '<div class="metro-bar" role="group" aria-label="Metronome">' +
-      '<span id="metro-pulse" class="' + pulseClass + '" aria-hidden="true"></span>' +
+      '<span class="' + pulseClass + '" aria-hidden="true"></span>' +
       '<button type="button" data-act="bpm-down" aria-label="Slower"' + downDis + ">−</button>" +
       '<span class="metro-bpm" id="metro-bpm">' + esc(bpm) + "</span>" +
       '<button type="button" data-act="bpm-up" aria-label="Faster"' + upDis + ">+</button>" +
@@ -80,16 +70,17 @@
   function loopLabel(mode) {
     if (mode === "bar") return "Loop bar";
     if (mode === "phrase") return "Loop 2 bars";
+    if (mode === "piece") return "Loop piece";
     return "Loop off";
   }
 
   function practiceTray(ctx) {
     var s = ctx.state;
-    if (!s.practiceOpen || s.phase === "done") return "";
     var running = s.phase === "run";
     var spdDis = running ? " disabled" : "";
     var lat = s.lineupMs != null ? s.lineupMs : Math.round((s.latencyMs || 0));
     if (lat == null || !isFinite(lat)) lat = 0;
+    var vol = Math.round((s.volume == null ? 1 : s.volume) * 100);
     return '<div class="practice-tray" id="practice-tray">' +
       '<button type="button" id="count-in" data-act="count-in" aria-pressed="' +
       (s.countIn ? "true" : "false") + '">' + (s.countIn ? "Count-in on" : "Count-in off") + "</button>" +
@@ -101,6 +92,8 @@
       '<button type="button" data-act="latency-down" aria-label="Less offset">−</button>' +
       '<span class="practice-ms" id="latency-ms">' + esc(lat) + " ms</span>" +
       '<button type="button" data-act="latency-up" aria-label="More offset">+</button>' +
+      '<label class="vol-row">Volume <input id="volume" type="range" min="0" max="100" step="5" value="' +
+      esc(vol) + '" data-act="volume"></label>' +
       "</div>";
   }
 
@@ -114,6 +107,7 @@
     if (r.dynLine) html += '<p class="hit-line" id="dyn-line">' + esc(r.dynLine) + "</p>";
     html += '<p class="mark-line">Shed mark: ' + esc(r.mark) + ". Timing: " + esc(r.lean) + ".</p>";
     if (r.streakLine) html += '<p class="hit-line">' + esc(r.streakLine) + "</p>";
+    if (r.tierLine) html += '<p class="hit-line" id="tier-line">' + esc(r.tierLine) + "</p>";
     html += '<p class="tip">' + esc(r.tip) + "</p>";
     html += "</div>";
     return html;
@@ -127,99 +121,205 @@
     return "Bar " + bar + " / " + total;
   }
 
-  function playStage(ctx) {
+  function iosStandalone() {
+    try {
+      if (global.navigator && navigator.standalone) return true;
+      return !!(global.matchMedia && global.matchMedia("(display-mode: standalone)").matches);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isIOS() {
+    var ua = (global.navigator && navigator.userAgent) || "";
+    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  function installBlock(ctx) {
+    var html = '<div class="install-row" id="install-row">';
+    if (ctx.state.canInstall) {
+      html += '<button type="button" id="install" data-act="install">Install app</button>';
+    } else if (isIOS() && !iosStandalone()) {
+      html += '<p class="lede" id="ios-install">On iPhone or iPad: Share, then Add to Home Screen.</p>';
+    } else {
+      html += '<p class="lede" id="install-hint">This drum line can be installed as an app from the browser menu.</p>';
+    }
+    html += "</div>";
+    return html;
+  }
+
+  function unitPicker(ctx) {
+    var journey = ctx.journey || { xp: 0, streak: 0, tiers: {} };
+    var units = (global.DrumJourney && global.DrumJourney.UNITS) || [];
+    var html = '<div class="unit-picker" id="unit-picker">';
+    html += '<p class="journey-stats" id="journey-stats">' + esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
+    units.forEach(function (unit) {
+      var open = ctx.state.unitOpen === unit.id;
+      var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, ctx.state.band);
+      html += '<button type="button" class="unit-btn" data-act="unit" data-unit="' + unit.id +
+        '" aria-expanded="' + (open ? "true" : "false") + '">' +
+        "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>" +
+        "<small>" + (unlocked ? esc(unit.blurb) : "XP and streak gate") + "</small></button>";
+      if (open) {
+        var items = (ctx.groups && ctx.groups.units && ctx.groups.units[unit.id]) || [];
+        items.forEach(function (ex) {
+          var tier = (journey.tiers && journey.tiers[ex.id]) || "";
+          var stamp = tier ? '<span class="stamp stamp-' + esc(tier) + '">' + esc(tier) + "</span>" : "";
+          html += '<button type="button" class="line-btn" data-act="pick-line" data-id="' + esc(ex.id) + '">' +
+            "<strong>" + esc(ex.title) + "</strong>" + stamp +
+            "<small>" + esc(ex.bpm) + " BPM</small></button>";
+        });
+      }
+    });
+    html += "</div>";
+    return html;
+  }
+
+  function menuDrawer(ctx) {
+    var s = ctx.state;
+    var pressed = ctx.muted ? "true" : "false";
+    var mute = ctx.muted ? "Sound off" : "Sound on";
+    var band = esc(ctx.bandLabels[s.band] || "Band");
+    var open = s.menuOpen ? " is-open" : "";
+    var html = '<div class="menu-backdrop" data-act="menu-close"' + (s.menuOpen ? "" : " hidden") + "></div>";
+    html += '<div id="menu-drawer" class="menu-drawer' + open + '" role="dialog" aria-label="Practice menu"' +
+      (s.menuOpen ? "" : " hidden") + ">";
+    html += '<div class="menu-head"><p>Menu</p><button type="button" data-act="menu-close">Close</button></div>';
+    html += audioStatusButton(false, s.screen === "play" && audioLocked() ? "" : "audio-status");
+    html += '<button type="button" id="mute" data-act="mute" aria-pressed="' + pressed + '">' + mute + "</button>";
+    html += '<button type="button" id="band" data-act="band">' + band + "</button>";
+    html += metroBar(ctx);
+    html += practiceTray(ctx);
+    html += '<button type="button" id="practice" data-act="practice">Practice tools</button>';
+    html += '<button type="button" id="patterns" data-act="patterns">Patterns and units</button>';
+    html += '<button type="button" data-act="lineup">Line up taps</button>';
+    html += '<button type="button" id="motion" data-act="motion" aria-pressed="' +
+      (s.motionBoost ? "true" : "false") + '">' +
+      (s.motionBoost ? "Motion boost on" : "Motion boost off") + "</button>";
+    html += unitPicker(ctx);
+    html += '<div class="load-row">' +
+      '<label class="file-btn">Load audio<input type="file" accept="audio/*" data-act="song-audio" class="sr-file"></label>' +
+      '<label class="file-btn">Load chart<input type="file" accept="application/json,.json" data-act="song-chart" class="sr-file"></label>' +
+      "</div>";
+    if (s.importMsg) html += '<p class="lede" id="import-msg">' + esc(s.importMsg) + "</p>";
+    html += installBlock(ctx);
+    html += "</div>";
+    return html;
+  }
+
+  function playChrome(ctx) {
     var s = ctx.state;
     var ex = s.exercise;
     var startLabel = s.phase === "run" ? "Stop" : s.phase === "done" ? "Again" : "Start";
+    var pulseClass = "metro-pulse";
+    if (s.pulseOn) pulseClass += " is-on";
+    if (s.pulseAccent) pulseClass += " is-accent";
+    var pill = "";
+    return '<div class="play-chrome">' +
+      '<button type="button" id="menu" class="menu-btn" data-act="menu" aria-expanded="' +
+      (s.menuOpen ? "true" : "false") + '" aria-controls="menu-drawer" aria-label="Open menu">' +
+      '<span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>' +
+      "</button>" +
+      '<div class="chrome-title">' +
+      '<h1 class="chart-title"><span>' + esc(ex.title) + "</span><span>" + esc(s.bpm || ex.bpm) + " BPM</span></h1>" +
+      '<p id="bar-indicator" class="bar-indicator">' + esc(barText(s)) + "</p>" +
+      "</div>" +
+      '<span id="metro-pulse" class="' + pulseClass + '" aria-hidden="true"></span>' +
+      (audioLocked() ? audioStatusButton(true, "audio-status") : pill) +
+      '<button type="button" class="btn-primary" id="start" data-act="start">' + startLabel + "</button>" +
+      "</div>";
+  }
+
+  function playStage(ctx) {
+    var s = ctx.state;
+    var ex = s.exercise;
     var idx = ctx.lines.findIndex(function (item) { return item.id === ex.id; });
     var hasNext = idx >= 0 && idx < ctx.lines.length - 1;
     var streak = s.phase === "run" && s.streak ? '<p id="streak" class="streak">Streak ' + esc(s.streak) + "</p>" : '<p id="streak" class="streak" hidden></p>';
-    var tools = '<div class="tools">';
-    tools += '<button type="button" id="patterns" data-act="patterns">Patterns</button>';
-    if (s.phase === "done") {
-      tools += '<button type="button" class="btn-primary" id="start" data-act="start">' + startLabel + "</button>";
-      if (hasNext) tools += '<button type="button" id="next" data-act="next">Next</button>';
-    } else {
-      tools += '<button type="button" class="btn-primary" id="start" data-act="start">' + startLabel + "</button>";
-      tools += '<button type="button" id="practice" data-act="practice" aria-pressed="' +
-        (s.practiceOpen ? "true" : "false") + '">Practice</button>';
-    }
-    tools += "</div>";
+    var nextBtn = (s.phase === "done" && hasNext)
+      ? '<button type="button" id="next" data-act="next">Next</button>'
+      : "";
     var kind = ex.kind ? ' data-kind="' + esc(ex.kind) + '"' : "";
     return '<div class="stage play-stage"' + kind + ">" +
+      playChrome(ctx) +
+      menuDrawer(ctx) +
       '<section class="staff-pane" aria-label="Snare chart">' +
-      '<header class="chart-head">' +
-      '<h1 class="chart-title"><span>' + esc(ex.title) + "</span><span>" + esc(s.bpm || ex.bpm) + " BPM</span></h1>" +
-      '<div class="chart-status">' + audioStatusButton() +
-      '<p id="bar-indicator" class="bar-indicator">' + esc(barText(s)) + "</p></div>" +
       (s.endText ? "" : '<p class="blurb">' + esc(ex.blurb) + "</p>") +
       streak +
-      "</header>" +
       '<div class="staff-view">' +
       '<p id="count" class="count" aria-hidden="true"></p>' +
       '<div id="staff-host"></div></div>' +
       reportBlock(s) +
-      metroBar(ctx) +
-      practiceTray(ctx) +
-      tools +
+      nextBtn +
       "</section>" +
-      drumPad() +
+      dualPads() +
       "</div>";
   }
 
-  function pickStage() {
+  function pickStage(ctx) {
     var buttons = ["baby", "toddler", "preschool", "early", "primary", "upper"].map(function (band) {
       var label = { baby: "Baby", toddler: "Toddler", preschool: "Preschool", early: "Early", primary: "Primary", upper: "Upper" }[band];
       return '<button type="button" class="band-btn" data-act="pick-band" data-band="' + band + '">' +
         esc(label) + "</button>";
     }).join("");
     return '<div class="stage"><div class="sheet" id="bands">' +
-      audioStatusButton() +
+      audioStatusButton(false, "audio-status") +
       "<h1>Choose a band</h1>" +
       '<p class="lede">Pick who is playing. The drum line changes with the band.</p>' +
       buttons +
       "</div></div>";
   }
 
-  function lineButtons(items, stamps, mastery) {
+  function lineButtons(items, stamps, mastery, journey) {
     mastery = mastery || {};
+    journey = journey || { tiers: {} };
     return items.map(function (ex) {
       var stamp = stamps[ex.id] ? '<span class="stamp">Stamp</span>' : "";
       var mark = mastery[ex.id] && mastery[ex.id].mark
         ? '<span class="stamp stamp-mark">' + esc(mastery[ex.id].mark) + "</span>"
         : "";
+      var tier = journey.tiers && journey.tiers[ex.id]
+        ? '<span class="stamp stamp-' + esc(journey.tiers[ex.id]) + '">' + esc(journey.tiers[ex.id]) + "</span>"
+        : "";
       return '<button type="button" class="line-btn" data-act="pick-line" data-id="' + esc(ex.id) + '">' +
-        "<strong>" + esc(ex.title) + "</strong>" + stamp + mark +
+        "<strong>" + esc(ex.title) + "</strong>" + stamp + mark + tier +
         "<small>" + esc(ex.bpm) + " BPM</small></button>";
     }).join("");
   }
 
-  function section(title, items, stamps, mastery) {
+  function section(title, items, stamps, mastery, journey) {
     if (!items || !items.length) return "";
-    return "<h2>" + esc(title) + "</h2>" + lineButtons(items, stamps, mastery);
+    return "<h2>" + esc(title) + "</h2>" + lineButtons(items, stamps, mastery, journey);
   }
 
   function patternStage(ctx) {
     var stamps = ctx.stamps || {};
     var mastery = ctx.mastery || {};
-    var g = ctx.groups || { line: ctx.lines, rudiment: [], lesson: [], song: [] };
+    var journey = ctx.journey || {};
+    var g = ctx.groups || { line: ctx.lines, rudiment: [], lesson: [], song: [], units: [] };
+    var timeLines = (g.lesson || []).filter(function (ex) { return ex.unit > 0; });
+    var songs = (g.lesson || []).filter(function (ex) { return ex.unit == null; });
     var load = '<div class="load-row">' +
       '<label class="file-btn">Load audio<input type="file" accept="audio/*" data-act="song-audio" class="sr-file"></label>' +
       '<label class="file-btn">Load chart<input type="file" accept="application/json,.json" data-act="song-chart" class="sr-file"></label>' +
       "</div>" +
       (ctx.state.importMsg ? '<p class="lede" id="import-msg">' + esc(ctx.state.importMsg) + "</p>" : "");
     return '<div class="stage"><div class="sheet">' +
-      audioStatusButton() +
+      audioStatusButton(false, "audio-status") +
       '<button type="button" id="back" data-act="back">Back to the drum</button>' +
       '<button type="button" data-act="lineup">Line up taps</button>' +
       "<h1>Set list</h1>" +
-      section("Shed lines", g.line, stamps, mastery) +
-      section("Rudiments", g.rudiment, stamps, mastery) +
-      section("Song lessons", g.lesson, stamps, mastery) +
-      section("Play-along", g.song, stamps, mastery) +
+      '<p class="journey-stats">' + esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>" +
+      section("Shed lines", g.line, stamps, mastery, journey) +
+      section("Unit 0 · Grip and strokes", (g.units && g.units[0]) || [], stamps, mastery, journey) +
+      section("Rudiments", g.rudiment, stamps, mastery, journey) +
+      section("Table of time", timeLines, stamps, mastery, journey) +
+      section("Song lessons", songs, stamps, mastery, journey) +
+      section("Play-along", g.song, stamps, mastery, journey) +
       "<h2>Load a song</h2>" +
       '<p class="lede">Audio and a chart stay on this phone. Nothing is sent away.</p>' +
       load +
+      installBlock(ctx) +
       "<blockquote><p>Make a joyful noise unto the LORD, all ye lands.</p><cite>Psalm 100:1, KJV</cite></blockquote>" +
       "</div></div>";
   }
@@ -231,10 +331,10 @@
     var motion = ctx.state.motionBoost ? "true" : "false";
     return '<div class="stage lineup-stage">' +
       '<div class="sheet">' +
-      audioStatusButton() +
+      audioStatusButton(false, "audio-status") +
       '<button type="button" id="back" data-act="back">Back to the drum</button>' +
       "<h1>Line up taps</h1>" +
-      "<p class=\"lede\">You will hear eight clicks. Tap the pad with each click. We store the shift on this phone.</p>" +
+      "<p class=\"lede\">You will hear eight clicks. Tap a pad with each click. We store the shift on this phone.</p>" +
       '<p class="end-line" id="lineup-msg">' + esc(ctx.state.lineupMsg) + "</p>" +
       '<button type="button" class="btn-primary" id="lineup-go" data-act="lineup-go">Hear the clicks</button>' +
       save +
@@ -248,21 +348,20 @@
       "</div>" +
       '<button type="button" id="motion" data-act="motion" aria-pressed="' + motion + '">' +
       (ctx.state.motionBoost ? "Motion boost on" : "Motion boost off") + "</button>" +
-      '<p class="lede">Motion boost uses this phone’s shake, if allowed. Rings still set the hit if motion is off.</p>' +
+      '<p class="lede">Motion boost uses this phone’s shake, if allowed. Pad center is still loud. The rim is still quiet.</p>' +
       "</div>" +
-      drumPad() +
+      dualPads() +
       "</div>";
   }
 
   function html(ctx) {
     var s = ctx.state;
     var skip = s.screen === "pick" ? "#bands" : "#pad";
-    var body = banner();
+    var body = "";
     body += '<a class="skip" href="' + skip + '">Skip to the drum</a>';
     body += '<p id="live" class="sr-only" aria-live="polite"></p>';
     body += '<div class="shell">';
-    if (s.screen !== "pick") body += appBar(ctx);
-    if (s.screen === "pick") body += pickStage();
+    if (s.screen === "pick") body += pickStage(ctx);
     else if (s.screen === "patterns") body += patternStage(ctx);
     else if (s.screen === "lineup") body += lineupStage(ctx);
     else body += playStage(ctx);
@@ -280,7 +379,7 @@
 
   function loopOpts(state) {
     var total = global.DrumStaff.measureCount(state.totalBeats);
-    var looping = state.exercise && state.exercise.kind === "rudiment";
+    var looping = !!(state.exercise && state.exercise.repeat);
     var loopStart = 0;
     var loopBars = 0;
     if (state.loopMode === "bar") {
@@ -291,6 +390,10 @@
       loopStart = state.loopFrom != null ? state.loopFrom : ((state.page || 0) - ((state.page || 0) % 2));
       loopBars = 2;
       if (loopStart + loopBars > total) loopBars = Math.max(1, total - loopStart);
+      looping = true;
+    } else if (state.loopMode === "piece") {
+      loopStart = 0;
+      loopBars = total;
       looping = true;
     }
     return { looping: looping, loopStart: loopStart, loopBars: loopBars, total: total };
@@ -306,10 +409,12 @@
   function fitStaffWindow() {
     var host = document.getElementById("staff-host");
     var win = host && host.querySelector(".staff-window");
+    var svg = host && host.querySelector("svg");
     if (!host || !win || !host.classList.contains("is-rolling")) return;
+    var rows = svg ? Number(svg.getAttribute("data-rows") || 2) : 2;
     var r = host.getBoundingClientRect();
     var aw = global.DrumStaff.VW;
-    var ah = 248;
+    var ah = global.DrumStaff.TOP + rows * global.DrumStaff.MH + 6;
     var w = r.width;
     var h = r.height;
     if (w < 8 || h < 8) return;
@@ -341,6 +446,7 @@
     var next = nextFor(state, current);
     var from = flags.roll && state.prevPage != null && state.prevPage !== current ? state.prevPage : null;
     var reduce = prefersReduce();
+    var looping = loopOpts(state).looping;
     host.className = "is-rolling";
     function frameHtml(fromBar) {
       return '<div class="staff-window">' +
@@ -349,6 +455,7 @@
           current: current,
           next: next,
           from: fromBar,
+          looping: looping,
           showWords: true
         }) + "</div>" +
         '<div id="playhead" class="playhead" aria-hidden="true"></div></div>';
@@ -366,8 +473,14 @@
     refreshBar(state);
     var roll = document.getElementById("staff-roll");
     if (roll && rollFrom != null) {
+      var fromPlan = global.DrumStaff.pagePlan(from, global.DrumStaff.measureCount(state.totalBeats), looping);
+      var toPlan = global.DrumStaff.pagePlan(current, global.DrumStaff.measureCount(state.totalBeats), looping);
+      var shift = fromPlan.page !== toPlan.page ? (fromPlan.slots.length / (fromPlan.slots.length + toPlan.slots.length)) : 0.2;
+      roll.style.setProperty("--page-shift", "-" + Math.round(shift * 1000) / 10 + "%");
       roll.classList.add("is-roll");
       var done = function () {
+        if (roll.getAttribute("data-done") === "1") return;
+        roll.setAttribute("data-done", "1");
         roll.removeEventListener("animationend", done);
         state.prevPage = current;
         host.innerHTML = frameHtml(null);
@@ -375,6 +488,7 @@
         placePlayhead(state, raw);
       };
       roll.addEventListener("animationend", done);
+      setTimeout(done, 220);
     }
   }
 
@@ -383,13 +497,23 @@
     try { lat = Number(localStorage.getItem("hs.drums.latencyMs")) || 0; } catch (e) { lat = 0; }
     var visual = absBeat;
     if (state.phase === "run" && state.beatDur) visual = absBeat - (lat / 1000) / state.beatDur;
-    var pt = global.DrumStaff.playheadPoint(visual < 0 ? 0 : visual, state.totalBeats);
+    var looping = loopOpts(state).looping;
+    var total = global.DrumStaff.measureCount(state.totalBeats);
+    var plan = global.DrumStaff.pagePlan(state.page || 0, total, looping);
+    var pt = global.DrumStaff.playheadPoint(visual < 0 ? 0 : visual, state.totalBeats, plan.slots.indexOf(state.page || 0));
     var inBar = visual < 0 ? 0 : Math.min(3.999, visual - (state.page || 0) * 4);
     if (inBar < 0) inBar = 0;
     var x = global.DrumStaff.xForBeat(inBar);
     var pct = (x / global.DrumStaff.VW) * 100;
     var el = document.getElementById("playhead");
-    if (el) el.style.left = pct + "%";
+    if (el) {
+      var rows = Math.max(1, plan.slots.length);
+      var slot = plan.slots.indexOf(state.page || 0);
+      if (slot < 0) slot = 0;
+      el.style.left = pct + "%";
+      el.style.top = ((slot / rows) * 100 + 4) + "%";
+      el.style.height = (100 / rows * 0.78) + "%";
+    }
     return pt;
   }
 
@@ -447,15 +571,17 @@
   }
 
   function setPulse(beat) {
-    var el = document.getElementById("metro-pulse");
-    if (!el) return;
-    el.classList.remove("is-on", "is-accent");
-    el.classList.add("is-on");
-    if (beat === 0) el.classList.add("is-accent");
-    if (el._pulseClear) clearTimeout(el._pulseClear);
-    el._pulseClear = setTimeout(function () {
+    ["metro-pulse", "metro-pulse-live"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
       el.classList.remove("is-on", "is-accent");
-    }, 120);
+      el.classList.add("is-on");
+      if (beat === 0) el.classList.add("is-accent");
+      if (el._pulseClear) clearTimeout(el._pulseClear);
+      el._pulseClear = setTimeout(function () {
+        el.classList.remove("is-on", "is-accent");
+      }, 120);
+    });
   }
 
   function setStreak(n) {
@@ -471,22 +597,25 @@
   }
 
   function flashPad(hand, vel, x, y) {
-    var pad = document.getElementById("pad");
+    var dock = document.getElementById("pad");
+    var pad = (hand === "L" || hand === "R") ? document.getElementById("pad-" + hand.toLowerCase()) : null;
+    if (!pad && dock) pad = dock;
     if (!pad) return;
     pad.classList.add("is-hit");
     if (hand === "L" || hand === "R") {
       pad.classList.add("hit-" + hand);
-      setTimeout(function () { pad.classList.remove("hit-" + hand); }, 140);
+      setTimeout(function () { pad.classList.remove("hit-" + hand); pad.classList.remove("is-hit"); }, 140);
+    } else {
+      setTimeout(function () { pad.classList.remove("is-hit"); }, 140);
     }
     if (vel) {
       pad.classList.add("hit-vel-" + vel);
       setTimeout(function () { pad.classList.remove("hit-vel-" + vel); }, 140);
     }
-    var ripple = document.getElementById("ripple");
-    var drum = pad.querySelector(".drum");
-    if (ripple && drum && x != null && y != null) {
-      var box = drum.getBoundingClientRect();
-      var size = vel === "f" || vel === "ff" ? 72 : vel === "p" || vel === "pp" ? 36 : 52;
+    var ripple = pad.querySelector(".ripple");
+    if (ripple && x != null && y != null) {
+      var box = pad.getBoundingClientRect();
+      var size = vel === "f" || vel === "ff" ? 84 : vel === "p" || vel === "pp" ? 40 : 58;
       ripple.hidden = false;
       ripple.style.width = size + "px";
       ripple.style.height = size + "px";
@@ -536,7 +665,9 @@
       var btn = nodes[i];
       btn.textContent = st.label;
       btn.setAttribute("aria-pressed", st.muted ? "true" : "false");
-      btn.className = "audio-status is-" + (st.muted ? "muted" : (st.unlocked ? "on" : "locked"));
+      btn.className = "audio-status" + (btn.classList.contains("is-pill") ? " is-pill" : "") +
+        " is-" + (st.muted ? "muted" : (st.unlocked ? "on" : "locked"));
+      if (btn.classList.contains("is-pill") && st.unlocked && !st.muted) btn.hidden = true;
     }
     var muteBtn = document.getElementById("mute");
     if (muteBtn) {
@@ -586,6 +717,8 @@
     }
     var sliderMs = document.getElementById("latency-slider-ms");
     if (sliderMs) sliderMs.textContent = shown + " ms";
+    var vol = document.getElementById("volume");
+    if (vol) vol.value = String(Math.round((state.volume == null ? 1 : state.volume) * 100));
   }
 
   global.DrumUI = {

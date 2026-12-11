@@ -8,6 +8,7 @@
   var LEFT = 78;
   var RIGHT = 402;
   var BEATS = 4;
+  var PAGE = 4;
   var INK = "#1a1814";
   var ACCENT = "#c4923a";
 
@@ -28,15 +29,16 @@
     return TOP + slot * MH + STAFF_Y;
   }
 
-  function playheadPoint(absBeat, totalBeats) {
+  function playheadPoint(absBeat, totalBeats, slot) {
     var measures = measureCount(totalBeats);
     var beat = Math.max(0, absBeat);
     var m = Math.floor(beat / BEATS);
     if (m >= measures) m = measures - 1;
     if (m < 0) m = 0;
     var inBar = Math.min(BEATS - 0.001, beat - m * BEATS);
-    var y = yStaff(0);
-    return { x: xForBeat(inBar), y1: y - 32, y2: y + 42, measure: m, inBar: inBar };
+    var row = slot == null ? 0 : slot;
+    var y = yStaff(row);
+    return { x: xForBeat(inBar), y1: y - 32, y2: y + 42, measure: m, inBar: inBar, slot: row };
   }
 
   function esc(text) {
@@ -290,7 +292,7 @@
     });
   }
 
-  function measureLayer(m, current, notes, slot, nextM) {
+  function measureLayer(m, current, notes, slot, nextM, peekM) {
     var row = slot == null ? m : slot;
     var y0 = TOP + row * MH;
     var y = yStaff(row);
@@ -309,15 +311,17 @@
       }
     }
     var isNow = current === m;
-    var isNext = !endSlot && !isNow && m === nextM;
-    var tag = endSlot ? "End" : (isNow ? "Now" : (isNext ? "On deck" : ""));
+    var isPeek = !endSlot && peekM != null && m === peekM;
+    var isNext = !endSlot && !isNow && (m === nextM || isPeek);
+    var tag = endSlot ? "End" : (isNow ? "Now" : (isPeek ? "Incoming" : (isNext ? "On deck" : "")));
     var num = endSlot ? "" : String(m + 1);
-    var cls = "measure" + (endSlot ? " is-end" : isNow ? " is-now" : isNext ? " is-next" : " is-from");
-    var slotName = endSlot ? "end" : (isNow ? "current" : (isNext ? "next" : "from"));
-    return '<g class="' + cls + '" data-m="' + m + '" data-slot="' + slotName + '">' +
+    var cls = "measure" + (endSlot ? " is-end" : isNow ? " is-now" : isPeek ? " is-peek is-next" : isNext ? " is-next" : " is-from");
+    var slotName = endSlot ? "end" : (isNow ? "current" : (isPeek ? "peek" : (isNext ? "next" : "from")));
+    var opacity = isPeek ? "0.55" : "1";
+    return '<g class="' + cls + '" data-m="' + m + '" data-slot="' + slotName + '" opacity="' + opacity + '">' +
       '<rect class="measure-bg" data-m="' + m + '" data-current="' + cur + '" x="10" y="' + y0 +
       '" width="400" height="' + (MH - 6) + '" rx="4" fill="' + ACCENT + '" opacity="' +
-      (current === m ? "0.12" : "0") + '"/>' +
+      (current === m ? "0.12" : isPeek ? "0.06" : "0") + '"/>' +
       '<text class="measure-num" x="16" y="' + (y0 + 16) + '" font-size="11" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' + INK +
       '" opacity="0.55">' + esc(num) + "</text>" +
       '<text class="measure-tag" x="' + (RIGHT - 4) + '" y="' + (y0 + 16) +
@@ -337,30 +341,73 @@
     return drawNotes(rowNotes, xOfNote, y, 1, showWords !== false);
   }
 
-  function rollingSlots(opts) {
-    var current = opts.current == null ? 0 : opts.current;
-    var next = opts.next;
-    var from = opts.from;
+  function pagePlan(current, total, looping) {
+    total = Math.max(1, total || 1);
+    current = Math.max(0, Math.min(current || 0, total - 1));
+    var next = current + 1 < total ? current + 1 : (looping ? 0 : -1);
+    if (total <= PAGE) {
+      var all = [];
+      var i;
+      for (i = 0; i < total; i++) all.push(i);
+      return { page: 0, slots: all, current: current, next: next, peek: null, pageSize: PAGE };
+    }
+    var page = Math.floor(current / PAGE);
+    var start = page * PAGE;
     var slots = [];
-    if (from != null && from !== current) slots.push(from);
-    slots.push(current);
-    slots.push(next == null ? -1 : next);
-    return { current: current, next: next == null ? -1 : next, slots: slots };
+    var n;
+    for (n = 0; n < PAGE && start + n < total; n++) slots.push(start + n);
+    var lastVisible = slots[slots.length - 1];
+    var peek = null;
+    if (current === lastVisible) {
+      if (lastVisible + 1 < total) peek = lastVisible + 1;
+      else if (looping) peek = 0;
+    }
+    if (peek != null) slots.push(peek);
+    return { page: page, slots: slots, current: current, next: next, peek: peek, pageSize: PAGE };
+  }
+
+  function rollingSlots(opts) {
+    var total = opts.total || 1;
+    var current = opts.current == null ? 0 : opts.current;
+    var looping = !!opts.looping;
+    var plan = pagePlan(current, total, looping);
+    var from = opts.from;
+    var slots = plan.slots.slice();
+    if (from != null && from !== current) {
+      var fromPlan = pagePlan(from, total, looping);
+      if (fromPlan.page !== plan.page) {
+        var merged = fromPlan.slots.slice();
+        plan.slots.forEach(function (m) {
+          if (merged.indexOf(m) === -1) merged.push(m);
+        });
+        slots = merged;
+      }
+    }
+    return {
+      current: plan.current,
+      next: opts.next != null ? opts.next : plan.next,
+      peek: plan.peek,
+      slots: slots,
+      page: plan.page,
+      pageSize: PAGE
+    };
   }
 
   function rollingSVG(notes, totalBeats, opts) {
     opts = opts || {};
+    opts.total = measureCount(totalBeats);
     var plan = rollingSlots(opts);
     var vh = TOP + plan.slots.length * MH + 6;
     var body = "";
     var s;
     for (s = 0; s < plan.slots.length; s++) {
-      body += measureLayer(plan.slots[s], plan.current, notes, s, plan.next);
+      body += measureLayer(plan.slots[s], plan.current, notes, s, plan.next, plan.peek);
       if (plan.slots[s] >= 0) body += drawBarNotes(notes, plan.slots[s], s, opts.showWords !== false);
     }
     var rows = plan.slots.length;
-    var label = "Snare staff, current bar on top, next bar on deck";
-    return '<svg id="staff" data-rows="' + rows + '" viewBox="0 0 ' + VW + " " + vh +
+    var label = "Snare staff, " + rows + " measures, incoming page peeks below";
+    return '<svg id="staff" data-rows="' + rows + '" data-page="' + plan.page +
+      '" viewBox="0 0 ' + VW + " " + vh +
       '" role="img" aria-label="' + label + '">' + body + "</svg>";
   }
 
@@ -408,10 +455,14 @@
   global.DrumStaff = {
     VW: VW,
     MH: MH,
+    TOP: TOP,
     BEATS: BEATS,
+    PAGE: PAGE,
     xForBeat: xForBeat,
     measureCount: measureCount,
     playheadPoint: playheadPoint,
+    pagePlan: pagePlan,
+    rollingSlots: rollingSlots,
     chartSVG: chartSVG,
     rollingSVG: rollingSVG,
     pageSVG: pageSVG,

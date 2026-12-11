@@ -20,6 +20,7 @@
   var primed = false;
   var silentBuf = null;
   var onStatus = null;
+  var userGain = 1;
 
   function muted() {
     try {
@@ -31,8 +32,22 @@
   }
 
   function liveGain() {
-    var g = muted() ? 0 : 1;
-    return g === 0 || g === 1 ? g : 1;
+    if (muted()) return 0;
+    var g = userGain;
+    if (!isFinite(g)) g = 1;
+    if (g < 0) g = 0;
+    if (g > 1) g = 1;
+    return g;
+  }
+
+  function setVolume(v) {
+    var n = Number(v);
+    if (!isFinite(n)) n = 1;
+    if (n < 0) n = 0;
+    if (n > 1) n = 1;
+    userGain = n;
+    applyMute();
+    return userGain;
   }
 
   function setPlaybackSession() {
@@ -412,6 +427,8 @@
     soundCount: function () { return soundCount; },
     clickCount: function () { return clickCount; },
     status: status,
-    onStatus: function (fn) { onStatus = fn; }
+    onStatus: function (fn) { onStatus = fn; },
+    setVolume: setVolume,
+    volume: function () { return userGain; }
   };
 })(window);
