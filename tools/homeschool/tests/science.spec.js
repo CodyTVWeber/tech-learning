@@ -116,9 +116,11 @@ test("standalone science shows a band picker, then the herbarium on a phone", as
   expect(featured.width).toBeGreaterThan(sibling.width + 20);
   await noHorizontalOverflow(page);
   await noChromeClip(page);
+  await expect(page.locator(".field-hero img")).toHaveAttribute("src", /banner\.svg/);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/science-mobile-camp-390x844.png", fullPage: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/science-r2-mobile.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/science-r3-mobile.png" });
   expect(errors).toEqual([]);
 });
 
@@ -198,6 +200,7 @@ test("desktop map uses two columns and row 2 peeks above the fold", async ({ pag
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/science-desktop-camp-1280x800.png", fullPage: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/science-r2-desktop.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/science-r3-desktop.png" });
   expect(errors).toEqual([]);
 });
 

@@ -147,7 +147,7 @@ def main() -> None:
         "title": "Field Expedition",
         "shortTitle": "Science",
         "theme": "naturalist's field expedition",
-        "version": "2",
+        "version": "4",
         "files": ordered,
     }
     (ROOT / "assets.json").write_text(json.dumps(assets, indent=2) + "\n", encoding="utf-8")

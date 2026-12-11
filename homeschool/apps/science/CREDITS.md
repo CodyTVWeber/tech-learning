@@ -1,6 +1,6 @@
 # Credits — Field Expedition (science)
 
-All plates in `images/` are original linocut-style SVG drawings made for this app (woodland, meadow, pond, garden, shore, desert, high country, sky, stream, yard; plant and animal specimen plates; body schematics; six simple machines; weather; creation lookout). They are not copied from class coloring sheets or commercial field guides.
+All plates in `images/` are original drawings made for this app (woodland, meadow, pond, garden, shore, desert, high country, sky, stream, yard; plant and animal specimen plates; body schematics; six simple machines; weather; creation lookout). Chrome plates — the herbarium banner, brass specimen tin, hand lens, lab tent, body station, and field journal — are copperplate-style field-guide engravings (veined leaf, pinned finds, glass reflection, anatomy sketches). They are not copied from class coloring sheets or commercial field guides.
 
 Scripture quotations are from the King James Version, public domain:
 - Psalm 19:1

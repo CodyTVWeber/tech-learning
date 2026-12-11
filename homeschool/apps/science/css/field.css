@@ -29,9 +29,11 @@ html {
   --r-in: 3px;
   --fast: 150ms;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --journal-face: Baskerville, "Baskerville Old Face", "Liberation Serif", "Times New Roman", serif;
-  --label-face: "Trebuchet MS", "Segoe UI", "Century Gothic", sans-serif;
+  --journal-face: Palatino, "Palatino Linotype", "Book Antiqua", Baskerville, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --label-face: "Segoe UI", "Trebuchet MS", "Century Gothic", system-ui, sans-serif;
   --catalog-face: "Courier New", Courier, "Lucida Console", monospace;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
   --ring: 0 0 0 1px oklch(0.38 0.05 145 / 0.28);
   --lift:
     0 0 0 1px oklch(0.38 0.055 145 / 0.26),
@@ -100,18 +102,16 @@ body {
   max-width: 980px;
   margin: 12px auto 40px;
   background:
-    radial-gradient(ellipse at 50% 0%, oklch(0.94 0.04 125 / 0.48), transparent 46%),
+    radial-gradient(ellipse at 50% 0%, oklch(0.96 0.025 95 / 0.55), transparent 52%),
     repeating-linear-gradient(
       0deg,
-      transparent 0 27px,
-      hsl(var(--sh) / 0.06) 27px 28px
+      transparent 0 31px,
+      oklch(0.38 0.035 85 / 0.045) 31px 32px
     ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 27px,
-      hsl(var(--sh) / 0.04) 27px 28px
-    ),
+    radial-gradient(circle at 18% 22%, oklch(0.32 0.03 85 / 0.04) 0 0.8px, transparent 1.2px),
+    radial-gradient(circle at 71% 64%, oklch(0.32 0.03 85 / 0.035) 0 0.7px, transparent 1.1px),
     var(--herb);
+  background-size: auto, auto, 94px 76px, 112px 90px;
   min-height: calc(100vh - 24px);
   display: flex;
   flex-direction: column;
@@ -128,16 +128,14 @@ body {
   background: var(--slate);
   line-height: 0;
 }
+.field-hero img,
 .field-hero svg {
   display: block;
   width: 100%;
   height: 220px;
   margin-top: -40px;
-}
-.field-hero-book,
-.field-hero-leaf,
-.field-hero-lens {
-  filter: none;
+  object-fit: cover;
+  object-position: center 46%;
 }
 
 .field-chrome {
@@ -170,7 +168,7 @@ header.mast {
 header.mast h1 {
   margin: 0;
   font-size: 1.35rem;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.018em;
   line-height: 1.1;
   font-weight: 700;
   text-wrap: balance;
@@ -393,8 +391,8 @@ header.mast button.quiet {
 
 .kicker {
   font-family: var(--catalog-face);
-  font-size: 0.78rem;
-  letter-spacing: 0.14em;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--verdigris-deep);
   margin: 0 0 var(--space-2);
@@ -403,17 +401,19 @@ header.mast button.quiet {
 h2 {
   font-size: 1.7rem;
   margin: 0 0 var(--space-3);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  letter-spacing: -0.018em;
+  line-height: 1.12;
+  font-weight: 700;
   text-wrap: balance;
   color: var(--ink);
 }
 
 h3 {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   margin: var(--space-5) 0 var(--space-3);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  letter-spacing: -0.014em;
+  line-height: 1.12;
+  font-weight: 700;
   text-wrap: balance;
 }
 
@@ -422,8 +422,9 @@ h3 {
   max-width: 34em;
   color: var(--ink-soft);
   font-family: var(--label-face);
-  font-size: 0.95rem;
-  line-height: 1.35;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
   text-wrap: pretty;
 }
 
@@ -517,7 +518,7 @@ h3 {
   color: var(--verdigris-deep);
 }
 
-.card h3, .post h3 { margin: 0; font-size: 1.05rem; letter-spacing: -0.02em; line-height: 1.1; }
+.card h3, .post h3 { margin: 0; font-size: 1.05rem; letter-spacing: -0.014em; line-height: 1.12; }
 .card p, .post p {
   margin: 0;
   font-family: var(--label-face);
@@ -1036,15 +1037,18 @@ html[data-science-band="preschool"] .app .btn {
     height: 70px;
     aspect-ratio: auto;
   }
+  .field-hero img,
   .field-hero svg {
     height: 140px;
     width: 100%;
     margin-top: -28px;
+    object-position: center 44%;
   }
   .app #main,
   #main { padding: 8px 10px 16px; }
-  h2 { font-size: 1.35rem; margin-bottom: 6px; }
-  .lede { margin-bottom: 10px; }
+  h2 { font-size: 1.28rem; margin-bottom: 6px; letter-spacing: -0.022em; }
+  .kicker { letter-spacing: 0.1em; font-size: 0.66rem; }
+  .lede { margin-bottom: 10px; font-size: 0.88rem; line-height: 1.4; }
   .stats { gap: 12px; margin: 4px 0 10px; font-size: 0.72rem; }
   .stat strong { font-size: 1.15rem; }
   footer.colophon { padding-left: 10px; }
@@ -1112,6 +1116,9 @@ html[data-science-band="preschool"] .app .btn {
   .grid.wide {
     grid-template-columns: 1fr 1fr;
   }
+  h2 { font-size: 1.82rem; }
+  .lede { font-size: 0.96rem; max-width: 36em; line-height: 1.48; }
+  .kicker { letter-spacing: 0.18em; }
 }
 
 html[data-runner="1"] .untested-banner,
@@ -1131,10 +1138,12 @@ html[data-runner="1"] .field-hero {
   height: 70px;
   min-height: 70px;
 }
+html[data-runner="1"] .field-hero img,
 html[data-runner="1"] .field-hero svg {
   height: 140px;
   width: 100%;
   margin-top: -28px;
+  object-position: center 44%;
 }
 html[data-runner="1"] .baby-stage,
 html[data-runner="1"] .baby-plate { min-height: 0; }
