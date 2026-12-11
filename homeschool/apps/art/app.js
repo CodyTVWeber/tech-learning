@@ -23,8 +23,37 @@
     view: "home",
     quiet: false,
     progress: loadProgress(),
-    run: null
+    run: null,
+    menuOpen: false
   };
+
+  function phoneNav() {
+    return window.matchMedia("(max-width: 559px)").matches;
+  }
+
+  function setMenuOpen(open) {
+    const bar = document.querySelector(".atelier-bar");
+    const btn = document.getElementById("menu-btn");
+    const menu = document.getElementById("atelier-menu");
+    if (!bar || !btn || !menu) return;
+    const phone = phoneNav();
+    state.menuOpen = !!(open && phone);
+    bar.classList.toggle("is-open", state.menuOpen);
+    btn.setAttribute("aria-expanded", state.menuOpen ? "true" : "false");
+    if (phone) {
+      menu.hidden = !state.menuOpen;
+    } else {
+      menu.hidden = false;
+      bar.classList.remove("is-open");
+      btn.setAttribute("aria-expanded", "false");
+      state.menuOpen = false;
+    }
+  }
+
+  function extrasFold(title, inner) {
+    const open = phoneNav() ? "" : " open";
+    return '<details class="fold extras-fold"' + open + "><summary>" + title + "</summary>" + inner + "</details>";
+  }
 
   function loadProgress() {
     try {
@@ -144,6 +173,7 @@
     const url = new URL(location.href);
     url.hash = view === "home" ? "" : view;
     history.replaceState({}, "", url);
+    setMenuOpen(false);
     render();
     window.scrollTo(0, 0);
   }
@@ -201,8 +231,9 @@
       '<figure class="hero"><img src="' + u("images/harbor-studio-hero.jpg") + '" alt="Watercolor studio inside a harbor boathouse">' +
       "<figcaption>Harbor Studio · look, mix, then paper</figcaption></figure>" +
       '<article class="panel atelier-head"><p class="kicker">Sunlit Atelier</p><h1>Harbor Studio</h1>' +
-      '<p class="lede">' + C.parentNotes[state.band] + "</p>" +
-      '<p class="tally">' + state.progress.stars + " stars · postcards " + state.progress.postcards.length + "</p></article>" +
+      '<p class="tally">' + state.progress.stars + " stars · postcards " + state.progress.postcards.length + "</p>" +
+      extrasFold("Studio notes", '<p class="lede">' + C.parentNotes[state.band] + "</p>") +
+      "</article>" +
       '<div class="grid two">' + cards + "</div>";
     document.getElementById("view").querySelectorAll("[data-go]").forEach(function (btn) {
       btn.addEventListener("click", function () { go(btn.getAttribute("data-go")); });
@@ -1157,10 +1188,32 @@
       history.replaceState({}, "", url);
       go("home");
     });
+    document.getElementById("menu-btn").addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      setMenuOpen(!state.menuOpen);
+    });
+    document.addEventListener("click", function (ev) {
+      if (!state.menuOpen) return;
+      const bar = document.querySelector(".atelier-bar");
+      if (bar && !bar.contains(ev.target)) setMenuOpen(false);
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && state.menuOpen) {
+        setMenuOpen(false);
+        const btn = document.getElementById("menu-btn");
+        if (btn) btn.focus();
+      }
+    });
+    if (window.matchMedia) {
+      window.matchMedia("(max-width: 559px)").addEventListener("change", function () {
+        setMenuOpen(false);
+      });
+    }
     state.band = readBand();
     const hash = (location.hash || "").replace("#", "");
     if (hash && hash !== "home") state.view = hash;
     paintChrome();
+    setMenuOpen(false);
     render();
     window.scrollTo(0, 0);
     if (!document.documentElement.dataset.runner && "serviceWorker" in navigator) {
