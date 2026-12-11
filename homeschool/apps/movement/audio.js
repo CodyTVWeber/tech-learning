@@ -161,6 +161,9 @@
     if (AudioEngine.master) AudioEngine.master.gain.value = AudioEngine.quiet ? 0 : 0.22;
     if (AudioEngine.quiet && AudioEngine.voiceReady) window.speechSynthesis.cancel();
     if (AudioEngine.quiet && window.HS && HS.silence) HS.silence();
+    if (!window.HS || typeof HS.reportQuiet !== "function") {
+      document.documentElement.dataset.appQuiet = AudioEngine.quiet ? "1" : "0";
+    }
   }
 
   AudioEngine.setQuiet = function (q) {
@@ -305,6 +308,11 @@
 
   window.HSAudio = AudioEngine;
   if (window.HS && typeof HS.followMute === "function") {
-    HS.followMute(function () { applyQuiet(); });
+    HS.followMute(function (on) {
+      AudioEngine.ownQuiet = !!on;
+      applyQuiet();
+    });
+  } else {
+    document.documentElement.dataset.appQuiet = soundOff() ? "1" : "0";
   }
 })();

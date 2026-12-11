@@ -24,4 +24,4 @@ Drawings in `images/poses/` are original circus-figure stills, one per move (mod
 No Classical Conversations recitation text, studio syllabi, copyrighted song lyrics, or class audio.
 
 ## Type
-System serif + Courier only. No webfonts.
+System sans only (`Trebuchet MS` / `Segoe UI`). No webfonts, no CDNs.
