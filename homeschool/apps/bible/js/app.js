@@ -25,8 +25,12 @@
     return h || "home";
   }
   function go(screen) {
-    location.hash = screen;
-    render();
+    const target = String(screen || "home");
+    if (hashScreen() === target) {
+      render();
+    } else {
+      location.hash = target;
+    }
     window.scrollTo(0, 0);
   }
 
@@ -114,6 +118,57 @@
   function textOf(v, p) {
     return (p.translation === "web" ? v.web : v.kjv) || v.kjv;
   }
+  function deskHero() {
+    return `<div class="desk-hero" aria-hidden="true">
+      <svg viewBox="0 0 720 176" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <defs>
+          <linearGradient id="desk-wood" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#5c4630"/>
+            <stop offset="1" stop-color="#322318"/>
+          </linearGradient>
+          <linearGradient id="desk-page" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f7f0e2"/>
+            <stop offset="1" stop-color="#e8d9bc"/>
+          </linearGradient>
+          <radialGradient id="desk-lamp" cx="50%" cy="0%" r="72%">
+            <stop offset="0" stop-color="#e6c07a" stop-opacity="0.48"/>
+            <stop offset="1" stop-color="#322318" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="desk-gold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ead08a"/>
+            <stop offset="1" stop-color="#8a6a32"/>
+          </linearGradient>
+        </defs>
+        <rect width="720" height="176" fill="url(#desk-wood)"/>
+        <rect width="720" height="176" fill="url(#desk-lamp)"/>
+        <g fill="none" stroke="#2c2116" stroke-width="1.2" opacity="0.22">
+          <path d="M0 42 Q180 52 360 40 T720 46"/>
+          <path d="M0 92 Q220 102 430 88 T720 96"/>
+          <path d="M0 142 Q160 132 400 146 T720 138"/>
+        </g>
+        <g>
+          <rect x="96" y="26" width="528" height="132" rx="10" fill="#3f4a32"/>
+          <rect x="108" y="36" width="244" height="112" rx="4" fill="url(#desk-page)"/>
+          <rect x="368" y="36" width="244" height="112" rx="4" fill="url(#desk-page)"/>
+          <rect x="346" y="32" width="28" height="120" rx="2" fill="#8a6a32"/>
+          <rect x="118" y="46" width="224" height="92" rx="2" fill="none" stroke="url(#desk-gold)" stroke-width="1.4"/>
+          <rect x="378" y="46" width="224" height="92" rx="2" fill="none" stroke="url(#desk-gold)" stroke-width="1.4"/>
+          <path d="M132 78 C138 54 168 50 176 78 C186 56 214 62 208 86 C224 92 214 122 184 116 C170 132 140 124 136 102 C122 104 124 86 132 78 Z" fill="#3f4a32"/>
+          <path d="M186 64 L190 118" stroke="#2c261c" stroke-width="1.4" fill="none"/>
+          <path d="M198 70 h124 M198 84 h112 M198 98 h118 M198 112 h90" stroke="#4a4034" stroke-width="1.35" opacity="0.5"/>
+          <circle cx="490" cy="86" r="22" fill="none" stroke="#c4a056" stroke-width="3"/>
+          <path d="M490 70 v32 M474 86 h32" stroke="#c4a056" stroke-width="2"/>
+          <path d="M400 70 h80 M400 86 h70 M400 102 h76" stroke="#4a4034" stroke-width="1.3" opacity="0.45"/>
+        </g>
+        <g transform="translate(648 78)">
+          <ellipse cx="0" cy="52" rx="26" ry="7" fill="#2c2116" opacity="0.35"/>
+          <path d="M-14 22 h28 l4 26 h-36 z" fill="#c4a056"/>
+          <ellipse cx="0" cy="22" rx="14" ry="5" fill="#ead08a"/>
+          <path d="M0 8 Q-5 -6 0 -16 Q5 -6 0 8" fill="#e6c07a"/>
+        </g>
+      </svg>
+    </div>`;
+  }
 
   function gatherSheep(id) {
     setProg((p) => {
@@ -158,31 +213,43 @@
     const stars = Array.from({ length: Math.min(p.stars, 12) }, () => '<span class="star" title="star"></span>').join("");
     const lamps = Array.from({ length: Math.min(p.lanterns, 8) }, () => '<span class="lamp" title="lantern"></span>').join("");
     return `<div class="stars">${lamps}${stars}</div>
-      <p class="tiny">${p.sheep.length} sheep · ${p.lanterns} lanterns · ${p.stars} stars</p>`;
+      <p class="tiny counts">${p.sheep.length} sheep · ${p.lanterns} lanterns · ${p.stars} stars</p>`;
+  }
+
+  function dockOn(id, screen) {
+    if (id === "home") return screen === "home";
+    if (id === "memory") return screen === "memory";
+    if (id === "stories") return screen === "stories" || screen === "storyquiz" || screen.startsWith("story/");
+    if (id === "books") return screen === "books" || screen === "bookquiz" || screen.startsWith("book/");
+    if (id === "character") return screen === "character" || screen.startsWith("qual/");
+    return screen === id;
+  }
+
+  function dockBtn(id, label, screen) {
+    const on = dockOn(id, screen);
+    return `<button type="button" data-go="${id}" class="${on ? "on" : ""}" ${on ? 'aria-current="page"' : ""}>${label}</button>`;
   }
 
   function shell(inner) {
     const b = band();
     const label = BIBLE.bands.find((x) => x.id === b).label;
     const screen = hashScreen();
-    const hero = screen === "home"
-      ? `<div class="hero">
-        <img src="${img("hillside")}" alt="Golden-hour hillside with a flock of sheep">
-        <div class="caption">Gather the flock · light a lantern · watch the stars</div>
-      </div>`
-      : "";
+    const hero = screen === "home" ? deskHero() : "";
     return `<header class="mast">
-        <h1>Shepherd’s Hillside</h1>
+        <div class="mast-copy">
+          <p class="kicker">Illuminated scripture desk</p>
+          <h1>Shepherd’s Hillside</h1>
+        </div>
         <button class="band-chip touchy" type="button" data-act="reband">${label}</button>
       </header>
       ${hero}
-      ${inner}
+      <main id="stage">${inner}</main>
       <nav class="dock" aria-label="Hillside paths">
-        <button type="button" data-go="home" class="${screen==="home"?"on":""}">Fold</button>
-        <button type="button" data-go="memory" class="${screen==="memory"?"on":""}">Memory</button>
-        <button type="button" data-go="stories" class="${screen==="stories"?"on":""}">Stories</button>
-        <button type="button" data-go="books" class="${screen==="books"?"on":""}">Books</button>
-        <button type="button" data-go="character" class="${screen==="character"?"on":""}">Heart</button>
+        ${dockBtn("home", "Fold", screen)}
+        ${dockBtn("memory", "Memory", screen)}
+        ${dockBtn("stories", "Stories", screen)}
+        ${dockBtn("books", "Books", screen)}
+        ${dockBtn("character", "Heart", screen)}
       </nav>`;
   }
 
@@ -191,21 +258,19 @@
       `<button type="button" data-band="${b.id}"><strong>${b.label}</strong><span>${BAND_BLURB[b.id]}</span></button>`
     ).join("");
     appEl.innerHTML = `<div class="app">
-      <div class="hero">
-        <img src="${img("hillside")}" alt="Shepherd hillside at golden hour">
-        <div class="caption">A hillside for hiding the Word</div>
-      </div>
+      ${deskHero()}
+      <main id="stage">
       <div class="panel">
         <p class="kicker">Choose a path</p>
         <h2>How high is this climb?</h2>
         <p class="lead">Paths use stage names, not marks. You can change this later.</p>
         <div class="picker">${buttons}</div>
       </div>
+      </main>
     </div>`;
   }
 
   function home() {
-    const b = band();
     const p = prog();
     appEl.innerHTML = `<div class="app">${shell(`
       <section class="panel">
@@ -311,7 +376,7 @@
     const choices = baby ? [] : distractors(word, list, p);
     appEl.innerHTML = `<div class="app">${shell(`
       <section class="panel">
-        <p class="kicker">Memory pasture · ${memCursor + 1} of ${list.length}</p>
+        <p class="kicker folio-index">Memory pasture · ${memCursor + 1} of ${list.length}</p>
         <div class="toggle">
           <button type="button" class="${p.translation==="kjv"?"on":""}" data-tr="kjv">KJV</button>
           <button type="button" class="${p.translation==="web"?"on":""}" data-tr="web">WEB</button>

@@ -2,7 +2,7 @@
 
 Subject id: `bible`  
 Entry: `homeschool/apps/bible/index.html`  
-Theme: a shepherd’s hillside. Kids gather sheep as they memorize, light lanterns for stories, and hang stars for books and character qualities.
+Theme: a shepherd’s hillside, drawn as an **illuminated scripture desk** (ivory vellum, cedar/olive wood, gold leaf). Learners gather sheep as they memorize, light lanterns for stories, and hang stars for books and character qualities.
 
 ## Plug-in contract
 

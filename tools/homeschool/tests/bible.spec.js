@@ -1,0 +1,199 @@
+import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import { clickKitMuteExpectQuiet } from "./helpers.js";
+
+const BASE = "/tech-learning/homeschool/";
+
+function onErrors(page, bucket) {
+  page.on("pageerror", (err) => bucket.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") bucket.push(msg.text());
+  });
+}
+
+async function noHorizontalOverflow(page) {
+  const box = await page.evaluate(() => {
+    const root = document.documentElement;
+    const body = document.body;
+    return {
+      root: root.scrollWidth <= root.clientWidth + 1,
+      body: body.scrollWidth <= body.clientWidth + 1,
+      sw: root.scrollWidth,
+      cw: root.clientWidth,
+    };
+  });
+  expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
+  expect(box.body).toBe(true);
+}
+
+async function minTarget(page, selector) {
+  const loc = page.locator(selector).first();
+  await expect(loc).toBeVisible();
+  await loc.scrollIntoViewIfNeeded();
+  const box = await loc.boundingBox();
+  expect(box, selector).toBeTruthy();
+  expect(box.height, selector + " height").toBeGreaterThanOrEqual(56);
+  expect(box.width, selector + " width").toBeGreaterThanOrEqual(56);
+  return box;
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.clear(); } catch (e) {}
+  });
+});
+
+test("standalone bible shows a band picker, then the fold on a phone", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/bible/index.html", { waitUntil: "load" });
+  await expect(page.locator("h1, h2").first()).toContainText(/Shepherd|climb/i);
+  await expect(page.locator(".untested-banner")).toHaveText(/Untested, awaiting parent test/);
+  await expect(page.locator(".kicker").first()).toContainText(/Choose a path|Illuminated/i);
+  await expect(page.locator("[data-band]").first()).toBeVisible();
+  await expect(page.locator(".desk-hero svg")).toBeVisible();
+  const svg = page.locator(".desk-hero svg");
+  await expect(svg).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
+  await noHorizontalOverflow(page);
+
+  await page.locator('[data-band="toddler"]').click();
+  await expect(page.locator("header.mast h1")).toContainText("Shepherd’s Hillside");
+  await expect(page.locator(".desk-hero")).toBeVisible();
+  await expect(page.locator(".dock")).toBeVisible();
+  await minTarget(page, ".tile");
+  await minTarget(page, ".dock button");
+  const tile = await page.locator(".tile").first().boundingBox();
+  expect(tile.height).toBeGreaterThanOrEqual(64);
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-mobile-390x844.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("memory pasture keeps 56px targets and the verse stays on screen", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/bible/index.html?band=toddler", { waitUntil: "load" });
+  await page.locator('.dock button[data-go="memory"]').click();
+  await expect(page.locator("#verse-full")).toBeVisible();
+  await expect(page.locator(".folio-index")).toContainText(/Memory pasture/);
+  await minTarget(page, "#choices .choice, #choices .btn");
+  await minTarget(page, ".dock button");
+  await minTarget(page, '[data-tr="kjv"]');
+  await page.locator('[data-tr="web"]').click();
+  await expect(page.locator('[data-tr="web"]')).toHaveClass(/on/);
+  await page.locator("[data-reveal]").click();
+  await expect(page.locator("#verse-full")).not.toHaveText(/____/);
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("stories, books, and heart paths stay on a phone", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/bible/index.html?band=early", { waitUntil: "load" });
+
+  await page.locator('.dock button[data-go="stories"]').click();
+  await expect(page.locator("h2")).toContainText(/first light|Lamb/i);
+  await minTarget(page, ".row");
+  await page.locator(".row").first().click();
+  await expect(page.locator(".lead")).toBeVisible();
+  await minTarget(page, "[data-storydone], [data-speak]");
+  await noHorizontalOverflow(page);
+
+  await page.locator('.dock button[data-go="books"]').click();
+  await expect(page.locator("h2")).toContainText(/Books of the Bible/);
+  await minTarget(page, "[data-act='bookquiz']");
+  await page.locator("[data-act='bookquiz']").click();
+  await expect(page.locator("[data-nextbook]").first()).toBeVisible();
+  await minTarget(page, "[data-nextbook]");
+
+  await page.locator('.dock button[data-go="character"]').click();
+  await expect(page.locator("h2")).toContainText(/Character qualities/);
+  await minTarget(page, "[data-qual]");
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("desktop fold uses two columns and stays on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + "apps/bible/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator(".grid").first()).toBeVisible();
+  await expect(page.locator(".desk-hero")).toBeVisible();
+  const cols = await page.locator(".grid").first().evaluate((el) => getComputedStyle(el).gridTemplateColumns);
+  expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
+  await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-desktop-1280x800.png", fullPage: true });
+});
+
+test("runner hides the mast and kit mute reports quiet", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "Theo/play.html?app=bible&band=primary", { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveAttribute("data-runner", "1");
+  await expect(page.locator("header.mast")).toBeHidden();
+  await expect(page.locator(".untested-banner")).toBeHidden();
+  await expect(page.locator(".hs-banner")).toContainText(/Untested, awaiting parent test/);
+  await expect(page.locator("#stage h2")).toContainText(/gather the sheep/i);
+  await expect(page.locator(".desk-hero")).toBeVisible();
+  await noHorizontalOverflow(page);
+  await clickKitMuteExpectQuiet(page);
+  expect(errors).toEqual([]);
+});
+
+test("band query and hash screens survive a reload", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.goto(BASE + "apps/bible/index.html?band=preschool#memory", { waitUntil: "load" });
+  await expect(page.locator("#verse-full")).toBeVisible();
+  await expect(page.locator("body")).toHaveClass(/band-preschool/);
+  await page.reload({ waitUntil: "load" });
+  await expect(page.locator("#verse-full")).toBeVisible();
+  await expect(page.locator('[data-tr="kjv"]')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("baby pasture speaks the verse when it opens", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__spoken = [];
+    function note(u) {
+      window.__spoken.push(String((u && (u.text || u.utteranceText)) || ""));
+    }
+    if (typeof window.SpeechSynthesisUtterance !== "function") {
+      window.SpeechSynthesisUtterance = function SpeechSynthesisUtterance(text) {
+        this.text = String(text || "");
+      };
+    }
+    const proto = window.SpeechSynthesis && window.SpeechSynthesis.prototype;
+    if (proto && typeof proto.speak === "function") {
+      proto.speak = function (u) { note(u); };
+      proto.cancel = function () {};
+    } else {
+      window.speechSynthesis = {
+        cancel() {},
+        speak(u) { note(u); },
+        getVoices() { return []; },
+        addEventListener() {},
+        removeEventListener() {},
+      };
+    }
+  });
+  const errors = [];
+  onErrors(page, errors);
+  await page.goto(BASE + "apps/bible/index.html?band=baby#memory", { waitUntil: "load" });
+  await page.waitForFunction(
+    () => (window.__spoken || []).some((line) => String(line).length > 8),
+    null,
+    { timeout: 20000 }
+  );
+  const spoken = await page.evaluate(() => (window.__spoken || []).join(" "));
+  expect(spoken.length).toBeGreaterThan(8);
+  await expect(page.locator("[data-sheep]")).toBeVisible();
+  await minTarget(page, "[data-sheep]");
+  expect(errors).toEqual([]);
+});

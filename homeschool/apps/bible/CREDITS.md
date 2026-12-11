@@ -1,4 +1,4 @@
-# Credits — Shepherd’s Hillside
+# Credits — Shepherd’s Hillside (illuminated scripture desk)
 
 ## Scripture
 - King James Version (1769), public domain.
