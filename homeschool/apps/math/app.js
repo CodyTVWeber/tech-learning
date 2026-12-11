@@ -1041,6 +1041,7 @@
           art("hero", "voyage-hero-art") +
           '<div class="voyage-mast-copy">' +
           (window.VoyageArt ? VoyageArt.compass("voyage-compass") : "") +
+          '<p class="voyage-kicker">Island chart</p>' +
           "<h1>Treasure Voyage</h1>" +
           "<p>" +
           esc(data.title) +
@@ -2141,6 +2142,7 @@
       (window.VoyageArt ? VoyageArt.ship("voyage-hero-art") : "") +
       '<div class="voyage-mast-copy">' +
       (window.VoyageArt ? VoyageArt.compass("voyage-compass") : "") +
+      '<p class="voyage-kicker">Island chart</p>' +
       "<h1>Treasure Voyage</h1>" +
       "<p>Pick a course. Names and ages stay off this page.</p>" +
       "</div>" +

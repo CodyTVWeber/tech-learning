@@ -1,4 +1,4 @@
-const CACHE = "hs-math-v8";
+const CACHE = "hs-math-v9";
 const BASE = new URL("./", self.location);
 
 self.addEventListener("install", function (event) {
