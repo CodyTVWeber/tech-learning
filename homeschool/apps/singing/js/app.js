@@ -75,6 +75,57 @@
     return url(SINGING.images[k] || SINGING.images.forest);
   }
 
+  function loftHero(caption) {
+    return `<div class="loft-hero">
+      <svg viewBox="0 0 720 200" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">
+        <defs>
+          <linearGradient id="loft-wall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#24324c"/>
+            <stop offset="1" stop-color="#12192a"/>
+          </linearGradient>
+          <radialGradient id="loft-lamp" cx="50%" cy="0%" r="70%">
+            <stop offset="0" stop-color="#f0c060" stop-opacity="0.55"/>
+            <stop offset="0.45" stop-color="#e0a03a" stop-opacity="0.18"/>
+            <stop offset="1" stop-color="#1a2438" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="loft-maple" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e2c08a"/>
+            <stop offset="1" stop-color="#8a5a2e"/>
+          </linearGradient>
+          <linearGradient id="loft-paper" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f4efe4"/>
+            <stop offset="1" stop-color="#e8dfcc"/>
+          </linearGradient>
+        </defs>
+        <rect width="720" height="200" fill="url(#loft-wall)"/>
+        <rect width="720" height="200" fill="url(#loft-lamp)"/>
+        <g fill="#2a3c58">
+          <rect x="42" y="38" width="14" height="118" rx="3"/>
+          <rect x="62" y="28" width="16" height="128" rx="3"/>
+          <rect x="84" y="18" width="18" height="138" rx="3"/>
+          <rect x="108" y="28" width="16" height="128" rx="3"/>
+          <rect x="130" y="38" width="14" height="118" rx="3"/>
+        </g>
+        <g fill="#c48a4a">
+          <rect x="36" y="148" width="116" height="10" rx="2"/>
+          <ellipse cx="94" cy="164" rx="58" ry="8"/>
+        </g>
+        <path d="M220 168 L500 168 L548 198 L172 198 Z" fill="url(#loft-maple)"/>
+        <path d="M248 148 L472 148 L508 168 L212 168 Z" fill="#c48a4a"/>
+        <path d="M276 130 L444 130 L472 148 L248 148 Z" fill="#e2c08a"/>
+        <g>
+          <rect x="528" y="62" width="132" height="92" rx="8" fill="url(#loft-paper)"/>
+          <path d="M548 86 h92 M548 102 h92 M548 118 h92 M548 134 h92" stroke="#2a241c" stroke-width="1.4" opacity="0.45"/>
+          <ellipse cx="568" cy="116" rx="8" ry="6" fill="#1a2438" transform="rotate(-18 568 116)"/>
+          <path d="M574 116 L574 86" stroke="#1a2438" stroke-width="2"/>
+        </g>
+        <circle cx="360" cy="22" r="10" fill="#f0c060"/>
+        <path d="M360 32 L352 46 L368 46 Z" fill="#e0a03a"/>
+      </svg>
+      ${caption ? `<div class="caption">${caption}</div>` : ""}
+    </div>`;
+  }
+
   function celebrate(title, sub) {
     $("#celebrate-title").textContent = title;
     $("#celebrate-sub").textContent = sub;
@@ -84,36 +135,43 @@
   }
   function addBird(id) {
     setProg((p) => { if (!p.birds.includes(id)) p.birds.push(id); });
-    celebrate("A bird joined the choir.", "The canopy is louder now.");
+    celebrate("A voice joined the loft.", "The pews are filling.");
   }
 
   function choirHtml() {
-    const kinds = ["wren", "cardinal", "owl", "chick"];
     const n = Math.min(prog().birds.length, 16);
-    if (!n) return '<p class="tiny">No choir yet. Match a pitch or finish a song and birds will perch.</p>';
-    let h = '<div class="choir">';
-    for (let i = 0; i < n; i++) h += `<div class="bird ${kinds[i % kinds.length]}"><span class="body"></span><span class="head"></span><span class="beak"></span></div>`;
-    return h + "</div><p class='tiny'>" + n + " birds in the choir</p>";
+    if (!n) return '<p class="tiny">The loft is quiet. Match a pitch or finish a song and voices will take a pew.</p>';
+    let h = '<div class="choir" aria-label="Voices in the loft">';
+    for (let i = 0; i < n; i++) h += `<div class="voice" data-seat="${i % 4}"><span class="robe"></span></div>`;
+    return h + "</div><p class='tiny'>" + n + (n === 1 ? " voice" : " voices") + " in the loft</p>";
+  }
+
+  function screenClass() {
+    const sc = hashScreen();
+    if (sc.startsWith("song/")) return "is-song";
+    if (sc === "pitch") return "is-pitch";
+    if (sc === "rhythm") return "is-rhythm";
+    if (sc === "solfege") return "is-solfege";
+    if (sc === "songs") return "is-songs";
+    return "is-home";
   }
 
   function shell(inner) {
     const b = band();
     const label = SINGING.bands.find((x) => x.id === b).label;
     const screen = hashScreen();
-    const hero = screen === "home"
-      ? `<div class="hero">
-      <img src="${img("forest")}" alt="Dawn light through a mossy forest canopy">
-      <div class="caption">Birds join the choir as skills grow</div>
-    </div>`
-      : "";
+    const showHero = screen === "home";
     return `<header class="mast">
-      <h1>Songbird Forest</h1>
+      <div class="mast-copy">
+        <p class="kicker">Solfege studio</p>
+        <h1>Choir Loft</h1>
+      </div>
       <button class="band-chip touchy" type="button" data-act="reband">${label}</button>
     </header>
-    ${hero}
-    ${inner}
-    <nav class="dock" aria-label="Forest paths">
-      <button type="button" data-go="home" class="${screen==="home"?"on":""}">Grove</button>
+    ${showHero ? loftHero("Voices join the loft as skills grow") : ""}
+    <main id="main">${inner}</main>
+    <nav class="dock" aria-label="Loft paths">
+      <button type="button" data-go="home" class="${screen==="home"?"on":""}">Loft</button>
       <button type="button" data-go="pitch" class="${screen==="pitch"?"on":""}">Pitch</button>
       <button type="button" data-go="rhythm" class="${screen==="rhythm"?"on":""}">Beat</button>
       <button type="button" data-go="solfege" class="${screen==="solfege"?"on":""}">Solfege</button>
@@ -121,42 +179,45 @@
     </nav>`;
   }
 
+  function wrap(inner) {
+    return `<div class="app ${screenClass()}">${shell(inner)}</div>`;
+  }
+
   function picker() {
-    appEl.innerHTML = `<div class="app">
-      <div class="hero">
-        <img src="${img("forest")}" alt="Mossy forest canopy at dawn">
-        <div class="caption">A forest for finding your voice</div>
-      </div>
+    appEl.innerHTML = `<div class="app is-home">
+      ${loftHero("A loft for finding your voice")}
+      <main id="main">
       <div class="panel">
-        <p class="kicker">Choose a perch</p>
-        <h2>Which path through the trees?</h2>
+        <p class="kicker">Choose a pew</p>
+        <h2>Which studio hour?</h2>
         <p class="lead">Stage names only — no marks, no ages on the page.</p>
         <div class="picker">${SINGING.bands.map((b) =>
           `<button type="button" data-band="${b.id}"><strong>${b.label}</strong><span>${BLURB[b.id]}</span></button>`
         ).join("")}</div>
       </div>
+      </main>
     </div>`;
   }
 
   function home() {
     const p = prog();
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = wrap(`
       <section class="panel">
-        <p class="kicker">The grove</p>
-        <h2>Open your throat like a window</h2>
-        <p class="lead">Match a pitch, keep a beat, climb Do–Re–Mi, and sing public-domain hymns. Original forest songs teach the skills. Nothing is uploaded. The mic stays on this device, and only if you allow it.</p>
+        <p class="kicker">The loft</p>
+        <h2>Open the score. Lift the tone.</h2>
+        <p class="lead">Match a pitch, keep a beat, climb Do–Re–Mi, and sing public-domain hymns. Original studio songs teach the skills. Nothing is uploaded. The mic stays on this device, and only if you allow it.</p>
         ${choirHtml()}
         <div class="grid" style="margin-top:12px">
-          <button class="tile touchy" type="button" data-go="pitch"><span class="ico">Nest</span><strong>Pitch matching</strong></button>
-          <button class="tile touchy" type="button" data-go="rhythm"><span class="ico">Grove</span><strong>Rhythm</strong></button>
-          <button class="tile touchy" type="button" data-go="solfege"><span class="ico">Trail</span><strong>Solfege</strong></button>
-          <button class="tile touchy" type="button" data-go="songs"><span class="ico">Hollow</span><strong>Hymns &amp; songs</strong></button>
+          <button class="tile touchy" type="button" data-go="pitch"><span class="ico">Pitch rail</span><strong>Pitch matching</strong></button>
+          <button class="tile touchy" type="button" data-go="rhythm"><span class="ico">Pulse</span><strong>Rhythm</strong></button>
+          <button class="tile touchy" type="button" data-go="solfege"><span class="ico">Scale</span><strong>Solfege</strong></button>
+          <button class="tile touchy" type="button" data-go="songs"><span class="ico">Shelf</span><strong>Hymns &amp; songs</strong></button>
         </div>
       </section>
       <section class="panel">
         <p class="tiny">Mic is ${p.mic && PitchMic.allowed ? "on (local only)" : "off"}. Public-domain hymns plus original learning songs. No class-copyrighted lyrics.</p>
       </section>
-    `)}</div>`;
+    `);
   }
 
   let pitchTarget = null;
@@ -178,18 +239,21 @@
           <div class="needle" id="needle" style="bottom:8%"></div>
         </div>
         <p class="pitch-readout" id="readout">Listening · target ${Math.round(hz)} Hz</p>`
-      : `<p class="pitch-readout" id="readout">${young ? "Mic off · tap the matching bird" : "Mic off · tap High / Same / Low"}</p>`;
-    appEl.innerHTML = `<div class="app">${shell(`
-      <section class="panel">
-        <p class="kicker">Pitch nest</p>
+      : `<p class="pitch-readout" id="readout">${young ? "Mic off · tap the matching bird" : "Mic off · tap High / Same / Low"}</p>
+         <div class="pitch-meter" id="meter" aria-hidden="true">
+          <div class="target" style="bottom:46%"></div>
+        </div>`;
+    appEl.innerHTML = wrap(`
+      <section class="panel stage">
+        <p class="kicker">Pitch rail</p>
         <h2>${t.label}</h2>
         <img class="story-art" src="${img(t.img)}" alt="">
-        <p class="lead">${young ? "Hear the bird. Tap the picture of the bird that sang." : "Hear the bird. Match with your voice, or tap High / Same / Low if the mic stays off."}</p>
+        <p class="lead">${young ? "Hear the call. Tap the picture of the bird that sang." : "Hear the pitch. Match with your voice, or tap High / Same / Low if the mic stays off."}</p>
         ${meter}
         <div class="mic-warn">The microphone is optional. If you allow it, sound is measured here only. It is never sent anywhere.</div>
         <div class="grid">
-          <button class="btn sky touchy" type="button" data-act="hearpitch">Hear the bird</button>
-          <button class="btn cardinal touchy" type="button" data-act="mic">${micOn ? "Stop mic" : "Allow mic (local)"}</button>
+          <button class="btn sky touchy" type="button" data-act="hearpitch">Hear the pitch</button>
+          <button class="btn amber touchy" type="button" data-act="mic">${micOn ? "Stop mic" : "Allow mic (local)"}</button>
         </div>
         <p class="tiny">${young ? "Which bird sang? (works with no mic)" : "Which call matches? (works with no mic)"}</p>
         <div class="grid ${young ? "birds" : ""}" id="match-birds"></div>
@@ -197,7 +261,7 @@
           ${list.map((x) => `<button class="row ${x.id===t.id?"done":""} touchy" type="button" data-pitch="${x.id}">${x.label}</button>`).join("")}
         </div>
       </section>
-    `)}</div>`;
+    `);
     const box = $("#match-birds");
     if (box && young) {
       const birds = [
@@ -242,10 +306,10 @@
         needle.style.bottom = y + "%";
         readout.textContent = Math.round(r.hz) + " Hz · " + (cents > 0 ? "+" : "") + Math.round(cents) + " cents";
         if (Math.abs(cents) < (band() === "upper" ? 40 : 80) && r.confidence > 0.25) {
-          readout.textContent += " · in the nest";
+          readout.textContent += " · in the loft";
         }
       } else {
-        readout.textContent = "Listening… sing toward the leaf line";
+        readout.textContent = "Listening… sing toward the amber line";
       }
       pitchTimer = requestAnimationFrame(loop);
     };
@@ -257,11 +321,11 @@
     const b = band();
     const list = SINGING.rhythm.filter((r) => ok(r, b));
     const r = list[Math.min(rhythmAt, list.length - 1)];
-    appEl.innerHTML = `<div class="app">${shell(`
-      <section class="panel">
-        <p class="kicker">Rhythm grove</p>
+    appEl.innerHTML = wrap(`
+      <section class="panel stage">
+        <p class="kicker">Pulse</p>
         <h2>${r.name}</h2>
-        <p class="lead">Hear the woodpecker. Tap the pad on the sounds, rest on the hush.</p>
+        <p class="lead">Hear the click. Tap the pad on the sounds, rest on the hush.</p>
         <p class="tiny">${r.say}</p>
         <div class="tap-row"><button class="tap-pad touchy" type="button" id="pad" data-act="tap">Tap</button></div>
         <div class="staff" id="rhythm-vis"></div>
@@ -272,7 +336,7 @@
           <button class="btn touchy" type="button" data-act="nextr">Next pattern</button>
         </div>
       </section>
-    `)}</div>`;
+    `);
     drawRhythm(r);
   }
   let rhythmAt = 0;
@@ -330,23 +394,23 @@
     if (b === "baby" || b === "toddler") notes = notes.filter((n) => ["Do", "Sol", "high Do"].includes(n.syl) || n.syl === "Mi" && b !== "baby");
     if (b === "baby") notes = SINGING.solfege.filter((n) => ["Do", "Sol"].includes(n.syl));
     if (b === "preschool") notes = SINGING.solfege.filter((n) => ["Do", "Re", "Mi", "Sol", "high Do"].includes(n.syl));
-    appEl.innerHTML = `<div class="app">${shell(`
-      <section class="panel">
-        <p class="kicker">Solfege trail</p>
-        <h2>Climb the branch</h2>
-        <img class="story-art" src="${img("path")}" alt="Fern forest path">
+    appEl.innerHTML = wrap(`
+      <section class="panel stage">
+        <p class="kicker">Solfege studio</p>
+        <h2>Climb the scale</h2>
+        <img class="story-art" src="${img("path")}" alt="Sunlit path toward the loft">
         <p class="lead">Tap a syllable. Hear it. Then climb Do to Do. Original song “Climb the Branch” — not a copyrighted movie lyric.</p>
         <div class="solfege">
           ${notes.map((n) => `<button type="button" class="touchy" data-sol="${n.syl}">${n.syl}</button>`).join("")}
         </div>
-        <p class="tiny" id="sol-hint">Hand sign waits beside the perch.</p>
+        <p class="tiny" id="sol-hint">Hand sign waits beside the pew.</p>
         <div class="grid" style="margin-top:10px">
           <button class="btn sky touchy" type="button" data-act="scaleup">Climb up</button>
           <button class="btn touchy" type="button" data-act="scaledown">Climb down</button>
-          <button class="btn primary wide touchy" type="button" data-act="solfege-done">The choir learned this</button>
+          <button class="btn primary wide touchy" type="button" data-act="solfege-done">The loft learned this</button>
         </div>
       </section>
-    `)}</div>`;
+    `);
   }
 
   function songsScreen() {
@@ -361,31 +425,31 @@
     const row = (s) => `<button class="row ${prog().done.songs[s.id]?"done":""} touchy" type="button" data-song="${s.id}">
       <span>${s.title}</span><span class="tiny">${kindLabel(s)}</span>
     </button>`;
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = wrap(`
       <section class="panel">
-        <p class="kicker">Hymn hollow</p>
+        <p class="kicker">Hymn shelf</p>
         <h2>Public-domain hymns</h2>
         <p class="lead">Melodies are played by the device, not by a recording. Lyrics are old enough to share.</p>
         <div class="list">${hymns.map(row).join("")}</div>
       </section>
       ${tunes.length ? `<section class="panel">
-        <p class="kicker">Practice perch</p>
+        <p class="kicker">Practice stand</p>
         <h2>Teaching tunes</h2>
         <p class="lead">Pitch games, not church hymns.</p>
         <div class="list">${tunes.map(row).join("")}</div>
       </section>` : ""}
       <section class="panel">
-        <p class="kicker">Forest school</p>
+        <p class="kicker">Studio book</p>
         <h2>Original learning songs</h2>
         <div class="list">${orig.map(row).join("")}</div>
       </section>
-    `)}</div>`;
+    `);
   }
 
   function songView(id) {
     const s = SINGING.songs.find((x) => x.id === id);
     if (!s) return songsScreen();
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = wrap(`
       <section class="panel">
         <p class="kicker">${s.kind === "hymn" ? "Hymn" : s.kind === "tune" ? "Teaching tune" : "Original song"}</p>
         <img class="story-art" src="${img(s.img)}" alt="">
@@ -394,12 +458,12 @@
         <p class="lyrics" id="lyrics">${s.lyrics.split("\n").map((ln) => `<span>${ln}</span>`).join("\n")}</p>
         <div class="grid">
           <button class="btn sky touchy" type="button" data-act="playsong" data-songid="${s.id}">Play melody</button>
-          <button class="btn olive touchy" type="button" data-speak="${encodeURIComponent(s.title + ". " + s.lyrics)}">Hear words</button>
-          <button class="btn primary wide touchy" type="button" data-songdone="${s.id}">I echoed the call</button>
+          <button class="btn primary touchy" type="button" data-speak="${encodeURIComponent(s.title + ". " + s.lyrics)}">Hear words</button>
+          <button class="btn amber wide touchy" type="button" data-songdone="${s.id}">I echoed the call</button>
           <button class="btn wide touchy" type="button" data-go="songs">All songs</button>
         </div>
       </section>
-    `)}</div>`;
+    `);
   }
 
   function render() {
@@ -422,6 +486,7 @@
   }
 
   document.body.addEventListener("click", async (e) => {
+    if (window.ForestSynth && ForestSynth.unlock) ForestSynth.unlock();
     const t = e.target.closest("[data-band],[data-go],[data-act],[data-pitch],[data-guess],[data-match],[data-sol],[data-song],[data-songdone],[data-speak],[data-songid]");
     if (!t) {
       if (e.target.closest("#pad")) taps.push(performance.now());
@@ -473,7 +538,7 @@
       ForestSynth.playNote(midi, 0.5);
       if (!heardPitch && !(prog().mic && PitchMic.allowed)) {
         const young = band() === "baby" || band() === "toddler";
-        celebrate("Hear the bird first.", young ? "Echo the call, then tap the matching bird." : "Echo the call, then tap High, Same, or Low.");
+        celebrate("Hear the pitch first.", young ? "Echo the call, then tap the matching bird." : "Echo the call, then tap High, Same, or Low.");
         return;
       }
       if (midi === Number(t.dataset.right)) {
@@ -490,7 +555,7 @@
     if (t.dataset.act === "checkrhythm") {
       if (!scoreRhythm()) {
         ForestSynth.miss();
-        celebrate("Keep the woodpecker’s beat.", "Hear the pattern, then tap with it.");
+        celebrate("Keep the click’s beat.", "Hear the pattern, then tap with it.");
         return;
       }
       setProg((p) => { p.done.rhythm[String(rhythmAt)] = true; });
@@ -516,7 +581,7 @@
       ForestSynth.speak(n.syl);
       const hint = $("#sol-hint");
       if (hint) hint.textContent = n.syl + " — " + n.hint + " " + n.hand;
-      document.querySelectorAll(".solfege button").forEach((b) => b.classList.toggle("on", b.dataset.sol === n.syl));
+      document.querySelectorAll(".solfege button").forEach((btn) => btn.classList.toggle("on", btn.dataset.sol === n.syl));
       return;
     }
     if (t.dataset.act === "scaleup") {
@@ -533,7 +598,7 @@
     }
     if (t.dataset.act === "solfege-done") {
       if (!solTapped) {
-        celebrate("Climb a perch first.", "Tap a syllable or climb the scale, then a bird may join.");
+        celebrate("Climb a scale first.", "Tap a syllable or climb the scale, then a voice may join.");
         return;
       }
       setProg((p) => { p.done.solfege.scale = true; });
@@ -555,7 +620,7 @@
     }
     if (t.dataset.songdone) {
       if (!heardSong[t.dataset.songdone]) {
-        celebrate("Hear it first.", "Play the melody, echo the call, then a bird may join.");
+        celebrate("Hear it first.", "Play the melody, echo the call, then a voice may join.");
         return;
       }
       setProg((p) => { p.done.songs[t.dataset.songdone] = true; });

@@ -57,7 +57,8 @@
       });
       this.stream = stream;
       this.allowed = true;
-      const ctx = ForestSynth.ac();
+      const ctx = (ForestSynth.unlock || ForestSynth.ac)();
+      if (!ctx) throw new Error("no-audio");
       const src = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 2048;
@@ -74,7 +75,9 @@
     read() {
       if (!this.nodes) return { hz: null, confidence: 0 };
       this.nodes.analyser.getFloatTimeDomainData(this.nodes.buf);
-      return detectPitchAutocorrelation(this.nodes.buf, ForestSynth.ac().sampleRate);
+      const c = ForestSynth.ac && ForestSynth.ac();
+      if (!c) return { hz: null, confidence: 0 };
+      return detectPitchAutocorrelation(this.nodes.buf, c.sampleRate);
     },
     centsOff,
     detectPitchAutocorrelation
