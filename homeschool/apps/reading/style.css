@@ -175,6 +175,7 @@ html[data-reading-band="preschool"] .book-nav button {
 .garden-art.garden-hero {
   display: block;
   width: 100%;
+  max-width: 100%;
   height: auto;
   aspect-ratio: 720 / 200;
   overflow: hidden;
@@ -274,11 +275,52 @@ html[data-reading-band="preschool"] .book-nav button {
   color: var(--moss);
 }
 
+.garden-extras {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border: 1px solid hsl(var(--sh) / 0.12);
+  border-radius: var(--radius);
+  background: hsl(36 42% 96% / 0.7);
+}
+
+.garden-extras summary {
+  list-style: none;
+  font-family: var(--ui-face);
+  font-weight: 700;
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  cursor: pointer;
+  color: var(--walnut);
+}
+
+.garden-extras summary::-webkit-details-marker {
+  display: none;
+}
+
+.garden-extras summary::after {
+  content: "";
+  width: 0.55em;
+  height: 0.55em;
+  margin-left: auto;
+  border-right: 2px solid var(--walnut);
+  border-bottom: 2px solid var(--walnut);
+  transform: rotate(45deg);
+  transform-origin: 60% 60%;
+}
+
+.garden-extras[open] summary::after {
+  transform: rotate(-135deg);
+}
+
 .garden-stamps {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-3);
+  margin: 0;
+  padding: 0 12px 12px;
 }
 
 .garden-stamp {
@@ -316,6 +358,7 @@ html[data-reading-band="preschool"] .book-nav button {
 .garden-plot img,
 .garden-plot .garden-art {
   width: 100%;
+  max-width: 100%;
   height: 84px;
   object-fit: cover;
   display: block;
@@ -506,10 +549,13 @@ html[data-reading-band="preschool"] .book-nav button {
   gap: 8px;
   padding: 0 12px 16px;
   flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .garden-toolbar button {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 56px;
+  max-width: 100%;
 }
 
 .garden-passage {
@@ -533,10 +579,108 @@ html[data-reading-band="preschool"] .book-nav button {
   position: sticky;
   top: 0;
   z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
   background: var(--parchment);
   border-bottom: 1px solid hsl(var(--sh) / 0.1);
-  padding-top: 12px;
-  padding-bottom: 8px;
+  padding: 12px 12px 8px;
+  max-width: 100%;
+}
+
+.garden-toolbar-top > * {
+  min-width: 0;
+}
+
+.garden-toolbar-top > button {
+  flex: 1 1 auto;
+  min-width: 56px;
+  max-width: 100%;
+}
+
+.garden-toolbar-home {
+  justify-content: flex-end;
+}
+
+.garden-menu-btn {
+  flex: 0 0 56px;
+  width: 56px;
+  min-width: 56px;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 12px;
+  background: var(--parchment);
+}
+
+.garden-menu-btn span {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background: var(--walnut);
+  border-radius: 1px;
+}
+
+.garden-menu-drawer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 1 100%;
+}
+
+.garden-menu-title {
+  width: 100%;
+  margin: 0 0 4px;
+  font-family: var(--press-face);
+  font-style: italic;
+  font-size: 1.02rem;
+  color: var(--terracotta);
+}
+
+@media (max-width: 719px) {
+  .garden-toolbar-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 56px;
+    align-items: start;
+  }
+  .garden-toolbar-home {
+    grid-template-columns: minmax(0, 1fr) 56px;
+  }
+  .garden-toolbar-home .garden-menu-btn {
+    grid-column: 2;
+    margin-left: 0;
+  }
+  .garden-menu-btn {
+    grid-column: 3;
+    grid-row: 1;
+    margin-left: 0;
+  }
+  .garden-menu-drawer[hidden] {
+    display: none;
+  }
+  .garden-menu-drawer:not([hidden]) {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    background: var(--parchment);
+    border: 1px solid hsl(var(--sh) / 0.16);
+    border-radius: var(--radius);
+    box-shadow: var(--platen);
+    padding: 12px;
+  }
+  .garden-menu-drawer button {
+    width: 100%;
+    flex: none;
+  }
+}
+
+@media (min-width: 720px) {
+  .garden-menu-title {
+    display: none;
+  }
 }
 
 .book {
@@ -660,15 +804,18 @@ html[data-reading-band="preschool"] .book-nav button {
 
 .book-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 0 12px 20px;
   justify-content: space-between;
+  max-width: 100%;
 }
 
 .book-nav button {
-  flex: 1;
+  flex: 1 1 96px;
   min-height: var(--target);
-  min-width: var(--target);
+  min-width: 56px;
+  max-width: 100%;
   background: var(--moss);
   color: var(--linen);
   border: 2px solid var(--walnut);
@@ -751,6 +898,7 @@ html[data-reading-band="preschool"] .book-nav button {
 .garden-picker .garden-band[data-band="primary"] {
   background-color: #f3e4d0;
   border-radius: 12px 5px 10px 6px;
+  padding-left: 34px;
 }
 
 .garden-picker .garden-band[data-band="upper"] {
@@ -798,9 +946,10 @@ html[data-reading-band="preschool"] .book-nav button {
 }
 
 .garden-band[data-band="primary"] .garden-band-ribbon {
-  left: 14px;
-  height: 44px;
-  width: 16px;
+  left: 12px;
+  top: -10px;
+  height: 22px;
+  width: 14px;
   background: #8a4030;
 }
 
@@ -916,12 +1065,27 @@ html[data-runner] .book {
 }
 
 .garden-mute {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+  position: static;
   min-width: 64px;
   min-height: 64px;
-  z-index: 2;
+}
+
+.garden-desk-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--space-3);
+}
+
+.garden-desk-tools button {
+  flex: 1 1 auto;
+  min-width: 64px;
+}
+
+.garden-toolbar-top .garden-mute,
+.garden-toolbar-top #switch-plot,
+.garden-toolbar-top #t-books {
+  flex: 0 1 auto;
 }
 
 .garden-switch {
@@ -972,6 +1136,7 @@ html[data-runner] .book {
   .garden-path,
   .garden-picker,
   .garden-toolbar,
+  .garden-toolbar-top,
   .book-spread {
     max-width: 720px;
     margin-left: auto;
@@ -1021,6 +1186,9 @@ html[data-runner] .book {
   .garden-home .garden-desk-copy {
     position: sticky;
     top: 12px;
+  }
+  .garden-home .garden-extras {
+    margin-top: var(--space-3);
   }
   .garden-path {
     display: grid;

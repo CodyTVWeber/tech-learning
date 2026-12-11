@@ -438,6 +438,88 @@
         "</button>"
       );
     }
+    function switchPlotBtn() {
+      if (inRunner()) return "";
+      return '<button type="button" id="switch-plot">Switch plot</button>';
+    }
+    function phoneChrome() {
+      return window.matchMedia && window.matchMedia("(max-width: 719px)").matches;
+    }
+    function menuBars() {
+      return '<span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>';
+    }
+    function extraBtns(more) {
+      const bits = [];
+      const mute = muteBtn();
+      const sw = switchPlotBtn();
+      if (mute) bits.push(mute);
+      if (sw) bits.push(sw);
+      if (more) bits.push(more);
+      return bits.join("");
+    }
+    function topChrome(primary, more) {
+      const extras = extraBtns(more);
+      const phone = phoneChrome();
+      let trailing = extras;
+      if (phone && extras) {
+        trailing =
+          '<button type="button" class="garden-menu-btn" id="garden-menu" aria-expanded="false" aria-controls="garden-menu-drawer" aria-label="Open menu">' +
+          menuBars() +
+          "</button>" +
+          '<div id="garden-menu-drawer" class="garden-menu-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="garden-menu-title">' +
+          '<p id="garden-menu-title" class="garden-menu-title">Garden menu</p>' +
+          extras +
+          "</div>";
+      }
+      if (!primary && !trailing) return "";
+      return (
+        '<div class="garden-toolbar garden-toolbar-top' +
+        (primary ? "" : " garden-toolbar-home") +
+        '">' +
+        (primary || "") +
+        trailing +
+        "</div>"
+      );
+    }
+    function bindMenu() {
+      const btn = document.getElementById("garden-menu");
+      const drawer = document.getElementById("garden-menu-drawer");
+      if (!btn || !drawer) return;
+      function setOpen(on) {
+        drawer.hidden = !on;
+        btn.setAttribute("aria-expanded", on ? "true" : "false");
+        btn.setAttribute("aria-label", on ? "Close menu" : "Open menu");
+        if (on) {
+          const first = drawer.querySelector("button");
+          if (first) first.focus();
+          else drawer.focus();
+        }
+      }
+      btn.onclick = function (ev) {
+        ev.stopPropagation();
+        setOpen(drawer.hidden);
+      };
+      drawer.setAttribute("tabindex", "-1");
+      const bar = btn.closest(".garden-toolbar-top");
+      function onEsc(ev) {
+        if (ev.key !== "Escape" || drawer.hidden) return;
+        ev.preventDefault();
+        setOpen(false);
+        btn.focus();
+      }
+      drawer.addEventListener("keydown", onEsc);
+      if (bar) bar.addEventListener("keydown", onEsc);
+    }
+    function bindSwitch() {
+      const sw = document.getElementById("switch-plot");
+      if (!sw) return;
+      sw.onclick = function () {
+        try {
+          localStorage.removeItem("hs.band");
+        } catch (e) {}
+        showPicker(host);
+      };
+    }
     function lampMark() {
       return window.GardenArt && GardenArt.lamp ? GardenArt.lamp("garden-lamp") : "";
     }
@@ -447,8 +529,14 @@
       btn.onclick = function () {
         if (hs().toggleMute) hs().toggleMute();
         else setMuted(!muted());
-        home();
+        btn.setAttribute("aria-pressed", muted() ? "true" : "false");
+        btn.textContent = muted() ? "Sound off" : "Sound on";
       };
+    }
+    function bindDeskChrome() {
+      bindMenu();
+      bindMute();
+      bindSwitch();
     }
 
     function home() {
@@ -479,8 +567,13 @@
           (lock ? " — " + esc(lock) : "") +
           "</button></div>";
       });
+      const extrasOpen = !phoneChrome();
+      const extrasInner = stamps
+        ? '<div class="garden-stamps">' + stamps + "</div>"
+        : "";
+      const deskTools = extrasOpen ? extraBtns() : "";
       host.innerHTML =
-        muteBtn() +
+        (extrasOpen ? "" : topChrome("")) +
         '<div class="garden-home">' +
         '<header class="garden-mast">' +
         img("hero", "garden-hero") +
@@ -496,17 +589,20 @@
         " · " +
         stampLabel(progress.stamps.length || 0) +
         (progress.totalMinutes ? " · " + progress.totalMinutes + " min in the sundial" : "") +
-        '</p><div class="garden-stamps">' +
-        stamps +
-        "</div>" +
-        (inRunner()
-          ? ""
-          : '<p class="garden-switch"><button type="button" id="switch-plot">Switch plot</button></p>') +
+        "</p>" +
+        (deskTools ? '<div class="garden-desk-tools">' + deskTools + "</div>" : "") +
+        (extrasInner
+          ? '<details class="garden-extras"' +
+            (extrasOpen ? " open" : "") +
+            "><summary>Stamps and notes</summary>" +
+            extrasInner +
+            "</details>"
+          : "") +
         "</div>" +
         '<div class="garden-path">' +
         plots +
         "</div></div>";
-      bindMute();
+      bindDeskChrome();
       (data.beds || []).forEach(function (bed) {
         const bid = bed.id === "sounds" ? "go-sounds" : "go-" + bed.id;
         const btn = document.getElementById(bid);
@@ -519,14 +615,6 @@
           else startItems(bed);
         };
       });
-      const sw = document.getElementById("switch-plot");
-      if (sw)
-        sw.onclick = function () {
-          try {
-            localStorage.removeItem("hs.band");
-          } catch (e) {}
-          showPicker(host);
-        };
       speak(data.intro.audioText);
     }
 
@@ -534,17 +622,16 @@
       const items = itemsFor(bed);
       let itemIndex = 0;
       function chrome(hearLabel) {
-        return (
-          '<div class="garden-toolbar garden-toolbar-top">' +
+        return topChrome(
           '<button type="button" id="back-home">Garden</button>' +
-          (hearLabel
-            ? '<button type="button" class="garden-hear" id="hear">' + hearLabel + "</button>"
-            : "") +
-          "</div>"
+            (hearLabel
+              ? '<button type="button" class="garden-hear" id="hear">' + hearLabel + "</button>"
+              : "")
         );
       }
       function bindChrome() {
         document.getElementById("back-home").onclick = home;
+        bindDeskChrome();
       }
       function nextItem() {
         itemIndex += 1;
@@ -809,7 +896,7 @@
           "</p>"
         : "";
       host.innerHTML =
-        '<div class="garden-toolbar garden-toolbar-top"><button type="button" id="back-home">Garden</button></div>' +
+        topChrome('<button type="button" id="back-home">Garden</button>') +
         img("hero", "garden-hero") +
         '<div class="garden-intro"><h1>Garden books</h1><p>The next book is on the path. Tap a word to hear it.</p></div>' +
         '<div class="garden-path" id="book-list">' +
@@ -828,6 +915,7 @@
           openBook(btn.getAttribute("data-book"));
         };
       document.getElementById("back-home").onclick = home;
+      bindDeskChrome();
       const gateBtn = document.getElementById("go-gate");
       if (gateBtn) {
         const lockedId = ids.filter(function (id) {
@@ -876,9 +964,10 @@
         const s = String(left % 60).padStart(2, "0");
         host.className = "garden band-" + b;
         host.innerHTML =
-          '<div class="garden-toolbar garden-toolbar-top">' +
-          '<button type="button" id="t-home">Garden</button>' +
-          '<button type="button" id="t-books">Books</button></div>' +
+          topChrome(
+            '<button type="button" id="t-home">Garden</button>',
+            '<button type="button" id="t-books">Books</button>'
+          ) +
           img("hero", "garden-hero") +
           '<div class="garden-intro"><h1>Sundial reading</h1><p class="garden-timer">' +
           m +
@@ -927,6 +1016,7 @@
           if (tick) clearInterval(tick);
           home();
         };
+        bindDeskChrome();
       }
       paint(false);
     }
@@ -942,9 +1032,10 @@
         }
         host.className = "garden band-" + b;
         host.innerHTML =
-          '<div class="garden-toolbar garden-toolbar-top">' +
-          '<button type="button" id="back-home">Garden</button>' +
-          '<button type="button" class="garden-hear" id="hear">Hear the story</button></div>' +
+          topChrome(
+            '<button type="button" id="back-home">Garden</button>' +
+              '<button type="button" class="garden-hear" id="hear">Hear the story</button>'
+          ) +
           '<div class="garden-passage">' +
           img(pas.slot) +
           "<h2>" +
@@ -961,6 +1052,7 @@
           showQs(pas, 0);
         };
         document.getElementById("back-home").onclick = home;
+        bindDeskChrome();
         speak(pas.title + ". " + pas.text, { rate: 0.92 });
       }
       function showQs(pas, qi) {
@@ -978,9 +1070,10 @@
           return;
         }
         host.innerHTML =
-          '<div class="garden-toolbar garden-toolbar-top">' +
-          '<button type="button" id="back-home">Garden</button>' +
-          '<button type="button" class="garden-hear" id="hear">Hear the question</button></div>' +
+          topChrome(
+            '<button type="button" id="back-home">Garden</button>' +
+              '<button type="button" class="garden-hear" id="hear">Hear the question</button>'
+          ) +
           '<div class="garden-prompt"><h2>' +
           esc(pas.title) +
           "</h2><p>" +
@@ -997,6 +1090,7 @@
           speak(item.audioText || item.prompt);
         };
         document.getElementById("back-home").onclick = home;
+        bindDeskChrome();
         speak(item.audioText || item.prompt);
         document.getElementById("choices").onclick = function (ev) {
           const btn = ev.target.closest("button[data-v]");

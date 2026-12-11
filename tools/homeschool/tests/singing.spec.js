@@ -45,7 +45,9 @@ async function noClip(page) {
 }
 
 async function minTarget(page, selector) {
-  const box = await page.locator(selector).first().boundingBox();
+  const loc = page.locator(selector).first();
+  await expect(loc, selector).toBeVisible();
+  const box = await loc.boundingBox();
   expect(box, selector).toBeTruthy();
   expect(box.height, selector + " height").toBeGreaterThanOrEqual(56);
   expect(box.width, selector + " width").toBeGreaterThanOrEqual(56);
