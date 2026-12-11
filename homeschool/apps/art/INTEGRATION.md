@@ -1,6 +1,6 @@
 # Art app — integrator notes
 
-Plug this folder in as subject `art`. Visual language is a **harbor studio** (sailcloth, verdigris, copper) — keep it distinct from Circus Parade.
+Plug this folder in as subject `art`. Visual language is a **sunlit atelier** on gallery linen (graphite frames, cadmium / ochre / cobalt) — keep it distinct from Circus Parade and Field Expedition.
 
 ## Mount
 - URL: `/homeschool/apps/art/`

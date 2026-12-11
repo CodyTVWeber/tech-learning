@@ -81,6 +81,7 @@
         else localStorage.setItem("hs.mute", state.quiet ? "1" : "0");
       } catch (e) { /* ignore */ }
     }
+    document.documentElement.dataset.appQuiet = state.quiet ? "1" : "0";
     if (window.HSAudio) HSAudio.setQuiet(state.quiet);
     paintChrome();
   }
@@ -147,6 +148,9 @@
 
   function render() {
     window.scrollTo(0, 0);
+    document.body.dataset.studio = state.band ? (state.view || "home") : "picker";
+    if (state.band) document.documentElement.dataset.band = state.band;
+    else delete document.documentElement.dataset.band;
     const root = document.getElementById("view");
     if (!state.band) {
       root.innerHTML = pickerHTML();
@@ -175,7 +179,7 @@
 
   function pickerHTML() {
     return (
-      '<article class="panel"><p class="kicker">Harbor Studio</p><h1>Who is in the studio?</h1>' +
+      '<article class="panel"><p class="kicker">Sunlit atelier</p><h1>Who is in the studio?</h1>' +
       '<p class="lede">Pick a band. You can change it later. Nothing here is a grade.</p>' +
       '<div class="band-pick">' + C.bands.map(function (b) {
         return '<button type="button" data-band="' + b.id + '"><strong>' + b.label + "</strong><span> " + b.blurb + "</span></button>";
@@ -196,8 +200,8 @@
       "<figcaption>Harbor Studio · look, mix, then paper</figcaption></figure>" +
       '<article class="panel"><p class="kicker">' + bandMeta().label + "</p><h1>Harbor Studio</h1>" +
       '<p class="lede">' + C.parentNotes[state.band] + "</p>" +
-      '<p class="stars">★ ' + state.progress.stars + " · postcards " + state.progress.postcards.length + "</p></article>" +
-      '<div class="grid">' + cards + "</div>";
+      '<p class="stars">' + state.progress.stars + " stars · postcards " + state.progress.postcards.length + "</p></article>" +
+      '<div class="grid two">' + cards + "</div>";
     document.getElementById("view").querySelectorAll("[data-go]").forEach(function (btn) {
       btn.addEventListener("click", function () { go(btn.getAttribute("data-go")); });
     });
@@ -253,7 +257,7 @@
         '<figure class="hero"><img src="' + u("images/color-boats.jpg") + '" alt="Primary-colored toy boats on harbor planks"><figcaption>Color dock</figcaption></figure>' +
         '<article class="panel"><p class="kicker">Say the color</p><h1>' + current.name + "</h1>" +
         '<p class="lede">' + current.say + "</p></article>" +
-        '<div class="swatch" style="width:100%;height:120px;background:' + current.hex + ';border:1px solid var(--harbor)"></div>' +
+        '<div class="swatch" style="width:100%;height:120px;background:' + current.hex + '"></div>' +
         '<div class="swatch-row" style="margin-top:12px">' + set.map(function (c) {
           return '<button type="button" class="swatch" data-c="' + c.id + '" style="background:' + c.hex + '" aria-label="' + c.name + '" aria-pressed="' + (c.id === current.id) + '"></button>';
         }).join("") + "</div>" +
@@ -280,7 +284,7 @@
     let i = 0;
     const root = document.getElementById("view");
     function svgPath(d) {
-      return '<svg viewBox="0 0 64 64"><path d="' + d + '" fill="#3d6b63"/></svg>';
+      return '<svg viewBox="0 0 64 64"><path d="' + d + '" fill="#2f5f8a"/></svg>';
     }
     function paint() {
       const s = list[i];
@@ -288,7 +292,7 @@
         '<figure class="hero"><img src="' + u("images/harbor-shapes.jpg") + '" alt="Wooden shape blocks"><figcaption>Shape harbor</figcaption></figure>' +
         '<article class="panel"><p class="kicker">Find this shape</p><h1>' + s.name + "</h1>" +
         '<p class="lede">' + s.say + "</p></article>" +
-        '<div style="background:#fff;border:1px solid var(--harbor);padding:16px;margin-bottom:12px">' + svgPath(s.d) + "</div>" +
+        '<div class="studio-board">' + svgPath(s.d) + "</div>" +
         '<div class="shape-row">' + list.map(function (sh, idx) {
           return '<button type="button" class="shape-btn" data-i="' + idx + '" aria-label="' + sh.name + '">' + svgPath(sh.d) + "</button>";
         }).join("") + "</div>" +
@@ -373,7 +377,7 @@
   }
 
   function drawOps(ctx, ops, w, h) {
-    ctx.strokeStyle = "#1c1814";
+    ctx.strokeStyle = "#2a2420";
     ctx.lineWidth = 3;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
@@ -391,7 +395,7 @@
       ctx.fillStyle = op.fill || "rgba(196,160,90,0.55)";
       trace();
       ctx.fill();
-      ctx.strokeStyle = "#1c1814";
+      ctx.strokeStyle = "#2a2420";
       ctx.stroke();
     }
     ops.forEach(function (op) {
@@ -486,7 +490,7 @@
       const ctx = canvas.getContext("2d");
       function redraw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#fbf7ee";
+        ctx.fillStyle = "#f4ead8";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         const shown = Math.min(state.run.step, lesson.steps.length - 1);
         for (let s = 0; s <= shown; s++) {
@@ -548,7 +552,7 @@
       "</div>" + backRow();
     const canvas = document.getElementById("paint");
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#f4ead8";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     function snap() {
       undo.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
@@ -600,7 +604,7 @@
     });
     document.getElementById("clear").addEventListener("click", function () {
       snap();
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = "#f4ead8";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     });
     bindBack();
@@ -761,7 +765,7 @@
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
       ctx.lineWidth = 5;
-      ctx.strokeStyle = "#1c1814";
+      ctx.strokeStyle = "#2a2420";
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       if (afterDraw) afterDraw(p, "start");
@@ -833,7 +837,7 @@
       ctx.stroke();
       ctx.restore();
     }
-    ctx.fillStyle = "#fbf7ee";
+    ctx.fillStyle = "#f4ead8";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.strokeStyle = "rgba(36,54,60,0.28)";
     ctx.lineWidth = 3;
@@ -850,7 +854,7 @@
       if (kind === "start") last = p;
       if (!last) return;
       ink += Math.hypot(p.x - last.x, p.y - last.y);
-      ctx.strokeStyle = "#1c1814";
+      ctx.strokeStyle = "#2a2420";
       ctx.lineWidth = 5;
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -886,7 +890,7 @@
       '<div class="btn-row"><button type="button" class="btn btn-main" id="done">I copied the edges</button>' +
       '<button type="button" class="btn" id="back-ch">All challenges</button></div>';
     const ctx = document.getElementById("studio-c").getContext("2d");
-    ctx.fillStyle = "#fbf7ee";
+    ctx.fillStyle = "#f4ead8";
     ctx.fillRect(0, 0, 640, 400);
     studioCanvas(root);
     document.getElementById("done").addEventListener("click", function () {
@@ -918,7 +922,7 @@
       '<button type="button" class="btn" id="back-ch">All challenges</button></div>';
     const canvas = document.getElementById("studio-c");
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fbf7ee";
+    ctx.fillStyle = "#f4ead8";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     studioCanvas(root, function (p, kind) {
       ctx.fillStyle = color;
@@ -949,7 +953,7 @@
     const canvas = document.getElementById("studio-c");
     const ctx = canvas.getContext("2d");
     const vp = { x: 320, y: 90 };
-    ctx.fillStyle = "#fbf7ee";
+    ctx.fillStyle = "#f4ead8";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.strokeStyle = "#8ea0a0";
     ctx.beginPath();
@@ -1013,7 +1017,7 @@
       { x: 390, fill: "#2a241c" }
     ];
     function drawSphere() {
-      ctx.fillStyle = "#fbf7ee";
+      ctx.fillStyle = "#f4ead8";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.beginPath();
       ctx.arc(320, 140, 90, 0, Math.PI * 2);
@@ -1032,7 +1036,7 @@
       const x = (ev.clientX - r.left) * (canvas.width / r.width);
       zones.forEach(function (z) {
         if (Math.abs(x - z.x) < 40) {
-          z.fill = z.fill === "#1c1814" ? "#e8dcc0" : "#1c1814";
+          z.fill = z.fill === "#2a2420" ? "#e8dcc0" : "#2a2420";
         }
       });
       drawSphere();
@@ -1131,6 +1135,7 @@
     state.quiet = readQuiet();
     try {
       localStorage.setItem(QUIET_KEY, state.quiet ? "1" : "0");
+      document.documentElement.dataset.appQuiet = state.quiet ? "1" : "0";
       if (state.quiet) {
         if (window.HS && typeof window.HS.setMuted === "function") window.HS.setMuted(true);
         else localStorage.setItem("hs.mute", "1");

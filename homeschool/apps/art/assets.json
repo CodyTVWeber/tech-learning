@@ -2,10 +2,10 @@
   "id": "art",
   "title": "Harbor Studio",
   "shortTitle": "Art",
-  "theme": "artist's harbor studio",
+  "theme": "sunlit atelier — artist's harbor studio",
   "subject": "art",
-  "version": 1,
-  "cache": "hs-art-v3",
+  "version": 2,
+  "cache": "hs-art-v4",
   "files": [
     "index.html",
     "styles.css",

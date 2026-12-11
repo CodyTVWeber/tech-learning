@@ -10,7 +10,7 @@ Generated for this app (working-studio photographs, not clipart):
 - `images/harbor-still-life.jpg`
 - `images/color-boats.jpg`
 - `images/harbor-shapes.jpg`
-- `images/linen.svg` — original sailcloth texture
+- `images/linen.svg` — original gallery-linen weave
 
 ## Public-domain masterpieces
 Thumbnails in `images/masters/` are Wikimedia Commons photographs of public-domain paintings. Offline copies for Looking Wall only. License: public domain. See `images.json` for per-file museum and source URL.
