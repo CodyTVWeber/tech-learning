@@ -13,7 +13,7 @@
     var beat = 0;
     notes.forEach(function (n) { beat += n.beats; });
     var remain = (4 - (beat % 4)) % 4;
-    if (remain) notes = notes.concat([Rest(remain)]);
+    if (remain > 1e-6 && remain < 4 - 1e-3) notes = notes.concat([Rest(remain)]);
     return notes;
   }
 
@@ -243,7 +243,7 @@
       tempoMin: 44,
       tempoMax: 88,
       bands: FROM_PRIMARY,
-      notes: fillBar(repeat(alt(1 / 6, 6, "mf", "R"), 4)).concat(fillBar(repeat(alt(1 / 6, 6, "mf", "L"), 4)))
+      notes: repeat(alt(1 / 6, 6, "mf", "R"), 4).concat(repeat(alt(1 / 6, 6, "mf", "L"), 4))
     },
     {
       id: "time-32nds",

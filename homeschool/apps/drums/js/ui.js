@@ -31,8 +31,11 @@
       return '<div id="pad-' + hand.toLowerCase() + '" class="pad-rect" data-hand="' + hand +
         '" role="button" tabindex="0" aria-label="' + label +
         '. Bottom is quiet, top is loud.">' +
-        '<span class="pad-dyn pad-dyn-f" aria-hidden="true">f</span>' +
-        '<span class="pad-dyn pad-dyn-p" aria-hidden="true">p</span>' +
+        '<span class="pad-ramp" aria-hidden="true">' +
+        '<span class="pad-dyn pad-dyn-f">loud</span>' +
+        '<span class="pad-ramp-fill"></span>' +
+        '<span class="pad-dyn pad-dyn-p">quiet</span>' +
+        "</span>" +
         '<span class="pad-hand">' + hand + "</span>" +
         '<span class="pad-keys">' + (hand === "L" ? "D / F" : "J / K") + "</span>" +
         '<span class="ripple" hidden></span>' +
@@ -252,17 +255,17 @@
       "</button>" +
       '<div class="chrome-title">' +
       '<h1 class="chart-title"><span>' + esc(ex.title) + "</span><span>" + esc(s.bpm || ex.bpm) + " BPM</span></h1>" +
-      '<div class="chrome-meta">' +
       '<p id="bar-indicator" class="bar-indicator">' + esc(barText(s)) + "</p>" +
+      "</div>" +
+      '<button type="button" class="btn-primary" id="start" data-act="start">' + startLabel + "</button>" +
+      '<div class="chrome-tools">' +
       '<button type="button" id="journey-open" class="journey-pill" data-act="journey" aria-label="Open Snare Journey">Journey</button>' +
-      "</div></div>" +
       '<span id="metro-pulse" class="' + pulseClass + '" aria-hidden="true"></span>' +
       (audioLocked() ? audioStatusButton(true, "audio-status") : pill) +
       '<button type="button" id="fs-toggle" class="fs-btn" data-act="fullscreen" aria-pressed="' +
       (fsOn ? "true" : "false") + '" aria-label="' + (fsOn ? "Exit fullscreen" : "Enter fullscreen") + '">' +
       (fsOn ? "Exit" : "Full") + "</button>" +
-      '<button type="button" class="btn-primary" id="start" data-act="start">' + startLabel + "</button>" +
-      "</div>" + tip;
+      "</div></div>" + tip;
   }
 
   function playStage(ctx) {
@@ -270,7 +273,6 @@
     var ex = s.exercise;
     var idx = ctx.lines.findIndex(function (item) { return item.id === ex.id; });
     var hasNext = idx >= 0 && idx < ctx.lines.length - 1;
-    var streak = s.phase === "run" && s.streak ? '<p id="streak" class="streak">Streak ' + esc(s.streak) + "</p>" : '<p id="streak" class="streak" hidden></p>';
     var nextBtn = (s.phase === "done" && hasNext)
       ? '<button type="button" id="next" data-act="next">Next</button>'
       : "";
@@ -280,8 +282,8 @@
       menuDrawer(ctx) +
       '<section class="staff-pane" aria-label="Snare chart">' +
       (s.endText ? "" : '<p class="blurb">' + esc(ex.blurb) + "</p>") +
-      streak +
       '<div class="staff-view">' +
+      '<p id="streak" class="streak" hidden></p>' +
       '<p id="count" class="count" aria-hidden="true"></p>' +
       '<div class="staff-stack" id="staff-stack">' +
       '<div id="staff-host"></div>' +
@@ -497,7 +499,10 @@
     var win = host && host.querySelector(".staff-window");
     var svg = host && host.querySelector("svg");
     if (!host || !win || !host.classList.contains("is-rolling")) return;
-    var rows = svg ? Number(svg.getAttribute("data-rows") || 2) : 2;
+    if (win.getAttribute("data-locked") === "1") return;
+    var svgRows = svg ? Number(svg.getAttribute("data-rows") || 2) : 2;
+    var lock = Number(win.getAttribute("data-fit-rows") || 0);
+    var rows = lock > 0 ? lock : Math.min(global.DrumStaff.PAGE || 4, Math.max(1, svgRows));
     var r = host.getBoundingClientRect();
     var aw = global.DrumStaff.VW;
     var ah = global.DrumStaff.TOP + rows * global.DrumStaff.MH + 6;
@@ -579,26 +584,47 @@
     if (state.t0 && state.beatDur && state.phase === "run") {
       raw = (global.DrumAudio.now() - state.t0) / state.beatDur;
     }
-    var rollFrom = (!reduce && from != null) ? from : null;
     var fromPlan = from != null ? global.DrumStaff.pagePlan(from, total, looping) : null;
     var toPlan = global.DrumStaff.pagePlan(current, total, looping);
     var pageTurn = !!(fromPlan && fromPlan.page !== toPlan.page);
+    var rollFrom = (!reduce && from != null && pageTurn) ? from : null;
     var previewPeek = pageTurn && rollFrom != null
       ? global.DrumStaff.nextPageBar(from, total, looping)
       : toPlan.peek;
+    var prevWin = host.querySelector(".staff-window");
+    var lockW = 0;
+    var lockH = 0;
+    if (prevWin) {
+      var prevBox = prevWin.getBoundingClientRect();
+      lockW = prevBox.width;
+      lockH = prevBox.height;
+    }
     host.innerHTML = frameHtml(rollFrom);
+    var win = host.querySelector(".staff-window");
+    var locked = false;
+    if (win && pageTurn && rollFrom != null) {
+      win.setAttribute("data-fit-rows", String(global.DrumStaff.PAGE || 4));
+      if (lockW >= 8 && lockH >= 8) {
+        win.style.width = lockW + "px";
+        win.style.height = lockH + "px";
+        win.setAttribute("data-locked", "1");
+        locked = true;
+      }
+    }
     mountPreview(state, previewPeek);
     if (stack) {
       stack.classList.toggle("is-promote", !!(pageTurn && rollFrom != null));
     }
     hookStaffFit();
-    fitStaffWindow();
-    requestAnimationFrame(fitStaffWindow);
+    if (!locked) {
+      fitStaffWindow();
+      requestAnimationFrame(fitStaffWindow);
+    }
     placePlayhead(state, raw);
     refreshBar(state);
     var roll = document.getElementById("staff-roll");
     if (roll && rollFrom != null) {
-      var shift = pageTurn ? (fromPlan.slots.length / (fromPlan.slots.length + toPlan.slots.length)) : 0.2;
+      var shift = fromPlan.slots.length / (fromPlan.slots.length + toPlan.slots.length);
       roll.style.setProperty("--page-shift", "-" + Math.round(shift * 1000) / 10 + "%");
       roll.classList.add("is-roll");
       var done = function () {
@@ -607,14 +633,72 @@
         roll.removeEventListener("animationend", done);
         state.prevPage = current;
         host.innerHTML = frameHtml(null);
+        var winDone = host.querySelector(".staff-window");
+        if (winDone && lockW >= 8 && lockH >= 8) {
+          winDone.style.width = lockW + "px";
+          winDone.style.height = lockH + "px";
+          winDone.setAttribute("data-fit-rows", String(global.DrumStaff.PAGE || 4));
+          winDone.setAttribute("data-locked", "1");
+        }
         mountPreview(state, toPlan.peek);
         if (stack) stack.classList.remove("is-promote");
-        fitStaffWindow();
+        if (!(lockW >= 8 && lockH >= 8)) fitStaffWindow();
         placePlayhead(state, raw);
       };
       roll.addEventListener("animationend", done);
       setTimeout(done, 220);
     }
+  }
+
+  function updateMeasureHighlight(state) {
+    var svg = document.getElementById("staff");
+    if (!svg) return false;
+    var current = state.page || 0;
+    var next = nextFor(state, current);
+    var looping = loopOpts(state).looping;
+    var total = global.DrumStaff.measureCount(state.totalBeats);
+    var plan = global.DrumStaff.pagePlan(current, total, looping);
+    if (plan.slots.indexOf(current) < 0) return false;
+    var nodes = svg.querySelectorAll(".measure");
+    var i;
+    for (i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var m = Number(el.getAttribute("data-m"));
+      var endSlot = m < 0;
+      var isNow = current === m;
+      var isPeek = !endSlot && plan.peek != null && m === plan.peek;
+      var isNext = !endSlot && !isNow && !isPeek && m === next;
+      var cls = "measure" + (endSlot ? " is-end" : isNow ? " is-now" : isPeek ? " is-peek" : isNext ? " is-next" : " is-from");
+      var slotName = endSlot ? "end" : (isNow ? "current" : (isPeek ? "peek" : (isNext ? "next" : "from")));
+      var tag = endSlot ? "End" : (isNow ? "Now" : (isPeek ? "Next page" : (isNext ? "On deck" : "")));
+      el.setAttribute("class", cls);
+      el.setAttribute("data-slot", slotName);
+      var bg = el.querySelector(".measure-bg");
+      if (bg) {
+        bg.setAttribute("data-current", isNow ? "1" : "0");
+        bg.setAttribute("fill", isNow ? "#e06b1a" : "#c4923a");
+        bg.setAttribute("opacity", isNow ? "0.28" : (isPeek ? "0.06" : "0"));
+      }
+      var rail = el.querySelector(".now-rail");
+      if (rail) {
+        if (isNow) rail.setAttribute("opacity", "1");
+        else rail.parentNode.removeChild(rail);
+      } else if (isNow && bg) {
+        var ns = "http://www.w3.org/2000/svg";
+        var rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("class", "now-rail");
+        rect.setAttribute("x", "10");
+        rect.setAttribute("y", bg.getAttribute("y") || "6");
+        rect.setAttribute("width", "7");
+        rect.setAttribute("height", bg.getAttribute("height") || "112");
+        rect.setAttribute("rx", "3");
+        rect.setAttribute("fill", "#e06b1a");
+        el.insertBefore(rect, el.firstChild);
+      }
+      var tagEl = el.querySelector(".measure-tag");
+      if (tagEl) tagEl.textContent = tag;
+    }
+    return true;
   }
 
   function placePlayhead(state, absBeat) {
@@ -658,8 +742,17 @@
     if (page >= total) page = total - 1;
     if (page < 0) page = 0;
     if (page !== state.page) {
+      var looping = loopOpts(state).looping;
+      var fromPlan = global.DrumStaff.pagePlan(state.page || 0, total, looping);
+      var toPlan = global.DrumStaff.pagePlan(page, total, looping);
       state.prevPage = state.page;
       state.page = page;
+      if (fromPlan.page === toPlan.page && updateMeasureHighlight(state)) {
+        placePlayhead(state, absBeat);
+        refreshBar(state);
+        mountPreview(state, toPlan.peek);
+        return;
+      }
       mountStaff(state, { roll: true });
       return;
     }

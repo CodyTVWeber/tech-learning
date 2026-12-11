@@ -242,7 +242,8 @@
       beat += n.beats;
       return row;
     });
-    state.totalBeats = beat;
+    var snapped = Math.round(beat / 4) * 4;
+    state.totalBeats = Math.abs(beat - snapped) < 1e-3 ? snapped : beat;
     state.t0 = 0;
     state.page = 0;
     state.prevPage = 0;
@@ -1441,6 +1442,12 @@
       return plan.slots.slice();
     },
     nextBar: function () { return global.DrumUI.nextFor(state, state.page || 0); },
+    advanceToBar: function (n) {
+      var total = global.DrumStaff.measureCount(state.totalBeats);
+      var page = Math.max(0, Math.min(total - 1, (Number(n) || 1) - 1));
+      global.DrumUI.movePlayhead(state, page * 4 + 0.05);
+      return (state.page || 0) + 1;
+    },
     previewBar: function () {
       return global.DrumStaff.nextPageBar(
         state.page || 0,

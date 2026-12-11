@@ -648,3 +648,215 @@ test("drums snare journey opens in one tap from the header", async ({ page }) =>
   await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });
+
+function layoutDelta(a, b) {
+  let max = 0;
+  ["win", "host", "preview"].forEach((key) => {
+    if (!a[key] || !b[key]) return;
+    max = Math.max(
+      max,
+      Math.abs(a[key].x - b[key].x),
+      Math.abs(a[key].y - b[key].y),
+      Math.abs(a[key].w - b[key].w),
+      Math.abs(a[key].h - b[key].h)
+    );
+  });
+  return max;
+}
+
+test("drums staff does not jump on same-page bars, page turns, or streak", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await openMenu(page);
+  await page.locator("#patterns").click();
+  await page.locator('[data-act="pick-line"][data-id="four-bar-house"]').click();
+  await expect(page.locator("h1")).toContainText("Four-Bar House");
+  await expect(page.locator("#staff")).toBeVisible();
+
+  const samePage = await page.evaluate(() => {
+    function box(sel) {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { x: b.x, y: b.y, w: b.width, h: b.height };
+    }
+    function snap() {
+      return { win: box(".staff-window"), host: box("#staff-host"), preview: box("#next-preview") };
+    }
+    const before = snap();
+    const samples = [];
+    window.__drums.advanceToBar(2);
+    samples.push(snap());
+    window.__drums.advanceToBar(3);
+    samples.push(snap());
+    window.__drums.advanceToBar(4);
+    samples.push(snap());
+    const roll = document.getElementById("staff-roll");
+    return {
+      before,
+      samples,
+      rolling: !!(roll && roll.classList.contains("is-roll")),
+      rows: document.getElementById("staff").getAttribute("data-rows")
+    };
+  });
+  expect(samePage.rolling).toBe(false);
+  expect(Number(samePage.rows)).toBeLessThanOrEqual(4);
+  samePage.samples.forEach((sample) => {
+    expect(layoutDelta(samePage.before, sample)).toBeLessThan(2);
+  });
+
+  const turn = await page.evaluate(() => new Promise((resolve) => {
+    function box(sel) {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { x: b.x, y: b.y, w: b.width, h: b.height };
+    }
+    function snap() {
+      return { win: box(".staff-window"), host: box("#staff-host"), preview: box("#next-preview") };
+    }
+    const before = snap();
+    const samples = [];
+    window.__drums.advanceToBar(5);
+    const t0 = performance.now();
+    function step() {
+      samples.push(snap());
+      if (performance.now() - t0 < 260) requestAnimationFrame(step);
+      else {
+        resolve({
+          before,
+          samples,
+          rows: document.getElementById("staff") && document.getElementById("staff").getAttribute("data-rows")
+        });
+      }
+    }
+    requestAnimationFrame(step);
+  }));
+  turn.samples.forEach((sample) => {
+    expect(layoutDelta(turn.before, sample), "page-turn layout shift").toBeLessThan(2);
+  });
+
+  const streak = await page.evaluate(() => {
+    function box(sel) {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { x: b.x, y: b.y, w: b.width, h: b.height };
+    }
+    function snap() {
+      return { win: box(".staff-window"), host: box("#staff-host"), preview: box("#next-preview") };
+    }
+    const hidden = snap();
+    window.DrumUI.setStreak(6);
+    const shown = snap();
+    window.DrumUI.setStreak(0);
+    const gone = snap();
+    return { hidden, shown, gone };
+  });
+  expect(layoutDelta(streak.hidden, streak.shown)).toBeLessThan(2);
+  expect(layoutDelta(streak.shown, streak.gone)).toBeLessThan(2);
+
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("drums rest glyphs are distinct and sextuplets stay two bars", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+
+  const engraving = await page.evaluate(() => {
+    const split = {
+      offbeat: window.DrumStaff.splitRest(3.5, 1.5).map((p) => p.beats),
+      late: window.DrumStaff.splitRest(4.25, 0.75).map((p) => p.beats),
+      mid: window.DrumStaff.splitRest(1, 3).map((p) => p.beats),
+      long: window.DrumStaff.splitRest(1.5, 3.5).map((p) => p.beats)
+    };
+    const kinds = ["whole", "half", "quarter", "eighth", "sixteenth"].map((name) => {
+      const beats = { whole: 4, half: 2, quarter: 1, eighth: 0.5, sixteenth: 0.25 }[name];
+      const svg = window.DrumStaff.rollingSVG(
+        [{ i: 0, rest: true, beats: beats, onset: 0 }],
+        4,
+        { current: 0, showWords: false }
+      );
+      const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+      const el = doc.querySelector("[data-rest]");
+      return el && el.getAttribute("data-rest");
+    });
+    const unique = Array.from(new Set(kinds));
+    const sext = window.DrumCatalog.byId("time-sextuplets");
+    const sextBeats = (sext.notes || []).reduce((n, note) => n + note.beats, 0);
+    const phantom = (sext.notes || []).filter((n) => n.rest && n.beats < 0.01).length;
+    return { split, kinds, unique, sextBars: sextBeats / 4, phantom };
+  });
+  expect(engraving.split.offbeat.map((n) => +n.toFixed(2))).toEqual([0.5, 1]);
+  expect(engraving.split.late.map((n) => +n.toFixed(2))).toEqual([0.25, 0.5]);
+  expect(engraving.split.mid.map((n) => +n.toFixed(2))).toEqual([1, 2]);
+  expect(engraving.split.long.length).toBeGreaterThanOrEqual(3);
+  expect(engraving.kinds).toEqual(["whole", "half", "quarter", "eighth", "sixteenth"]);
+  expect(engraving.unique).toHaveLength(5);
+  expect(engraving.sextBars).toBeCloseTo(2, 5);
+  expect(engraving.phantom).toBe(0);
+
+  await openMenu(page);
+  await page.locator("#patterns").click();
+  await page.locator('[data-act="pick-line"][data-id="time-sextuplets"]').click();
+  await expect(page.locator("h1")).toContainText("Sextuplets");
+  expect(await page.evaluate(() => window.__drums.bars())).toBe(2);
+  expect(await page.locator("#staff .measure").count()).toBe(2);
+
+  await openMenu(page);
+  await page.locator("#patterns").click();
+  await page.locator('[data-act="pick-line"][data-id="ghost-hall"]').click();
+  await expect(page.locator("h1")).toContainText("Ghost Hall");
+  const ghost = await page.evaluate(() => {
+    return Array.from(document.querySelectorAll("#staff [data-rest]")).map((el) => ({
+      rest: el.getAttribute("data-rest"),
+      beats: Number(el.getAttribute("data-beats"))
+    }));
+  });
+  expect(ghost.some((g) => g.rest === "sixteenth")).toBe(true);
+  expect(ghost.some((g) => g.rest === "eighth")).toBe(true);
+  expect(ghost.some((g) => g.rest === "quarter")).toBe(true);
+
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("drums mobile header keeps the title and Start primary", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  const chrome = await page.evaluate(() => {
+    const title = document.querySelector(".play-chrome .chart-title span:first-child");
+    const journey = document.getElementById("journey-open");
+    const pulse = document.getElementById("metro-pulse");
+    const start = document.getElementById("start");
+    const full = document.getElementById("fs-toggle");
+    const jb = journey.getBoundingClientRect();
+    const pb = pulse.getBoundingClientRect();
+    const sb = start.getBoundingClientRect();
+    const fb = full.getBoundingClientRect();
+    const overlap = !(jb.right < pb.left - 1 || jb.left > pb.right + 1 || jb.bottom < pb.top - 1 || jb.top > pb.bottom + 1);
+    return {
+      title: title.textContent,
+      scroll: title.scrollWidth,
+      client: title.clientWidth,
+      overlap,
+      startH: sb.height,
+      startW: sb.width,
+      fullW: fb.width
+    };
+  });
+  expect(chrome.title).toMatch(/Four Steady/);
+  expect(chrome.title).not.toMatch(/^F\.\./);
+  expect(chrome.scroll).toBeLessThanOrEqual(chrome.client + 1);
+  expect(chrome.overlap).toBe(false);
+  expect(chrome.startH).toBeGreaterThanOrEqual(56);
+  expect(chrome.startW).toBeGreaterThan(chrome.fullW);
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});

@@ -299,9 +299,9 @@ html[data-runner] #app .app-bar { display: none; }
 
 #app h1.chart-title span:first-child {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
 }
 
 #app h1.chart-title span:last-child {
@@ -462,9 +462,9 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 @keyframes preview-promote {
-  from { transform: translateY(0); filter: brightness(1); }
-  40% { transform: translateY(-6px); filter: brightness(1.08); }
-  to { transform: translateY(0); filter: brightness(1); }
+  from { filter: brightness(1); }
+  40% { filter: brightness(1.12); }
+  to { filter: brightness(1); }
 }
 
 #app .staff-view.is-countin #staff-host {
@@ -598,12 +598,24 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 #app .streak {
+  position: absolute;
+  top: 4px;
+  left: 10px;
+  z-index: 3;
   margin: 0;
-  padding: 0 0 var(--space-2);
+  padding: 0;
+  min-height: 1.15em;
+  min-width: 7.5em;
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--maple-deep);
+  pointer-events: none;
+}
+
+#app .streak[hidden] {
+  display: block;
+  visibility: hidden;
 }
 
 #app .report {
@@ -668,10 +680,10 @@ html[data-runner] #app .sheet > .audio-status {
   background:
     linear-gradient(
       180deg in oklch,
-      oklch(0.88 0.11 78) 0%,
-      oklch(0.76 0.09 75) 36%,
-      oklch(0.64 0.07 70) 68%,
-      oklch(0.5 0.05 65) 100%
+      oklch(0.9 0.16 78) 0%,
+      oklch(0.78 0.12 75) 28%,
+      oklch(0.62 0.08 70) 62%,
+      oklch(0.38 0.04 60) 100%
     );
   box-shadow:
     0 0 0 1px oklch(0.4 0.06 70 / 0.55),
@@ -681,20 +693,52 @@ html[data-runner] #app .sheet > .audio-status {
     inset 0 -3px 0 oklch(0.45 0.06 70 / 0.28);
 }
 
-#app .pad-dyn {
+#app .pad-ramp {
   position: absolute;
-  right: 10px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: lowercase;
-  color: var(--maple-deep);
-  opacity: 0.42;
+  top: 8px;
+  bottom: 8px;
+  left: 8px;
+  width: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   pointer-events: none;
 }
 
-#app .pad-dyn-f { top: 8px; }
-#app .pad-dyn-p { bottom: 28px; }
+#app .pad-ramp-fill {
+  flex: 1;
+  width: 10px;
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg in oklch,
+    oklch(0.86 0.18 78) 0%,
+    oklch(0.62 0.1 70) 50%,
+    oklch(0.32 0.03 55) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 0 0 1px oklch(0.28 0.04 55 / 0.45);
+}
+
+#app .pad-dyn {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--ink);
+  opacity: 0.9;
+  pointer-events: none;
+  line-height: 1;
+}
+
+#app .pad-dyn-f {
+  color: var(--maple-deep);
+}
+
+#app .pad-dyn-p {
+  color: var(--ink-soft);
+}
 
 #app .pad-hand {
   position: absolute;
@@ -1107,6 +1151,15 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 @media (min-width: 720px) {
+  #app .play-chrome {
+    grid-template-columns: 56px minmax(0, 1fr) auto auto;
+    grid-template-areas: "menu title tools start";
+    row-gap: 0;
+  }
+  #app .chrome-tools {
+    justify-content: flex-end;
+  }
+  #app .fs-btn { margin-left: 0; }
   #app .app-bar,
   #app .play-stage,
   #app .lineup-stage,
@@ -1126,25 +1179,52 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .play-chrome {
   flex: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "menu title start"
+    "tools tools tools";
   align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
+  column-gap: 8px;
+  row-gap: 4px;
+  padding: 6px 8px;
   min-height: 56px;
   background: var(--steel-lo);
   color: var(--paper);
 }
 
+#app .play-chrome .menu-btn { grid-area: menu; }
+
+#app .play-chrome .chrome-title { grid-area: title; }
+
+#app .play-chrome #start { grid-area: start; }
+
+#app .play-chrome .chrome-tools { grid-area: tools; }
+
 #app .play-chrome .chart-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
   font-size: 0.92rem;
-  line-height: 1.1;
+  line-height: 1.15;
   color: var(--paper);
   margin: 0;
 }
 
+#app .play-chrome .chart-title span:first-child {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  font-size: 0.92rem;
+  line-height: 1.15;
+}
+
 #app .play-chrome .chart-title span:last-child {
   color: var(--nickel);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
 }
 
 #app .play-chrome .bar-indicator {
@@ -1155,23 +1235,23 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 #app .chrome-title {
-  flex: 1;
   min-width: 0;
 }
 
-#app .chrome-meta {
+#app .chrome-tools {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
+  min-height: 44px;
 }
 
 #app .journey-pill {
   flex: none;
-  min-height: 28px;
+  min-height: 36px;
   min-width: 0;
   height: auto;
-  padding: 2px 8px;
+  padding: 4px 10px;
   font-size: 0.68rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1182,14 +1262,16 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .fs-btn {
   flex: none;
+  margin-left: auto;
   min-width: 56px;
+  min-height: 44px;
   padding: 8px 10px;
   font-size: 0.72rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   background: transparent;
-  color: var(--paper);
-  box-shadow: 0 0 0 1px oklch(0.78 0.03 90 / 0.32);
+  color: var(--nickel);
+  box-shadow: 0 0 0 1px oklch(0.78 0.03 90 / 0.28);
 }
 
 #app .fs-btn[aria-pressed="true"] {
@@ -1238,19 +1320,33 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .play-chrome #start {
   flex: none;
-  min-width: 88px;
+  min-width: 104px;
+  min-height: 56px;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
 }
 
 #app .play-chrome .audio-status.is-pill {
   min-height: 44px;
   min-width: 44px;
-  max-width: 56px;
-  padding: 6px 8px;
+  max-width: none;
+  padding: 6px 10px;
   font-size: 0.68rem;
 }
 
 #app .play-chrome .metro-pulse {
   margin-left: 0;
+  flex: none;
+}
+
+@media (min-width: 720px) {
+  #app .play-chrome {
+    grid-template-columns: 56px minmax(0, 1fr) auto auto;
+    grid-template-areas: "menu title tools start";
+    row-gap: 0;
+  }
+  #app .chrome-tools { justify-content: flex-end; }
+  #app .fs-btn { margin-left: 0; }
 }
 
 #app .staff-pane {
@@ -1281,9 +1377,9 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 #app .staff-preview {
-  flex: 0 0 auto;
-  height: clamp(72px, 20%, 118px);
-  min-height: 72px;
+  flex: 0 0 52px;
+  height: 52px;
+  min-height: 52px;
   display: flex;
   flex-direction: column;
   border-top: 1px dashed oklch(0.5 0.08 70 / 0.45);
@@ -1295,11 +1391,15 @@ html[data-runner] #app .sheet > .audio-status {
   background: oklch(0.92 0.02 80);
 }
 
+#app .staff-preview.is-empty #preview-host {
+  display: none;
+}
+
 #app .preview-label {
   flex: none;
   margin: 0;
-  padding: 2px 10px 0;
-  font-size: 0.68rem;
+  padding: 1px 10px 0;
+  font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;

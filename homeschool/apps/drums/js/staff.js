@@ -11,9 +11,14 @@
   var PAGE = 4;
   var INK = "#1a1814";
   var ACCENT = "#c4923a";
+  var NOW = "#e06b1a";
+  var EPS = 1e-6;
 
   function measureCount(totalBeats) {
-    return Math.max(1, Math.ceil((totalBeats || 0) / BEATS));
+    var beats = Number(totalBeats) || 0;
+    var bars = beats / BEATS;
+    if (Math.abs(bars - Math.round(bars)) < 1e-3) return Math.max(1, Math.round(bars));
+    return Math.max(1, Math.ceil(bars));
   }
 
   function beatInBar(onset) {
@@ -51,12 +56,89 @@
     return note.dynamic === "pp" || note.dynamic === "p";
   }
 
+  function noteBase(beats) {
+    var b = Number(beats) || 0;
+    if (Math.abs(b - 3) < 0.05) return { base: 2, dots: 1 };
+    if (Math.abs(b - 1.5) < 0.05) return { base: 1, dots: 1 };
+    if (Math.abs(b - 0.75) < 0.04) return { base: 0.5, dots: 1 };
+    if (Math.abs(b - 0.375) < 0.03) return { base: 0.25, dots: 1 };
+    return { base: b, dots: 0 };
+  }
+
   function isSixteenth(note) {
-    return !note.rest && Math.abs(note.beats - 0.25) < 1e-6;
+    return !note.rest && Math.abs(noteBase(note.beats).base - 0.25) < EPS;
   }
 
   function isEighth(note) {
-    return !note.rest && Math.abs(note.beats - 0.5) < 1e-6;
+    return !note.rest && Math.abs(noteBase(note.beats).base - 0.5) < EPS;
+  }
+
+  function isThirtySecond(note) {
+    return !note.rest && Math.abs(note.beats - 0.125) < 0.02;
+  }
+
+  function isTriplet(note) {
+    return !note.rest && Math.abs(note.beats - 1 / 3) < 0.02;
+  }
+
+  function isSextuplet(note) {
+    return !note.rest && Math.abs(note.beats - 1 / 6) < 0.02;
+  }
+
+  function aligned(onset, grid) {
+    var q = onset / grid;
+    return Math.abs(q - Math.round(q)) < 1e-4;
+  }
+
+  function restKind(beats) {
+    var b = Number(beats) || 0;
+    if (Math.abs(b - 4) < 0.12) return "whole";
+    if (Math.abs(b - 2) < 0.12) return "half";
+    if (Math.abs(b - 1) < 0.12) return "quarter";
+    if (Math.abs(b - 0.5) < 0.08) return "eighth";
+    if (Math.abs(b - 0.25) < 0.06) return "sixteenth";
+    if (Math.abs(b - 0.125) < 0.04) return "thirtysecond";
+    if (Math.abs(b - 3) < 0.12) return "half";
+    if (Math.abs(b - 1.5) < 0.12) return "quarter";
+    if (Math.abs(b - 0.75) < 0.08) return "eighth";
+    return "quarter";
+  }
+
+  function nextRestValue(onset, left) {
+    var vals = [4, 2, 1, 0.5, 0.25, 0.125];
+    var i;
+    var pos = onset - Math.floor(onset / BEATS + EPS) * BEATS;
+    if (pos < 0) pos += BEATS;
+    for (i = 0; i < vals.length; i++) {
+      var v = vals[i];
+      if (v > left + 1e-4) continue;
+      if (v >= 4 - EPS) {
+        if (pos < 1e-4) return 4;
+        continue;
+      }
+      if (v >= 2 - EPS) {
+        if (pos < 1e-4 || Math.abs(pos - 2) < 1e-4) return 2;
+        continue;
+      }
+      if (aligned(onset, v)) return v;
+    }
+    return Math.min(left, 0.125);
+  }
+
+  function splitRest(onset, beats) {
+    var out = [];
+    var t = Number(onset) || 0;
+    var left = Number(beats) || 0;
+    var guard = 0;
+    while (left > 1e-6 && guard < 32) {
+      var take = nextRestValue(t, left);
+      if (take < 1e-6) break;
+      out.push({ onset: t, beats: take });
+      t += take;
+      left -= take;
+      guard += 1;
+    }
+    return out;
   }
 
   function headFill(note, hollow) {
@@ -173,20 +255,76 @@
       '" font-family="Georgia, Palatino Linotype, serif" fill="' + INK + '">&gt;</text>';
   }
 
-  function drawRest(x, y, scale) {
-    var s = scale * 0.52;
-    function P(tx, ty) {
-      return (x + (tx - 56) * s).toFixed(1) + " " + (y + (ty - 75) * s).toFixed(1);
+  function drawDot(x, y, scale, extra) {
+    var n = extra || 1;
+    var html = "";
+    var d;
+    for (d = 0; d < n; d++) {
+      html += '<circle class="dot" cx="' + (x + (15 + d * 6) * scale) + '" cy="' + (y + 3 * scale) +
+        '" r="' + (2.5 * scale) + '" fill="' + INK + '"/>';
     }
-    var d = "M" + P(64, 22) +
-      "C" + P(52, 20) + " " + P(44, 30) + " " + P(54, 36) +
-      "C" + P(64, 42) + " " + P(72, 46) + " " + P(62, 56) +
-      "L" + P(46, 74) +
-      "C" + P(40, 82) + " " + P(48, 90) + " " + P(58, 86) +
-      "C" + P(70, 82) + " " + P(66, 98) + " " + P(52, 104) +
-      "C" + P(42, 108) + " " + P(40, 100) + " " + P(48, 96);
-    return '<path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="' +
-      (5.6 * s).toFixed(2) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    return html;
+  }
+
+  function restAttrs(kind, beats) {
+    return 'class="rest" data-rest="' + kind + '" data-beats="' + beats + '"';
+  }
+
+  function drawEighthRest(x, y, scale, hooks) {
+    var s = scale;
+    var html = "";
+    var h;
+    for (h = 0; h < hooks; h++) {
+      var cy = y - 10 * s + h * 9 * s;
+      var cx = x + 1 * s;
+      html += '<path d="M' + cx.toFixed(1) + " " + cy.toFixed(1) +
+        " c " + (10 * s).toFixed(1) + " " + (-2 * s).toFixed(1) +
+        " " + (14 * s).toFixed(1) + " " + (8 * s).toFixed(1) +
+        " " + (2 * s).toFixed(1) + " " + (12 * s).toFixed(1) +
+        " c " + (8 * s).toFixed(1) + " " + (-6 * s).toFixed(1) +
+        " " + (4 * s).toFixed(1) + " " + (-14 * s).toFixed(1) +
+        " " + (-2 * s).toFixed(1) + " " + (-12 * s).toFixed(1) + 'z" fill="' + INK + '"/>';
+    }
+    html += '<line x1="' + (x + 3 * s).toFixed(1) + '" y1="' + (y - 12 * s).toFixed(1) +
+      '" x2="' + (x - 6 * s).toFixed(1) + '" y2="' + (y + 22 * s).toFixed(1) +
+      '" stroke="' + INK + '" stroke-width="' + (2.2 * s).toFixed(2) + '" stroke-linecap="round"/>';
+    return html;
+  }
+
+  function drawRest(x, y, scale, beats) {
+    var kind = restKind(beats);
+    var s = scale;
+    var body = "";
+    if (kind === "whole") {
+      body = '<rect x="' + (x - 10 * s).toFixed(1) + '" y="' + (y + 2 * s).toFixed(1) +
+        '" width="' + (20 * s).toFixed(1) + '" height="' + (8 * s).toFixed(1) +
+        '" rx="0.5" fill="' + INK + '"/>';
+    } else if (kind === "half") {
+      body = '<rect x="' + (x - 10 * s).toFixed(1) + '" y="' + (y - 10 * s).toFixed(1) +
+        '" width="' + (20 * s).toFixed(1) + '" height="' + (8 * s).toFixed(1) +
+        '" rx="0.5" fill="' + INK + '"/>';
+    } else if (kind === "eighth") {
+      body = drawEighthRest(x, y, s, 1);
+    } else if (kind === "sixteenth") {
+      body = drawEighthRest(x, y, s, 2);
+    } else if (kind === "thirtysecond") {
+      body = drawEighthRest(x, y, s, 3);
+    } else {
+      var q = s * 0.52;
+      function P(tx, ty) {
+        return (x + (tx - 56) * q).toFixed(1) + " " + (y + (ty - 75) * q).toFixed(1);
+      }
+      var d = "M" + P(64, 22) +
+        "C" + P(52, 20) + " " + P(44, 30) + " " + P(54, 36) +
+        "C" + P(64, 42) + " " + P(72, 46) + " " + P(62, 56) +
+        "L" + P(46, 74) +
+        "C" + P(40, 82) + " " + P(48, 90) + " " + P(58, 86) +
+        "C" + P(70, 82) + " " + P(66, 98) + " " + P(52, 104) +
+        "C" + P(42, 108) + " " + P(40, 100) + " " + P(48, 96);
+      body = '<path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="' +
+        (5.6 * q).toFixed(2) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    return "<g " + restAttrs(kind, beats) + ">" + body + "</g>";
   }
 
   function percussionClef(y) {
@@ -203,7 +341,7 @@
       (showWords ? drawMarker(x, y, note, scale, place) : "");
   }
 
-  function beamRun(run, xOf, yOf, scale, showWords, beams) {
+  function beamRun(run, xOf, yOf, scale, showWords, beams, tuplet) {
     var html = "";
     var first = run[0];
     var last = run[run.length - 1];
@@ -214,58 +352,112 @@
         '" x2="' + stemX(xOf(last), scale) + '" y2="' + (stemTop(yOf(last), scale) + drop) +
         '" stroke="' + INK + '" stroke-width="' + (4.2 * scale) + '" stroke-linecap="butt"/>';
     }
+    if (tuplet) {
+      var tx1 = xOf(first);
+      var tx2 = xOf(last);
+      var ty = stemTop(yOf(first), scale) - 10 * scale;
+      html += '<line x1="' + tx1 + '" y1="' + ty + '" x2="' + tx2 + '" y2="' + ty +
+        '" stroke="' + INK + '" stroke-width="' + (1.4 * scale) + '"/>';
+      html += '<text class="tuplet" data-tuplet="' + tuplet + '" x="' + ((tx1 + tx2) / 2) + '" y="' + (ty - 4 * scale) +
+        '" text-anchor="middle" font-size="' + (11 * scale) +
+        '" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="700" fill="' + INK + '">' +
+        tuplet + "</text>";
+    }
     run.forEach(function (n, idx) {
       var x = xOf(n);
       var y = yOf(n);
+      var dots = noteBase(n.beats).dots;
       html += drawHead(x, y, n, scale) + drawStem(x, y, scale) +
+        (dots ? drawDot(x, y, scale, dots) : "") +
         ornaments(x, y, n, scale, showWords, idx % 2 === 1 ? "below" : "above");
     });
     return html;
   }
 
+  function collectRun(notes, i, pred) {
+    var run = [notes[i]];
+    var j = i + 1;
+    var beat = Math.floor(notes[i].onset + EPS);
+    while (j < notes.length && pred(notes[j]) && Math.floor(notes[j].onset + EPS) === beat) {
+      run.push(notes[j]);
+      j += 1;
+    }
+    return { run: run, next: j };
+  }
+
+  function drawOneNote(note, xOf, yOf, scale, showWords, flags) {
+    var x = xOf(note);
+    var y = yOf(note);
+    var dots = noteBase(note.beats).dots;
+    var html = drawHead(x, y, note, scale) + drawStem(x, y, scale);
+    var f;
+    for (f = 0; f < (flags || 0); f++) html += drawFlag(x, y, scale, f > 0);
+    if (dots) html += drawDot(x, y, scale, dots);
+    html += ornaments(x, y, note, scale, showWords, "below");
+    return html;
+  }
+
+  function expandRests(notes) {
+    var out = [];
+    (notes || []).forEach(function (n) {
+      if (!n.rest) {
+        out.push(n);
+        return;
+      }
+      if (n.beats <= 1e-6) return;
+      var parts = splitRest(n.onset, n.beats);
+      parts.forEach(function (p) {
+        out.push({
+          i: n.i,
+          rest: true,
+          beats: p.beats,
+          onset: p.onset,
+          judge: n.judge,
+          stick: null,
+          accent: false,
+          grace: 0
+        });
+      });
+    });
+    return out;
+  }
+
   function drawNotes(notes, xOf, yOf, scale, showWords) {
     var html = "";
+    var list = expandRests(notes);
     var i = 0;
-    while (i < notes.length) {
-      var note = notes[i];
-      if (isSixteenth(note)) {
-        var six = [note];
-        var j = i + 1;
-        var beat = Math.floor(note.onset + 1e-6);
-        while (j < notes.length && isSixteenth(notes[j]) && Math.floor(notes[j].onset + 1e-6) === beat) {
-          six.push(notes[j]);
-          j += 1;
-        }
-        if (six.length >= 2) html += beamRun(six, xOf, yOf, scale, showWords, 2);
-        else {
-          html += drawHead(xOf(note), yOf(note), note, scale) + drawStem(xOf(note), yOf(note), scale) +
-            drawFlag(xOf(note), yOf(note), scale, false) + drawFlag(xOf(note), yOf(note), scale, true) +
-            ornaments(xOf(note), yOf(note), note, scale, showWords, "below");
-        }
-        i = j;
+    while (i < list.length) {
+      var note = list[i];
+      if (note.rest) {
+        html += drawRest(xOf(note), yOf(note), scale, note.beats);
+        i += 1;
+      } else if (isThirtySecond(note)) {
+        var th = collectRun(list, i, isThirtySecond);
+        if (th.run.length >= 2) html += beamRun(th.run, xOf, yOf, scale, showWords, 3);
+        else html += drawOneNote(note, xOf, yOf, scale, showWords, 3);
+        i = th.next;
+      } else if (isSextuplet(note)) {
+        var sx = collectRun(list, i, isSextuplet);
+        if (sx.run.length >= 2) html += beamRun(sx.run, xOf, yOf, scale, showWords, 2, 6);
+        else html += drawOneNote(note, xOf, yOf, scale, showWords, 2);
+        i = sx.next;
+      } else if (isSixteenth(note)) {
+        var six = collectRun(list, i, isSixteenth);
+        if (six.run.length >= 2) html += beamRun(six.run, xOf, yOf, scale, showWords, 2);
+        else html += drawOneNote(note, xOf, yOf, scale, showWords, 2);
+        i = six.next;
+      } else if (isTriplet(note)) {
+        var tr = collectRun(list, i, isTriplet);
+        if (tr.run.length >= 2) html += beamRun(tr.run, xOf, yOf, scale, showWords, 1, 3);
+        else html += drawOneNote(note, xOf, yOf, scale, showWords, 1);
+        i = tr.next;
       } else if (isEighth(note)) {
-        var run = [note];
-        var k = i + 1;
-        var bar = Math.floor(note.onset + 1e-6);
-        while (k < notes.length && isEighth(notes[k]) && Math.floor(notes[k].onset + 1e-6) === bar) {
-          run.push(notes[k]);
-          k += 1;
-        }
-        if (run.length >= 2) html += beamRun(run, xOf, yOf, scale, showWords, 1);
-        else {
-          html += drawHead(xOf(note), yOf(note), note, scale) + drawStem(xOf(note), yOf(note), scale) +
-            drawFlag(xOf(note), yOf(note), scale, false) +
-            ornaments(xOf(note), yOf(note), note, scale, showWords, "below");
-        }
-        i = k;
+        var run = collectRun(list, i, isEighth);
+        if (run.run.length >= 2) html += beamRun(run.run, xOf, yOf, scale, showWords, 1);
+        else html += drawOneNote(note, xOf, yOf, scale, showWords, 1);
+        i = run.next;
       } else {
-        var nx = xOf(note);
-        var ny = yOf(note);
-        if (note.rest) html += drawRest(nx, ny, scale);
-        else {
-          html += drawHead(nx, ny, note, scale) + drawStem(nx, ny, scale) +
-            ornaments(nx, ny, note, scale, showWords, "below");
-        }
+        html += drawOneNote(note, xOf, yOf, scale, showWords, 0);
         i += 1;
       }
     }
@@ -318,10 +510,14 @@
     var cls = "measure" + (endSlot ? " is-end" : isNow ? " is-now" : isPeek ? " is-peek" : isNext ? " is-next" : " is-from");
     var slotName = endSlot ? "end" : (isNow ? "current" : (isPeek ? "peek" : (isNext ? "next" : "from")));
     var opacity = "1";
+    var rail = isNow
+      ? '<rect class="now-rail" x="10" y="' + y0 + '" width="7" height="' + (MH - 6) + '" rx="3" fill="' + NOW + '"/>'
+      : "";
     return '<g class="' + cls + '" data-m="' + m + '" data-slot="' + slotName + '" opacity="' + opacity + '">' +
       '<rect class="measure-bg" data-m="' + m + '" data-current="' + cur + '" x="10" y="' + y0 +
-      '" width="400" height="' + (MH - 6) + '" rx="4" fill="' + ACCENT + '" opacity="' +
-      (current === m ? "0.12" : isPeek ? "0.06" : "0") + '"/>' +
+      '" width="400" height="' + (MH - 6) + '" rx="4" fill="' + (isNow ? NOW : ACCENT) + '" opacity="' +
+      (isNow ? "0.28" : isPeek ? "0.06" : "0") + '"/>' +
+      rail +
       '<text class="measure-num" x="16" y="' + (y0 + 16) + '" font-size="11" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' + INK +
       '" opacity="0.55">' + esc(num) + "</text>" +
       '<text class="measure-tag" x="' + (RIGHT - 4) + '" y="' + (y0 + 16) +
@@ -336,7 +532,7 @@
   }
 
   function drawBarNotes(notes, m, slot, showWords) {
-    var rowNotes = notesInBar(notes, m);
+    var rowNotes = notesInBar(expandRests(notes), m);
     var y = function () { return yStaff(slot); };
     return drawNotes(rowNotes, xOfNote, y, 1, showWords !== false);
   }
@@ -496,6 +692,9 @@
     pageSVG: pageSVG,
     summarySVG: summarySVG,
     nextBar: nextBar,
-    nextPageBar: nextPageBar
+    nextPageBar: nextPageBar,
+    splitRest: splitRest,
+    restKind: restKind,
+    expandRests: expandRests
   };
 })(window);
