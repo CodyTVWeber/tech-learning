@@ -63,6 +63,26 @@
     return document.documentElement.dataset.runner === "1";
   }
 
+  var HASH_SCREENS = {
+    hub: 1, baby: 1, pictures: 1, capitals: 1, songs: 1,
+    map: 1, drop: 1, quiz: 1, flight: 1, stamps: 1
+  };
+
+  function readHashScreen() {
+    var h = (location.hash || "").replace(/^#/, "");
+    return HASH_SCREENS[h] ? h : "";
+  }
+
+  function writeHashScreen(screen) {
+    if (inRunner()) return;
+    var next = screen && screen !== "hub" ? screen : "";
+    var cur = (location.hash || "").replace(/^#/, "");
+    if (cur === next) return;
+    var u = new URL(location.href);
+    u.hash = next;
+    history.replaceState({}, "", u);
+  }
+
   function shuffleInPlace(arr) {
     var n = arr.length;
     while (n > 1) {
@@ -207,6 +227,17 @@
     document.removeEventListener("pointerdown", first);
   });
 
+  function landingHero() {
+    if (inRunner()) return "";
+    return (
+      '<figure class="geo-hero" aria-hidden="true">' +
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" preserveAspectRatio="xMidYMid meet" focusable="false">' +
+          '<image href="' + assetUrl("images/hero-expedition.svg") + '" width="720" height="280" preserveAspectRatio="xMidYMid meet"/>' +
+        "</svg>" +
+      "</figure>"
+    );
+  }
+
   function header() {
     if (inRunner()) return "";
     var p = HSProgress.load();
@@ -214,7 +245,10 @@
     return (
       '<header class="topbar"><div class="topbar-inner">' +
         '<div class="brand">' + compassMark() +
-          "<div><strong>Hot-Air Balloon Expedition</strong><small>Atlas cartographer's table</small></div>" +
+          '<div class="brand-copy">' +
+            '<span class="kicker">Hot-air balloon</span>' +
+            "<strong>Expedition</strong>" +
+          "</div>" +
         "</div>" +
         '<div class="topbar-tools">' +
           '<div class="stats"><span class="stat"><b>' + p.pins.length + "</b> pins</span><span class=\"stat\"><b>" +
@@ -228,14 +262,27 @@
   }
 
   function picker() {
+    document.body.className = "";
     var cards = HS_BANDS.map(function (b) {
-      return '<button type="button" class="band-card touch" data-band="' + b.id + '"><strong>' + b.label + "</strong><br>" + b.blurb + "</button>";
+      var summit = b.id === "upper" ? " band-card-summit" : "";
+      var alt = b.altitude ? '<span class="band-alt">' + b.altitude + "</span>" : "";
+      return (
+        '<button type="button" class="band-card touch' + summit + '" data-band="' + b.id + '">' +
+          alt +
+          "<strong>" + b.label + "</strong>" +
+          '<span class="band-blurb">' + b.blurb + "</span>" +
+        "</button>"
+      );
     }).join("");
     root.innerHTML =
-      '<div class="app-shell">' + header() +
-        '<main id="main" class="main">' +
-          "<h1>Choose an altitude band</h1>" +
-          '<p class="lede">No grades. Pick the flight that fits.</p>' +
+      '<div class="app-shell picker-shell">' + header() +
+        '<main id="main" class="main picker-main">' +
+          landingHero() +
+          '<div class="picker-copy">' +
+            '<p class="kicker">Atlas table</p>' +
+            "<h1>Choose an altitude band</h1>" +
+            '<p class="lede no-grades"><span class="grade-mark">No grades.</span> Pick the flight that fits.</p>' +
+          "</div>" +
           '<div class="band-grid">' + cards + "</div>" +
         "</main></div>";
   }
@@ -546,8 +593,9 @@
 
   function render() {
     window.scrollTo(0, 0);
-    if (!state.band) { picker(); return; }
+    if (!state.band) { picker(); writeHashScreen(""); return; }
     document.body.className = "band-" + state.band;
+    writeHashScreen(state.screen);
     if (state.screen === "stamps") { stampBook(); return; }
     if (state.screen === "baby") { babyView(); return; }
     if (state.screen === "pictures") { picturesView(); return; }
@@ -706,6 +754,21 @@
       state.screen = "flight";
     }
   }
+  var hashed = readHashScreen();
+  if (hashed && state.band && !week) {
+    state.screen = hashed;
+  }
+
+  window.addEventListener("hashchange", function () {
+    var next = readHashScreen();
+    if (!state.band) return;
+    if (next) state.screen = next;
+    else if (state.band === "baby") state.screen = "baby";
+    else if (pictureBand()) state.screen = "pictures";
+    else state.screen = "hub";
+    render();
+  });
+
   document.body.className = state.band ? "band-" + state.band : "";
   render();
 })();

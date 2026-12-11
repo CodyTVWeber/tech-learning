@@ -1,10 +1,10 @@
 window.HS_BANDS = [
-  { id: "baby", label: "Baby", blurb: "Sky, land, water, and a bouncing balloon." },
-  { id: "toddler", label: "Toddler", blurb: "Tap big places. Stick a pin." },
-  { id: "preschool", label: "Preschool", blurb: "Regions, oceans, and easy capitals." },
-  { id: "early", label: "Early", blurb: "State groups and drag-and-drop pins." },
-  { id: "primary", label: "Primary", blurb: "Capitals, rivers, mountains, trails." },
-  { id: "upper", label: "Upper", blurb: "Full chart: 50 capitals and named features." }
+  { id: "baby", label: "Baby", altitude: "Cloud hop", blurb: "Sky, land, water, and a bouncing balloon." },
+  { id: "toddler", label: "Toddler", altitude: "Low flight", blurb: "Tap big places. Stick a pin." },
+  { id: "preschool", label: "Preschool", altitude: "Ridge lift", blurb: "Regions, oceans, and easy capitals." },
+  { id: "early", label: "Early", altitude: "Chart height", blurb: "State groups and drag-and-drop pins." },
+  { id: "primary", label: "Primary", altitude: "High country", blurb: "Capitals, rivers, mountains, trails." },
+  { id: "upper", label: "Upper", altitude: "Summit", blurb: "Full chart: 50 capitals and named features." }
 ];
 
 window.HS_BAND_ORDER = ["baby", "toddler", "preschool", "early", "primary", "upper"];

@@ -11,7 +11,7 @@ Theme: a balloon over a U.S. expedition chart, framed as an **atlas cartographer
 - Mute: `hs.mute`. `HS.followMute` stops WebAudio + speech and reports `html[data-app-quiet]`. Standalone Sound toggles `HS.toggleMute()` when the kit is present.
 - Do **not** register `sw.js` when `dataset.runner === "1"`
 - Chart fetch: `HS.url('images/us-chart.svg')` (inline SVG for hit-testing)
-- Visible banner: **Untested, awaiting parent test.**
+- Visible banner: kit chrome in the runner. Geography’s own yellow banner is hidden in `css/balloon.css` so standalone landing is not a 2010s alert strip. The phrase remains in `index.html` for the parent-test mark.
 
 ## Bands
 
