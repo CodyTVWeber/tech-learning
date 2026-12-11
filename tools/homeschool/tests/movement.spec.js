@@ -74,6 +74,62 @@ async function cueSize(page) {
   });
 }
 
+async function bannerTone(page) {
+  return page.locator(".untested-banner").evaluate((el) => {
+    const s = getComputedStyle(el);
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, 1, 1);
+    ctx.fillStyle = s.backgroundColor;
+    ctx.fillRect(0, 0, 1, 1);
+    const px = ctx.getImageData(0, 0, 1, 1).data;
+    const r = px[0];
+    const g = px[1];
+    const b = px[2];
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    return {
+      r,
+      g,
+      b,
+      sat: max - min,
+      lum: (max + min) / 2,
+      weight: parseInt(s.fontWeight, 10) || 0,
+      css: s.backgroundColor,
+    };
+  });
+}
+
+function expectMutedFieldhouseTag(tone) {
+  expect(tone.r, "untested tag must not be loud orange").toBeLessThan(140);
+  expect(tone.sat, "untested tag chroma stays muted").toBeLessThan(90);
+  expect(tone.lum, "untested tag sits back on the forest mast").toBeLessThan(120);
+  expect(tone.weight).toBeLessThan(700);
+}
+
+async function courtCraft(page) {
+  return page.locator(".court-hero").evaluate((el) => {
+    const svg = el.querySelector("svg");
+    const plaque = el.querySelector(".field-plaque");
+    const hero = el.getBoundingClientRect();
+    const svgBox = svg.getBoundingClientRect();
+    const p = plaque.getBoundingClientRect();
+    const markup = svg.innerHTML;
+    return {
+      viewBox: svg.getAttribute("viewBox"),
+      grain: markup.includes("feTurbulence") && markup.includes("mv-grain"),
+      lamps: (markup.match(/mv-lamp-/g) || []).length,
+      plaqueTop: p.top - hero.top,
+      bleacherH: svgBox.height * (34 / 300),
+      rightGap: hero.right - p.right,
+      courtPad: svgBox.width * (36 / 720),
+    };
+  });
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     try { localStorage.clear(); } catch (e) {}
@@ -101,6 +157,7 @@ test("standalone movement shows a band picker, then the fieldhouse on a phone", 
   const banner = page.locator(".untested-banner");
   await expect(banner).toHaveText(/Untested, awaiting parent test/);
   await expect(banner).toBeVisible();
+  expectMutedFieldhouseTag(await bannerTone(page));
   await expect(page.locator("#quiet-btn .ctrl-label")).toHaveText(/Sound|Muted/i);
   await expect(page.locator("#star-count .ctrl-label")).toHaveText(/Stars/i);
   await expect(page.locator("#star-num")).toHaveText("0");
@@ -144,6 +201,11 @@ test("standalone movement shows a band picker, then the fieldhouse on a phone", 
   expect(hero.viewBox).toBe("0 0 720 300");
   expect(hero.height).toBeGreaterThan(100);
   expect(Math.abs(hero.height - hero.svgHeight)).toBeLessThan(8);
+  const craft = await courtCraft(page);
+  expect(craft.grain, "court has hardwood grain").toBe(true);
+  expect(craft.lamps, "warm gym lamps").toBeGreaterThanOrEqual(3);
+  expect(craft.plaqueTop).toBeGreaterThan(craft.bleacherH - 2);
+  expect(Math.abs(craft.rightGap - craft.courtPad)).toBeLessThan(10);
   await noHorizontalOverflow(page);
   await minTarget(page, "[data-band]");
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
@@ -210,11 +272,13 @@ test("390×844 hamburger toggles secondary chrome with no horizontal scroll", as
   await expect(page.locator("#star-count")).toBeVisible();
   await expect(page.locator("#band-chip")).toBeVisible();
   await expect(page.locator(".untested-banner")).toBeVisible();
+  expectMutedFieldhouseTag(await bannerTone(page));
   await minTarget(page, "#quiet-btn");
   await minTarget(page, "#band-chip");
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/movement-r2-mobile.png", fullPage: false });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-r3-mobile.png", fullPage: false });
 
   await page.keyboard.press("Escape");
   await expect(page.locator("#menu-btn")).toHaveAttribute("aria-expanded", "false");
@@ -233,11 +297,18 @@ test("1280×800 keeps the full mast and does not clip", async ({ page }) => {
   await expect(page.locator("#quiet-btn")).toBeVisible();
   await expect(page.locator("#star-count")).toBeVisible();
   await expect(page.locator(".untested-banner")).toBeVisible();
+  expectMutedFieldhouseTag(await bannerTone(page));
+  const craft = await courtCraft(page);
+  expect(craft.grain).toBe(true);
+  expect(craft.lamps).toBeGreaterThanOrEqual(3);
+  expect(craft.plaqueTop).toBeGreaterThan(craft.bleacherH - 2);
+  expect(Math.abs(craft.rightGap - craft.courtPad)).toBeLessThan(10);
   await minTarget(page, "#quiet-btn");
   await minTarget(page, "#home-btn-top");
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/movement-r2-desktop.png", fullPage: false });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-r3-desktop.png", fullPage: false });
   expect(errors).toEqual([]);
 });
 
