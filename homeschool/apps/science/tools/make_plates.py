@@ -1038,6 +1038,10 @@ def main():
     weather()
     creation()
     ui()
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from engrave import main as engrave_main
+    engrave_main()
     print("plates written")
 
 
