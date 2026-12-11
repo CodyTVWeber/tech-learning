@@ -34,34 +34,68 @@
       "</div></div></div>";
   }
 
+  function metroBar(ctx) {
+    var s = ctx.state;
+    var bpm = s.bpm || (s.exercise && s.exercise.bpm) || 80;
+    var pulseClass = "metro-pulse";
+    if (s.pulseOn) pulseClass += " is-on";
+    if (s.pulseAccent) pulseClass += " is-accent";
+    var running = s.phase === "run";
+    var downDis = running ? " disabled" : "";
+    var upDis = running ? " disabled" : "";
+    return '<div class="metro-bar" role="group" aria-label="Metronome">' +
+      '<span id="metro-pulse" class="' + pulseClass + '" aria-hidden="true"></span>' +
+      '<button type="button" data-act="bpm-down" aria-label="Slower"' + downDis + ">−</button>" +
+      '<span class="metro-bpm" id="metro-bpm">' + esc(bpm) + "</span>" +
+      '<button type="button" data-act="bpm-up" aria-label="Faster"' + upDis + ">+</button>" +
+      '<button type="button" id="metro" data-act="metro" aria-pressed="' +
+      (s.metro ? "true" : "false") + '">' +
+      (s.metro ? "Clicks on" : "Clicks off") + "</button>" +
+      "</div>";
+  }
+
+  function reportBlock(s) {
+    if (!s.report) return s.endText ? '<p class="end-line">' + esc(s.endText) + "</p>" : "";
+    var r = s.report;
+    var html = '<div class="report" id="report">';
+    if (s.endText) html += '<p class="end-line">' + esc(s.endText) + "</p>";
+    html += '<p class="hit-line">' + esc(r.landedLine) + "</p>";
+    html += '<p class="mark-line">Shed mark: ' + esc(r.mark) + ". Timing: " + esc(r.lean) + ".</p>";
+    if (r.streakLine) html += '<p class="hit-line">' + esc(r.streakLine) + "</p>";
+    html += '<p class="tip">' + esc(r.tip) + "</p>";
+    html += "</div>";
+    return html;
+  }
+
   function playStage(ctx) {
     var s = ctx.state;
     var ex = s.exercise;
     var startLabel = s.phase === "run" ? "Stop" : s.phase === "done" ? "Again" : "Start";
-    var metroPressed = s.metro ? "true" : "false";
-    var metroLabel = s.metro ? "Clicks on" : "Clicks off";
     var idx = ctx.lines.findIndex(function (item) { return item.id === ex.id; });
     var hasNext = idx >= 0 && idx < ctx.lines.length - 1;
+    var streak = s.phase === "run" && s.streak ? '<p id="streak" class="streak">Streak ' + esc(s.streak) + "</p>" : '<p id="streak" class="streak" hidden></p>';
     var tools = '<div class="tools">';
     tools += '<button type="button" id="patterns" data-act="patterns">Patterns</button>';
     if (s.phase === "done") {
       tools += '<button type="button" class="btn-primary" id="start" data-act="start">' + startLabel + "</button>";
       if (hasNext) tools += '<button type="button" id="next" data-act="next">Next</button>';
     } else {
-      tools += '<button type="button" id="metro" data-act="metro" aria-pressed="' + metroPressed + '">' + metroLabel + "</button>";
       tools += '<button type="button" class="btn-primary" id="start" data-act="start">' + startLabel + "</button>";
     }
     tools += "</div>";
-    return '<div class="stage play-stage">' +
+    var kind = ex.kind ? ' data-kind="' + esc(ex.kind) + '"' : "";
+    return '<div class="stage play-stage"' + kind + ">" +
       '<section class="staff-pane" aria-label="Snare chart">' +
       '<header class="chart-head">' +
-      '<h1 class="chart-title"><span>' + esc(ex.title) + "</span><span>" + esc(ex.bpm) + " BPM</span></h1>" +
+      '<h1 class="chart-title"><span>' + esc(ex.title) + "</span><span>" + esc(s.bpm || ex.bpm) + " BPM</span></h1>" +
       (s.endText ? "" : '<p class="blurb">' + esc(ex.blurb) + "</p>") +
+      streak +
       "</header>" +
       '<div class="staff-view">' +
       '<p id="count" class="count" aria-hidden="true"></p>' +
       '<div id="staff-host"></div></div>' +
-      (s.endText ? '<p class="end-line">' + esc(s.endText) + "</p>" : "") +
+      reportBlock(s) +
+      metroBar(ctx) +
       tools +
       "</section>" +
       drumPad() +
@@ -81,19 +115,44 @@
       "</div></div>";
   }
 
-  function patternStage(ctx) {
-    var stamps = ctx.stamps || {};
-    var buttons = ctx.lines.map(function (ex) {
+  function lineButtons(items, stamps, mastery) {
+    mastery = mastery || {};
+    return items.map(function (ex) {
       var stamp = stamps[ex.id] ? '<span class="stamp">Stamp</span>' : "";
+      var mark = mastery[ex.id] && mastery[ex.id].mark
+        ? '<span class="stamp stamp-mark">' + esc(mastery[ex.id].mark) + "</span>"
+        : "";
       return '<button type="button" class="line-btn" data-act="pick-line" data-id="' + esc(ex.id) + '">' +
-        "<strong>" + esc(ex.title) + "</strong>" + stamp +
+        "<strong>" + esc(ex.title) + "</strong>" + stamp + mark +
         "<small>" + esc(ex.bpm) + " BPM</small></button>";
     }).join("");
+  }
+
+  function section(title, items, stamps, mastery) {
+    if (!items || !items.length) return "";
+    return "<h2>" + esc(title) + "</h2>" + lineButtons(items, stamps, mastery);
+  }
+
+  function patternStage(ctx) {
+    var stamps = ctx.stamps || {};
+    var mastery = ctx.mastery || {};
+    var g = ctx.groups || { line: ctx.lines, rudiment: [], lesson: [], song: [] };
+    var load = '<div class="load-row">' +
+      '<label class="file-btn">Load audio<input type="file" accept="audio/*" data-act="song-audio" class="sr-file"></label>' +
+      '<label class="file-btn">Load chart<input type="file" accept="application/json,.json" data-act="song-chart" class="sr-file"></label>' +
+      "</div>" +
+      (ctx.state.importMsg ? '<p class="lede" id="import-msg">' + esc(ctx.state.importMsg) + "</p>" : "");
     return '<div class="stage"><div class="sheet">' +
       '<button type="button" id="back" data-act="back">Back to the drum</button>' +
       '<button type="button" data-act="lineup">Line up taps</button>' +
       "<h1>Set list</h1>" +
-      buttons +
+      section("Shed lines", g.line, stamps, mastery) +
+      section("Rudiments", g.rudiment, stamps, mastery) +
+      section("Song lessons", g.lesson, stamps, mastery) +
+      section("Play-along", g.song, stamps, mastery) +
+      "<h2>Load a song</h2>" +
+      '<p class="lede">Audio and a chart stay on this phone. Nothing is sent away.</p>' +
+      load +
       "<blockquote><p>Make a joyful noise unto the LORD, all ye lands.</p><cite>Psalm 100:1, KJV</cite></blockquote>" +
       "</div></div>";
   }
@@ -137,6 +196,8 @@
     if (state.t0 && state.beatDur && state.phase === "run") {
       raw = (global.DrumAudio.now() - state.t0) / state.beatDur;
     }
+    var measures = global.DrumStaff.measureCount(state.totalBeats);
+    host.className = measures > 4 ? "is-long" : "is-fit";
     host.innerHTML = global.DrumStaff.chartSVG(state.notes, state.totalBeats, raw, { showWords: true });
   }
 
@@ -155,6 +216,10 @@
       var on = nodes[i].getAttribute("data-m") === String(pt.measure);
       nodes[i].setAttribute("data-current", on ? "1" : "0");
       nodes[i].setAttribute("opacity", on ? "0.12" : "0");
+    }
+    var current = document.querySelector('#staff .measure[data-m="' + pt.measure + '"]');
+    if (current && current.scrollIntoView) {
+      current.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
   }
 
@@ -177,6 +242,30 @@
   function setLive(text) {
     var el = document.getElementById("live");
     if (el && el.textContent !== text) el.textContent = text;
+  }
+
+  function setPulse(beat) {
+    var el = document.getElementById("metro-pulse");
+    if (!el) return;
+    el.classList.remove("is-on", "is-accent");
+    el.classList.add("is-on");
+    if (beat === 0) el.classList.add("is-accent");
+    if (el._pulseClear) clearTimeout(el._pulseClear);
+    el._pulseClear = setTimeout(function () {
+      el.classList.remove("is-on", "is-accent");
+    }, 120);
+  }
+
+  function setStreak(n) {
+    var el = document.getElementById("streak");
+    if (!el) return;
+    if (!n) {
+      el.hidden = true;
+      el.textContent = "";
+      return;
+    }
+    el.hidden = false;
+    el.textContent = "Streak " + n;
   }
 
   function updateHud(state, raw) {
@@ -205,6 +294,7 @@
       el.textContent = "";
       el.className = "count";
     }
+    setStreak(state.streak);
   }
 
   function refreshMuteButton() {
@@ -215,6 +305,20 @@
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   }
 
+  function refreshMetroButton(on) {
+    var btn = document.getElementById("metro");
+    if (!btn) return;
+    btn.textContent = on ? "Clicks on" : "Clicks off";
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+
+  function refreshBpm(bpm) {
+    var el = document.getElementById("metro-bpm");
+    if (el) el.textContent = String(bpm);
+    var title = document.querySelector("#app h1.chart-title span:last-child");
+    if (title) title.textContent = bpm + " BPM";
+  }
+
   global.DrumUI = {
     esc: esc,
     html: html,
@@ -222,7 +326,11 @@
     movePlayhead: movePlayhead,
     setMarker: setMarker,
     setLive: setLive,
+    setPulse: setPulse,
+    setStreak: setStreak,
     updateHud: updateHud,
-    refreshMuteButton: refreshMuteButton
+    refreshMuteButton: refreshMuteButton,
+    refreshMetroButton: refreshMetroButton,
+    refreshBpm: refreshBpm
   };
 })(window);

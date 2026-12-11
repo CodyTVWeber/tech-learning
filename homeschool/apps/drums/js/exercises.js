@@ -142,6 +142,7 @@
   ];
 
   LINES.forEach(function (ex) {
+    ex.kind = "line";
     let beat = 0;
     ex.notes.forEach(function (note) {
       beat += note.beats;

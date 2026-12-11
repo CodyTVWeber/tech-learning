@@ -2,7 +2,7 @@
   "use strict";
 
   var VW = 420;
-  var MH = 104;
+  var MH = 112;
   var TOP = 8;
   var STAFF_Y = 46;
   var LEFT = 78;
@@ -36,7 +36,7 @@
     if (m < 0) m = 0;
     var inBar = Math.min(BEATS - 0.001, beat - m * BEATS);
     var y = yStaff(m);
-    return { x: xForBeat(inBar), y1: y - 32, y2: y + 34, measure: m };
+    return { x: xForBeat(inBar), y1: y - 32, y2: y + 42, measure: m };
   }
 
   function esc(text) {
@@ -45,16 +45,30 @@
     });
   }
 
+  function isGhost(note) {
+    return note.dynamic === "pp" || note.dynamic === "p";
+  }
+
+  function isSixteenth(note) {
+    return !note.rest && Math.abs(note.beats - 0.25) < 1e-6;
+  }
+
+  function isEighth(note) {
+    return !note.rest && Math.abs(note.beats - 0.5) < 1e-6;
+  }
+
   function headFill(note, hollow) {
     if (note.judge === "Perfect") return "#2c6b4c";
     if (note.judge === "Good") return "#b56a24";
     if (hollow) return "#f6f1e6";
+    if (isGhost(note)) return "#6a6458";
     return INK;
   }
 
   function drawHead(x, y, note, scale) {
-    var rx = 10.5 * scale;
-    var ry = 7.6 * scale;
+    var ghost = isGhost(note) ? 0.82 : 1;
+    var rx = 10.5 * scale * ghost;
+    var ry = 7.6 * scale * ghost;
     var hollow = note.beats >= 2 && note.judge !== "Perfect" && note.judge !== "Good";
     var fill = headFill(note, hollow);
     var stroke = hollow ? INK : fill;
@@ -84,9 +98,9 @@
       '" stroke="' + INK + '" stroke-width="' + (2.1 * scale) + '" stroke-linecap="round"/>';
   }
 
-  function drawFlag(x, y, scale) {
+  function drawFlag(x, y, scale, extra) {
     var sx = stemX(x, scale);
-    var top = stemTop(y, scale);
+    var top = stemTop(y, scale) + (extra ? 8 * scale : 0);
     return '<path d="M' + sx + " " + top +
       " C " + (sx + 15 * scale) + " " + (top + 7 * scale) +
       ", " + (sx + 17 * scale) + " " + (top + 20 * scale) +
@@ -103,6 +117,52 @@
       '" text-anchor="middle" font-size="' + (10.5 * scale) +
       '" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="700" fill="' + fill + '">' +
       esc(word) + "</text>";
+  }
+
+  function otherStick(stick) {
+    return stick === "L" ? "R" : "L";
+  }
+
+  function drawGrace(x, y, note, scale) {
+    var count = note.grace || 0;
+    if (!count) return "";
+    var html = "";
+    var g;
+    for (g = 0; g < count; g++) {
+      var gx = x - (16 + g * 11) * scale;
+      var gy = y - 10 * scale;
+      var rx = 5.5 * scale;
+      var ry = 4 * scale;
+      html += '<ellipse cx="' + gx + '" cy="' + gy + '" rx="' + rx + '" ry="' + ry +
+        '" fill="' + INK + '" transform="rotate(-26 ' + gx + " " + gy + ')"/>';
+      html += '<line x1="' + (gx + 4 * scale) + '" y1="' + gy + '" x2="' + (gx + 4 * scale) +
+        '" y2="' + (gy - 16 * scale) + '" stroke="' + INK + '" stroke-width="' + (1.4 * scale) + '"/>';
+      if (g === 0) {
+        html += '<line x1="' + (gx - 2 * scale) + '" y1="' + (gy - 4 * scale) + '" x2="' +
+          (gx + 10 * scale) + '" y2="' + (gy - 12 * scale) + '" stroke="' + INK +
+          '" stroke-width="' + (1.6 * scale) + '"/>';
+      }
+      html += '<text x="' + gx + '" y="' + (gy + 18 * scale) +
+        '" text-anchor="middle" font-size="' + (8 * scale) +
+        '" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' + INK + '" opacity="0.55">' +
+        esc(otherStick(note.stick).toLowerCase()) + "</text>";
+    }
+    return html;
+  }
+
+  function drawStick(x, y, note, scale) {
+    if (!note.stick) return "";
+    return '<text class="stick" data-i="' + note.i + '" x="' + x + '" y="' + (y + 28 * scale) +
+      '" text-anchor="middle" font-size="' + (12 * scale) +
+      '" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="700" fill="' + INK + '">' +
+      esc(note.stick) + "</text>";
+  }
+
+  function drawAccent(x, y, note, scale) {
+    if (!note.accent) return "";
+    return '<text x="' + x + '" y="' + (y - 44 * scale) +
+      '" text-anchor="middle" font-size="' + (14 * scale) +
+      '" font-family="Georgia, Palatino Linotype, serif" fill="' + INK + '">&gt;</text>';
   }
 
   function drawRest(x, y, scale) {
@@ -128,46 +188,75 @@
       '<text x="46" y="' + (y + 16) + '" font-size="20" font-family="Georgia, Palatino Linotype, serif" font-weight="700" fill="' + INK + '">4</text>';
   }
 
+  function ornaments(x, y, note, scale, showWords, place) {
+    return drawGrace(x, y, note, scale) +
+      drawStick(x, y, note, scale) +
+      drawAccent(x, y, note, scale) +
+      (showWords ? drawMarker(x, y, note, scale, place) : "");
+  }
+
+  function beamRun(run, xOf, yOf, scale, showWords, beams) {
+    var html = "";
+    var first = run[0];
+    var last = run[run.length - 1];
+    var k;
+    for (k = 0; k < beams; k++) {
+      var drop = k * 7 * scale;
+      html += '<line x1="' + stemX(xOf(first), scale) + '" y1="' + (stemTop(yOf(first), scale) + drop) +
+        '" x2="' + stemX(xOf(last), scale) + '" y2="' + (stemTop(yOf(last), scale) + drop) +
+        '" stroke="' + INK + '" stroke-width="' + (4.2 * scale) + '" stroke-linecap="butt"/>';
+    }
+    run.forEach(function (n, idx) {
+      var x = xOf(n);
+      var y = yOf(n);
+      html += drawHead(x, y, n, scale) + drawStem(x, y, scale) +
+        ornaments(x, y, n, scale, showWords, idx % 2 === 1 ? "below" : "above");
+    });
+    return html;
+  }
+
   function drawNotes(notes, xOf, yOf, scale, showWords) {
     var html = "";
     var i = 0;
     while (i < notes.length) {
       var note = notes[i];
-      if (!note.rest && note.beats === 0.5) {
-        var run = [note];
+      if (isSixteenth(note)) {
+        var six = [note];
         var j = i + 1;
-        var bar = Math.floor(note.onset + 1e-6);
-        while (j < notes.length && !notes[j].rest && notes[j].beats === 0.5 &&
-          Math.floor(notes[j].onset + 1e-6) === bar) {
-          run.push(notes[j]);
+        var beat = Math.floor(note.onset + 1e-6);
+        while (j < notes.length && isSixteenth(notes[j]) && Math.floor(notes[j].onset + 1e-6) === beat) {
+          six.push(notes[j]);
           j += 1;
         }
-        if (run.length >= 2) {
-          var first = run[0];
-          var last = run[run.length - 1];
-          html += '<line x1="' + stemX(xOf(first), scale) + '" y1="' + stemTop(yOf(first), scale) +
-            '" x2="' + stemX(xOf(last), scale) + '" y2="' + stemTop(yOf(last), scale) +
-            '" stroke="' + INK + '" stroke-width="' + (4.2 * scale) + '" stroke-linecap="butt"/>';
-          run.forEach(function (n, idx) {
-            var x = xOf(n);
-            var y = yOf(n);
-            html += drawHead(x, y, n, scale) + drawStem(x, y, scale) +
-              (showWords ? drawMarker(x, y, n, scale, idx % 2 === 1 ? "below" : "above") : "");
-          });
-        } else {
-          var x = xOf(note);
-          var y = yOf(note);
-          html += drawHead(x, y, note, scale) + drawStem(x, y, scale) + drawFlag(x, y, scale) +
-            (showWords ? drawMarker(x, y, note, scale, "below") : "");
+        if (six.length >= 2) html += beamRun(six, xOf, yOf, scale, showWords, 2);
+        else {
+          html += drawHead(xOf(note), yOf(note), note, scale) + drawStem(xOf(note), yOf(note), scale) +
+            drawFlag(xOf(note), yOf(note), scale, false) + drawFlag(xOf(note), yOf(note), scale, true) +
+            ornaments(xOf(note), yOf(note), note, scale, showWords, "below");
         }
         i = j;
+      } else if (isEighth(note)) {
+        var run = [note];
+        var k = i + 1;
+        var bar = Math.floor(note.onset + 1e-6);
+        while (k < notes.length && isEighth(notes[k]) && Math.floor(notes[k].onset + 1e-6) === bar) {
+          run.push(notes[k]);
+          k += 1;
+        }
+        if (run.length >= 2) html += beamRun(run, xOf, yOf, scale, showWords, 1);
+        else {
+          html += drawHead(xOf(note), yOf(note), note, scale) + drawStem(xOf(note), yOf(note), scale) +
+            drawFlag(xOf(note), yOf(note), scale, false) +
+            ornaments(xOf(note), yOf(note), note, scale, showWords, "below");
+        }
+        i = k;
       } else {
         var nx = xOf(note);
         var ny = yOf(note);
         if (note.rest) html += drawRest(nx, ny, scale);
         else {
-          html += drawHead(nx, ny, note, scale) + drawStem(nx, ny, scale);
-          if (showWords) html += drawMarker(nx, ny, note, scale, "below");
+          html += drawHead(nx, ny, note, scale) + drawStem(nx, ny, scale) +
+            ornaments(nx, ny, note, scale, showWords, "below");
         }
         i += 1;
       }
@@ -183,19 +272,27 @@
     return yStaff(Math.floor(n.onset / BEATS));
   }
 
-  function measureLayer(m, current) {
+  function hasSticking(notes, m) {
+    return (notes || []).some(function (n) {
+      return Math.floor(n.onset / BEATS) === m && (n.stick || n.judge);
+    });
+  }
+
+  function measureLayer(m, current, notes) {
     var y0 = TOP + m * MH;
     var y = yStaff(m);
     var cur = current === m ? "1" : "0";
     var ticks = "";
     var b;
-    for (b = 0; b < BEATS; b++) {
-      var tx = xForBeat(b);
-      ticks += '<line x1="' + tx + '" y1="' + (y - 6) + '" x2="' + tx + '" y2="' + (y + 6) +
-        '" stroke="' + INK + '" stroke-width="1" opacity="0.28"/>';
-      ticks += '<text x="' + tx + '" y="' + (y0 + MH - 14) +
-        '" text-anchor="middle" font-size="10" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' + INK +
-        '" opacity="0.45">' + (b + 1) + "</text>";
+    if (!hasSticking(notes, m)) {
+      for (b = 0; b < BEATS; b++) {
+        var tx = xForBeat(b);
+        ticks += '<line x1="' + tx + '" y1="' + (y - 6) + '" x2="' + tx + '" y2="' + (y + 6) +
+          '" stroke="' + INK + '" stroke-width="1" opacity="0.28"/>';
+        ticks += '<text x="' + tx + '" y="' + (y0 + MH - 14) +
+          '" text-anchor="middle" font-size="10" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' + INK +
+          '" opacity="0.45">' + (b + 1) + "</text>";
+      }
     }
     return '<g class="measure" data-m="' + m + '">' +
       '<rect class="measure-bg" data-m="' + m + '" data-current="' + cur + '" x="10" y="' + y0 +
@@ -218,7 +315,7 @@
     var pt = playheadPoint(playheadBeat, totalBeats);
     var body = "";
     var m;
-    for (m = 0; m < measures; m++) body += measureLayer(m, pt.measure);
+    for (m = 0; m < measures; m++) body += measureLayer(m, pt.measure, notes);
     body += drawNotes(notes || [], xOfNote, yOfNote, 1, opts.showWords !== false);
     body += '<line id="playhead" x1="' + pt.x + '" y1="' + pt.y1 + '" x2="' + pt.x + '" y2="' + pt.y2 +
       '" stroke="' + ACCENT + '" stroke-width="3" stroke-linecap="round"/>';

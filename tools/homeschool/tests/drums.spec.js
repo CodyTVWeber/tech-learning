@@ -182,3 +182,104 @@ test("runner hides the app bar, fits the pad, and kit mute silences the snare", 
   expect(after).toBe(before);
   expect(errors).toEqual([]);
 });
+
+test("drums metronome toggles clicks, changes BPM, and pulses", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  const metro = page.locator("#metro");
+  await expect(metro).toHaveAttribute("aria-pressed", "true");
+  await expect(metro).toHaveText(/Clicks on/);
+  await expect(page.locator("#metro-pulse")).toBeVisible();
+  await expect(page.locator("#metro-bpm")).toHaveText("60");
+  await page.locator('[data-act="bpm-up"]').click();
+  await expect(page.locator("#metro-bpm")).toHaveText("62");
+  await metro.click();
+  await expect(metro).toHaveAttribute("aria-pressed", "false");
+  await expect(metro).toHaveText(/Clicks off/);
+  await metro.click();
+  await expect(metro).toHaveAttribute("aria-pressed", "true");
+  await page.waitForFunction(() => {
+    const el = document.getElementById("metro-pulse");
+    return el && el.classList.contains("is-on");
+  });
+  await page.locator("#mute").click();
+  await expect(page.locator("html")).toHaveAttribute("data-app-quiet", "1");
+  await expect(metro).toHaveAttribute("aria-pressed", "true");
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("drums rudiments show sticking and song lessons stay on the set list", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await page.locator("#patterns").click();
+  await expect(page.locator("h2", { hasText: "Rudiments" })).toBeVisible();
+  await expect(page.locator("h2", { hasText: "Song lessons" })).toBeVisible();
+  await expect(page.locator("h2", { hasText: "Play-along" })).toBeVisible();
+  await expect(page.locator('[data-act="pick-line"][data-id="single-stroke"]')).toContainText("Single Stroke");
+  await expect(page.locator('[data-act="pick-line"][data-id="backbeat-door"]')).toContainText("Backbeat Door");
+  await expect(page.locator('[data-act="pick-line"][data-id="yard-gate"]')).toContainText("Yard Gate");
+  await expect(page.locator('label.file-btn', { hasText: "Load audio" })).toBeVisible();
+  await expect(page.locator('input[data-act="song-audio"]')).toHaveAttribute("accept", /audio/);
+  await expect(page.locator('input[data-act="song-chart"]')).toHaveCount(1);
+  await page.locator('[data-act="pick-line"][data-id="paradiddle"]').click();
+  await expect(page.locator("h1")).toContainText("Paradiddle");
+  await expect(page.locator("#staff .stick").first()).toHaveText(/R|L/);
+  await expect(page.locator("#staff .measure")).toHaveCount(2);
+  const pad = await page.locator("#pad").boundingBox();
+  const staff = await page.locator("#staff").boundingBox();
+  expect(staff.y).toBeLessThan(pad.y);
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("drums post-run report stores a privacy-safe mastery mark", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await page.locator("#metro").click();
+  await page.locator("#start").click();
+  await page.waitForFunction(() => window.__drums && window.__drums.playing());
+  await page.waitForFunction(() => window.__drums && window.__drums.phase() === "done", null, { timeout: 20000 });
+  await expect(page.locator("#report")).toBeVisible();
+  await expect(page.locator("#report .hit-line")).toContainText(/Landed 0 of 8/);
+  await expect(page.locator("#report .mark-line")).toContainText(/trying/);
+  await expect(page.locator("#report .tip")).not.toHaveText("");
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("hs.progress.drums") || "{}"));
+  expect(stored.mastery["four-steady"].mark).toBe("trying");
+  expect(stored.mastery["four-steady"].runs).toBe(1);
+  expect(JSON.stringify(stored)).not.toMatch(/Joey|Theo|Bella|grade|birthday/i);
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("drums catalog check and score helper stay on the page", async ({ page }) => {
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  const info = await page.evaluate(() => {
+    window.DrumCatalog.checkAll();
+    const groups = window.DrumCatalog.grouped("upper");
+    const summary = window.DrumScore.summarize([
+      { rest: false, judge: "Perfect", offsetMs: -4 },
+      { rest: false, judge: "Good", offsetMs: 18 },
+      { rest: true, judge: "" },
+      { rest: false, judge: "Miss", offsetMs: 80 }
+    ], 1, 2);
+    return {
+      lines: groups.line.length,
+      rudiments: groups.rudiment.length,
+      lessons: groups.lesson.length,
+      songs: groups.song.length,
+      landed: summary.landed,
+      mark: summary.mark,
+      lean: summary.lean
+    };
+  });
+  expect(info.lines).toBeGreaterThanOrEqual(8);
+  expect(info.rudiments).toBeGreaterThanOrEqual(5);
+  expect(info.lessons).toBeGreaterThanOrEqual(4);
+  expect(info.songs).toBeGreaterThanOrEqual(1);
+  expect(info.landed).toBe(2);
+  expect(info.mark).toBe("steady");
+});
