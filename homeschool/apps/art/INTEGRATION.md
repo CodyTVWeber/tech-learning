@@ -13,7 +13,7 @@ Plug this folder in as subject `art`. Visual language is a **sunlit atelier** on
 - Progress: `HS.progressKey('art')` (`hs.progress.<folder>.art`) — `{ stars, postcards[], stamps[], done{}, updated }`.
 - Quiet: `localStorage['hs.art.quiet']`
 - Precache: `assets.json` → `files`. Standalone `sw.js` caches that list. Do **not** register it inside the learner runner (`dataset.runner`).
-- Visible banner: “Untested, awaiting parent test.” (not screen-reader-only).
+- Art chrome hides its own “Untested, awaiting parent test.” banner. The kit still shows that banner in the runner (`#hs-chrome .hs-banner`). Never claim the app has been tried with learners.
 - Images: `images.json`. Generated studio stills in `images/`. Masterpiece slots in `images/masters/` (public-domain museum photographs, credited).
 
 ## Coverage
