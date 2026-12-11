@@ -79,6 +79,58 @@
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   }
 
+  function compassMark() {
+    return (
+      '<svg class="compass-mark" viewBox="0 0 48 48" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' +
+        '<circle cx="24" cy="24" r="22.5" fill="none" stroke="currentColor" stroke-width="1.4"/>' +
+        '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.55"/>' +
+        '<path d="M24 5 L28 24 L24 21.5 L20 24 Z" fill="currentColor"/>' +
+        '<path d="M24 43 L20 24 L24 26.5 L28 24 Z" fill="currentColor" opacity=".45"/>' +
+        '<path d="M5 24 L24 20 L21.5 24 L24 28 Z" fill="currentColor" opacity=".7"/>' +
+        '<path d="M43 24 L24 28 L26.5 24 L24 20 Z" fill="currentColor" opacity=".7"/>' +
+        '<circle cx="24" cy="24" r="2.2" fill="currentColor"/>' +
+      "</svg>"
+    );
+  }
+
+  function tableHero() {
+    return (
+      '<figure class="hero atlas-hero">' +
+        '<svg viewBox="0 0 720 200" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cartographer table with compass rose, vellum chart, and a balloon over the coast">' +
+          '<defs>' +
+            '<radialGradient id="lamp" cx="50%" cy="0%" r="70%"><stop offset="0" stop-color="#e8d6a4" stop-opacity="0.45"/><stop offset="1" stop-color="#3c2f22" stop-opacity="0"/></radialGradient>' +
+            '<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#534230"/><stop offset="1" stop-color="#2a2118"/></linearGradient>' +
+            '<linearGradient id="sheet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ead6"/><stop offset="1" stop-color="#eadcc3"/></linearGradient>' +
+          "</defs>" +
+          '<rect width="720" height="200" fill="url(#wood)"/>' +
+          '<rect width="720" height="200" fill="url(#lamp)"/>' +
+          '<rect x="28" y="22" width="664" height="156" rx="18" fill="#3c2f22"/>' +
+          '<rect x="40" y="34" width="640" height="132" rx="10" fill="url(#sheet)"/>' +
+          '<path d="M86 92 C 140 58, 220 70, 250 96 C 270 70, 340 64, 360 98 C 400 72, 470 80, 490 108 C 530 86, 600 96, 628 118" fill="none" stroke="#7fb3ae" stroke-width="10" stroke-linecap="round"/>' +
+          '<path d="M90 118 C 160 128, 240 112, 320 124 C 400 136, 500 118, 620 132" fill="none" stroke="#c4a07a" stroke-width="16" stroke-linecap="round"/>' +
+          '<g transform="translate(118,108)">' +
+            '<circle r="46" fill="#eadcc3" stroke="#b08a42" stroke-width="3"/>' +
+            '<circle r="32" fill="none" stroke="#2f6f6c" stroke-width="1.2"/>' +
+            '<path d="M0 -38 L8 0 L0 10 L-8 0 Z" fill="#b45c3c"/>' +
+            '<path d="M0 38 L8 0 L0 -10 L-8 0 Z" fill="#2f6f6c"/>' +
+            '<path d="M-38 0 L0 -8 L10 0 L0 8 Z" fill="#b08a42"/>' +
+            '<path d="M38 0 L0 8 L-10 0 L0 -8 Z" fill="#b08a42"/>' +
+            '<circle r="4" fill="#2a2418"/>' +
+          "</g>" +
+          '<g transform="translate(560,72)">' +
+            '<ellipse cx="0" cy="18" rx="22" ry="28" fill="#b45c3c"/>' +
+            '<ellipse cx="0" cy="18" rx="16" ry="22" fill="#eadcc3"/>' +
+            '<path d="M0 46 L-6 70 L6 70 Z" fill="#8a6a30"/>' +
+            '<rect x="-10" y="70" width="20" height="8" rx="2" fill="#8a5a36"/>' +
+          "</g>" +
+          '<rect x="420" y="48" width="86" height="104" rx="4" fill="#d4c4a4" transform="rotate(-8 463 100)"/>' +
+          '<rect x="430" y="56" width="70" height="88" rx="3" fill="#f3ead6" transform="rotate(-8 465 100)"/>' +
+        "</svg>" +
+        "<figcaption>Basket and burner. Each flight is a map topic. Drop pins; collect stamps.</figcaption>" +
+      "</figure>"
+    );
+  }
+
   function flightsForBand() {
     return HS_FLIGHTS.filter(function (f) {
       return hsBandAtLeast(state.band, f.min);
@@ -161,9 +213,12 @@
     var mute = HSAudio.isMuted();
     return (
       '<header class="topbar"><div class="topbar-inner">' +
-        '<div class="brand"><strong>Hot-Air Balloon Expedition</strong><small>US maps · pins · stamps</small></div>' +
+        '<div class="brand">' + compassMark() +
+          "<div><strong>Hot-Air Balloon Expedition</strong><small>Atlas cartographer's table</small></div>" +
+        "</div>" +
         '<div class="topbar-tools">' +
-          '<div class="stats"><span>' + (p.pins.length) + " pins</span><span>" + Object.keys(p.stamps).length + " stamps</span><span>" + p.stars + " ★</span></div>" +
+          '<div class="stats"><span class="stat"><b>' + p.pins.length + "</b> pins</span><span class=\"stat\"><b>" +
+            Object.keys(p.stamps).length + "</b> stamps</span><span class=\"stat\"><b>" + p.stars + "</b> stars</span></div>" +
           '<button type="button" class="icon-btn touch" data-act="stamps">Log</button>' +
           '<button type="button" class="icon-btn touch" data-act="mute" aria-pressed="' + mute + '">' + (mute ? "Off" : "Sound") + "</button>" +
           '<button type="button" class="icon-btn touch" data-act="band">Band</button>' +
@@ -202,10 +257,7 @@
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
-          '<figure class="hero">' +
-            '<img src="' + assetUrl("images/hero-balloon.jpg") + '" alt="Hot-air balloon with terracotta, cream, and forest-green stripes over prairie">' +
-            "<figcaption>Basket and burner. Each flight is a map topic. Drop pins; collect stamps.</figcaption>" +
-          "</figure>" +
+          tableHero() +
           '<h1 class="board-title">Expedition board</h1>' +
           (state.band === "baby" ? '<div class="actions"><button type="button" class="brass-btn touch" data-act="baby">Sky play</button></div>' : "") +
           (pictureBand() ? '<div class="actions"><button type="button" class="brass-btn touch" data-act="pictures">Picture places</button></div>' : "") +
@@ -240,9 +292,9 @@
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
-          '<p><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the board</button> · Week ' + fl.week + "</p>" +
+          '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the board</button> · Week ' + fl.week + "</p>" +
           "<h1>" + fl.title + "</h1>" +
-          '<img src="' + assetUrl(photo) + '" alt="">' +
+          '<figure class="plate"><img src="' + assetUrl(photo) + '" alt="" width="1600" height="900"></figure>' +
           '<section class="basket-panel">' +
             "<p>" + fl.fact + "</p>" +
             '<div class="actions">' +
@@ -280,8 +332,8 @@
     }).join("");
     root.innerHTML =
       '<div class="app-shell">' + header() +
-        '<main id="main" class="main">' +
-          '<p><button type="button" class="brass-btn secondary touch" data-act="flight">Back</button></p>' +
+        '<main id="main" class="main quiz-screen">' +
+          '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="flight">Back</button></p>' +
           '<section class="basket-panel">' +
             "<h2>Pin " + (state.quizIndex + 1) + " of " + items.length + "</h2>" +
             "<p>" + item.q + "</p>" + choices +
@@ -304,8 +356,8 @@
     }
     root.innerHTML =
       '<div class="app-shell">' + header() +
-        '<main id="main" class="main">' +
-          '<p><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
+        '<main id="main" class="main map-screen">' +
+          '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
           "<h1>Expedition chart</h1>" +
           '<p class="lede">Original schematic navigator chart — not a survey plat. Drop each pin on its own glowing seat.</p>' +
           pinHtml +
@@ -357,7 +409,7 @@
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
-          '<p><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
+          '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
           '<section class="basket-panel">' +
             "<h2>" + song.title + "</h2>" +
             '<p class="lyrics">' + song.lyrics + "</p>" +
@@ -379,10 +431,10 @@
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
-          '<p><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
+          '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
           "<h1>Sky play</h1>" +
           '<p class="lede">Tap balloon, cloud, land, and water. A first-flight stamp waits when every part sings.</p>' +
-          '<img src="' + assetUrl("images/hero-balloon.jpg") + '" alt="Hot-air balloon over prairie">' +
+          '<figure class="plate"><img src="' + assetUrl("images/hero-balloon.jpg") + '" alt="Hot-air balloon over prairie" width="1600" height="900"></figure>' +
           '<div class="hotspots">' + spots + "</div>" +
           '<p class="live" id="live" aria-live="polite"></p>' +
         "</main></div>";
@@ -397,7 +449,7 @@
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
-          '<p><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
+          '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
           '<section class="basket-panel">' +
             "<h2>Expedition log</h2>" +
             "<p>Stars: " + p.stars + ". Pins collected: " + p.pins.length + ".</p>" +
@@ -485,7 +537,7 @@
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
-          '<p><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
+          '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
           '<section class="basket-panel">' + body +
             '<p class="live" id="live" aria-live="polite">' + esc(state.capLive || "") + "</p>" +
           "</section>" +

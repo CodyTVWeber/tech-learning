@@ -3,7 +3,7 @@
   "title": "Hot-Air Balloon Expedition",
   "shortTitle": "Geography",
   "theme": "hot-air balloon expedition",
-  "version": "1",
+  "version": "2",
   "files": [
     "index.html",
     "css/balloon.css",

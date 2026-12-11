@@ -2,7 +2,9 @@
   "use strict";
 
   var ctx = null;
+  var master = null;
   var muted = false;
+  var cueTimers = [];
 
   function loadMute() {
     try {
@@ -27,7 +29,7 @@
         localStorage.setItem("hs.sound", muted ? "off" : "on");
       }
     } catch (e) {}
-    if (muted) stopTalk();
+    applyQuiet(muted);
   }
 
   function isMuted() {
@@ -40,9 +42,42 @@
       var AC = global.AudioContext || global.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = isMuted() ? 0 : 1;
+      master.connect(ctx.destination);
     }
     if (ctx.state === "suspended") ctx.resume();
     return ctx;
+  }
+
+  function dest() {
+    var c = audio();
+    if (!c) return null;
+    return master || c.destination;
+  }
+
+  function applyQuiet(on) {
+    muted = !!on;
+    if (ctx && master) master.gain.setValueAtTime(muted ? 0 : 1, ctx.currentTime);
+    if (muted) {
+      stopTalk();
+      clearCues();
+    }
+    if (global.HSAudio) global.HSAudio.quiet = muted;
+    if (!(global.HS && typeof global.HS.followMute === "function")) {
+      document.documentElement.dataset.appQuiet = muted ? "1" : "0";
+    }
+  }
+
+  function clearCues() {
+    cueTimers.forEach(function (id) { clearTimeout(id); });
+    cueTimers = [];
+  }
+
+  function later(fn, ms) {
+    var id = setTimeout(fn, ms);
+    cueTimers.push(id);
+    return id;
   }
 
   function unlock() {
@@ -74,7 +109,7 @@
     o.frequency.setValueAtTime(freq, t);
     var g = envGain(c, t, 0.01, Math.max(0.02, dur - 0.05), 0.1, peak || 0.1);
     o.connect(g);
-    g.connect(c.destination);
+    g.connect(dest());
     o.start(t);
     o.stop(t + dur + 0.12);
   }
@@ -95,7 +130,7 @@
     var g = envGain(c, t, 0.01, dur * 0.25, dur * 0.7, peak || 0.07);
     src.connect(f);
     f.connect(g);
-    g.connect(c.destination);
+    g.connect(dest());
     src.start(t);
   }
 
@@ -124,7 +159,7 @@
     o.frequency.exponentialRampToValueAtTime(740, t + 0.32);
     var g = envGain(c, t, 0.03, 0.12, 0.22, 0.08);
     o.connect(g);
-    g.connect(c.destination);
+    g.connect(dest());
     o.start(t);
     o.stop(t + 0.45);
   }
@@ -132,7 +167,7 @@
   function celebrate() {
     if (isMuted()) return;
     [392, 523, 659, 784].forEach(function (f, i) {
-      setTimeout(function () {
+      later(function () {
         tone(f, 0.18, "sine", 0.09);
       }, i * 100);
     });
@@ -140,7 +175,7 @@
 
   function wrong() {
     tone(220, 0.16, "triangle", 0.06);
-    setTimeout(function () {
+    later(function () {
       tone(174, 0.2, "triangle", 0.05);
     }, 140);
   }
@@ -151,7 +186,7 @@
     notes.forEach(function (n) {
       var freq = n.f;
       var dur = n.d || 0.25;
-      setTimeout(function () {
+      later(function () {
         if (freq) tone(freq, dur * 0.9, "sine", 0.09);
       }, t * 1000);
       t += dur;
@@ -186,6 +221,7 @@
     unlock: unlock,
     setMuted: setMuted,
     isMuted: isMuted,
+    quiet: muted,
     burner: burner,
     wind: wind,
     pinDrop: pinDrop,
@@ -200,8 +236,10 @@
 
   if (global.HS && typeof global.HS.followMute === "function") {
     global.HS.followMute(function (on) {
-      muted = !!on;
-      if (on) stopTalk();
+      applyQuiet(on);
     });
+  } else {
+    document.documentElement.dataset.appQuiet = isMuted() ? "1" : "0";
+    global.HSAudio.quiet = isMuted();
   }
 })(window);
