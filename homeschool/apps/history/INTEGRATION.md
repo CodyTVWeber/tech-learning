@@ -2,7 +2,7 @@
 
 Theme: a railway of American eras, presented as a **chronicle archive** on a time-traveler’s desk (parchment, indigo ink, brass, wax seals). Each stop is a Cycle 3 *history topic*. Learners collect tickets and brass stamps. Original quizzes, timelines, and songs. Public-domain Preamble and Bill of Rights text is quoted; recitation sentences are not.
 
-Chrome: compact editorial header on standalone pages. History hides its own untested banner; the kit still shows one banner in the runner. `html[data-runner]` hides the app header, desk hero, photo strip, and board title so the kit keeps one mute control. Hero art is an inline SVG (`preserveAspectRatio="xMidYMid meet"`) with the caption under the artwork, not over it. Band picker uses compact era-edged rows. Stamps / Sound / Band are matte brass hairline controls.
+Chrome: compact editorial header on standalone pages. At `390×844` (and any viewport under 640px) Stamps / Sound / Band and ticket stats fold into an accessible hamburger (`#desk-menu-btn` → `#desk-menu`). Desktop keeps those tools in the header row. Extra cars, desk photos, and extra station actions sit in `<details class="fold">` on a phone and stay open on a wide screen. History hides its own untested banner; the kit still shows one banner in the runner. `html[data-runner]` hides the app header, desk hero, photo strip, and board title so the kit keeps one mute control. Hero art is an inline SVG (`preserveAspectRatio="xMidYMid meet"`) with the caption under the artwork and inset padding on desktop. Band picker uses compact era-edged rows. Header tools are quiet cream hairlines on indigo; station signs use a 1px ring instead of a lifted shadow. Standalone cache `hs-history-v7`.
 
 ## Plug-in
 
