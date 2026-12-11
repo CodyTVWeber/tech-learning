@@ -244,7 +244,7 @@ test("drums post-run report stores a privacy-safe mastery mark", async ({ page }
   await page.waitForFunction(() => window.__drums && window.__drums.playing());
   await page.waitForFunction(() => window.__drums && window.__drums.phase() === "done", null, { timeout: 20000 });
   await expect(page.locator("#report")).toBeVisible();
-  await expect(page.locator("#report .hit-line")).toContainText(/Landed 0 of 8/);
+  await expect(page.locator("#report .hit-line").first()).toContainText(/Landed 0 of 8/);
   await expect(page.locator("#report .mark-line")).toContainText(/trying/);
   await expect(page.locator("#report .tip")).not.toHaveText("");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("hs.progress.drums") || "{}"));
@@ -260,6 +260,8 @@ test("drums catalog check and score helper stay on the page", async ({ page }) =
   const info = await page.evaluate(() => {
     window.DrumCatalog.checkAll();
     const groups = window.DrumCatalog.grouped("upper");
+    const yard = window.DrumCatalog.byId("yard-gate");
+    const beats = (yard.notes || []).reduce((n, note) => n + note.beats, 0);
     const summary = window.DrumScore.summarize([
       { rest: false, judge: "Perfect", offsetMs: -4 },
       { rest: false, judge: "Good", offsetMs: 18 },
@@ -271,6 +273,7 @@ test("drums catalog check and score helper stay on the page", async ({ page }) =
       rudiments: groups.rudiment.length,
       lessons: groups.lesson.length,
       songs: groups.song.length,
+      yardBars: beats / 4,
       landed: summary.landed,
       mark: summary.mark,
       lean: summary.lean
@@ -280,6 +283,138 @@ test("drums catalog check and score helper stay on the page", async ({ page }) =
   expect(info.rudiments).toBeGreaterThanOrEqual(5);
   expect(info.lessons).toBeGreaterThanOrEqual(4);
   expect(info.songs).toBeGreaterThanOrEqual(1);
+  expect(info.yardBars).toBeGreaterThanOrEqual(8);
   expect(info.landed).toBe(2);
   expect(info.mark).toBe("steady");
+});
+
+test("drums audio unlocks on a gesture with audible default gain", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await expect(page.locator("#audio-status")).toBeVisible();
+  await expect(page.locator("#audio-status")).toHaveText(/Tap to enable|Audio: On/);
+  const before = await page.evaluate(() => window.__drums.audioProbe());
+  expect(before.muted).toBe(false);
+  expect(before.label).not.toMatch(/Muted/);
+  const sounds = await tapPad(page);
+  expect(sounds).toBeGreaterThan(0);
+  const probe = await page.evaluate(() => {
+    window.DrumAudio.unlockSync();
+    return window.__drums.audioProbe();
+  });
+  expect(probe.wired).toBe(true);
+  expect(probe.muted).toBe(false);
+  expect(probe.masterGain).toBe(1);
+  expect(probe.countGain).toBe(1);
+  expect(probe.metroGain).toBe(1);
+  expect(probe.state).toBe("running");
+  expect(probe.unlocked).toBe(true);
+  await expect(page.locator("#audio-status")).toHaveText(/Audio: On/);
+  await page.locator("#start").click();
+  await page.waitForFunction(() => window.__drums && window.__drums.playing());
+  await page.waitForFunction(() => window.__drums.clickCount() > 0);
+  await page.locator("#start").click();
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("drums rolling staff advances the top bar across more than two measures", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await page.locator("#patterns").click();
+  await page.locator('[data-act="pick-line"][data-id="four-bar-house"]').click();
+  await expect(page.locator("h1")).toContainText("Four-Bar House");
+  await expect(page.locator("#bar-indicator")).toHaveText("Bar 1 / 8");
+  await expect(page.locator("#staff .measure.is-now")).toHaveAttribute("data-m", "0");
+  await expect(page.locator("#staff .measure.is-next")).toHaveAttribute("data-m", "1");
+  await page.evaluate(() => {
+    window.__drums.setCountIn(false);
+    window.__drums.setBpm(180);
+  });
+  await page.locator("#start").click();
+  await page.waitForFunction(() => window.__drums && window.__drums.playing());
+  await page.waitForFunction(() => window.__drums && window.__drums.bar() >= 3, null, { timeout: 15000 });
+  await page.waitForFunction(() => {
+    const roll = document.getElementById("staff-roll");
+    return roll && !roll.classList.contains("is-roll");
+  });
+  expect(await page.evaluate(() => window.__drums.bars())).toBe(8);
+  await expect(page.locator("#bar-indicator")).toHaveText(/Bar [3-8] \/ 8/);
+  const nowM = await page.locator("#staff .measure.is-now").getAttribute("data-m");
+  const nextM = await page.locator("#staff .measure.is-next").getAttribute("data-m");
+  expect(Number(nowM)).toBeGreaterThanOrEqual(2);
+  expect(Number(nextM)).toBe(Number(nowM) + 1);
+  const boxes = await page.evaluate(() => {
+    const ph = document.getElementById("playhead");
+    const win = document.querySelector(".staff-window");
+    const now = document.querySelector("#staff .measure.is-now");
+    return {
+      ph: ph.getBoundingClientRect(),
+      win: win.getBoundingClientRect(),
+      now: now.getBoundingClientRect()
+    };
+  });
+  expect(boxes.ph.y + boxes.ph.height / 2).toBeLessThan(boxes.win.y + boxes.win.height * 0.58);
+  expect(boxes.now.y).toBeLessThan(boxes.win.y + boxes.win.height * 0.55);
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("drums pad splits hands, rings set dynamics, and practice tools stay compact", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await page.locator("#patterns").click();
+  await page.locator('[data-act="pick-line"][data-id="paradiddle"]').click();
+  await expect(page.locator("#staff .stick").first()).toHaveText(/R|L/);
+  const hit = await page.evaluate(() => {
+    const pad = document.getElementById("pad");
+    const rect = pad.getBoundingClientRect();
+    pad.dispatchEvent(new PointerEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      pointerId: 21,
+      pointerType: "touch",
+      isPrimary: true,
+      clientX: rect.left + rect.width * 0.2,
+      clientY: rect.top + rect.height * 0.5,
+      buttons: 1
+    }));
+    const left = { hand: window.__drums.hand(), vel: window.__drums.vel() };
+    pad.dispatchEvent(new PointerEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      pointerId: 22,
+      pointerType: "touch",
+      isPrimary: false,
+      clientX: rect.left + rect.width * 0.8,
+      clientY: rect.top + rect.height * 0.5,
+      buttons: 1
+    }));
+    const right = { hand: window.__drums.hand(), vel: window.__drums.vel() };
+    return { left, right, hasZones: !!document.querySelector(".zone-center") };
+  });
+  expect(hit.left.hand).toBe("L");
+  expect(hit.right.hand).toBe("R");
+  expect(hit.hasZones).toBe(true);
+  await page.keyboard.down("d");
+  expect(await page.evaluate(() => window.__drums.hand())).toBe("L");
+  await page.keyboard.down("k");
+  expect(await page.evaluate(() => window.__drums.hand())).toBe("R");
+  await page.locator("#practice").click();
+  await expect(page.locator("#practice-tray")).toBeVisible();
+  await page.locator("#count-in").click();
+  expect(await page.evaluate(() => window.__drums.countIn())).toBe(false);
+  await page.locator('[data-act="speed-down"]').click();
+  expect(await page.evaluate(() => window.__drums.speed())).toBeLessThan(1);
+  await page.locator("#loop-mode").click();
+  expect(await page.evaluate(() => window.__drums.loopMode())).toBe("bar");
+  const tray = await page.locator("#practice-tray").boundingBox();
+  const pad = await page.locator("#pad").boundingBox();
+  expect(tray.y + tray.height).toBeLessThan(pad.y);
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
 });

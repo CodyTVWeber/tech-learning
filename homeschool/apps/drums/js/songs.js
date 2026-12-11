@@ -17,12 +17,32 @@
     ]);
   }
 
-  function chorus() {
-    return backbeat("ff").concat([
+  function verseLift() {
+    return backbeat("f").concat([
+      Rest(1), H(1, "ff", "R"), Rest(0.25), H(0.25, "p", "L"), Rest(0.5), H(1, "f", "L")
+    ]);
+  }
+
+  function fillBar() {
+    return [
       H(0.5, "f", "R"), H(0.5, "mp", "L"), H(0.5, "f", "R"), H(0.5, "mp", "L"),
       H(0.25, "f", "R"), H(0.25, "f", "L"), H(0.25, "ff", "R"), H(0.25, "ff", "L"),
       H(1, "ff", "R", { accent: true })
-    ]);
+    ];
+  }
+
+  function chorus() {
+    return backbeat("ff").concat(fillBar());
+  }
+
+  function turnaround() {
+    return [
+      Rest(1), H(1, "ff", "R", { accent: true }), Rest(1), H(1, "ff", "L", { accent: true })
+    ];
+  }
+
+  function stopHit() {
+    return [Rest(2), H(1, "ff", "R", { accent: true }), Rest(1)];
   }
 
   var SONGS = [
@@ -30,7 +50,7 @@
       id: "yard-gate",
       kind: "song",
       title: "Yard Gate",
-      blurb: "A short original rock cut. Verse, then a chorus fill that lands.",
+      blurb: "Sixteen original bars: verse, fill, chorus, turnaround, and a landing.",
       audioText: "Play the snare with the band. Two and four in the verse. Fill into the chorus.",
       bpm: 96,
       tempoLocked: false,
@@ -38,7 +58,44 @@
       tempoMax: 128,
       backing: "rock",
       bands: FROM_PRIMARY,
-      notes: verse().concat(verse()).concat(chorus()).concat(backbeat("ff"))
+      notes: verse()
+        .concat(verse())
+        .concat(verseLift())
+        .concat(fillBar())
+        .concat(turnaround())
+        .concat(chorus())
+        .concat(backbeat("f"))
+        .concat(backbeat("ff").concat([
+          Rest(1), H(1, "f", "R"), Rest(0.25), H(0.25, "pp", "L"), Rest(0.5), H(1, "ff", "L")
+        ]))
+        .concat(fillBar())
+        .concat(stopHit())
+        .concat(backbeat("ff"))
+    },
+    {
+      id: "porch-light",
+      kind: "song",
+      title: "Porch Light",
+      blurb: "Eight bars of groove, ghosts, a fill, and a porch-light ending.",
+      audioText: "Two and four under the porch light. Ghosts, then a fill that lands.",
+      bpm: 90,
+      tempoLocked: false,
+      tempoMin: 70,
+      tempoMax: 120,
+      backing: "rock",
+      bands: FROM_PRIMARY,
+      notes: backbeat("mf")
+        .concat([
+          Rest(1), H(1, "f", "R"), Rest(0.25), H(0.25, "pp", "L"), Rest(0.5), H(1, "f", "L")
+        ])
+        .concat(backbeat("f"))
+        .concat(fillBar())
+        .concat(backbeat("ff"))
+        .concat([
+          Rest(1), H(1, "f", "R"), Rest(0.25), H(0.25, "p", "L"), Rest(0.5), H(1, "ff", "L")
+        ])
+        .concat(fillBar())
+        .concat(turnaround())
     }
   ];
 

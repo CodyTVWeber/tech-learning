@@ -32,13 +32,23 @@
     ];
   }
 
+  function turnaround() {
+    return [
+      Rest(1), H(1, "ff", "R", { accent: true }), Rest(1), H(1, "ff", "L", { accent: true })
+    ];
+  }
+
+  function verseSoft() {
+    return backbeat("p", "p");
+  }
+
   var LESSONS = [
     {
       id: "backbeat-door",
       kind: "lesson",
       title: "Backbeat Door",
-      blurb: "The snare opens on two and four, like a song verse.",
-      audioText: "Tap on two and four. Leave one and three quiet.",
+      blurb: "Eight bars: groove, a ghost, a fill, then a turnaround.",
+      audioText: "Tap on two and four. Leave one and three quiet. Fill in bar seven.",
       bpm: 80,
       tempoLocked: false,
       tempoMin: 60,
@@ -48,28 +58,39 @@
       notes: backbeat("mf", "mf")
         .concat(backbeat("f", "mf"))
         .concat(backbeat("mf", "f"))
+        .concat(backbeat("f", "f"))
+        .concat(ghostBar())
         .concat(backbeat("f", "ff"))
+        .concat(fillBar())
+        .concat(turnaround())
     },
     {
       id: "ghost-hall",
       kind: "lesson",
       title: "Ghost Hall",
-      blurb: "Keep the door on two and four. Whisper a ghost after three.",
-      audioText: "Two and four stay strong. A quiet tap hides after three.",
+      blurb: "Keep two and four. Whisper ghosts, then fill and turn.",
+      audioText: "Two and four stay strong. Quiet taps hide after three. Fill, then turn around.",
       bpm: 84,
       tempoLocked: false,
       tempoMin: 64,
       tempoMax: 112,
       backing: "rock",
       bands: FROM_EARLY,
-      notes: ghostBar().concat(ghostBar()).concat(backbeat("f", "f")).concat(ghostBar())
+      notes: ghostBar()
+        .concat(ghostBar())
+        .concat(backbeat("f", "f"))
+        .concat(ghostBar())
+        .concat(ghostBar())
+        .concat(backbeat("ff", "f"))
+        .concat(fillBar())
+        .concat(turnaround())
     },
     {
       id: "four-bar-house",
       kind: "lesson",
       title: "Four-Bar House",
-      blurb: "Three bars of groove, then a fill that lands.",
-      audioText: "Groove, groove, groove, then a short fill.",
+      blurb: "Two four-bar phrases: groove, then a fill that lands.",
+      audioText: "Groove, groove, groove, then a short fill. Then do it again.",
       bpm: 88,
       tempoLocked: false,
       tempoMin: 68,
@@ -89,7 +110,7 @@
       id: "soft-then-loud",
       kind: "lesson",
       title: "Soft Then Loud",
-      blurb: "A quiet verse, then a chorus that lifts.",
+      blurb: "A quiet verse, a chorus that lifts, then a fill home.",
       audioText: "Play the first half soft. Then lift for the chorus.",
       bpm: 90,
       tempoLocked: false,
@@ -97,7 +118,7 @@
       tempoMax: 118,
       backing: "rock",
       bands: FROM_PRIMARY,
-      notes: backbeat("p", "p")
+      notes: verseSoft()
         .concat(ghostBar())
         .concat(backbeat("mp", "p"))
         .concat(backbeat("mp", "mp"))
@@ -110,8 +131,8 @@
       id: "stop-and-punch",
       kind: "lesson",
       title: "Stop and Punch",
-      blurb: "Hold the rest, then punch the snare like a horn hit.",
-      audioText: "Wait through the rest. Then punch the snare.",
+      blurb: "Eight bars of holds, punches, a groove, and a landing.",
+      audioText: "Wait through the rest. Then punch the snare. Groove, then land.",
       bpm: 86,
       tempoLocked: false,
       tempoMin: 66,
@@ -124,13 +145,16 @@
         Rest(1), H(1, "f", "R"), Rest(1), H(1, "f", "L"),
         H(0.5, "f", "R"), Rest(0.5), H(0.5, "f", "L"), Rest(0.5),
         H(1, "ff", "R", { accent: true }), Rest(1)
-      ]
+      ].concat(backbeat("f", "f"))
+        .concat(ghostBar())
+        .concat(fillBar())
+        .concat(turnaround())
     },
     {
       id: "two-then-four",
       kind: "lesson",
       title: "Two Then Four",
-      blurb: "Half-time on three, then back to two and four.",
+      blurb: "Half-time, then back to two and four, fill, turnaround.",
       audioText: "First the slow two-feel. Then the four-feel backbeat.",
       bpm: 92,
       tempoLocked: false,

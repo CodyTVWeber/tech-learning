@@ -22,6 +22,8 @@
   ];
   var BPM_MIN = 40;
   var BPM_MAX = 200;
+  var SPEEDS = [0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.25];
+  var LOOP_CYCLE = ["off", "bar", "phrase"];
 
   var state = {
     band: "",
@@ -54,9 +56,22 @@
     importChart: false,
     importMsg: "",
     pulseOn: false,
-    pulseAccent: false
+    pulseAccent: false,
+    page: 0,
+    prevPage: 0,
+    countIn: true,
+    speed: 1,
+    loopMode: "off",
+    loopFrom: null,
+    practiceOpen: false,
+    motionBoost: false,
+    latencyMs: 0,
+    lastHand: "",
+    lastVel: ""
   };
   var downs = new Set();
+  var motionMag = 0;
+  var motionHooked = false;
 
   function young(band) {
     return band === "baby" || band === "toddler" || band === "preschool" || band === "early";
@@ -88,13 +103,16 @@
     return bpm;
   }
 
-  function latencySec() {
-    var ms = 0;
-    try { ms = Number(localStorage.getItem("hs.drums.latencyMs")) || 0; } catch (e) { ms = 0; }
+  function clampLatency(ms) {
+    ms = Math.round(Number(ms) || 0);
     if (!isFinite(ms)) ms = 0;
     if (ms > 250) ms = 250;
     if (ms < -250) ms = -250;
-    return ms / 1000;
+    return ms;
+  }
+
+  function latencySec() {
+    return clampLatency(state.latencyMs) / 1000;
   }
 
   function loadProgress() {
@@ -112,6 +130,18 @@
       data.updatedAt = new Date().toISOString();
       try { localStorage.setItem("hs.progress.drums", JSON.stringify(data)); } catch (e) {}
     }
+  }
+
+  function savePractice() {
+    var prog = loadProgress();
+    prog.metroOn = state.metro;
+    prog.countIn = state.countIn;
+    prog.speed = state.speed;
+    prog.loopMode = state.loopMode;
+    prog.motionBoost = state.motionBoost;
+    prog.latencyMs = clampLatency(state.latencyMs);
+    saveProgress(prog);
+    try { localStorage.setItem("hs.drums.latencyMs", String(prog.latencyMs)); } catch (e) {}
   }
 
   function readBand() {
@@ -195,13 +225,17 @@
         onset: beat,
         time: null,
         judge: "",
-        offsetMs: null
+        offsetMs: null,
+        hand: "",
+        vel: ""
       };
       beat += n.beats;
       return row;
     });
     state.totalBeats = beat;
     state.t0 = 0;
+    state.page = 0;
+    state.prevPage = 0;
     state.tapWord = "";
     state.shownCount = "";
     state.endText = "";
@@ -210,6 +244,8 @@
     state.extraTaps = 0;
     state.report = null;
     state.lastPulseBeat = null;
+    state.lastHand = "";
+    state.lastVel = "";
   }
 
   function adoptExercise(ex) {
@@ -236,12 +272,17 @@
     state.screen = "play";
   }
 
-  function mark(i, word, offsetMs) {
+  function mark(i, word, offsetMs, hit) {
     var note = state.notes[i];
     if (!note || note.judge) return;
     note.judge = word;
     note.offsetMs = offsetMs;
     state.lastJudge = word;
+    if (hit) {
+      note.hand = hit.hand || (note.stick || "");
+      note.vel = hit.vel || "";
+      if (note.stick && note.hand) global.DrumUI.setStick(i, note.hand === note.stick);
+    }
     if (word === "Perfect" || word === "Good") {
       state.streak += 1;
       if (state.streak > state.bestStreak) state.bestStreak = state.streak;
@@ -253,7 +294,7 @@
     global.DrumUI.setStreak(state.streak);
   }
 
-  function judge(now) {
+  function judge(now, hit) {
     var win = windowsFor(state.band);
     var adj = now - latencySec();
     var best = null;
@@ -273,7 +314,7 @@
       return "Miss";
     }
     var word = bestAbs <= win.perfect ? "Perfect" : "Good";
-    mark(best.i, word, (adj - best.time) * 1000);
+    mark(best.i, word, (adj - best.time) * 1000, hit);
     state.tapWord = word;
     return word;
   }
@@ -283,12 +324,13 @@
     var adj = now - latencySec();
     state.notes.forEach(function (n) {
       if (n.rest || n.judge || n.time == null) return;
-      if (adj > n.time + win.good) mark(n.i, "Miss", (adj - n.time) * 1000);
+      if (adj > n.time + win.good) mark(n.i, "Miss", (adj - n.time) * 1000, null);
     });
   }
 
   function pieceOver(now) {
     if (!state.t0 || !state.notes.length) return false;
+    if (loopRegion()) return false;
     var win = windowsFor(state.band);
     var last = state.t0;
     state.notes.forEach(function (n) {
@@ -298,20 +340,78 @@
     return now > end + 0.02;
   }
 
+  function loopRegion() {
+    if (state.loopMode === "bar") {
+      var bar = state.loopFrom != null ? state.loopFrom : (state.page || 0);
+      return { start: bar * 4, beats: 4 };
+    }
+    if (state.loopMode === "phrase") {
+      var startBar = state.loopFrom != null ? state.loopFrom : ((state.page || 0) - ((state.page || 0) % 2));
+      var bars = 2;
+      var total = global.DrumStaff.measureCount(state.totalBeats);
+      if (startBar + bars > total) bars = Math.max(1, total - startBar);
+      return { start: startBar * 4, beats: bars * 4 };
+    }
+    if (state.exercise && state.exercise.kind === "rudiment") {
+      return { start: 0, beats: state.totalBeats };
+    }
+    return null;
+  }
+
+  function scheduleRegion(t0, region) {
+    var beat = state.beatDur;
+    var startT = t0 + region.start * beat;
+    var clicks = Math.round(region.beats);
+    var b;
+    for (b = 0; b < clicks; b++) global.DrumAudio.scheduleClick(startT + b * beat, "metro");
+    if (!state.importBuffer && state.exercise && state.exercise.backing === "rock") {
+      global.DrumAudio.scheduleGroove(startT, beat, region.beats);
+    }
+  }
+
+  function wrapIfNeeded(now) {
+    var region = loopRegion();
+    if (!region || !state.t0 || !state.beatDur) return;
+    var raw = (now - state.t0) / state.beatDur;
+    var end = region.start + region.beats;
+    if (raw < end) return;
+    var times = Math.floor((raw - region.start) / region.beats);
+    if (times < 1) return;
+    state.t0 += times * region.beats * state.beatDur;
+    state.loopCount += times;
+    state.notes.forEach(function (n) {
+      if (n.onset >= region.start && n.onset < end) {
+        n.judge = "";
+        n.offsetMs = null;
+        n.hand = "";
+        n.vel = "";
+        n.time = state.t0 + n.onset * state.beatDur;
+      }
+    });
+    scheduleRegion(state.t0, region);
+  }
+
   function pulsePlayhead(raw) {
     var beat;
     if (raw < 0) beat = Math.floor(raw + 4);
     else beat = Math.floor(raw);
     if (beat === state.lastPulseBeat) return;
     state.lastPulseBeat = beat;
-    onMetroPulse(((raw < 0 ? beat : beat) % 4 + 4) % 4);
+    onMetroPulse(((beat % 4) + 4) % 4);
+  }
+
+  function visualRaw(now) {
+    if (!state.t0 || !state.beatDur) return 0;
+    return (now - state.t0 - latencySec()) / state.beatDur;
   }
 
   function frame() {
     if (state.phase !== "run") return;
     var now = global.DrumAudio.now();
+    wrapIfNeeded(now);
     var raw = state.beatDur ? (now - state.t0) / state.beatDur : 0;
-    global.DrumUI.movePlayhead(state, raw);
+    var vis = visualRaw(now);
+    global.DrumUI.movePlayhead(state, vis);
     global.DrumUI.updateHud(state, raw);
     pulsePlayhead(raw);
     sweep(now);
@@ -320,6 +420,20 @@
       return;
     }
     state.raf = requestAnimationFrame(frame);
+  }
+
+  function schedulePiece(t0, countBeats) {
+    var beat = state.beatDur;
+    var c;
+    var first = t0 - countBeats * beat;
+    for (c = 0; c < countBeats; c++) global.DrumAudio.scheduleClick(first + c * beat, "count");
+    var clicks = Math.round(state.totalBeats);
+    var b;
+    for (b = 0; b < clicks; b++) global.DrumAudio.scheduleClick(t0 + b * beat, "metro");
+    if (state.importBuffer) global.DrumAudio.playBuffer(state.importBuffer, t0);
+    else if (state.exercise && state.exercise.backing === "rock") {
+      global.DrumAudio.scheduleGroove(t0, beat, state.totalBeats);
+    }
   }
 
   function beginPiece() {
@@ -335,29 +449,25 @@
       paint();
       return;
     }
-    var beat = 60 / state.bpm;
+    var bpm = clampBpm(state.bpm * (state.speed || 1));
+    var beat = 60 / bpm;
     var first = ctx.currentTime + 0.08;
-    var t0 = first + 4 * beat;
+    var countBeats = state.countIn ? 4 : 0;
+    var t0 = first + countBeats * beat;
     state.beatDur = beat;
     state.t0 = t0;
     state.notes.forEach(function (n) { n.time = t0 + n.onset * beat; });
-    var c;
-    for (c = 0; c < 4; c++) global.DrumAudio.scheduleClick(first + c * beat, "count");
-    var clicks = Math.round(state.totalBeats);
-    var b;
-    for (b = 0; b < clicks; b++) global.DrumAudio.scheduleClick(t0 + b * beat, "metro");
     global.DrumAudio.setMetro(state.metro);
-    if (state.importBuffer) global.DrumAudio.playBuffer(state.importBuffer, t0);
-    else if (state.exercise.backing === "rock") {
-      global.DrumAudio.scheduleGroove(t0, beat, state.totalBeats);
-    }
+    schedulePiece(t0, countBeats);
     state.phase = "run";
     state.screen = "play";
+    if (state.loopMode !== "off") state.loopFrom = 0;
     if (state.exercise.id !== "import") {
       var prog = loadProgress();
       prog.lastId = state.exercise.id;
       prog.metroOn = state.metro;
       saveProgress(prog);
+      savePractice();
     }
     paint();
     state.raf = requestAnimationFrame(frame);
@@ -397,6 +507,8 @@
   function buildReport(summary) {
     return {
       landedLine: global.DrumScore.landedLine(summary),
+      stickLine: global.DrumScore.stickLine(summary),
+      dynLine: global.DrumScore.dynLine(summary),
       mark: summary.mark,
       lean: summary.lean,
       streakLine: summary.bestStreak ? "Best streak this run: " + summary.bestStreak + "." : "",
@@ -410,12 +522,6 @@
     global.DrumAudio.stopAll();
     var summary = global.DrumScore.summarize(state.notes, state.extraTaps, state.bestStreak);
     writeMastery(summary);
-    var looping = state.exercise.kind === "rudiment";
-    if (looping) {
-      state.loopCount += 1;
-      beginPiece();
-      return;
-    }
     state.phase = "done";
     var list = linesFor(state.band);
     var idx = Math.max(0, list.findIndex(function (ex) { return ex.id === state.exercise.id; }));
@@ -516,7 +622,7 @@
       state.lineupMs = null;
       state.lineupMsg = "Tap along with more of the clicks, then try the lineup again.";
     } else {
-      var ms = Math.max(-250, Math.min(250, Math.round(median(offsets))));
+      var ms = clampLatency(median(offsets));
       state.lineupMs = ms;
       state.lineupMsg = "The lineup shift is " + ms + " milliseconds. Save it if the clicks and your taps felt together.";
     }
@@ -525,27 +631,87 @@
 
   function saveLineup() {
     if (state.lineupMs == null) return;
-    try { localStorage.setItem("hs.drums.latencyMs", String(state.lineupMs)); } catch (e) {}
-    var prog = loadProgress();
-    prog.latencyMs = state.lineupMs;
-    saveProgress(prog);
+    setLatency(state.lineupMs);
     state.lineupMsg = "Saved on this phone. The drum line will meet your taps.";
     paint();
   }
 
-  function onPad(now) {
+  function setLatency(ms) {
+    state.latencyMs = clampLatency(ms);
+    state.lineupMs = state.latencyMs;
+    savePractice();
+    global.DrumUI.refreshPractice(state);
+  }
+
+  function applyMotion(vel) {
+    if (!state.motionBoost) return vel;
+    var mag = motionMag;
+    motionMag *= 0.4;
+    var order = ["p", "mf", "f"];
+    var i = order.indexOf(vel);
+    if (i < 0) i = 1;
+    if (mag > 16) i = Math.min(2, i + 1);
+    else if (mag > 0 && mag < 8.2) i = Math.max(0, i - 1);
+    return order[i];
+  }
+
+  function onDeviceMotion(e) {
+    var a = e.accelerationIncludingGravity || e.acceleration;
+    if (!a) return;
+    var mag = Math.sqrt((a.x || 0) * (a.x || 0) + (a.y || 0) * (a.y || 0) + (a.z || 0) * (a.z || 0));
+    if (mag > motionMag) motionMag = mag;
+  }
+
+  function hookMotion() {
+    if (motionHooked) return;
+    motionHooked = true;
+    global.addEventListener("devicemotion", onDeviceMotion, true);
+  }
+
+  function enableMotion() {
+    try {
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        DeviceMotionEvent.requestPermission().then(function (res) {
+          if (res === "granted") hookMotion();
+        }).catch(function () {});
+      } else hookMotion();
+    } catch (e) {}
+  }
+
+  function hitFromPoint(clientX, clientY) {
+    var pad = document.getElementById("pad");
+    if (!pad) return { hand: "R", vel: "mf", x: clientX, y: clientY };
+    var rect = pad.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2;
+    var cy = rect.top + rect.height / 2;
+    var hand = clientX < cx ? "L" : "R";
+    var dx = clientX - cx;
+    var dy = clientY - cy;
+    var r = Math.sqrt(dx * dx + dy * dy);
+    var maxR = Math.max(12, Math.min(rect.width, rect.height) / 2);
+    var nr = r / maxR;
+    var vel = nr < 0.34 ? "f" : nr > 0.68 ? "p" : "mf";
+    vel = applyMotion(vel);
+    return { hand: hand, vel: vel, x: clientX, y: clientY };
+  }
+
+  function onPad(now, hit) {
+    hit = hit || { hand: "R", vel: "mf" };
+    state.lastHand = hit.hand || "";
+    state.lastVel = hit.vel || "";
+    global.DrumUI.flashPad(hit.hand, hit.vel, hit.x, hit.y);
     if (state.phase === "lineup") {
       state.lineupTaps.push(now);
-      global.DrumAudio.playSnare(now);
+      global.DrumAudio.playSnare(now, hit.vel || "mf");
       return;
     }
-    var dyn = "mf";
+    var dyn = hit.vel || "mf";
     if (state.phase === "run" && state.t0) {
       var raw = (now - state.t0) / state.beatDur;
       var win = windowsFor(state.band);
       var near = global.__drums.openNoteNear(now);
-      if (near && state.notes[near.i]) dyn = state.notes[near.i].dynamic || "mf";
-      if (raw >= -((win.good / state.beatDur) + 0.02)) judge(now);
+      if (near && state.notes[near.i] && !hit.vel) dyn = state.notes[near.i].dynamic || "mf";
+      if (raw >= -((win.good / state.beatDur) + 0.02)) judge(now, hit);
     }
     global.DrumAudio.playSnare(now, dyn);
   }
@@ -641,9 +807,7 @@
   function toggleMetro() {
     state.metro = !state.metro;
     global.DrumAudio.setMetro(state.metro);
-    var prog = loadProgress();
-    prog.metroOn = state.metro;
-    saveProgress(prog);
+    savePractice();
     global.DrumUI.refreshMetroButton(state.metro);
     if (state.phase === "run") return;
     if (state.metro) startIdleMetro();
@@ -658,8 +822,53 @@
     if (state.metro) startIdleMetro();
   }
 
+  function nudgeSpeed(dir) {
+    if (state.phase === "run") return;
+    var best = 0;
+    var d = 99;
+    SPEEDS.forEach(function (s, idx) {
+      var ad = Math.abs(s - (state.speed || 1));
+      if (ad < d) { d = ad; best = idx; }
+    });
+    var i = Math.max(0, Math.min(SPEEDS.length - 1, best + dir));
+    state.speed = SPEEDS[i];
+    savePractice();
+    global.DrumUI.refreshPractice(state);
+  }
+
+  function toggleCountIn() {
+    state.countIn = !state.countIn;
+    savePractice();
+    global.DrumUI.refreshPractice(state);
+  }
+
+  function cycleLoop() {
+    var i = LOOP_CYCLE.indexOf(state.loopMode);
+    if (i < 0) i = 0;
+    state.loopMode = LOOP_CYCLE[(i + 1) % LOOP_CYCLE.length];
+    if (state.loopMode === "off") state.loopFrom = null;
+    else state.loopFrom = state.page || 0;
+    savePractice();
+    global.DrumUI.refreshPractice(state);
+    if (state.screen === "play") global.DrumUI.mountStaff(state);
+  }
+
+  function togglePractice() {
+    state.practiceOpen = !state.practiceOpen;
+    paint();
+    if (state.phase !== "run") startIdleMetro();
+  }
+
+  function toggleMotion() {
+    state.motionBoost = !state.motionBoost;
+    if (state.motionBoost) enableMotion();
+    savePractice();
+    paint();
+  }
+
   function toggleMute() {
     var next = !global.DrumAudio.muted();
+    global.DrumAudio.unlockSync();
     if (global.HS && typeof global.HS.setMuted === "function") global.HS.setMuted(next);
     else {
       try { localStorage.setItem("hs.mute", next ? "1" : "0"); } catch (e) {}
@@ -668,6 +877,20 @@
       global.DrumUI.refreshMuteButton();
       if (next) cancelSpeech();
     }
+  }
+
+  function enableAudio() {
+    global.DrumAudio.unlockSync();
+    if (global.DrumAudio.muted()) {
+      if (global.HS && typeof global.HS.setMuted === "function") global.HS.setMuted(false);
+      else {
+        try { localStorage.setItem("hs.mute", "0"); } catch (e) {}
+        global.DrumAudio.applyMute();
+        document.documentElement.dataset.appQuiet = "0";
+      }
+    }
+    global.DrumUI.refreshAudioStatus();
+    if (state.screen === "play" && state.phase !== "run" && state.metro) startIdleMetro();
   }
 
   function loadAudioFile(file) {
@@ -714,7 +937,8 @@
     var app = document.getElementById("app");
     if (!btn || !app || !app.contains(btn)) return;
     var act = btn.getAttribute("data-act");
-    if (act === "mute") toggleMute();
+    if (act === "audio-status") enableAudio();
+    else if (act === "mute") toggleMute();
     else if (act === "band") { stopQuiet(); state.screen = "pick"; paint(); }
     else if (act === "patterns") openPatterns();
     else if (act === "metro") toggleMetro();
@@ -728,16 +952,35 @@
     else if (act === "pick-band") chooseBand(btn.getAttribute("data-band"));
     else if (act === "pick-line") chooseLine(btn.getAttribute("data-id"));
     else if (act === "next") goNext();
+    else if (act === "practice") togglePractice();
+    else if (act === "count-in") toggleCountIn();
+    else if (act === "speed-down") nudgeSpeed(-1);
+    else if (act === "speed-up") nudgeSpeed(1);
+    else if (act === "loop-mode") cycleLoop();
+    else if (act === "latency-down") setLatency(state.latencyMs - 5);
+    else if (act === "latency-up") setLatency(state.latencyMs + 5);
+    else if (act === "motion") toggleMotion();
   }
 
   function onChange(e) {
     var input = e.target;
-    if (!input || input.tagName !== "INPUT" || input.type !== "file") return;
+    if (!input || input.tagName !== "INPUT") return;
     var act = input.getAttribute("data-act");
+    if (act === "latency-slider") {
+      setLatency(input.value);
+      return;
+    }
+    if (input.type !== "file") return;
     var file = input.files && input.files[0];
     if (act === "song-audio") loadAudioFile(file);
     else if (act === "song-chart") loadChartFile(file);
     input.value = "";
+  }
+
+  function onInput(e) {
+    var input = e.target;
+    if (!input || input.getAttribute("data-act") !== "latency-slider") return;
+    setLatency(input.value);
   }
 
   function onPointerDown(e) {
@@ -749,7 +992,7 @@
     downs.add(e.pointerId);
     pad.classList.add("is-hit");
     try { pad.setPointerCapture(e.pointerId); } catch (err) {}
-    onPad(global.DrumAudio.now());
+    onPad(global.DrumAudio.now(), hitFromPoint(e.clientX, e.clientY));
   }
 
   function onPointerUp(e) {
@@ -767,13 +1010,33 @@
     if (e.repeat) return;
     global.DrumAudio.unlockSync();
     pad.classList.add("is-hit");
-    onPad(global.DrumAudio.now());
+    onPad(global.DrumAudio.now(), { hand: "", vel: "mf" });
   }
 
   function onKeyUp(e) {
     if (e.key !== " " && e.key !== "Enter") return;
     var pad = document.getElementById("pad");
     if (pad) pad.classList.remove("is-hit");
+  }
+
+  function onWindowKey(e) {
+    if (e.repeat) return;
+    var tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (e.target && e.target.closest && e.target.closest("#pad") && (e.key === " " || e.key === "Enter")) return;
+    var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    var hit = null;
+    if (k === "d" || k === "f") hit = { hand: "L", vel: "mf" };
+    else if (k === "j" || k === "k") hit = { hand: "R", vel: "mf" };
+    else if ((e.key === " " || e.key === "Enter") && (state.phase === "run" || state.phase === "lineup")) {
+      hit = { hand: "", vel: "mf" };
+    }
+    if (!hit) return;
+    if (state.screen !== "play" && state.screen !== "lineup") return;
+    if (!hit.hand && state.phase !== "run" && state.phase !== "lineup") return;
+    e.preventDefault();
+    global.DrumAudio.unlockSync();
+    onPad(global.DrumAudio.now(), hit);
   }
 
   function registerSW() {
@@ -792,18 +1055,41 @@
     if (global.DrumCatalog) global.DrumCatalog.checkAll();
     var saved = loadProgress();
     if (saved.metroOn === false) state.metro = false;
+    if (saved.countIn === false) state.countIn = false;
+    if (typeof saved.speed === "number") state.speed = saved.speed;
+    if (saved.loopMode === "bar" || saved.loopMode === "phrase") state.loopMode = saved.loopMode;
+    if (saved.motionBoost) {
+      state.motionBoost = true;
+      enableMotion();
+    }
+    try {
+      state.latencyMs = clampLatency(localStorage.getItem("hs.drums.latencyMs") || saved.latencyMs || 0);
+    } catch (e) {
+      state.latencyMs = clampLatency(saved.latencyMs || 0);
+    }
     var app = document.getElementById("app");
+    var unlock = function () { global.DrumAudio.unlockSync(); };
+    app.addEventListener("pointerdown", unlock, true);
+    app.addEventListener("touchstart", unlock, { capture: true, passive: true });
+    app.addEventListener("click", unlock, true);
+    app.addEventListener("keydown", unlock, true);
     app.addEventListener("click", onClick);
     app.addEventListener("change", onChange);
+    app.addEventListener("input", onInput);
     app.addEventListener("pointerdown", onPointerDown);
     app.addEventListener("pointerup", onPointerUp);
     app.addEventListener("pointercancel", onPointerUp);
     app.addEventListener("keydown", onKey);
     app.addEventListener("keyup", onKeyUp);
+    global.addEventListener("keydown", onWindowKey);
     global.addEventListener("hs-mute", onMuteEvent);
+    if (global.DrumAudio.onStatus) {
+      global.DrumAudio.onStatus(function () { global.DrumUI.refreshAudioStatus(); });
+    }
     if (global.HS && typeof global.HS.followMute === "function") {
       global.HS.followMute(function (on) {
         global.DrumAudio.applyMute();
+        global.DrumUI.refreshAudioStatus();
         if (on) {
           global.DrumAudio.stopAll();
           cancelSpeech();
@@ -850,7 +1136,47 @@
     bpm: function () { return state.bpm; },
     metro: function () { return state.metro; },
     report: function () { return state.report; },
-    kind: function () { return state.exercise && state.exercise.kind; }
+    kind: function () { return state.exercise && state.exercise.kind; },
+    bar: function () { return (state.page || 0) + 1; },
+    bars: function () { return global.DrumStaff.measureCount(state.totalBeats); },
+    hand: function () { return state.lastHand; },
+    vel: function () { return state.lastVel; },
+    speed: function () { return state.speed; },
+    countIn: function () { return state.countIn; },
+    loopMode: function () { return state.loopMode; },
+    latencyMs: function () { return state.latencyMs; },
+    setBpm: function (n) {
+      if (state.phase === "run") return state.bpm;
+      state.bpm = clampBpm(n);
+      global.DrumAudio.setMetroBpm(state.bpm);
+      global.DrumUI.refreshBpm(state.bpm);
+      return state.bpm;
+    },
+    setSpeed: function (n) {
+      if (state.phase === "run") return state.speed;
+      var x = Number(n);
+      if (!isFinite(x)) x = 1;
+      if (x < 0.5) x = 0.5;
+      if (x > 1.25) x = 1.25;
+      state.speed = x;
+      global.DrumUI.refreshPractice(state);
+      return state.speed;
+    },
+    setCountIn: function (on) {
+      state.countIn = !!on;
+      global.DrumUI.refreshPractice(state);
+      return state.countIn;
+    },
+    setLoop: function (mode) {
+      if (mode !== "bar" && mode !== "phrase") mode = "off";
+      state.loopMode = mode;
+      state.loopFrom = mode === "off" ? null : (state.page || 0);
+      if (state.screen === "play") global.DrumUI.mountStaff(state);
+      return state.loopMode;
+    },
+    nextBar: function () { return global.DrumUI.nextFor(state, state.page || 0); },
+    audioProbe: function () { return global.DrumAudio.status(); },
+    clickCount: function () { return global.DrumAudio.clickCount(); }
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
