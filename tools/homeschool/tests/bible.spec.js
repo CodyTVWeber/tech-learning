@@ -64,6 +64,21 @@ async function goPath(page, id) {
   await page.locator('#hill-menu [data-go="' + id + '"]').click();
 }
 
+async function balancedPairGrid(page, selector) {
+  const sizes = await page.locator(selector).evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height) };
+    })
+  );
+  expect(sizes.length, selector + " count").toBeGreaterThanOrEqual(2);
+  expect(sizes.length % 2, selector + " even count").toBe(0);
+  for (let i = 0; i < sizes.length; i += 2) {
+    expect(Math.abs(sizes[i].w - sizes[i + 1].w), selector + " row width " + i).toBeLessThanOrEqual(2);
+    expect(Math.abs(sizes[i].h - sizes[i + 1].h), selector + " row height " + i).toBeLessThanOrEqual(2);
+  }
+}
+
 async function minTarget(page, selector) {
   const loc = page.locator(selector).first();
   await expect(loc).toBeVisible();
@@ -142,7 +157,7 @@ test("standalone bible shows a band picker, then the fold on a phone", async ({ 
   await noHorizontalOverflow(page);
   await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r2-picker-390.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r3-picker-390.png", fullPage: true });
 
   await page.locator('[data-band="toddler"]').click();
   await expect(page.locator("header.mast h1")).toContainText("Shepherd’s Hillside");
@@ -156,9 +171,10 @@ test("standalone bible shows a band picker, then the fold on a phone", async ({ 
   await minTarget(page, "header.mast .menu-btn");
   const tile = await page.locator(".tile").first().boundingBox();
   expect(tile.height).toBeGreaterThanOrEqual(64);
+  await balancedPairGrid(page, ".tile");
   await noHorizontalOverflow(page);
   await noClip(page);
-  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r2-mobile.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r3-mobile.png" });
   expect(errors).toEqual([]);
 });
 
@@ -206,7 +222,10 @@ test("memory pasture keeps 56px targets and the verse stays on screen", async ({
   await page.goto(BASE + "apps/bible/index.html?band=toddler", { waitUntil: "load" });
   await page.locator('.dock button[data-go="memory"]').click();
   await expect(page.locator("#verse-full")).toBeVisible();
+  await expect(page.locator(".verse-card")).toBeVisible();
   await expect(page.locator(".folio-index")).toContainText(/Memory pasture/);
+  const versePad = await page.locator(".verse-card").evaluate((el) => parseFloat(getComputedStyle(el).paddingTop));
+  expect(versePad, "verse-card padding").toBeGreaterThanOrEqual(12);
   await minTarget(page, "#choices .choice, #choices .btn");
   await minTarget(page, ".dock button");
   await page.locator(".fold.settings summary").click();
@@ -215,7 +234,11 @@ test("memory pasture keeps 56px targets and the verse stays on screen", async ({
   await expect(page.locator('[data-tr="web"]')).toHaveClass(/on/);
   await page.locator("[data-reveal]").click();
   await expect(page.locator("#verse-full")).not.toHaveText(/____/);
+  const nextBox = await page.locator("[data-mem='1']").boundingBox();
+  expect(nextBox.y, "next pasture stays above the dock").toBeLessThan(780);
   await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r3-memory-390.png" });
   expect(errors).toEqual([]);
 });
 
@@ -254,7 +277,7 @@ test("desktop fold uses two columns and stays on screen", async ({ page }) => {
   await expect(page.locator(".untested-banner")).toBeHidden();
   await expect(page.locator(".colophon")).toBeVisible();
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r2-picker-1280.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r3-picker-1280.png", fullPage: true });
 
   await page.goto(BASE + "apps/bible/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator(".grid").first()).toBeVisible();
@@ -266,9 +289,12 @@ test("desktop fold uses two columns and stays on screen", async ({ page }) => {
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
   const measure = await page.locator("#stage").evaluate((el) => el.getBoundingClientRect().width);
   expect(measure).toBeLessThanOrEqual(640);
+  await balancedPairGrid(page, ".tile");
+  const chip = await page.locator(".band-chip").evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(chip, "band chip stays quiet, not gold fill").not.toMatch(/rgb\(\s*196\s*,\s*160\s*,\s*86\s*\)/);
   await noHorizontalOverflow(page);
   await noClip(page);
-  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r2-desktop.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/bible-r3-desktop.png" });
 });
 
 test("runner hides the mast and kit mute reports quiet", async ({ page }) => {

@@ -269,6 +269,14 @@
       <div class="fold-body">${inner}</div>
     </details>`;
   }
+  function folioRule() {
+    return `<p class="rule" aria-hidden="true"></p>`;
+  }
+  function verseCard(ref, body, id) {
+    const attr = id ? ` id="${id}"` : "";
+    const cite = ref ? `<p class="ref">${ref}</p>` : "";
+    return `<figure class="verse-card">${cite}<p class="verse"${attr}>${body}</p></figure>`;
+  }
 
   function setMenu(open) {
     const drawer = $("#hill-menu");
@@ -322,6 +330,7 @@
       <div class="panel">
         <p class="kicker">Choose a path</p>
         <h2>How high is this climb?</h2>
+        ${folioRule()}
         <p class="lead">Paths use stage names, not marks. You can change this later.</p>
         <div class="picker">${buttons}</div>
         <p class="colophon">Untested, awaiting parent test.</p>
@@ -336,8 +345,9 @@
       <section class="panel">
         <p class="kicker">The fold</p>
         <h2>Come, gather the sheep</h2>
+        ${folioRule()}
         <p class="lead">Walk the hillside. Hide a verse. A sheep comes home. Finish a story and a lantern glows. Finish a book fold or a heart quality and a star hangs over the ridge.</p>
-        <div class="grid" style="margin-top:12px">
+        <div class="grid paths">
           <button class="tile touchy" type="button" data-go="memory"><span class="ico">Pasture</span><strong>Scripture memory</strong></button>
           <button class="tile touchy" type="button" data-go="stories"><span class="ico">Path</span><strong>Stories in order</strong></button>
           <button class="tile touchy" type="button" data-go="books"><span class="ico">Fold names</span><strong>Books of the Bible</strong></button>
@@ -433,20 +443,20 @@
     appEl.innerHTML = `<div class="app">${shell(`
       <section class="panel">
         <p class="kicker folio-index">Memory pasture · ${memCursor + 1} of ${list.length}</p>
+        ${folioRule()}
         ${fold("settings", "Translation", `<div class="toggle">
           <button type="button" class="${p.translation==="kjv"?"on":""}" data-tr="kjv">KJV</button>
           <button type="button" class="${p.translation==="web"?"on":""}" data-tr="web">WEB</button>
         </div>`)}
         <img class="story-art" src="${img(v.img)}" alt="">
-        <p class="ref">${v.ref}</p>
-        <p class="verse" id="verse-full">${verseHtml}</p>
+        ${verseCard(v.ref, verseHtml, "verse-full")}
         ${baby ? `<p class="tiny">Listen. The verse is read when this pasture opens. Tap the sheep when you have heard it.</p>` : `<p class="tiny">${firstLetters ? "First letters hide the words. Hear, then fill the hillside word." : "One word is hidden. Hear the verse, then pick that word."}</p>`}
         <div class="grid ${baby ? "one" : ""}" id="choices">
           ${baby
             ? `<button class="btn lantern wide touchy" type="button" data-sheep="${v.id}">The sheep heard it</button>`
             : choices.map((c) => `<button class="choice touchy" type="button" data-pick="${c.replace(/"/g, "&quot;")}" data-right="${word.replace(/"/g, "&quot;")}">${c}</button>`).join("")}
         </div>
-        <div class="grid" style="margin-top:10px">
+        <div class="grid actions">
           <button class="btn olive touchy" type="button" data-speak="${encodeURIComponent(v.ref + ". " + t)}">Hear</button>
           <button class="btn touchy" type="button" data-reveal="1">Show verse</button>
           <button class="btn touchy" type="button" data-mem="-1">Back</button>
@@ -473,6 +483,7 @@
       <section class="panel">
         <p class="kicker">The path of stories</p>
         <h2>From the first light to the Lamb</h2>
+        ${folioRule()}
         <p class="lead">Walk them in order. Original tellings; each one leans on public-domain Scripture.</p>
         <div class="list">${rows}</div>
         ${b === "early" || b === "primary" || b === "upper" ? `<p style="margin-top:12px"><button class="btn primary wide touchy" type="button" data-act="storyquiz">What happened next?</button></p>` : ""}
@@ -493,11 +504,12 @@
     appEl.innerHTML = `<div class="app">${shell(`
       <section class="panel">
         <p class="kicker">Story ${n}</p>
+        ${folioRule()}
         <img class="story-art" src="${img(s.img)}" alt="">
         <h2>${s.title}</h2>
         <p class="ref">${s.ref}</p>
         <p class="lead">${s.text}</p>
-        ${v ? `<p class="verse">${t}</p>` : ""}
+        ${v ? verseCard("", t) : ""}
         <div class="grid">
           <button class="btn olive touchy" type="button" data-speak="${encodeURIComponent(s.title + ". " + s.text + (t ? " " + s.ref + ". " + t : ""))}">Hear</button>
           <button class="btn lantern touchy" type="button" data-storydone="${s.id}">I walked this path</button>
@@ -555,6 +567,7 @@
       <section class="panel">
         <p class="kicker">The names of the fold</p>
         <h2>Books of the Bible</h2>
+        ${folioRule()}
         <p class="lead">${list.length === 66 ? "Sixty-six books, in order." : list.length + " books for this path, in order."} Tap a name, then name the next book.</p>
         <p><button class="btn primary wide touchy" type="button" data-act="bookquiz">What comes next?</button></p>
         ${blocks}
@@ -635,6 +648,7 @@
       <section class="panel">
         <p class="kicker">Heart of the hillside</p>
         <h2>Character qualities</h2>
+        ${folioRule()}
         <p class="lead">Fruit of the Spirit and other good paths, each tied to a public-domain verse. Original notes — not a copied chart.</p>
         <div class="list">${rows}</div>
       </section>
@@ -656,10 +670,11 @@
     appEl.innerHTML = `<div class="app">${shell(`
       <section class="panel">
         <p class="kicker">A quality of the heart</p>
+        ${folioRule()}
         <img class="story-art" src="${img("olives")}" alt="Olive trees on a stone terrace">
         <h2>${q.name}</h2>
         <p class="lead">${q.note}</p>
-        ${v ? `<p class="ref">${v.ref}</p><p class="verse">${textOf(v, p)}</p>` : ""}
+        ${v ? verseCard(v.ref, textOf(v, p)) : ""}
         <p class="tiny">Which quality is this note describing?</p>
         <div class="grid">
           ${opts.map((o) => `<button class="choice touchy" type="button" data-qualpick="${o.id}" data-right="${q.id}">${o.name}</button>`).join("")}
