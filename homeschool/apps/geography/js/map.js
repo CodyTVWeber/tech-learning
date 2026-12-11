@@ -16,6 +16,12 @@
        Drop targets are separate seats, so geographic marks stay at chart size. */
   }
 
+  function applyMeet(el, w, h) {
+    el.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    el.setAttribute("viewBox", "0 0 " + w + " " + h);
+    el.style.aspectRatio = w + " / " + h;
+  }
+
   function loadChart(host) {
     return fetch(assetUrl("images/us-chart.svg")).then(function (r) {
       if (!r.ok) throw new Error("chart missing");
@@ -28,8 +34,7 @@
         el.setAttribute("aria-label", "United States expedition chart");
         el.removeAttribute("width");
         el.removeAttribute("height");
-        el.setAttribute("preserveAspectRatio", "xMidYMid meet");
-        el.setAttribute("viewBox", "0 0 " + CHART_W + " " + CHART_H);
+        applyMeet(el, CHART_W, CHART_H);
       }
       return el;
     });
@@ -49,7 +54,7 @@
   function layoutSeats(svg, abbrs, featureIds) {
     var old = svg.querySelector("#drop-seats");
     if (old) old.remove();
-    svg.setAttribute("viewBox", "0 0 " + CHART_W + " " + CHART_H);
+    applyMeet(svg, CHART_W, CHART_H);
     var marks = [];
     (abbrs || []).forEach(function (ab) {
       marks.push({ abbr: ab, label: ab });
@@ -104,7 +109,7 @@
     svg.appendChild(layer);
     var rows = Math.ceil(marks.length / cols);
     var height = CHART_H + 28 + rows * gapY + ry + 20;
-    svg.setAttribute("viewBox", "0 0 " + CHART_W + " " + Math.ceil(height));
+    applyMeet(svg, CHART_W, Math.ceil(height));
   }
 
   function highlight(host, abbrs, featureIds) {
