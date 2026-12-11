@@ -36,6 +36,7 @@ html {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --display: Palatino, "Palatino Linotype", "Iowan Old Style", "Book Antiqua", Georgia, serif;
   --body: "Segoe UI", "Avenir Next", "Avenir", "Century Gothic", system-ui, sans-serif;
+  --measure: 38em;
   --lift:
     0 0 0 1px hsl(var(--sh) / 0.08),
     0 1px 2px hsl(var(--sh) / 0.10),
@@ -73,7 +74,7 @@ html {
 body {
   font-family: var(--body);
   color: var(--ink);
-  line-height: 1.45;
+  line-height: 1.5;
   background-color: var(--desk-deep);
   background-image:
     var(--lamp),
@@ -239,11 +240,12 @@ body.band-early .topbar .icon-btn.touch {
 
 .brand .kicker {
   display: block;
-  margin: 0 0 1px;
+  margin: 0 0 2px;
   color: var(--brass-lit);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .brand strong {
@@ -252,10 +254,10 @@ body.band-early .topbar .icon-btn.touch {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--display);
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
   color: var(--cream);
   text-transform: none;
 }
@@ -263,9 +265,10 @@ body.band-early .topbar .icon-btn.touch {
 .brand small {
   display: block;
   color: hsl(38 42% 78%);
-  letter-spacing: 0.02em;
-  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  font-size: 0.7rem;
   font-weight: 400;
+  margin-top: 1px;
 }
 
 .icon-btn {
@@ -323,6 +326,7 @@ body.band-early .topbar .icon-btn.touch {
   height: auto;
   aspect-ratio: 720 / 200;
   background: var(--desk);
+  overflow: hidden;
 }
 
 .hero img {
@@ -334,15 +338,19 @@ body.band-early .topbar .icon-btn.touch {
 
 .hero figcaption {
   position: static;
-  margin: 8px 0 0;
-  max-width: 42em;
-  padding: 8px 12px 0;
+  margin: 0;
+  max-width: var(--measure);
+  padding: 10px 12px 0;
   background: transparent;
   color: var(--ink-soft);
-  font-size: 0.92rem;
-  line-height: 1.4;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 0.9rem;
+  letter-spacing: 0.012em;
+  line-height: 1.5;
   text-wrap: pretty;
   border-radius: 0;
+  border-top: 1px solid hsl(32 28% 42% / 0.22);
   box-shadow: none;
 }
 
@@ -351,18 +359,20 @@ body.band-early .topbar .icon-btn.touch {
 .station h1,
 .main h1 {
   font-family: var(--display);
-  font-size: 1.55rem;
-  margin: 0 0 8px;
+  font-size: 1.5rem;
+  margin: 0 0 10px;
   color: var(--ink);
-  letter-spacing: -0.02em;
-  line-height: 1.12;
+  letter-spacing: -0.03em;
+  line-height: 1.14;
   text-wrap: balance;
 }
 
 .lede {
   color: var(--ink-soft);
   margin: 0 0 var(--space-4);
-  max-width: 42em;
+  max-width: var(--measure);
+  font-size: 0.96rem;
+  line-height: 1.55;
   text-wrap: pretty;
 }
 
@@ -442,6 +452,7 @@ body.band-early .topbar .icon-btn.touch {
 }
 
 .track-wrap {
+  position: relative;
   overflow-x: auto;
   max-width: 100%;
   padding: var(--space-4) var(--space-2) var(--space-3);
@@ -450,6 +461,27 @@ body.band-early .topbar .icon-btn.touch {
     var(--desk);
   border-radius: var(--r);
   box-shadow: var(--lift), var(--edge);
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-deep) var(--desk-deep);
+}
+
+.track-wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 108px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    to right,
+    hsl(28 32% 22% / 0) 0%,
+    hsl(28 32% 22% / 0.18) 28%,
+    var(--desk) 78%,
+    var(--desk-deep) 100%
+  );
+  border-radius: 0 var(--r) var(--r) 0;
 }
 
 .track {
@@ -459,6 +491,7 @@ body.band-early .topbar .icon-btn.touch {
   align-items: flex-end;
   position: relative;
   padding-bottom: 28px;
+  padding-right: 40px;
 }
 
 .track::before {
@@ -499,11 +532,11 @@ body.band-early .topbar .icon-btn.touch {
   width: 120px;
   background: var(--indigo);
   color: var(--cream);
-  padding: 8px 8px;
-  font-size: 0.78rem;
-  line-height: 1.2;
+  padding: 10px 8px 8px;
+  font-size: 0.8rem;
+  line-height: 1.18;
   font-family: var(--display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.018em;
   min-height: 72px;
   border-radius: 2px;
   box-shadow: 0 0 0 1px hsl(38 42% 78% / 0.22);
@@ -512,11 +545,12 @@ body.band-early .topbar .icon-btn.touch {
 
 .station-stop .year {
   display: block;
+  margin-top: 4px;
   color: var(--brass-lit);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-family: var(--body);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
+  letter-spacing: 0.08em;
 }
 
 .station-stop.stamped .sign {
@@ -530,6 +564,44 @@ body.band-early .topbar .icon-btn.touch {
   display: block;
   aspect-ratio: 160 / 80;
   height: auto;
+}
+
+.track-end {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 52px;
+  margin: 0 12px 16px 2px;
+  align-self: flex-end;
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(in oklch, var(--brass-lit), var(--brass-deep));
+  border-radius: 1px 3px 3px 1px;
+  box-shadow:
+    0 0 0 1px hsl(var(--sh) / 0.28),
+    inset 0 1px 0 hsl(38 48% 78% / 0.45);
+}
+
+.track-end::before,
+.track-end::after {
+  content: "";
+  position: absolute;
+  background: var(--brass-deep);
+}
+
+.track-end::before {
+  left: -10px;
+  right: -4px;
+  bottom: 10px;
+  height: 5px;
+}
+
+.track-end::after {
+  left: 4px;
+  top: -10px;
+  width: 10px;
+  height: 12px;
+  border-radius: 1px 1px 0 0;
+  background: var(--brass-lit);
 }
 
 .ticket-panel,
@@ -550,10 +622,11 @@ body.band-early .topbar .icon-btn.touch {
 .quiz-card h2,
 .song-card h2,
 .stamp-book h2 {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-family: var(--display);
-  letter-spacing: -0.02em;
-  font-size: 1.15rem;
+  letter-spacing: -0.028em;
+  font-size: 1.2rem;
+  line-height: 1.2;
   text-wrap: balance;
   color: var(--ink);
 }
@@ -784,11 +857,11 @@ body.band-early .topbar .icon-btn.touch {
 
 .kicker {
   font-family: var(--body);
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--brass-deep);
-  margin: 0 0 var(--space-2);
+  margin: 0 0 10px;
 }
 
 .fold {
@@ -798,10 +871,11 @@ body.band-early .topbar .icon-btn.touch {
 .fold-toggle {
   list-style: none;
   cursor: pointer;
-  font-family: var(--body);
+  font-family: var(--display);
   font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--indigo);
-  padding: 8px 2px;
+  padding: 10px 2px;
   border-bottom: 1px solid hsl(28 32% 30% / 0.16);
 }
 
@@ -841,24 +915,28 @@ html[data-runner] .fold > summary {
 
 @media (min-width: 640px) {
   .app-shell {
-    margin: 12px auto 32px;
+    margin: 16px auto 40px;
     border-radius: var(--r);
-    min-height: calc(100dvh - 44px);
+    min-height: calc(100dvh - 56px);
   }
-  .main { padding: var(--space-4) var(--space-4) var(--space-6, 32px); }
+  .main { padding: 20px 24px 36px; }
   .hero figcaption {
-    padding: 12px 24px 0;
+    padding: 14px 24px 2px;
+    font-size: 1rem;
+    line-height: 1.55;
   }
   .fold > summary { display: none; }
   .band-grid {
     grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
   }
   .photo-row { grid-template-columns: 1fr 1fr; }
   .picture-grid { grid-template-columns: 1fr 1fr; }
   .picker h1,
   .hub h1,
   .station h1,
-  .main h1 { font-size: 1.85rem; }
+  .main h1 { font-size: 1.92rem; }
+  .lede { font-size: 1.02rem; }
 }
 
 @media (min-width: 1080px) {
@@ -874,7 +952,7 @@ html[data-runner] .fold > summary {
   .topbar .menu-btn { display: inline-flex; }
   .brand .kicker { display: none; }
   .brand small { display: none; }
-  .brand strong { font-size: 0.98rem; }
+  .brand strong { font-size: 1rem; letter-spacing: -0.02em; }
   .topbar-tools {
     position: absolute;
     top: 100%;
@@ -909,18 +987,21 @@ html[data-runner] .fold > summary {
     width: 56px;
     padding: 14px 12px;
   }
-  .hero { margin-bottom: 8px; }
-  .hero figcaption { padding: 8px 10px 0; }
+  .hero { margin-bottom: 6px; }
+  .hero figcaption { padding: 8px 10px 0; font-size: 0.86rem; }
   .track-wrap {
     overflow-x: visible;
     padding: 12px 8px;
     max-width: 100%;
   }
+  .track-wrap::after { display: none; }
+  .track-end { display: none; }
   .track {
     flex-direction: column;
     align-items: stretch;
     min-width: 0;
     padding-bottom: 0;
+    padding-right: 0;
     gap: 8px;
   }
   .track::before { display: none; }
@@ -946,7 +1027,12 @@ html[data-runner] .fold > summary {
     min-width: 0;
     min-height: 56px;
   }
-  .main { padding: 8px 10px 20px; }
+  .main { padding: 8px 12px 24px; }
+  .picker h1,
+  .hub h1,
+  .station h1,
+  .main h1 { font-size: 1.42rem; margin-bottom: 8px; }
+  .kicker { margin-bottom: 8px; }
 }
 
 @media (hover: hover) {

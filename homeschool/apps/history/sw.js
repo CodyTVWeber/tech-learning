@@ -1,4 +1,4 @@
-var CACHE = "hs-history-v7";
+var CACHE = "hs-history-v8";
 var ASSETS = [
   "./",
   "./index.html",
