@@ -3,7 +3,7 @@
   "title": "Hot-Air Balloon Expedition",
   "shortTitle": "Geography",
   "theme": "hot-air balloon expedition",
-  "version": "2",
+  "version": "3",
   "files": [
     "index.html",
     "css/balloon.css",
@@ -16,6 +16,7 @@
     "sw.js",
     "assets.json",
     "images.json",
+    "images/hero-expedition.svg",
     "images/hero-balloon.jpg",
     "images/basket-map.jpg",
     "images/aerial-usa.jpg",

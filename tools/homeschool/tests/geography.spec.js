@@ -34,10 +34,96 @@ async function minTarget(page, selector) {
   return box;
 }
 
+function parseRgb(color) {
+  const m = String(color).match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/);
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+function srgbLin(c) {
+  const x = c / 255;
+  return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+}
+
+function luminance(rgb) {
+  return 0.2126 * srgbLin(rgb[0]) + 0.7152 * srgbLin(rgb[1]) + 0.0722 * srgbLin(rgb[2]);
+}
+
+function contrastRatio(fg, bg) {
+  const L1 = luminance(fg);
+  const L2 = luminance(bg);
+  const hi = Math.max(L1, L2);
+  const lo = Math.min(L1, L2);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     try { localStorage.clear(); } catch (e) {}
   });
+});
+
+test("geography landing is a compact chart table on a phone", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/geography/", { waitUntil: "load" });
+
+  await expect(page.locator(".untested-banner")).toBeHidden();
+  await expect(page.locator(".untested-banner")).toHaveText(/Untested, awaiting parent test/);
+  await expect(page.locator("h1")).toContainText("altitude band");
+  await expect(page.locator(".topbar")).toBeVisible();
+  await expect(page.locator(".brand strong")).toHaveText("Expedition");
+  await expect(page.locator(".geo-hero svg")).toBeVisible();
+  await expect(page.locator(".geo-hero svg")).toHaveAttribute("preserveAspectRatio", /xMidYMid/);
+  await expect(page.locator(".no-grades")).toContainText("No grades");
+  await expect(page.locator(".band-card")).toHaveCount(6);
+  await expect(page.locator(".band-card-summit")).toHaveAttribute("data-band", "upper");
+
+  const header = await page.locator(".topbar").boundingBox();
+  expect(header.height, "single-row compact header").toBeLessThan(80);
+
+  const title = await page.locator(".brand strong").evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { size: parseFloat(cs.fontSize), y: el.getBoundingClientRect().y };
+  });
+  expect(title.size, "display title not 13px").toBeGreaterThanOrEqual(18);
+
+  const log = await page.locator(".topbar .icon-btn").first().boundingBox();
+  expect(log.height).toBeGreaterThanOrEqual(56);
+  expect(log.width).toBeGreaterThanOrEqual(56);
+  expect(Math.abs(title.y - log.y), "title and tools on one row").toBeLessThan(24);
+
+  const baby = await page.locator('[data-band="baby"] strong').boundingBox();
+  const toddler = await page.locator('[data-band="toddler"] strong').boundingBox();
+  expect(Math.abs(baby.y - toddler.y), "toddler label shares the row baseline").toBeLessThan(2);
+
+  const grades = await page.locator(".no-grades .grade-mark").evaluate((el) => {
+    const cs = getComputedStyle(el);
+    let bgEl = el;
+    let bg = "rgba(0, 0, 0, 0)";
+    while (bgEl) {
+      bg = getComputedStyle(bgEl).backgroundColor;
+      const parsed = bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent";
+      if (parsed) break;
+      bgEl = bgEl.parentElement;
+    }
+    return { color: cs.color, bg: bg, weight: cs.fontWeight };
+  });
+  const fg = parseRgb(grades.color);
+  const bg = parseRgb(grades.bg);
+  expect(fg, "No grades foreground").toBeTruthy();
+  expect(bg, "No grades background").toBeTruthy();
+  expect(contrastRatio(fg, bg), "No grades contrast").toBeGreaterThanOrEqual(7);
+  expect(Number(grades.weight)).toBeGreaterThanOrEqual(700);
+
+  const last = await page.locator(".band-card-summit").boundingBox();
+  expect(last.y + last.height, "cards fill the mobile fold").toBeGreaterThan(844 * 0.78);
+  await noHorizontalOverflow(page);
+
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/geography-r1-mobile.png", fullPage: false });
+  expect(errors).toEqual([]);
 });
 
 test("standalone geography shows a band picker, then the atlas on a phone", async ({ page }) => {
@@ -46,7 +132,6 @@ test("standalone geography shows a band picker, then the atlas on a phone", asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/geography/index.html", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("altitude band");
-  await expect(page.locator(".untested-banner")).toHaveText(/Untested, awaiting parent test/);
   await expect(page.locator("[data-band]").first()).toBeVisible();
   await noHorizontalOverflow(page);
 
@@ -60,6 +145,19 @@ test("standalone geography shows a band picker, then the atlas on a phone", asyn
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/geography-mobile-390x844.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("geography landing holds craft at desktop width", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + "apps/geography/", { waitUntil: "load" });
+  await expect(page.locator(".geo-hero svg")).toBeVisible();
+  await expect(page.locator(".band-card-summit")).toBeVisible();
+  await expect(page.locator(".untested-banner")).toBeHidden();
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/geography-r1-desktop.png", fullPage: false });
   expect(errors).toEqual([]);
 });
 
@@ -89,6 +187,30 @@ test("desktop atlas uses two columns and stays on screen", async ({ page }) => {
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/geography-desktop-1280x800.png", fullPage: true });
+});
+
+test("geography keeps band query, hash screens, and runner chrome hidden", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto(BASE + "apps/geography/?band=early", { waitUntil: "load" });
+  await expect(page.locator(".flight-btn").first()).toBeVisible();
+  await expect(page).toHaveURL(/band=early/);
+  await page.getByRole("button", { name: "Log" }).click();
+  await expect(page.locator("h2")).toContainText("Expedition log");
+  await expect(page).toHaveURL(/#stamps/);
+
+  await page.goto(BASE + "apps/geography/?band=early#map", { waitUntil: "load" });
+  await expect(page.locator("h1")).toContainText("Expedition chart");
+
+  await page.goto(BASE + "Bella/play.html?app=geography&band=early", { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveAttribute("data-runner", "1");
+  await expect(page.locator(".topbar")).toHaveCount(0);
+  await expect(page.locator(".geo-hero")).toHaveCount(0);
+  await expect(page.locator(".flight-btn").first()).toBeVisible();
+  await clickKitMuteExpectQuiet(page);
+  expect(errors).toEqual([]);
 });
 
 test("runner hides the atlas bar and kit mute reports quiet", async ({ page }) => {

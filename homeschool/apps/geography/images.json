@@ -3,11 +3,19 @@
   "theme": "hot-air balloon expedition",
   "slots": [
     {
+      "file": "hero-expedition.svg",
+      "width": 720,
+      "height": 280,
+      "alt": "A terracotta, cream, and pine hot-air balloon over a vintage U.S. expedition chart, lit from above.",
+      "themeNotes": "Landing hero. Original SVG chart texture and balloon. preserveAspectRatio xMidYMid meet.",
+      "slot": "hero-chart"
+    },
+    {
       "file": "hero-balloon.jpg",
       "width": 1600,
       "height": 900,
       "alt": "A hot-air balloon with terracotta, cream, and forest-green stripes over sunlit prairie.",
-      "themeNotes": "Hub hero. Expedition sky, not a cartoon balloon.",
+      "themeNotes": "Hub companion photo. Expedition sky, not a cartoon balloon.",
       "slot": "hero"
     },
     {

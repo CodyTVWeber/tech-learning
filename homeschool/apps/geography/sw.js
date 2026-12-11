@@ -1,4 +1,4 @@
-var CACHE = "hs-geography-v6";
+var CACHE = "hs-geography-v7";
 var ASSETS = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ var ASSETS = [
   "./js/app.js",
   "./assets.json",
   "./images.json",
+  "./images/hero-expedition.svg",
   "./images/hero-balloon.jpg",
   "./images/basket-map.jpg",
   "./images/aerial-usa.jpg",
