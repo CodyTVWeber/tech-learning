@@ -4,8 +4,8 @@
   "shortTitle": "Art",
   "theme": "sunlit atelier — artist's harbor studio",
   "subject": "art",
-  "version": 2,
-  "cache": "hs-art-v4",
+  "version": 3,
+  "cache": "hs-art-v5",
   "files": [
     "index.html",
     "styles.css",

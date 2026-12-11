@@ -46,15 +46,46 @@ test("standalone art shows a band picker, then the atelier on a phone", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/art/index.html", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Who is in the studio");
-  await expect(page.locator(".untested-banner")).toHaveText(/Untested, awaiting parent test/);
+  await expect(page.locator(".untested-banner")).toBeHidden();
+  await expect(page.locator("#band-chip")).toBeHidden();
+  await expect(page.locator("#home-btn-top")).toContainText(/Home/i);
+  await expect(page.locator("#quiet-btn")).toContainText(/Sound/i);
+  await expect(page.locator("#star-count")).toContainText(/Stars/i);
+  const homeBg = await page.locator("#home-btn-top").evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(homeBg, "Home is not saturated cobalt").not.toMatch(/47,\s*95,\s*138/);
+  await expect(page.locator(".kicker").first()).toContainText(/Sunlit Atelier/i);
+  const kickerSize = await page.locator(".kicker").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(kickerSize).toBeGreaterThanOrEqual(12);
   await expect(page.locator("[data-band]").first()).toBeVisible();
-  await expect(page.locator(".atelier-hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
+  await expect(page.locator(".atelier-hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMin meet");
   const hero = page.locator(".atelier-hero");
   await expect(hero).toBeVisible();
-  const ratio = await hero.evaluate((el) => getComputedStyle(el).aspectRatio);
-  expect(ratio.replace(/\s/g, "")).toMatch(/720\s*\/\s*160|4\.5/);
+  const heroMetrics = await hero.evaluate((el) => {
+    const svg = el.querySelector("svg");
+    const cs = getComputedStyle(el);
+    const er = el.getBoundingClientRect();
+    const sr = svg.getBoundingClientRect();
+    return {
+      ratio: cs.aspectRatio.replace(/\s/g, ""),
+      overflow: cs.overflow,
+      eh: er.height,
+      sh: sr.height,
+      viewBox: svg.getAttribute("viewBox"),
+    };
+  });
+  expect(heroMetrics.ratio).toMatch(/720\s*\/\s*220|3\.27/);
+  expect(heroMetrics.viewBox).toMatch(/0 0 720 220/);
+  expect(heroMetrics.sh).toBeLessThanOrEqual(heroMetrics.eh + 1);
+  const swatches = await page.locator("[data-band]").evaluateAll((els) =>
+    els.map((el) => getComputedStyle(el).getPropertyValue("--swatch").trim())
+  );
+  expect(new Set(swatches).size).toBe(6);
+  const stack = await page.locator(".band-pick").boundingBox();
+  expect(stack.height, "band stack is tighter than the 1041px uniform pile").toBeLessThan(720);
   await minTarget(page, "[data-band]");
   await noHorizontalOverflow(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/art-r1-mobile.png", fullPage: true });
 
   await page.locator('[data-band="toddler"]').click();
   await expect(page.locator("h1")).toContainText("Harbor Studio");
@@ -64,7 +95,6 @@ test("standalone art shows a band picker, then the atelier on a phone", async ({
   await minTarget(page, "#home-btn-top");
   await minTarget(page, "#quiet-btn");
   await noHorizontalOverflow(page);
-  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/art-mobile-390x844.png", fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -102,6 +132,7 @@ test("desktop studio uses two columns and stays on screen", async ({ page }) => 
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/art-desktop-1280x800.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/art-r1-desktop.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
