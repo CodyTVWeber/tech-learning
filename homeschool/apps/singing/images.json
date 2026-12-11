@@ -1,6 +1,6 @@
 {
   "app": "singing",
-  "theme": "Songbird Forest — moss, bark, cardinal, dawn gold, fern path",
+  "theme": "Choir Loft — maple pews, velvet navy, amber lamp, ivory scores. Bird stills remain for pitch matching.",
   "images": [
     {
       "file": "forest-hero.png",
@@ -8,7 +8,7 @@
       "width": 1280,
       "height": 720,
       "alt": "Dawn light through a mossy forest canopy",
-      "themeNotes": "Home hero. Cool green, not the Bible hillside.",
+      "themeNotes": "Legacy canopy still. Home chrome is the loft SVG hero.",
       "slot": "hero"
     },
     {

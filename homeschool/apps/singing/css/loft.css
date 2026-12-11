@@ -1,0 +1,664 @@
+/* Choir Loft / Solfege Studio — maple pews, velvet navy, amber lamp, ivory scores.
+   Not moss forest, not purple glass, not a letterpress herbarium. */
+html {
+  --navy: #1a2438;
+  --navy-deep: #12192a;
+  --navy-lit: #24324c;
+  --maple: #c48a4a;
+  --maple-deep: #8a5a2e;
+  --maple-pale: #e2c08a;
+  --amber: #e0a03a;
+  --amber-hot: #f0c060;
+  --ivory: #f4efe4;
+  --ivory-line: #e8dfcc;
+  --ink: #2a241c;
+  --ink-warm: #4a3218;
+  --loft-fg: #f3ead8;
+  --ok: #3d6b45;
+  --miss: #a34a38;
+  --sh: 28 42% 12%;
+  --target: 56px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --r-in: 10px;
+  --r: 26px;
+  --fast: 150ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --display: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
+  --sans: "Avenir Next", "Segoe UI", "Helvetica Neue", ui-sans-serif, sans-serif;
+  --lift:
+    0 0 0 1px hsl(var(--sh) / 0.08),
+    0 1px 2px hsl(var(--sh) / 0.10),
+    0 6px 12px hsl(var(--sh) / 0.14),
+    0 16px 28px hsl(var(--sh) / 0.16),
+    0 28px 40px hsl(var(--sh) / 0.10);
+  --edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1px 0 hsl(var(--sh) / 0.12);
+  --lamp: radial-gradient(ellipse at 50% -8%, oklch(0.78 0.12 75 / 0.42), transparent 56%);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: oklch(0.82 0.12 75);
+  color: var(--ink);
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+html { background: var(--navy-deep); }
+
+body {
+  font-family: var(--sans);
+  color: var(--loft-fg);
+  background-color: var(--navy);
+  background-image:
+    var(--lamp),
+    linear-gradient(180deg, var(--navy-lit) 0%, var(--navy) 42%, var(--navy-deep) 100%);
+  min-height: 100dvh;
+}
+
+img { max-width: 100%; display: block; }
+
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -80px;
+  z-index: 50;
+  background: var(--amber);
+  color: var(--ink);
+  padding: 8px 12px;
+  min-height: var(--target);
+  min-width: var(--target);
+  font-family: var(--sans);
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: var(--r-in);
+  box-shadow: var(--lift), var(--edge);
+}
+.skip:focus { top: 8px; }
+
+.untested-banner {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  margin: 0;
+  padding: 10px 14px;
+  text-align: center;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: var(--amber);
+  box-shadow: var(--edge);
+}
+
+html[data-runner] .untested-banner,
+html[data-runner] header.mast {
+  display: none;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 12px calc(88px + env(safe-area-inset-bottom, 0px));
+}
+
+.app.is-pitch,
+.app.is-rhythm,
+.app.is-solfege {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+}
+
+html[data-runner] .app {
+  padding-top: 8px;
+  min-height: calc(100dvh - 112px);
+}
+html[data-runner] .app.is-pitch,
+html[data-runner] .app.is-rhythm,
+html[data-runner] .app.is-solfege {
+  min-height: calc(100dvh - 112px);
+}
+
+#main { min-width: 0; }
+.app.is-pitch #main,
+.app.is-rhythm #main,
+.app.is-solfege #main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.app :where(button) {
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: inherit;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  appearance: none;
+}
+
+.loft-hero {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 720 / 200;
+  overflow: hidden;
+  margin: 0 0 12px;
+  border-radius: var(--r);
+  background: var(--navy-deep);
+  line-height: 0;
+  box-shadow: var(--lift), var(--edge);
+  position: relative;
+}
+.loft-hero svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.loft-hero .caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 8px 14px 10px;
+  background: linear-gradient(transparent, hsl(var(--sh) / 0.72));
+  color: var(--loft-fg);
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+.app.is-pitch .loft-hero,
+.app.is-rhythm .loft-hero,
+.app.is-solfege .loft-hero,
+.app.is-song .loft-hero {
+  display: none;
+}
+
+header.mast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px 2px 10px;
+  color: var(--loft-fg);
+}
+.mast-copy { min-width: 0; flex: 1; }
+.mast-copy .kicker {
+  color: var(--maple-pale);
+  margin: 0 0 2px;
+}
+header.mast h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+  color: var(--loft-fg);
+}
+
+.band-chip {
+  background: var(--maple);
+  color: var(--ink);
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 8px 14px;
+  border-radius: var(--r-in);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--lift), var(--edge);
+  font-variant-numeric: tabular-nums;
+}
+
+.panel {
+  background:
+    repeating-linear-gradient(
+      transparent 0 27px,
+      hsl(var(--sh) / 0.07) 27px 28px
+    ),
+    var(--ivory);
+  color: var(--ink);
+  border-radius: var(--r);
+  padding: var(--space-4);
+  margin-bottom: 12px;
+  box-shadow: var(--lift), var(--edge);
+}
+.app.is-pitch .panel.stage,
+.app.is-rhythm .panel.stage,
+.app.is-solfege .panel.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 0;
+}
+
+.kicker {
+  margin: 0 0 4px;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--maple-deep);
+  font-weight: 700;
+}
+h2 {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.lead {
+  margin: 0 0 12px;
+  line-height: 1.45;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid.one { grid-template-columns: 1fr; }
+.grid.birds { grid-template-columns: 1fr 1fr 1fr; }
+
+.tile, .btn, .choice, .row, .picker button, .solfege button, .tap-pad {
+  font-family: var(--sans);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--ivory);
+  border-radius: var(--r-in);
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 10px 12px;
+  text-align: left;
+  box-shadow: var(--lift), var(--edge);
+}
+
+.btn.primary { background: var(--maple); color: var(--ink); }
+.btn.cardinal, .btn.amber { background: var(--amber); color: var(--ink); }
+.btn.sky { background: var(--navy-lit); color: var(--loft-fg); }
+.btn.wide { width: 100%; }
+.choice.right { background: oklch(0.86 0.08 145); color: var(--ink); }
+.choice.wrong { background: oklch(0.82 0.08 40); color: var(--ink); }
+.tile .ico {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--maple-deep);
+}
+.tile strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+}
+
+.bird-pick { padding: 6px; min-height: 84px; }
+.bird-pick img {
+  width: 100%;
+  height: 72px;
+  object-fit: cover;
+  border-radius: calc(var(--r-in) - 4px);
+  pointer-events: none;
+}
+
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  display: flex;
+  gap: 6px;
+  padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--navy-deep);
+  box-shadow:
+    0 -1px 0 hsl(var(--sh) / 0.4),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.dock button {
+  flex: 1;
+  min-height: var(--target);
+  min-width: 0;
+  background: var(--navy-lit);
+  color: var(--loft-fg);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: var(--r-in);
+  box-shadow: var(--edge);
+  padding: 8px 4px;
+}
+.dock button.on {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+.choir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 56px;
+  align-items: flex-end;
+}
+.voice {
+  width: 28px;
+  height: 44px;
+  position: relative;
+}
+.voice .robe {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 0;
+  height: 28px;
+  background: var(--navy-lit);
+  border-radius: 10px 10px 4px 4px;
+  box-shadow: var(--edge);
+}
+.voice .robe::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: var(--maple-pale);
+  border-radius: 50%;
+}
+.voice[data-seat="1"] .robe { background: var(--maple-deep); }
+.voice[data-seat="2"] .robe { background: var(--amber); }
+.voice[data-seat="3"] .robe { background: var(--navy); }
+
+.staff {
+  position: relative;
+  height: 110px;
+  margin: 8px 0 14px;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 18px,
+    var(--navy) 18px 20px
+  );
+  border-radius: var(--r-in);
+  box-shadow: 0 0 0 1px hsl(var(--sh) / 0.12);
+}
+.note-dot {
+  position: absolute;
+  width: 22px;
+  height: 16px;
+  background: var(--navy);
+  border-radius: 50%;
+  transform: rotate(-12deg);
+}
+
+.pitch-meter {
+  flex: 1 1 auto;
+  min-height: 180px;
+  background: var(--navy-deep);
+  border-radius: var(--r-in);
+  position: relative;
+  overflow: hidden;
+  margin: 8px 0 12px;
+  box-shadow: var(--lift), var(--edge);
+}
+.pitch-meter .target {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: var(--amber);
+  opacity: 0.85;
+}
+.pitch-meter .needle {
+  position: absolute;
+  left: 8%;
+  width: 84%;
+  height: 6px;
+  background: var(--maple-pale);
+  border-radius: 3px;
+  transition: bottom 80ms linear;
+}
+.pitch-readout {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-family: var(--sans);
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+
+.tap-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 10px 0;
+}
+.tap-pad {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: var(--amber);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tap-pad.pulse {
+  background: var(--maple);
+}
+
+.lyrics {
+  white-space: pre-wrap;
+  line-height: 1.55;
+  font-size: 1.05rem;
+  font-family: var(--display);
+  margin: 0 0 12px;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+.lyrics .on {
+  background: oklch(0.86 0.1 75);
+  border-radius: 4px;
+}
+.lyrics span { display: block; }
+
+.story-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1280 / 720;
+  object-fit: cover;
+  border-radius: var(--r-in);
+  margin-bottom: 10px;
+  box-shadow: 0 0 0 1px hsl(var(--sh) / 0.1);
+}
+.app.is-pitch .story-art { display: none; }
+
+.list { display: flex; flex-direction: column; gap: 8px; }
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.row.done { background: oklch(0.88 0.06 145); }
+
+.picker { display: grid; gap: 10px; }
+.picker button {
+  min-height: 72px;
+  font-size: 1.05rem;
+  text-align: left;
+  display: block;
+  width: 100%;
+}
+.picker button strong {
+  display: block;
+  font-family: var(--display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.picker button span {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-warm);
+  text-wrap: pretty;
+}
+
+.solfege {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.solfege button {
+  text-align: center;
+  font-family: var(--display);
+  letter-spacing: -0.02em;
+}
+.solfege button.on {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+.tiny {
+  font-size: 0.85rem;
+  color: var(--ink-warm);
+  text-wrap: pretty;
+}
+.panel .tiny { color: var(--ink-warm); }
+.hidden { display: none !important; }
+.mic-warn {
+  background: var(--ivory-line);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px hsl(var(--sh) / 0.12);
+  padding: 10px;
+  border-radius: var(--r-in);
+  margin: 8px 0;
+}
+
+.celebrate {
+  position: fixed;
+  inset: 0;
+  display: none;
+  place-items: center;
+  background: hsl(var(--sh) / 0.62);
+  z-index: 30;
+}
+.celebrate.show { display: grid; }
+.celebrate .card {
+  background: var(--ivory);
+  color: var(--ink);
+  border-radius: var(--r);
+  padding: 22px;
+  text-align: center;
+  max-width: 320px;
+  box-shadow: var(--lift), var(--edge);
+}
+.celebrate .card h3 {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+body.band-baby .touchy,
+body.band-toddler .touchy,
+body.band-preschool .touchy,
+body.band-early .touchy,
+body.band-baby .dock button,
+body.band-toddler .dock button,
+body.band-preschool .dock button,
+body.band-early .dock button {
+  min-height: 64px;
+  min-width: 64px;
+}
+body.band-baby .dock button,
+body.band-toddler .dock button,
+body.band-preschool .dock button,
+body.band-early .dock button {
+  min-width: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+.panel :focus-visible {
+  outline-color: var(--navy);
+}
+
+@media (hover: hover) {
+  .app :where(button):hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app :where(button) {
+    transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease);
+  }
+  .app :where(button):active {
+    transform: translateY(2px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .app :where(button):active,
+  .tap-pad.pulse { transform: none; }
+}
+
+@media (max-width: 430px) {
+  header.mast { padding: 2px 0 8px; gap: 8px; }
+  header.mast h1 { font-size: 1.05rem; }
+  .untested-banner { padding: 8px 10px; font-size: 0.78rem; }
+  .app { padding-left: 10px; padding-right: 10px; }
+  .loft-hero { margin-bottom: 8px; }
+  .pitch-meter { min-height: 200px; }
+  .dock button { font-size: 0.64rem; letter-spacing: 0.02em; }
+}
+
+@media (min-width: 1080px) {
+  .app { max-width: 880px; }
+}

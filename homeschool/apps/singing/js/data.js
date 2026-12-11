@@ -1,7 +1,7 @@
-/* Songbird Forest content. Public-domain hymns + original learning songs. No CC material. */
+/* Choir Loft content. Public-domain hymns + original learning songs. No CC material. */
 window.SINGING = {
   subject: "singing",
-  theme: "Songbird Forest",
+  theme: "Choir Loft",
   bands: [
     { id: "baby", label: "Baby" },
     { id: "toddler", label: "Toddler" },

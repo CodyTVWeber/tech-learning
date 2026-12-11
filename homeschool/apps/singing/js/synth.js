@@ -1,18 +1,101 @@
 (function (global) {
   let ctx;
+  let master;
+  let primed = false;
+  let silentBuf = null;
+
   function muted() {
-    return (window.HS && HS.muted && HS.muted()) || localStorage.getItem("hs.mute") === "1";
+    try {
+      if (window.HS && typeof HS.muted === "function") return !!HS.muted();
+      return localStorage.getItem("hs.mute") === "1";
+    } catch (e) {
+      return false;
+    }
   }
-  function ac() {
-    if (muted()) return null;
-    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === "suspended") ctx.resume();
+
+  function setPlaybackSession() {
+    try {
+      const session = global.navigator && navigator.audioSession;
+      if (session && session.type !== "playback") session.type = "playback";
+    } catch (e) {}
+  }
+
+  function applyGain() {
+    if (!ctx || !master) return;
+    const g = muted() ? 0 : 1;
+    try { master.gain.cancelScheduledValues(ctx.currentTime); } catch (e) {}
+    try { master.gain.setValueAtTime(g, ctx.currentTime); } catch (e) {
+      master.gain.value = g;
+    }
+  }
+
+  function prime(c) {
+    if (!c || !master) return;
+    try {
+      if (!silentBuf || silentBuf.sampleRate !== c.sampleRate) {
+        silentBuf = c.createBuffer(1, Math.max(1, Math.floor(c.sampleRate * 0.05)), c.sampleRate);
+      }
+      const src = c.createBufferSource();
+      src.buffer = silentBuf;
+      const g = c.createGain();
+      g.gain.value = 0.0001;
+      src.connect(g);
+      g.connect(master);
+      src.start(0);
+    } catch (e) {}
+  }
+
+  function ensure() {
+    setPlaybackSession();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!ctx) {
+      try { ctx = new AC({ latencyHint: "interactive" }); }
+      catch (e) { ctx = new AC(); }
+      master = ctx.createGain();
+      master.gain.value = muted() ? 0 : 1;
+      master.connect(ctx.destination);
+    }
     return ctx;
   }
+
+  function unlock() {
+    const c = ensure();
+    if (!c) return null;
+    if (!primed || c.state !== "running") {
+      prime(c);
+      primed = true;
+    }
+    if (c.state === "suspended" || c.state === "interrupted") {
+      try {
+        const p = c.resume();
+        if (p && typeof p.then === "function") {
+          p.then(function () { prime(c); applyGain(); }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+    applyGain();
+    return c;
+  }
+
+  function ac() {
+    return unlock();
+  }
+
+  function dest() {
+    const c = ac();
+    if (!c) return null;
+    return master || c.destination;
+  }
+
   function midiToHz(m) {
     return 440 * Math.pow(2, (m - 69) / 12);
   }
+
   function voice(c, freq, t0, dur, gain) {
+    const out = dest();
+    if (!c || !out) return;
+    if (muted()) return;
     const o1 = c.createOscillator();
     const o2 = c.createOscillator();
     const g = c.createGain();
@@ -29,15 +112,38 @@
     o1.connect(g);
     o2.connect(g);
     g.connect(f);
-    f.connect(c.destination);
+    f.connect(out);
     o1.start(t0);
     o2.start(t0);
     o1.stop(t0 + dur + 0.02);
     o2.stop(t0 + dur + 0.02);
   }
+
+  function hush() {
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    applyGain();
+  }
+
+  function applyMute(on) {
+    if (on) hush();
+    else applyGain();
+  }
+
   const ForestSynth = {
     ac,
+    unlock,
+    dest,
     midiToHz,
+    muted,
+    hush,
+    status() {
+      return {
+        unlocked: !!(ctx && ctx.state === "running"),
+        muted: muted(),
+        state: ctx ? ctx.state : "none",
+        masterGain: master ? master.gain.value : null
+      };
+    },
     chirp() {
       const c = ac();
       if (!c) return;
@@ -76,7 +182,8 @@
     },
     click(strong) {
       const c = ac();
-      if (!c) return;
+      const out = dest();
+      if (!c || !out || muted()) return;
       const t = c.currentTime;
       const o = c.createOscillator();
       const g = c.createGain();
@@ -85,7 +192,7 @@
       g.gain.setValueAtTime(strong ? 0.08 : 0.04, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
       o.connect(g);
-      g.connect(c.destination);
+      g.connect(out);
       o.start(t);
       o.stop(t + 0.06);
     },
@@ -105,15 +212,23 @@
       } catch (e) {
         return false;
       }
-    },
-    hush() {
-      try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
     }
   };
   global.ForestSynth = ForestSynth;
+
+  function gestureUnlock() { unlock(); }
+  ["pointerdown", "touchstart", "click", "keydown"].forEach((ev) => {
+    document.addEventListener(ev, gestureUnlock, { capture: true, passive: true });
+  });
+
   if (window.HS && typeof HS.followMute === "function") {
-    HS.followMute(function (on) {
-      if (on) ForestSynth.hush();
+    HS.followMute(function (on) { applyMute(on); });
+  } else {
+    document.documentElement.dataset.appQuiet = muted() ? "1" : "0";
+    window.addEventListener("hs-mute", function (e) {
+      const on = e && e.detail ? !!e.detail.muted : muted();
+      applyMute(on);
+      document.documentElement.dataset.appQuiet = on ? "1" : "0";
     });
   }
 })(window);

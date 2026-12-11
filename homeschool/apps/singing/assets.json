@@ -1,9 +1,9 @@
 {
   "id": "singing",
-  "title": "Songbird Forest",
+  "title": "Choir Loft",
   "files": [
     "index.html",
-    "css/forest.css",
+    "css/loft.css",
     "js/data.js",
     "js/synth.js",
     "js/pitch.js",

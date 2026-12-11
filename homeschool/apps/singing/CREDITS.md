@@ -1,4 +1,4 @@
-# Credits — Songbird Forest
+# Credits — Choir Loft
 
 ## Songs
 Public-domain hymn and children’s texts only:

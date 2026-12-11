@@ -1,25 +1,25 @@
-# Songbird Forest — integrator notes
+# Choir Loft — integrator notes
 
 Subject id: `singing`  
 Entry: `homeschool/apps/singing/index.html`  
-Theme: a songbird forest. Birds join the choir as pitch, rhythm, solfege, and songs grow.
+Theme: choir loft / solfege studio. Voices take pews as pitch, rhythm, solfege, and songs grow.
 
-Looks nothing like Shepherd’s Hillside (Bible): cool moss/teal, leaf-cut panels, Trebuchet/Segoe, cardinal red — vs linen ochre, serif, round hills.
+Looks nothing like Shepherd’s Hillside (Bible) or Songbird Forest leftovers: midnight velvet navy, acoustic maple pews, amber stage lamp, ivory music paper, Palatino + Avenir Next — vs linen ochre, moss canopy, or purple glass.
 
 ## Plug-in contract
 
 - Standalone HTML/CSS/JS. Relative paths. No CDN. No build.
 - Precache `assets.json` → `files`.
-- Pictures in `images.json`. The screen uses the photoreal JPGs in `img/` (`src` on each slot). `images/*.png` stay as kit placeholders.
+- Pictures in `images.json`. Bird stills in `img/` remain for pitch matching. The home hero is an inline SVG (`preserveAspectRatio="xMidYMid meet"`). `images/*.png` stay as kit placeholders.
 - Band: `?band=` else `localStorage['hs.band']` else picker.
   Bands: `baby`, `toddler`, `preschool`, `early`, `primary`, `upper`.
 - Progress: `HS.progressKey('singing')` (`hs.progress.<folder>.singing`).
 - Microphone is optional, local, never uploaded. Pitch matching still works by tapping matching calls if the mic is off.
-- Melodies are WebAudio oscillators, not audio files.
+- Melodies are WebAudio oscillators, not audio files. First gesture primes a silent buffer and sets `navigator.audioSession.type = "playback"` when that API exists. `HS.followMute` zeros master gain, cancels speech, and reports `html[data-app-quiet]`.
 - Registers folder-scoped `sw.js` for standalone offline, unless `document.documentElement.dataset.runner === "1"` (the learner runner already controls the page).
-- Visible banner on every screen, including the band picker: “Untested, awaiting parent test.” Not screen-reader-only.
+- Visible banner on every screen, including the band picker: “Untested, awaiting parent test.” Not screen-reader-only. Hidden when `html[data-runner]` (kit chrome keeps one banner). App mast is hidden in the runner.
 
-Offline check (Playwright): load `index.html`, wait for the service worker, set offline, reload, pick a band, match a pitch call and play a hymn melody. Passed.
+Offline check (Playwright): load `index.html`, wait for the service worker, set offline, reload, pick a band, match a pitch call and play a hymn melody.
 
 ## Coverage
 
@@ -27,7 +27,7 @@ Offline check (Playwright): load `index.html`, wait for the service worker, set 
 - Rhythm patterns (ta, ti-ti, rests, dotted for upper)
 - Solfege Do–Re–Mi with original “Climb the Branch” (not copyrighted movie lyrics)
 - Public-domain hymns: Jesus Loves Me, Amazing Grace, Doxology, Holy Holy Holy, What a Friend, This Is My Father’s World, Come Thou Fount, Fairest Lord Jesus, The B-I-B-L-E, I’ve Got the Joy, Jesus Loves the Little Children, plus PD children’s tunes for baby
-- Original forest songs for high/low, beat, echo, dynamics, warm-up
+- Original studio songs for high/low, beat, echo, dynamics, warm-up
 
 ## Do not
 
