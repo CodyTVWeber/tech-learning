@@ -116,10 +116,11 @@ test("standalone math shows a band picker, then the chart on a phone", async ({ 
   await expectHumanBandCards(page);
   await expectQuietUntestedNote(page, 844);
   await expectFullBleedHero(page, 388);
+  await expect(page.locator(".voyage-schooner")).toBeVisible();
   await minTarget(page, '[data-band="toddler"]');
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/math-r2-mobile.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/math-r3-mobile.png" });
 
   await page.locator('[data-band="toddler"]').click();
   await expect(page.locator("h1")).toContainText("Treasure Voyage");
@@ -180,11 +181,12 @@ test("desktop picker is full-bleed and the chart uses two columns", async ({ pag
   await expectHumanBandCards(page);
   await expectQuietUntestedNote(page, 800);
   await expectFullBleedHero(page, 1260);
+  await expect(page.locator(".voyage-schooner")).toBeVisible();
   const picker = await page.locator(".voyage-picker").boundingBox();
   expect(picker.width, "picker must not float as a 696px column").toBeGreaterThan(1200);
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/math-r2-desktop.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/math-r3-desktop.png" });
 
   await page.goto(BASE + "apps/math/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator(".voyage-chart")).toBeVisible();
