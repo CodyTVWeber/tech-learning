@@ -18,12 +18,15 @@ async function noHorizontalOverflow(page) {
     return {
       root: root.scrollWidth <= root.clientWidth + 1,
       body: body.scrollWidth <= body.clientWidth + 1,
+      inner: root.scrollWidth <= window.innerWidth,
       sw: root.scrollWidth,
       cw: root.clientWidth,
+      iw: window.innerWidth,
     };
   });
   expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
   expect(box.body).toBe(true);
+  expect(box.inner, "scrollWidth " + box.sw + " innerWidth " + box.iw).toBe(true);
 }
 
 async function minTarget(page, selector) {
@@ -64,11 +67,21 @@ async function assertPickerCraft(page) {
   const baby = await page.locator('[data-band="baby"]').boundingBox();
   const babyRibbon = await page.locator('[data-band="baby"] .garden-band-ribbon').boundingBox();
   const primary = await page.locator('[data-band="primary"]').boundingBox();
+  const primaryRibbon = await page.locator('[data-band="primary"] .garden-band-ribbon').boundingBox();
   const toddler = await page.locator('[data-band="toddler"]').boundingBox();
   const toddlerRibbon = await page.locator('[data-band="toddler"] .garden-band-ribbon').boundingBox();
-  expect(baby && babyRibbon && primary && toddler && toddlerRibbon).toBeTruthy();
+  expect(baby && babyRibbon && primary && primaryRibbon && toddler && toddlerRibbon).toBeTruthy();
   expect(babyRibbon.x - baby.x).toBeLessThan(40);
   expect(toddlerRibbon.x - toddler.x).toBeGreaterThan(toddler.width / 2);
+
+  const primaryStrong = await page.locator('[data-band="primary"] strong').boundingBox();
+  expect(primaryStrong).toBeTruthy();
+  expect(primaryRibbon.y + primaryRibbon.height, "maroon ribbon must sit above Primary").toBeLessThanOrEqual(
+    primaryStrong.y + 2
+  );
+  expect(primaryRibbon.x + primaryRibbon.width, "maroon ribbon must not cover the P").toBeLessThanOrEqual(
+    primaryStrong.x + 2
+  );
 }
 
 test.beforeEach(async ({ page }) => {
@@ -88,18 +101,27 @@ test("standalone reading shows a band picker, then the desk on a phone", async (
   await expect(page.locator("[data-band]").first()).toBeVisible();
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/reading-r1-mobile.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/reading-r2-picker-390x844.png", fullPage: true });
 
   await page.locator('[data-band="toddler"]').click();
   await expect(page.locator("h1")).toContainText("Garden sounds");
   await expect(page.locator(".garden-lamp")).toBeVisible();
   await expect(page.locator(".garden-path")).toBeVisible();
   await minTarget(page, "#go-sounds");
+  await expect(page.locator("#garden-menu")).toBeVisible();
+  await expect(page.locator("#garden-menu-drawer")).toBeHidden();
+  await minTarget(page, "#garden-menu");
+  await page.locator("#garden-menu").click();
+  await expect(page.locator("#garden-menu-drawer")).toBeVisible();
+  await expect(page.locator("#garden-menu")).toHaveAttribute("aria-expanded", "true");
   await minTarget(page, "#mute-btn");
+  await minTarget(page, "#switch-plot");
+  await page.locator("#garden-menu").click();
+  await expect(page.locator("#garden-menu-drawer")).toBeHidden();
   const sounds = await page.locator("#go-sounds").boundingBox();
   expect(sounds.height).toBeGreaterThanOrEqual(64);
   await noHorizontalOverflow(page);
-  await page.screenshot({ path: "/opt/cursor/artifacts/reading-mobile-desk-390x844.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/reading-r2-mobile.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
@@ -130,15 +152,40 @@ test("desktop desk uses two plot columns and stays on screen", async ({ page }) 
   expect(pickerCols.split(" ").length).toBeGreaterThanOrEqual(2);
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/reading-r1-desktop.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/reading-r2-desktop.png", fullPage: true });
 
   await page.goto(BASE + "apps/reading/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator(".garden-path")).toBeVisible();
   await expect(page.locator(".garden-lamp")).toBeVisible();
+  await expect(page.locator("#garden-menu")).toHaveCount(0);
+  await expect(page.locator("#mute-btn")).toBeVisible();
   const cols = await page.locator(".garden-path").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
   await noHorizontalOverflow(page);
   await page.screenshot({ path: "/opt/cursor/artifacts/reading-desktop-desk-1280x800.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("phone hamburger toggles secondary chrome with no horizontal scroll", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/reading/index.html?band=toddler", { waitUntil: "load" });
+  await expect(page.locator("#garden-menu")).toBeVisible();
+  await expect(page.locator("#go-sounds")).toBeVisible();
+  await expect(page.locator("#garden-menu-drawer")).toBeHidden();
+  await page.locator("#garden-menu").click();
+  await expect(page.locator("#garden-menu-drawer")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Garden menu" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#garden-menu-drawer")).toBeHidden();
+  await noHorizontalOverflow(page);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + "apps/reading/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator("#garden-menu")).toHaveCount(0);
+  await expect(page.locator("#mute-btn")).toBeVisible();
+  await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });
 

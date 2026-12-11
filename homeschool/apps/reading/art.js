@@ -129,22 +129,26 @@
   function lamp(cls, alt) {
     const svg =
       '<svg viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      '<rect width="56" height="56" rx="6" fill="' +
+      '<defs><radialGradient id="garden-lamp-glow" cx="50%" cy="42%" r="55%">' +
+      '<stop offset="0" stop-color="#f6e2b0"/><stop offset="1" stop-color="' +
       LINEN +
-      '" stroke="' +
+      '"/></radialGradient></defs>' +
+      '<rect width="56" height="56" rx="8" fill="url(#garden-lamp-glow)" stroke="' +
       WALNUT +
-      '" stroke-width="2"/>' +
-      '<rect x="24" y="28" width="8" height="16" fill="' +
+      '" stroke-width="1.4"/>' +
+      '<ellipse cx="28" cy="48" rx="10" ry="3" fill="' +
+      WALNUT +
+      '" opacity="0.18"/>' +
+      '<rect x="26" y="30" width="4" height="14" rx="1" fill="' +
       WALNUT +
       '"/>' +
-      '<path d="M16 28h24l-4-14H20z" fill="' +
+      '<path d="M17 31h22l-3.5-15H20.5z" fill="' +
       SUN +
       '" stroke="' +
       WALNUT +
-      '"/>' +
-      '<circle cx="28" cy="18" r="4" fill="' +
-      LINEN +
-      '"/>' +
+      '" stroke-width="1.2"/>' +
+      '<path d="M21 18h14" stroke="#f6e7c4" stroke-width="1.5" opacity="0.7"/>' +
+      '<circle cx="28" cy="16" r="2.4" fill="#f7efe0"/>' +
       "</svg>";
     return wrap(svg, cls || "garden-lamp", alt || "A desk lamp");
   }
@@ -152,92 +156,228 @@
   function hero(cls, alt) {
     const svg =
       '<svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
-      '<defs><linearGradient id="garden-desk-fade" x1="0" y1="0" x2="0" y2="1">' +
+      "<defs>" +
+      '<linearGradient id="gh-sky" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#f4e4b4"/><stop offset="0.55" stop-color="#e7d7a8"/><stop offset="1" stop-color="#dcc8a0"/>' +
+      "</linearGradient>" +
+      '<linearGradient id="gh-desk" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#8a542e"/><stop offset="1" stop-color="#3a2416"/>' +
+      "</linearGradient>" +
+      '<radialGradient id="gh-sun" cx="86%" cy="18%" r="28%">' +
+      '<stop offset="0" stop-color="#f7efe0"/><stop offset="0.35" stop-color="#e6b33a"/><stop offset="1" stop-color="#e6b33a" stop-opacity="0"/>' +
+      "</radialGradient>" +
+      '<linearGradient id="gh-fade" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="' +
       SOIL +
-      '" stop-opacity="0.92"/>' +
-      '<stop offset="0.45" stop-color="' +
-      SOIL +
-      '" stop-opacity="0.42"/>' +
-      '<stop offset="1" stop-color="' +
+      '" stop-opacity="0.55"/><stop offset="1" stop-color="' +
       LINEN +
       '" stop-opacity="0"/>' +
-      "</linearGradient></defs>" +
-      '<rect width="720" height="200" fill="' +
-      SKY +
+      "</linearGradient>" +
+      "</defs>" +
+      '<rect width="720" height="200" fill="url(#gh-sky)"/>' +
+      '<rect width="720" height="200" fill="url(#gh-sun)"/>' +
+      '<path d="M0 108 C 90 92, 170 118, 250 100 C 340 80, 420 108, 520 94 C 600 84, 670 98, 720 90 L 720 148 L 0 148 Z" fill="#6b8f4e" opacity="0.55"/>' +
+      '<path d="M0 122 C 110 108, 210 132, 320 116 C 430 100, 540 128, 720 112 L 720 156 L 0 156 Z" fill="#3f7a45"/>' +
+      '<path d="M48 128 C 70 96, 92 96, 108 128" fill="#2c5a32"/>' +
+      '<path d="M118 130 C 138 88, 168 88, 186 130" fill="#2f5d3a"/>' +
+      '<path d="M214 128 C 230 100, 252 98, 268 128" fill="#3f7a45"/>' +
+      '<path d="M40 134 C 90 124, 140 138, 188 130 C 230 124, 268 136, 300 132 L 300 150 L 36 150 Z" fill="' +
+      SOIL +
       '"/>' +
-      '<rect x="24" y="18" width="300" height="118" fill="#e7f0df" stroke="' +
-      WALNUT +
-      '" stroke-width="8"/>' +
-      '<circle cx="292" cy="42" r="16" fill="' +
+      '<path d="M52 128 C 58 112, 70 108, 74 128" fill="#6b8f4e"/>' +
+      '<circle cx="64" cy="108" r="7" fill="' +
       SUN +
       '"/>' +
-      '<rect x="40" y="92" width="80" height="28" fill="' +
-      SOIL +
-      '"/>' +
-      '<rect x="132" y="86" width="80" height="34" fill="' +
-      SOIL +
-      '"/>' +
-      '<rect x="224" y="90" width="80" height="30" fill="' +
-      SOIL +
-      '"/>' +
-      '<circle cx="72" cy="88" r="9" fill="' +
+      '<circle cx="86" cy="114" r="5" fill="' +
       CLAY +
       '"/>' +
-      '<circle cx="168" cy="82" r="8" fill="' +
-      LEAF +
+      '<ellipse cx="156" cy="112" rx="8" ry="12" fill="#5c364e"/>' +
+      '<rect x="153" y="96" width="5" height="16" fill="#2c5a32"/>' +
+      '<circle cx="232" cy="116" r="8" fill="#c46a2a"/>' +
+      '<rect x="230" y="104" width="5" height="10" fill="#2c5a32"/>' +
+      '<path d="M318 86 v52" stroke="#8a6239" stroke-width="5"/>' +
+      '<path d="M356 86 v52" stroke="#8a6239" stroke-width="5"/>' +
+      '<path d="M394 86 v52" stroke="#8a6239" stroke-width="5"/>' +
+      '<path d="M312 98 H400" stroke="#6b8f4e" stroke-width="3"/>' +
+      '<path d="M312 114 H400" stroke="#6b8f4e" stroke-width="3"/>' +
+      '<path d="M320 92 Q 338 70 356 96" fill="none" stroke="#2c5a32" stroke-width="2.4"/>' +
+      '<ellipse cx="352" cy="88" rx="6" ry="8" fill="#78405e"/>' +
+      '<ellipse cx="372" cy="100" rx="5" ry="7" fill="#5c364e"/>' +
+      '<path d="M430 128 C 470 108, 510 122, 548 112 C 580 104, 610 118, 640 112 L 640 148 L 428 148 Z" fill="' +
+      SOIL +
       '"/>' +
-      '<circle cx="260" cy="86" r="9" fill="' +
+      '<path d="M468 118 C 476 86, 492 84, 500 118" fill="#2c5a32"/>' +
+      '<circle cx="484" cy="86" r="11" fill="' +
       SUN +
       '"/>' +
-      '<path d="M0 148 C 120 136, 240 158, 360 144 C 480 130, 600 156, 720 140 L 720 200 L 0 200 Z" fill="url(#garden-desk-fade)"/>' +
-      '<rect x="360" y="118" width="140" height="18" fill="' +
-      LINEN +
+      '<circle cx="484" cy="86" r="4" fill="#5c3b22"/>' +
+      '<ellipse cx="536" cy="118" rx="10" ry="7" fill="#c46a2a"/>' +
+      '<path d="M0 148 C 160 138, 320 158, 480 144 C 600 134, 680 152, 720 146 L 720 200 L 0 200 Z" fill="url(#gh-fade)"/>' +
+      '<path d="M0 162 H720 V200 H0 Z" fill="url(#gh-desk)"/>' +
+      '<path d="M0 162 H720" stroke="#d8c4a0" stroke-width="2" opacity="0.35"/>' +
+      '<path d="M392 154 l118 4 4 22 -122 2z" fill="#f6eedc" stroke="' +
+      WALNUT +
+      '" stroke-width="1.2"/>' +
+      '<path d="M398 158 h52" stroke="#cbb392" stroke-width="1.2"/>' +
+      '<path d="M398 166 h44" stroke="#cbb392" stroke-width="1.2"/>' +
+      '<path d="M512 148 v28" stroke="' +
+      WALNUT +
+      '" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M494 148 h40 l-5 -16 h-30z" fill="' +
+      SUN +
       '" stroke="' +
       WALNUT +
-      '"/>' +
-      '<rect x="368" y="104" width="56" height="18" fill="' +
+      '" stroke-width="1.2"/>' +
+      '<path d="M618 150 c12 0 22 8 22 18 h-36 c0-10 8-18 14-18z" fill="' +
       CLAY +
-      '"/>' +
-      '<rect x="520" y="86" width="12" height="50" fill="' +
+      '" stroke="#8a4030" stroke-width="1.2"/>' +
+      '<ellipse cx="628" cy="148" rx="9" ry="4" fill="#2c5a32"/>' +
+      '<ellipse cx="176" cy="58" rx="10" ry="6" fill="#f3eee0" stroke="' +
       WALNUT +
-      '"/>' +
-      '<path d="M500 86h52l-8-28h-36z" fill="' +
+      '" stroke-width="1"/>' +
+      '<ellipse cx="158" cy="66" rx="14" ry="8" fill="' +
       SUN +
-      '" stroke="' +
+      '"/>' +
+      '<rect x="154" y="60" width="3" height="12" fill="' +
       WALNUT +
       '"/>' +
-      '<rect x="620" y="108" width="44" height="28" fill="' +
-      CLAY +
-      '"/>' +
-      '<rect x="612" y="100" width="60" height="10" fill="#8a4030"/>' +
       "</svg>";
     return wrap(svg, cls || "garden-hero", alt || "A kitchen garden in morning light, seen from a reading desk");
   }
 
-  function bed(cls, alt) {
-    const svg =
-      '<svg viewBox="0 0 240 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
-      '<rect width="240" height="90" fill="' +
-      LINEN +
-      '"/>' +
-      '<rect x="12" y="10" width="216" height="10" fill="none" stroke="' +
-      CLAY +
-      '" stroke-width="2" stroke-dasharray="6 4"/>' +
-      '<rect x="18" y="28" width="204" height="48" fill="' +
+  function bedSoil() {
+    return (
+      '<path d="M8 78 C 48 62, 96 70, 132 64 C 176 56, 214 68, 232 78 L 232 88 L 8 88 Z" fill="' +
       SOIL +
       '"/>' +
-      '<circle cx="64" cy="48" r="10" fill="' +
-      SUN +
-      '"/>' +
-      '<circle cx="108" cy="52" r="9" fill="' +
-      LEAF +
-      '"/>' +
-      '<circle cx="152" cy="46" r="11" fill="' +
-      CLAY +
-      '"/>' +
-      '<circle cx="192" cy="50" r="8" fill="#8fbfd4"/>' +
-      "</svg>";
+      '<path d="M16 78 C 60 68, 110 74, 160 66 C 196 62, 220 72, 228 78" fill="none" stroke="#5a331c" stroke-width="1.1" opacity="0.4"/>'
+    );
+  }
+
+  function bedFrame(id, inner) {
+    return (
+      '<svg viewBox="0 0 240 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
+      "<defs>" +
+      '<linearGradient id="gb-' +
+      id +
+      '-wash" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#f3e7c2"/><stop offset="1" stop-color="#e7f0df"/>' +
+      "</linearGradient></defs>" +
+      '<rect width="240" height="90" fill="url(#gb-' +
+      id +
+      '-wash)"/>' +
+      '<circle cx="208" cy="18" r="10" fill="#e6b33a" opacity="0.55"/>' +
+      bedSoil() +
+      inner +
+      "</svg>"
+    );
+  }
+
+  function bedScene(kind) {
+    const scenes = {
+      sounds:
+        '<path d="M52 70 C 62 40, 86 38, 94 70" fill="#2c5a32"/>' +
+        '<circle cx="74" cy="36" r="11" fill="' +
+        SUN +
+        '"/><circle cx="74" cy="36" r="4" fill="#5c3b22"/>' +
+        '<ellipse cx="132" cy="42" rx="12" ry="7" fill="#f3eee0" stroke="' +
+        WALNUT +
+        '"/><ellipse cx="118" cy="54" rx="16" ry="9" fill="' +
+        SUN +
+        '"/>' +
+        '<ellipse cx="176" cy="66" rx="10" ry="14" fill="#6b8f4e"/>',
+      cvc:
+        '<path d="M54 72 C 58 48, 70 48, 74 72" fill="#3f7a45"/>' +
+        '<path d="M108 74 C 114 42, 130 42, 136 74" fill="#2c5a32"/>' +
+        '<path d="M164 72 C 170 50, 182 50, 188 72" fill="#6b8f4e"/>' +
+        '<circle cx="64" cy="46" r="4" fill="' +
+        CLAY +
+        '"/><circle cx="122" cy="40" r="4" fill="' +
+        SUN +
+        '"/><circle cx="176" cy="48" r="4" fill="#78405e"/>',
+      helpers:
+        '<rect x="58" y="36" width="8" height="40" fill="#8a6239"/>' +
+        '<rect x="48" y="28" width="28" height="16" rx="2" fill="#e7d7a8" stroke="' +
+        WALNUT +
+        '"/>' +
+        '<rect x="118" y="40" width="8" height="36" fill="#8a6239"/>' +
+        '<rect x="108" y="30" width="28" height="16" rx="2" fill="#f6eedc" stroke="' +
+        WALNUT +
+        '"/>' +
+        '<rect x="176" y="44" width="8" height="32" fill="#8a6239"/>',
+      blends:
+        '<path d="M70 74 C 86 36, 118 34, 132 74" fill="#2c5a32"/>' +
+        '<path d="M118 74 C 136 40, 168 38, 184 74" fill="#3f7a45" opacity="0.92"/>' +
+        '<circle cx="104" cy="42" r="6" fill="' +
+        CLAY +
+        '"/><circle cx="150" cy="40" r="6" fill="' +
+        SUN +
+        '"/>',
+      digraphs:
+        '<path d="M86 30 v48" stroke="#8a6239" stroke-width="5"/>' +
+        '<path d="M154 30 v48" stroke="#8a6239" stroke-width="5"/>' +
+        '<path d="M86 42 H154" stroke="#6b8f4e" stroke-width="3"/>' +
+        '<path d="M86 58 H154" stroke="#6b8f4e" stroke-width="3"/>' +
+        '<circle cx="112" cy="36" r="6" fill="#78405e"/><circle cx="132" cy="50" r="6" fill="#5c364e"/>',
+      "silent-e":
+        '<rect x="116" y="48" width="6" height="28" fill="#2c5a32"/>' +
+        '<circle cx="119" cy="42" r="12" fill="' +
+        CLAY +
+        '"/><circle cx="119" cy="42" r="6" fill="#e08a6a"/>' +
+        '<path d="M90 70 Q 119 22 150 70" fill="none" stroke="#2c5a32" stroke-width="3"/>',
+      teams:
+        '<ellipse cx="86" cy="52" rx="8" ry="20" fill="#e6b33a"/>' +
+        '<ellipse cx="118" cy="48" rx="8" ry="22" fill="#d4a017"/>' +
+        '<ellipse cx="150" cy="54" rx="8" ry="18" fill="#e6b33a"/>' +
+        '<path d="M70 70 H166" stroke="#2c5a32" stroke-width="3"/>',
+      books:
+        '<path d="M78 38 l40 -8 40 8 v34 l-40 8 -40 -8z" fill="#f6eedc" stroke="' +
+        WALNUT +
+        '"/>' +
+        '<path d="M118 30 v42" stroke="' +
+        WALNUT +
+        '" stroke-width="1.6"/>' +
+        '<path d="M90 44 h20 M90 52 h18" stroke="#cbb392" stroke-width="1.2"/>',
+      vocab:
+        '<circle cx="86" cy="40" r="10" fill="' +
+        SUN +
+        '"/><circle cx="124" cy="34" r="12" fill="' +
+        CLAY +
+        '"/><circle cx="162" cy="42" r="9" fill="#78405e"/>' +
+        '<rect x="84" y="48" width="4" height="24" fill="#2c5a32"/>' +
+        '<rect x="122" y="44" width="4" height="28" fill="#2c5a32"/>' +
+        '<rect x="160" y="50" width="4" height="22" fill="#2c5a32"/>',
+      "r-controlled":
+        '<rect x="94" y="50" width="6" height="26" fill="#2c5a32"/>' +
+        '<circle cx="97" cy="44" r="11" fill="#b04a32"/><circle cx="97" cy="44" r="5" fill="#e08a6a"/>' +
+        '<rect x="136" y="54" width="6" height="22" fill="#2c5a32"/>' +
+        '<circle cx="139" cy="48" r="9" fill="#b04a32"/>',
+      multisyllable:
+        '<rect x="116" y="40" width="6" height="38" fill="#2c5a32"/>' +
+        '<circle cx="119" cy="28" r="16" fill="' +
+        SUN +
+        '"/><circle cx="119" cy="28" r="6" fill="#5c3b22"/>' +
+        '<path d="M92 52 Q 119 40 146 56" fill="none" stroke="#3f7a45" stroke-width="4"/>',
+      timer:
+        '<ellipse cx="120" cy="48" rx="28" ry="10" fill="#c4b07a"/>' +
+        '<circle cx="120" cy="40" r="18" fill="#e7d7a8" stroke="' +
+        WALNUT +
+        '"/>' +
+        '<path d="M120 40 L120 28 M120 40 L132 46" stroke="' +
+        WALNUT +
+        '" stroke-width="2" stroke-linecap="round"/>',
+      comprehend:
+        '<path d="M70 70 H176" stroke="#8a6239" stroke-width="6" stroke-linecap="round"/>' +
+        '<path d="M84 70 v-16 h20 v16 M140 70 v-16 h20 v16" fill="#a07040"/>' +
+        '<ellipse cx="120" cy="48" rx="22" ry="8" fill="#6b8f4e"/>',
+    };
+    return scenes[kind] || scenes.sounds;
+  }
+
+  function bed(cls, alt, slot) {
+    const kind = String(slot || "").replace(/^bed-/, "") || "sounds";
+    const id = kind.replace(/[^a-z0-9-]/g, "");
+    const svg = bedFrame(id, bedScene(kind));
     return wrap(svg, cls || "garden-bed-art", alt || "A soil bed");
   }
 
@@ -458,7 +598,7 @@
     if (s === "hero") return hero(cls, alt);
     if (s === "bee") return bee(cls, alt);
     if (s.indexOf("flower-") === 0) return flower(s.slice(7), cls, alt);
-    if (s.indexOf("bed-") === 0) return bed(cls, alt);
+    if (s.indexOf("bed-") === 0) return bed(cls, alt, s);
     if (s.indexOf("icon") === 0) return flower("s", cls, alt);
     return scene(s, cls, alt);
   }
