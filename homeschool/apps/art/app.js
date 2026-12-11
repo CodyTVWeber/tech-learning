@@ -224,7 +224,7 @@
       return a.bands.indexOf(state.band) !== -1;
     }).map(function (a) {
       return '<button type="button" class="card" data-go="' + a.id + '">' +
-        '<img src="' + u(a.img) + '" alt="' + a.alt + '">' +
+        '<span class="plate"><img src="' + u(a.img) + '" alt="' + a.alt + '"></span>' +
         '<span class="copy"><span>' + a.kicker + "</span><strong>" + a.title + "</strong></span></button>";
     }).join("");
     document.getElementById("view").innerHTML =
@@ -290,8 +290,8 @@
         '<figure class="hero"><img src="' + u("images/color-boats.jpg") + '" alt="Primary-colored toy boats on harbor planks"><figcaption>Color dock</figcaption></figure>' +
         '<article class="panel"><p class="kicker">Say the color</p><h1>' + current.name + "</h1>" +
         '<p class="lede">' + current.say + "</p></article>" +
-        '<div class="swatch" style="width:100%;height:120px;background:' + current.hex + '"></div>' +
-        '<div class="swatch-row" style="margin-top:12px">' + set.map(function (c) {
+        '<div class="wash" style="background:' + current.hex + '" aria-hidden="true"></div>' +
+        '<div class="swatch-row">' + set.map(function (c) {
           return '<button type="button" class="swatch" data-c="' + c.id + '" style="background:' + c.hex + '" aria-label="' + c.name + '" aria-pressed="' + (c.id === current.id) + '"></button>';
         }).join("") + "</div>" +
         '<div class="btn-row"><button type="button" class="btn btn-main" id="hear">Hear the name</button></div>' +
@@ -575,11 +575,11 @@
       '<article class="panel"><p class="kicker">Open studio</p><h1>Paint canvas</h1>' +
       '<p class="lede">This is play paint. Real pictures still happen on paper.</p></article>' +
       '<div class="paint-wrap"><canvas id="paint" width="720" height="480"></canvas></div>' +
-      '<div class="swatch-row" style="margin-top:10px">' + palette.map(function (c) {
+      '<div class="swatch-row">' + palette.map(function (c) {
         return '<button type="button" class="swatch" data-hex="' + c.hex + '" style="background:' + c.hex + '" aria-label="' + c.name + '"></button>';
       }).join("") + "</div>" +
+      (young ? "" : '<div class="btn-row brush-row"><button type="button" class="btn" data-sz="6">Fine</button><button type="button" class="btn" data-sz="12">Brush</button><button type="button" class="btn" data-sz="28">Wash</button></div>') +
       '<div class="btn-row">' +
-        (young ? "" : '<button type="button" class="btn" data-sz="6">Fine</button><button type="button" class="btn" data-sz="12">Brush</button><button type="button" class="btn" data-sz="28">Wash</button>') +
         '<button type="button" class="btn" id="undo">Undo</button>' +
         '<button type="button" class="btn" id="clear">Clear</button>' +
       "</div>" + backRow();
@@ -687,7 +687,8 @@
       const toddler = state.band === "toddler";
       const showCredit = state.band === "early" || state.band === "primary" || state.band === "upper";
       const prompt = toddler ? (SPARK[a.id] || "Look here") : q;
-      const frame = '<figure class="look-frame"><img src="' + u(a.file) + '" alt="' + a.title + " by " + a.artist + '"></figure>';
+      const frame = '<figure class="look-frame"><img src="' + u(a.file) + '" alt="' + a.title + " by " + a.artist + '">' +
+        '<figcaption>' + (toddler ? a.title : a.artist + " · " + a.year) + "</figcaption></figure>";
       const credit = showCredit ? '<p class="credit">' + a.museum + " · " + a.credit + "</p>" : "";
       root.innerHTML = toddler
         ? frame + '<p class="spark">' + prompt + "</p>"
@@ -756,7 +757,7 @@
         "<p>" + a.years + " · " + a.place + "</p>" +
         '<p class="lede">' + a.fact + "</p></article>" +
         works.map(function (w) {
-          return '<button type="button" class="card" data-work="' + w.id + '"><img src="' + u(w.file) + '" alt="' + w.title + '">' +
+          return '<button type="button" class="card" data-work="' + w.id + '"><span class="plate"><img src="' + u(w.file) + '" alt="' + w.title + '"></span>' +
             '<span class="copy"><span>' + w.year + "</span><strong>" + w.title + "</strong></span></button>";
         }).join("") +
         '<div class="btn-row">' +

@@ -127,7 +127,12 @@ test("standalone art shows a band picker, then the atelier on a phone", async ({
   await minTarget(page, "#quiet-btn");
   await noHorizontalOverflow(page);
   await page.locator("#menu-btn").click();
-  await page.screenshot({ path: "/opt/cursor/artifacts/art-r2-mobile.png", fullPage: true });
+  await expect(page.locator(".card .plate img").first()).toBeVisible();
+  const platePad = await page.locator(".card .plate").first().evaluate((el) => getComputedStyle(el).padding);
+  expect(platePad, "thumbnail sits in a mat").not.toBe("0px");
+  const h1Face = await page.locator("h1").evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(h1Face.toLowerCase()).toMatch(/didot|bodoni|garamond|times/);
+  await page.screenshot({ path: "/opt/cursor/artifacts/art-r3-mobile.png", fullPage: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/art-mobile-390x844.png", fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -181,6 +186,12 @@ test("open canvas keeps 56px targets and hides the hero strip", async ({ page })
   const touch = await page.locator("#paint").evaluate((el) => getComputedStyle(el).touchAction);
   expect(touch).toBe("none");
   await noHorizontalOverflow(page);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.locator("#paint")).toBeVisible();
+  await minTarget(page, ".swatch");
+  await minTarget(page, "#undo");
+  await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });
 
@@ -192,15 +203,28 @@ test("desktop studio uses two columns and stays on screen", async ({ page }) => 
   await expect(page.locator("h1")).toContainText("Harbor Studio");
   await expect(page.locator(".grid.two")).toBeVisible();
   const cols = await page.locator(".grid.two").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
-  expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
+  expect(cols.split(" ").length).toBe(3);
   await expect(page.locator("#menu-btn")).toBeHidden();
   await expect(page.locator("#home-btn-top")).toBeVisible();
   await expect(page.locator("#quiet-btn")).toBeVisible();
   await expect(page.locator(".atelier-hero")).toBeHidden();
+  await expect(page.locator(".card .plate img").first()).toBeVisible();
+  const lastRow = await page.locator(".grid.two").evaluate((el) => {
+    const cards = [...el.querySelectorAll(".card")];
+    const rows = new Map();
+    cards.forEach((c) => {
+      const y = Math.round(c.getBoundingClientRect().top);
+      rows.set(y, (rows.get(y) || 0) + 1);
+    });
+    const counts = [...rows.values()];
+    return { cards: cards.length, last: counts[counts.length - 1], max: Math.max.apply(null, counts) };
+  });
+  expect(lastRow.cards).toBe(9);
+  expect(lastRow.last, "early hub last row is a full 3-up").toBe(3);
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/art-desktop-1280x800.png", fullPage: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/art-r2-desktop.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/art-r3-desktop.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
@@ -240,7 +264,13 @@ test("color dock, mix pan, and looking wall keep learning paths", async ({ page 
 
   await page.locator('[data-go="looking"]').click();
   await expect(page.locator(".look-frame img")).toBeVisible();
+  await expect(page.locator(".look-frame figcaption")).toBeVisible();
   await expect(page.locator("#next")).toBeVisible();
+  await minTarget(page, "#next");
+  await noHorizontalOverflow(page);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.locator(".look-frame img")).toBeVisible();
   await minTarget(page, "#next");
   await noHorizontalOverflow(page);
   expect(errors).toEqual([]);

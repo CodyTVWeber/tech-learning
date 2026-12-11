@@ -12,8 +12,9 @@ Plug this folder in as subject `art`. Visual language is a **sunlit atelier** on
 - Band: `?band=` (`baby` | `toddler` | `preschool` | `early` | `primary` | `upper`). Else `localStorage['hs.band']`. Else picker. No exact ages.
 - Progress: `HS.progressKey('art')` (`hs.progress.<folder>.art`) — `{ stars, postcards[], stamps[], done{}, updated }`.
 - Quiet: `localStorage['hs.art.quiet']`
-- Precache: `assets.json` → `files`. Standalone `sw.js` caches that list (`hs-art-v6`). Do **not** register it inside the learner runner (`dataset.runner`).
+- Precache: `assets.json` → `files`. Standalone `sw.js` caches that list (`hs-art-v7`). Do **not** register it inside the learner runner (`dataset.runner`).
 - Phone chrome (390×844): overflowing Home / Sound / band chip sit in the `#menu-btn` hamburger (`#atelier-menu`). Brand and Stars stay on the bar. Studio notes fold behind `<details class="fold">`. The SVG atelier strip is picker-only; the hub uses the studio photo.
+- Round 3 catalog polish: Didot wall-label type, matted `.plate` thumbnails, hairline vs ink border hierarchy, 3-column hub from 800px. Do not restore the 7px color bar or rounded picture frames.
 - Art chrome hides its own “Untested, awaiting parent test.” banner. The kit still shows that banner in the runner (`#hs-chrome .hs-banner`). Never claim the app has been tried with learners.
 - Images: `images.json`. Generated studio stills in `images/`. Masterpiece slots in `images/masters/` (public-domain museum photographs, credited).
 

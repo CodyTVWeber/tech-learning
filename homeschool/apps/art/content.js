@@ -13,14 +13,14 @@ window.HSArt = {
   ],
   activities: [
     { id: "colors", title: "Color Dock", kicker: "Name and match", bands: ["baby", "toddler", "preschool", "early"], img: "images/color-boats.jpg", alt: "Red, yellow, and blue toy boats" },
-    { id: "shapes", title: "Shape Harbor", kicker: "Circle, square, triangle", bands: ["toddler", "preschool", "early"], img: "images/harbor-shapes.jpg", alt: "Wooden shape blocks on sailcloth" },
-    { id: "mix", title: "Mix Pan", kicker: "Two colors make a third", bands: ["preschool", "early", "primary"], img: "images/harbor-palette.jpg", alt: "Worn painter palette with oil paints" },
-    { id: "lesson", title: "Pier Lessons", kicker: "Watch the steps, then paper", bands: ["preschool", "early", "primary", "upper"], img: "images/harbor-easel.jpg", alt: "Field easel on a harbor pier" },
+    { id: "shapes", title: "Shape Harbor", kicker: "Blocks and sails", bands: ["toddler", "preschool", "early"], img: "images/harbor-shapes.jpg", alt: "Wooden shape blocks on sailcloth" },
+    { id: "mix", title: "Mix Pan", kicker: "Two make a third", bands: ["preschool", "early", "primary"], img: "images/harbor-palette.jpg", alt: "Worn painter palette with oil paints" },
+    { id: "lesson", title: "Pier Lessons", kicker: "Steps, then paper", bands: ["preschool", "early", "primary", "upper"], img: "images/harbor-easel.jpg", alt: "Field easel on a harbor pier" },
     { id: "canvas", title: "Open Canvas", kicker: "Paint in the studio", bands: ["baby", "toddler", "preschool", "early", "primary", "upper"], img: "images/harbor-palette.jpg", alt: "Studio palette and brush" },
-    { id: "looking", title: "Looking Wall", kicker: "Public-domain masterpieces", bands: ["toddler", "preschool", "early", "primary", "upper"], img: "images/harbor-looking-wall.jpg", alt: "Framed studies on a studio wall" },
+    { id: "looking", title: "Looking Wall", kicker: "Master pictures", bands: ["toddler", "preschool", "early", "primary", "upper"], img: "images/harbor-looking-wall.jpg", alt: "Framed studies on a studio wall" },
     { id: "artists", title: "Artist Cards", kicker: "Who made this?", bands: ["early", "primary", "upper"], img: "images/harbor-still-life.jpg", alt: "Studio still life on a pine table" },
-    { id: "studio", title: "Studio Challenges", kicker: "Mirror, upside-down, perspective", bands: ["early", "primary", "upper"], img: "images/harbor-easel.jpg", alt: "Easel on the pier" },
-    { id: "collection", title: "Postcard Rack", kicker: "Stamps and postcards", bands: ["baby", "toddler", "preschool", "early", "primary", "upper"], img: "images/harbor-looking-wall.jpg", alt: "Looking wall of frames" }
+    { id: "studio", title: "Studio Challenges", kicker: "Mirror and line", bands: ["early", "primary", "upper"], img: "images/harbor-easel.jpg", alt: "Easel on the pier" },
+    { id: "collection", title: "Postcard Rack", kicker: "Stamps and mail", bands: ["baby", "toddler", "preschool", "early", "primary", "upper"], img: "images/harbor-looking-wall.jpg", alt: "Looking wall of frames" }
   ],
   colors: [
     { id: "red", name: "Red", hex: "#b33a2b", say: "Red, like a harbor buoy." },
