@@ -56,6 +56,10 @@ html, body {
   overflow-x: hidden;
 }
 
+img, svg, canvas, video {
+  max-width: 100%;
+}
+
 body {
   min-height: 100dvh;
   font-family: var(--display);
@@ -96,7 +100,8 @@ body {
 }
 
 .atelier-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -106,6 +111,7 @@ body {
   top: 0;
   z-index: 5;
   border-bottom: 1px solid var(--ink);
+  max-width: 100%;
 }
 
 .brand { flex: 1; min-width: 0; }
@@ -154,6 +160,27 @@ body {
   font-weight: 700;
 }
 
+.menu-btn .ink-label { display: none; }
+
+.atelier-menu {
+  display: none;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 0 4px;
+  border-top: 1px solid var(--ink);
+  max-width: 100%;
+}
+.atelier-bar.is-open .atelier-menu {
+  display: flex;
+}
+.atelier-menu .ink-btn,
+.atelier-menu .chip {
+  width: 100%;
+  justify-content: flex-start;
+}
+
 .atelier-hero {
   display: block;
   width: 100%;
@@ -180,10 +207,7 @@ html[data-runner] .atelier {
   min-height: calc(100dvh - 112px);
 }
 
-body[data-studio="canvas"] .atelier-hero,
-body[data-studio="looking"] .atelier-hero,
-body[data-studio="lesson"] .atelier-hero,
-body[data-studio="studio"] .atelier-hero {
+body:not([data-studio="picker"]) .atelier-hero {
   display: none;
 }
 
@@ -488,8 +512,43 @@ body[data-studio="studio"] #view {
   grid-column: 2;
   font-family: var(--sans);
   font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--graphite);
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.fold {
+  margin: 8px 0 0;
+  border-top: 1px solid hsl(var(--sh) / 0.16);
+  padding-top: 2px;
+}
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--target);
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--graphite-soft);
+  list-style: none;
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: rotate(45deg);
+  flex: none;
+}
+.fold[open] > summary::after {
+  transform: rotate(-135deg);
+  margin-top: 6px;
 }
 
 .swatch-row, .shape-row { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -758,10 +817,46 @@ html[data-app-quiet="1"] #quiet-btn {
     border: 1px solid var(--ink);
     overflow: hidden;
   }
-  .atelier-bar { border-radius: 0; }
+  .atelier-bar {
+    display: flex;
+    border-radius: 0;
+  }
+  #menu-btn { display: none; }
+  .atelier-menu {
+    display: contents;
+  }
+  .atelier-menu .ink-btn,
+  .atelier-menu .chip {
+    width: auto;
+    justify-content: center;
+  }
+  #home-btn-top { order: 0; }
+  .brand { order: 1; }
+  #band-chip { order: 2; }
+  #star-count { order: 3; }
+  #quiet-btn { order: 4; }
   .atelier-hero { border-radius: 0; }
   .grid.two { grid-template-columns: 1fr 1fr; }
   #view { padding: 14px 16px 56px; }
+}
+
+@media (max-width: 559px) {
+  .band-pick :where(button) strong {
+    font-size: 1.18rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .band-pick :where(button) span {
+    font-weight: 400;
+    font-size: 0.78rem;
+    line-height: 1.3;
+    color: var(--ink-soft);
+  }
+  .card .copy span {
+    font-weight: 500;
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+  }
 }
 
 @media (max-width: 420px) {
@@ -780,10 +875,14 @@ html[data-app-quiet="1"] #quiet-btn {
     padding: 0 8px;
     gap: 6px;
   }
+  .atelier-bar.is-open .atelier-menu .ink-btn {
+    width: 100%;
+    padding: 0 12px;
+  }
 }
 
 @media print {
-  .atelier-bar, .btn, .ink-btn, .untested-banner, .atelier-hero { display: none !important; }
+  .atelier-bar, .btn, .ink-btn, .untested-banner, .atelier-hero, .menu-btn { display: none !important; }
   body { background: var(--paper); }
   .panel, .hero { box-shadow: none; }
 }

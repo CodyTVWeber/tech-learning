@@ -18,12 +18,15 @@ async function noHorizontalOverflow(page) {
     return {
       root: root.scrollWidth <= root.clientWidth + 1,
       body: body.scrollWidth <= body.clientWidth + 1,
+      vsInner: root.scrollWidth <= window.innerWidth,
       sw: root.scrollWidth,
       cw: root.clientWidth,
+      iw: window.innerWidth,
     };
   });
   expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
   expect(box.body).toBe(true);
+  expect(box.vsInner, "scrollWidth " + box.sw + " innerWidth " + box.iw).toBe(true);
 }
 
 async function minTarget(page, selector) {
@@ -32,6 +35,15 @@ async function minTarget(page, selector) {
   expect(box.height, selector + " height").toBeGreaterThanOrEqual(56);
   expect(box.width, selector + " width").toBeGreaterThanOrEqual(56);
   return box;
+}
+
+async function openStudioMenu(page) {
+  const btn = page.locator("#menu-btn");
+  if (await btn.isVisible()) {
+    const expanded = await btn.getAttribute("aria-expanded");
+    if (expanded !== "true") await btn.click();
+    await expect(page.locator("#atelier-menu")).toBeVisible();
+  }
 }
 
 test.beforeEach(async ({ page }) => {
@@ -48,11 +60,21 @@ test("standalone art shows a band picker, then the atelier on a phone", async ({
   await expect(page.locator("h1")).toContainText("Who is in the studio");
   await expect(page.locator(".untested-banner")).toBeHidden();
   await expect(page.locator("#band-chip")).toBeHidden();
+  await expect(page.locator("#menu-btn")).toBeVisible();
+  await expect(page.locator("#menu-btn")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#atelier-menu")).toBeHidden();
+  await expect(page.locator("#star-count")).toContainText(/Stars/i);
+  await minTarget(page, "#menu-btn");
+  await openStudioMenu(page);
   await expect(page.locator("#home-btn-top")).toContainText(/Home/i);
   await expect(page.locator("#quiet-btn")).toContainText(/Sound/i);
-  await expect(page.locator("#star-count")).toContainText(/Stars/i);
   const homeBg = await page.locator("#home-btn-top").evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(homeBg, "Home is not saturated cobalt").not.toMatch(/47,\s*95,\s*138/);
+  await minTarget(page, "#home-btn-top");
+  await minTarget(page, "#quiet-btn");
+  await page.locator("#menu-btn").click();
+  await expect(page.locator("#atelier-menu")).toBeHidden();
+  await expect(page.locator("#menu-btn")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(".kicker").first()).toContainText(/Sunlit Atelier/i);
   const kickerSize = await page.locator(".kicker").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(kickerSize).toBeGreaterThanOrEqual(12);
@@ -80,6 +102,10 @@ test("standalone art shows a band picker, then the atelier on a phone", async ({
     els.map((el) => getComputedStyle(el).getPropertyValue("--swatch").trim())
   );
   expect(new Set(swatches).size).toBe(6);
+  const blurbWeight = await page.locator(".band-pick button span").first().evaluate((el) => getComputedStyle(el).fontWeight);
+  expect(Number(blurbWeight), "mobile band blurb is lighter than the title").toBeLessThanOrEqual(500);
+  const titleWeight = await page.locator(".band-pick button strong").first().evaluate((el) => getComputedStyle(el).fontWeight);
+  expect(Number(titleWeight)).toBeGreaterThanOrEqual(600);
   const stack = await page.locator(".band-pick").boundingBox();
   expect(stack.height, "band stack is tighter than the 1041px uniform pile").toBeLessThan(720);
   await minTarget(page, "[data-band]");
@@ -90,12 +116,50 @@ test("standalone art shows a band picker, then the atelier on a phone", async ({
   await page.locator('[data-band="toddler"]').click();
   await expect(page.locator("h1")).toContainText("Harbor Studio");
   await expect(page.locator(".card").first()).toBeVisible();
-  await expect(page.locator(".atelier-hero")).toBeVisible();
+  await expect(page.locator(".atelier-hero")).toBeHidden();
+  await expect(page.locator(".hero img")).toBeVisible();
+  await expect(page.locator(".extras-fold")).toBeVisible();
+  await expect(page.locator(".extras-fold")).not.toHaveAttribute("open");
   await minTarget(page, ".card");
+  await minTarget(page, "#menu-btn");
+  await openStudioMenu(page);
   await minTarget(page, "#home-btn-top");
   await minTarget(page, "#quiet-btn");
   await noHorizontalOverflow(page);
+  await page.locator("#menu-btn").click();
+  await page.screenshot({ path: "/opt/cursor/artifacts/art-r2-mobile.png", fullPage: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/art-mobile-390x844.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("390 hamburger toggles studio controls with no horizontal scroll", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/art/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator("#menu-btn")).toBeVisible();
+  await expect(page.locator("#atelier-menu")).toBeHidden();
+  await expect(page.locator("#star-count")).toBeVisible();
+  await expect(page.locator(".atelier-hero")).toBeHidden();
+  await expect(page.locator("h1")).toBeVisible();
+  await minTarget(page, "#menu-btn");
+  await noHorizontalOverflow(page);
+
+  await page.locator("#menu-btn").click();
+  await expect(page.locator("#menu-btn")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#atelier-menu")).toBeVisible();
+  await expect(page.locator("#home-btn-top")).toBeVisible();
+  await expect(page.locator("#quiet-btn")).toBeVisible();
+  await expect(page.locator("#band-chip")).toBeVisible();
+  await minTarget(page, "#home-btn-top");
+  await minTarget(page, "#quiet-btn");
+  await minTarget(page, "#band-chip");
+  await noHorizontalOverflow(page);
+
+  await page.locator("#menu-btn").click();
+  await expect(page.locator("#menu-btn")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#atelier-menu")).toBeHidden();
+  await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });
 
@@ -129,10 +193,14 @@ test("desktop studio uses two columns and stays on screen", async ({ page }) => 
   await expect(page.locator(".grid.two")).toBeVisible();
   const cols = await page.locator(".grid.two").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
+  await expect(page.locator("#menu-btn")).toBeHidden();
+  await expect(page.locator("#home-btn-top")).toBeVisible();
+  await expect(page.locator("#quiet-btn")).toBeVisible();
+  await expect(page.locator(".atelier-hero")).toBeHidden();
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/art-desktop-1280x800.png", fullPage: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/art-r1-desktop.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/art-r2-desktop.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
@@ -193,6 +261,7 @@ test("standalone quiet button reports data-app-quiet", async ({ page }) => {
   onErrors(page, errors);
   await page.goto(BASE + "apps/art/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator("html")).toHaveAttribute("data-app-quiet", "0");
+  await openStudioMenu(page);
   await page.locator("#quiet-btn").click();
   await expect(page.locator("html")).toHaveAttribute("data-app-quiet", "1");
   const stored = await page.evaluate(() => ({
@@ -203,6 +272,7 @@ test("standalone quiet button reports data-app-quiet", async ({ page }) => {
   expect(stored.mute).toBe("1");
   expect(stored.quiet).toBe("1");
   expect(stored.engine).toBe(true);
+  await openStudioMenu(page);
   await page.locator("#quiet-btn").click();
   await expect(page.locator("html")).toHaveAttribute("data-app-quiet", "0");
   expect(errors).toEqual([]);

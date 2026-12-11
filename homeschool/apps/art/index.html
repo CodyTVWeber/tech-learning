@@ -13,23 +13,29 @@
   <div class="atelier">
     <p class="untested-banner" role="note">Untested, awaiting parent test.</p>
     <header class="atelier-bar">
-      <button type="button" class="ink-btn" id="home-btn-top">
-        <svg viewBox="0 0 64 64" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M32 10L8 30h6v24h16V38h4v16h16V30h6z"/></svg>
-        <span class="ink-label">Home</span>
+      <button type="button" class="ink-btn menu-btn" id="menu-btn" aria-expanded="false" aria-controls="atelier-menu" aria-haspopup="true" aria-label="Studio menu">
+        <svg viewBox="0 0 64 64" width="18" height="18" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" aria-hidden="true"><path d="M12 18h40M12 32h40M12 46h40"/></svg>
+        <span class="ink-label">Menu</span>
       </button>
       <div class="brand">
         <strong>Harbor Studio</strong>
         <span>Look, mix, then paper</span>
       </div>
-      <button type="button" class="chip" id="band-chip" hidden>Band</button>
       <span class="score" id="star-count" title="Stars collected">
         <span class="score-label">Stars</span>
         <span class="score-num">0</span>
       </span>
-      <button type="button" class="ink-btn" id="quiet-btn" aria-label="Sound is on">
-        <svg viewBox="0 0 64 64" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M10 24h12l14-12v40L22 40H10zM44 24c4 4 6 8 6 8s-2 4-6 8"/></svg>
-        <span class="ink-label">Sound</span>
-      </button>
+      <nav id="atelier-menu" class="atelier-menu" aria-label="Studio controls" hidden>
+        <button type="button" class="ink-btn" id="home-btn-top">
+          <svg viewBox="0 0 64 64" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M32 10L8 30h6v24h16V38h4v16h16V30h6z"/></svg>
+          <span class="ink-label">Home</span>
+        </button>
+        <button type="button" class="chip" id="band-chip" hidden>Band</button>
+        <button type="button" class="ink-btn" id="quiet-btn" aria-label="Sound is on">
+          <svg viewBox="0 0 64 64" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M10 24h12l14-12v40L22 40H10zM44 24c4 4 6 8 6 8s-2 4-6 8"/></svg>
+          <span class="ink-label">Sound</span>
+        </button>
+      </nav>
     </header>
     <div class="atelier-hero" aria-hidden="true">
       <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMin meet" focusable="false">
