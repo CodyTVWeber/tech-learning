@@ -2,8 +2,8 @@
   "id": "history",
   "title": "Time-Travel Train",
   "shortTitle": "History",
-  "theme": "time-travel train",
-  "version": "1",
+  "theme": "time-travel train · chronicle archive desk",
+  "version": "2",
   "files": [
     "index.html",
     "css/train.css",
