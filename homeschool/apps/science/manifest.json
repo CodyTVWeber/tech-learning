@@ -3,8 +3,8 @@
   "short_name": "Field Expedition",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f3ead3",
-  "theme_color": "#5a3824",
+  "background_color": "#f2eee4",
+  "theme_color": "#3a4540",
   "icons": [
     {
       "src": "images/ui/mark.svg",

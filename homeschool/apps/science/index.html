@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#5a3824">
+  <meta name="theme-color" content="#3a4540">
   <meta name="description" content="Naturalist's Field Expedition — original science walks, specimen cards, and safe home labs.">
   <title>Field Expedition · Science</title>
   <link rel="icon" href="images/ui/mark.svg" type="image/svg+xml">
@@ -13,11 +13,10 @@
 <body>
   <a class="skip" href="#main">Skip to trail</a>
   <div class="app" id="app">
-    <div class="spine" aria-hidden="true"><div class="holes"><span></span><span></span><span></span><span></span></div></div>
     <p class="untested-banner" role="status">Untested, awaiting parent test.</p>
     <header class="mast">
-      <img class="mark" src="images/ui/mark.svg" alt="">
-      <div>
+      <div class="mast-copy">
+        <p class="kicker">Herbarium bench</p>
         <h1>Field Expedition</h1>
         <p>Science · God's design</p>
       </div>
@@ -28,6 +27,42 @@
         <button type="button" class="quiet" data-act="nav" data-id="picker">Trail</button>
       </div>
     </header>
+    <div class="field-hero" aria-hidden="true">
+      <svg viewBox="0 0 720 200" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <defs>
+          <linearGradient id="bench" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4e5d54"/>
+            <stop offset="1" stop-color="#2f3b36"/>
+          </linearGradient>
+          <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f6f1e6"/>
+            <stop offset="1" stop-color="#e7e0d0"/>
+          </linearGradient>
+          <radialGradient id="lamp" cx="50%" cy="0%" r="70%">
+            <stop offset="0" stop-color="#d7e4c4" stop-opacity="0.55"/>
+            <stop offset="1" stop-color="#3a4540" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="720" height="200" fill="url(#bench)"/>
+        <rect width="720" height="200" fill="url(#lamp)"/>
+        <g class="field-hero-book">
+          <rect x="86" y="38" width="548" height="148" rx="10" fill="#5c6b3a"/>
+          <rect x="98" y="50" width="254" height="124" rx="4" fill="url(#page)"/>
+          <rect x="368" y="50" width="254" height="124" rx="4" fill="url(#page)"/>
+          <rect x="348" y="46" width="24" height="132" fill="#4a5830"/>
+          <path d="M140 78 h170 M140 96 h150 M140 114 h160 M140 132 h120" stroke="#4a584e" stroke-width="1.4" opacity="0.45"/>
+          <g class="field-hero-leaf">
+            <path d="M430 86 C448 70 478 72 490 90 C508 72 538 86 528 112 C548 118 538 146 508 140 C492 158 452 150 448 126 C428 128 414 108 430 86 Z" fill="#3d6b45"/>
+            <path d="M488 90 L496 148" stroke="#2a4530" stroke-width="2" fill="none"/>
+          </g>
+          <g class="field-hero-lens">
+            <circle cx="560" cy="78" r="34" fill="none" stroke="#3d8a78" stroke-width="8"/>
+            <circle cx="560" cy="78" r="26" fill="#cfe4dc" fill-opacity="0.35"/>
+            <rect x="582" y="98" width="10" height="36" rx="3" transform="rotate(38 582 98)" fill="#8a4a32"/>
+          </g>
+        </g>
+      </svg>
+    </div>
     <nav class="tabs" aria-label="Field posts">
       <button type="button" data-act="nav" data-view="camp" data-id="camp">Map</button>
       <button type="button" data-act="nav" data-view="habitats" data-id="habitats">Habitats</button>
@@ -91,7 +126,7 @@
       <section class="view" id="view-magnify">
         <p class="kicker">Hand lens</p>
         <h2>Look closer</h2>
-        <p class="lede">Drag a finger across the plate. The brass ring enlarges the ink.</p>
+        <p class="lede">Drag a finger across the plate. The copper lens enlarges the ink.</p>
         <div class="magnify-wrap" id="mag-wrap">
           <img id="mag-pic" class="hero-plate" src="images/specimens/oak-leaf.svg" alt="Plate under a hand lens">
           <div class="lens" id="lens" aria-hidden="true"></div>
@@ -101,7 +136,7 @@
       </section>
 
       <section class="view" id="view-lab">
-        <p class="kicker">Lab tent</p>
+        <p class="kicker">Lab bench</p>
         <h2>Safe home experiments</h2>
         <p class="lede">Print the steps. Ask a grown-up when the card says so. Toner-light sheets live in the printables folder.</p>
         <p><a class="btn" href="printables/experiments.html">Open all printable labs</a></p>
@@ -109,7 +144,7 @@
       </section>
 
       <section class="view" id="view-exp">
-        <p><button type="button" data-act="nav" data-id="lab">← Lab tent</button></p>
+        <p><button type="button" data-act="nav" data-id="lab">← Lab bench</button></p>
         <div id="exp-detail"></div>
       </section>
 

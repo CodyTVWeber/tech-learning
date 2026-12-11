@@ -1,6 +1,6 @@
 # Science — Field Expedition
 
-Theme: naturalist's field expedition (ink plates, kraft journal, specimen tin, hand lens, lab tent). Distinct from pirate math and garden reading.
+Theme: naturalist's field expedition — herbarium notebook on a slate lab bench (olive canvas tape, verdigris lens, pressed-leaf stamps). Distinct from Drum Line Shed (maple/steel), Treasure Voyage (abyss/brass), and Garden reading (sunlit letterpress desk).
 
 Band via `?band=` or `hs.band`. If neither is set, a trail picker. Allowed: `baby | toddler | preschool | early | primary | upper`. No grade labels, no exact ages, no family names.
 
