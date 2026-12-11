@@ -1,4 +1,4 @@
-const CACHE = "hs-singing-v4";
+const CACHE = "hs-singing-v5";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     fetch("assets.json")

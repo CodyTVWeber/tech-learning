@@ -47,11 +47,11 @@ async function noClip(page) {
 async function minTarget(page, selector) {
   const loc = page.locator(selector).first();
   await expect(loc, selector).toBeVisible();
-  const box = await loc.boundingBox();
-  expect(box, selector).toBeTruthy();
-  expect(box.height, selector + " height").toBeGreaterThanOrEqual(56);
-  expect(box.width, selector + " width").toBeGreaterThanOrEqual(56);
-  return box;
+  await expect.poll(async () => {
+    const box = await loc.boundingBox();
+    return box && box.height >= 56 && box.width >= 56 ? box : null;
+  }, { message: selector + " 56px target" }).toBeTruthy();
+  return loc.boundingBox();
 }
 
 async function openMenu(page) {
@@ -89,6 +89,26 @@ test("standalone singing shows a band picker, then the loft on a phone", async (
   await expect(page.locator(".loft-hero .caption")).toContainText(/A loft for finding your voice/i);
   await expect(page.locator(".staff-row")).toHaveCount(6);
   await expect(page.locator(".clef")).toBeVisible();
+  const clef = await page.locator(".clef").evaluate((el) => {
+    const path = el.querySelector("path");
+    const box = el.getBoundingClientRect();
+    return {
+      fill: path.getAttribute("fill"),
+      stroke: path.getAttribute("stroke"),
+      len: (path.getAttribute("d") || "").length,
+      ratio: box.width / box.height
+    };
+  });
+  expect(clef.fill).toBe("currentColor");
+  expect(clef.stroke === null || clef.stroke === "none" || clef.stroke === "").toBeTruthy();
+  expect(clef.len).toBeGreaterThan(400);
+  expect(clef.ratio).toBeGreaterThan(0.3);
+  expect(clef.ratio).toBeLessThan(0.48);
+  await expect(page.locator(".loft-hero svg .pipe-body")).toHaveCount(5);
+  await expect(page.locator(".loft-hero svg .pipe-mouth")).toHaveCount(5);
+  await expect(page.locator(".loft-hero svg .lantern")).toBeVisible();
+  await expect(page.locator(".loft-hero svg .score-card")).toBeVisible();
+  await expect(page.locator(".loft-hero svg .riser-front")).toHaveCount(3);
   const art = await page.locator(".loft-hero-art").boundingBox();
   const caption = await page.locator(".loft-hero .caption").boundingBox();
   expect(caption.y, "caption sits below the loft drawing").toBeGreaterThanOrEqual(art.y + art.height - 1);
@@ -107,6 +127,8 @@ test("standalone singing shows a band picker, then the loft on a phone", async (
   await expect(page.locator("[data-band='toddler']")).toBeVisible();
   await noHorizontalOverflow(page);
   await noClip(page);
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/singing-r3-mobile.png", fullPage: false });
 
   await page.locator("[data-band='toddler']").click();
   await expect(page.locator("h1")).toContainText("Choir Loft");
@@ -120,7 +142,6 @@ test("standalone singing shows a band picker, then the loft on a phone", async (
   await noHorizontalOverflow(page);
   await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/singing-r2-mobile.png", fullPage: false });
   await page.screenshot({ path: "/opt/cursor/artifacts/singing-mobile-390x844.png", fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -205,7 +226,7 @@ test("desktop loft uses two home tiles and stays on screen", async ({ page }) =>
   await noHorizontalOverflow(page);
   await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/singing-r2-desktop.png", fullPage: false });
+  await page.screenshot({ path: "/opt/cursor/artifacts/singing-r3-desktop.png", fullPage: false });
 
   await page.goto(BASE + "apps/singing/index.html?band=primary", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Choir Loft");

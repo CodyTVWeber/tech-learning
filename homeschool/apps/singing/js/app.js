@@ -17,7 +17,14 @@
   const appEl = $("#app");
 
   function hashScreen() { return (location.hash || "#home").replace("#", "") || "home"; }
-  function go(s) { location.hash = s; render(); window.scrollTo(0, 0); }
+  let applyingHash = false;
+  function go(s) {
+    applyingHash = true;
+    location.hash = s;
+    applyingHash = false;
+    render();
+    window.scrollTo(0, 0);
+  }
   function load() {
     try { return JSON.parse(localStorage.getItem(progressKey()) || "{}") || {}; } catch (e) { return {}; }
   }
@@ -75,67 +82,192 @@
     return url(SINGING.images[k] || SINGING.images.forest);
   }
 
-  const CLEF_SVG = `<svg class="clef" viewBox="0 0 28 100" aria-hidden="true" focusable="false">
-      <path fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"
-        d="M15.2 7.2
-           C18.6 24.5 6.2 32.5 7.4 53
-           C8.4 69.5 19.8 74.2 22.6 62.2
-           C24.8 52.4 14.2 50.6 11.6 60.4
-           C9.2 69.8 16.4 77.2 23 76.4
-           M15.2 7.2
-           C13.6 2.8 10.4 4.2 11.6 10.8
-           M17.8 84.5
-           C10.4 86.2 8.2 78.6 14.4 75.2"/>
-      <circle cx="11.2" cy="90.6" r="3.6" fill="currentColor"/>
+  // Public-domain engraved G-clef (Wikimedia GClef.svg; ineligible for copyright).
+  const G_CLEF_D = "m12.049 3.5296c0.305 3.1263-2.019 5.6563-4.0772 7.7014-0.9349 0.897-0.155 0.148-0.6437 0.594-0.1022-0.479-0.2986-1.731-0.2802-2.11 0.1304-2.6939 2.3198-6.5875 4.2381-8.0236 0.309 0.5767 0.563 0.6231 0.763 1.8382zm0.651 16.142c-1.232-0.906-2.85-1.144-4.3336-0.885-0.1913-1.255-0.3827-2.51-0.574-3.764 2.3506-2.329 4.9066-5.0322 5.0406-8.5394 0.059-2.232-0.276-4.6714-1.678-6.4836-1.7004 0.12823-2.8995 2.156-3.8019 3.4165-1.4889 2.6705-1.1414 5.9169-0.57 8.7965-0.8094 0.952-1.9296 1.743-2.7274 2.734-2.3561 2.308-4.4085 5.43-4.0046 8.878 0.18332 3.334 2.5894 6.434 5.8702 7.227 1.2457 0.315 2.5639 0.346 3.8241 0.099 0.2199 2.25 1.0266 4.629 0.0925 6.813-0.7007 1.598-2.7875 3.004-4.3325 2.192-0.5994-0.316-0.1137-0.051-0.478-0.252 1.0698-0.257 1.9996-1.036 2.26-1.565 0.8378-1.464-0.3998-3.639-2.1554-3.358-2.262 0.046-3.1904 3.14-1.7356 4.685 1.3468 1.52 3.833 1.312 5.4301 0.318 1.8125-1.18 2.0395-3.544 1.8325-5.562-0.07-0.678-0.403-2.67-0.444-3.387 0.697-0.249 0.209-0.059 1.193-0.449 2.66-1.053 4.357-4.259 3.594-7.122-0.318-1.469-1.044-2.914-2.302-3.792zm0.561 5.757c0.214 1.991-1.053 4.321-3.079 4.96-0.136-0.795-0.172-1.011-0.2626-1.475-0.4822-2.46-0.744-4.987-1.116-7.481 1.6246-0.168 3.4576 0.543 4.0226 2.184 0.244 0.577 0.343 1.197 0.435 1.812zm-5.1486 5.196c-2.5441 0.141-4.9995-1.595-5.6343-4.081-0.749-2.153-0.5283-4.63 0.8207-6.504 1.1151-1.702 2.6065-3.105 4.0286-4.543 0.183 1.127 0.366 2.254 0.549 3.382-2.9906 0.782-5.0046 4.725-3.215 7.451 0.5324 0.764 1.9765 2.223 2.7655 1.634-1.102-0.683-2.0033-1.859-1.8095-3.227-0.0821-1.282 1.3699-2.911 2.6513-3.198 0.4384 2.869 0.9413 6.073 1.3797 8.943-0.5054 0.1-1.0211 0.143-1.536 0.143z";
+
+  const CLEF_SVG = `<svg class="clef" viewBox="0 0 15.186 40.768" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="${G_CLEF_D}"/>
     </svg>`;
 
+  function organPipe(x, top, w, h) {
+    const foot = Math.min(24, Math.round(h * 0.2));
+    const mouthH = 11;
+    const mouthY = top + h - foot - mouthH - 2;
+    const cx = x + w / 2;
+    const shineW = Math.max(1.8, +(w * 0.16).toFixed(1));
+    const rx = Math.max(2, +(w * 0.16).toFixed(1));
+    return `<g class="pipe">
+      <path class="pipe-foot" d="M${x + 1.5} ${top + h - foot} L${cx} ${top + h} L${x + w - 1.5} ${top + h - foot} Z" fill="url(#loft-pipe-foot)"/>
+      <rect class="pipe-body" x="${x}" y="${top}" width="${w}" height="${h - foot}" rx="${rx}" fill="url(#loft-pipe)"/>
+      <rect class="pipe-shine" x="${x + 1.6}" y="${top + 6}" width="${shineW}" height="${h - foot - 18}" rx="0.8" fill="#eef3f8" opacity="0.38"/>
+      <rect x="${x + w - 3}" y="${top + 8}" width="1.4" height="${h - foot - 22}" rx="0.6" fill="#0c121c" opacity="0.32"/>
+      <ellipse cx="${cx}" cy="${top + 2.2}" rx="${w / 2 - 0.4}" ry="2.6" fill="#cfd8e6"/>
+      <ellipse cx="${cx}" cy="${top + 1.4}" rx="${w / 2 - 2}" ry="1.5" fill="#1a2438" opacity="0.5"/>
+      <rect class="pipe-mouth" x="${x + 1.8}" y="${mouthY}" width="${w - 3.6}" height="${mouthH}" rx="1.2" fill="#12192a"/>
+      <path d="M${x + 2} ${mouthY + 3.2}h${w - 4}" stroke="#e2c08a" stroke-width="0.7" opacity="0.55"/>
+      <path d="M${x + 2} ${mouthY + mouthH - 2}h${w - 4}" stroke="#8aa0b8" stroke-width="0.6" opacity="0.35"/>
+    </g>`;
+  }
+
   function loftHero(caption) {
+    const pipes = [
+      organPipe(40, 42, 14, 112),
+      organPipe(58, 30, 16, 124),
+      organPipe(80, 16, 20, 138),
+      organPipe(106, 30, 16, 124),
+      organPipe(128, 42, 14, 112)
+    ].join("");
     return `<figure class="loft-hero">
       <div class="loft-hero-art">
       <svg viewBox="0 0 720 200" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">
         <defs>
           <linearGradient id="loft-wall" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#24324c"/>
-            <stop offset="1" stop-color="#12192a"/>
+            <stop offset="0" stop-color="#2a3a56"/>
+            <stop offset="0.45" stop-color="#1a2438"/>
+            <stop offset="1" stop-color="#0e1420"/>
           </linearGradient>
-          <radialGradient id="loft-lamp" cx="50%" cy="0%" r="70%">
-            <stop offset="0" stop-color="#f0c060" stop-opacity="0.55"/>
-            <stop offset="0.45" stop-color="#e0a03a" stop-opacity="0.18"/>
+          <linearGradient id="loft-wall-side" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#0c121c" stop-opacity="0.55"/>
+            <stop offset="0.22" stop-color="#0c121c" stop-opacity="0"/>
+            <stop offset="0.78" stop-color="#0c121c" stop-opacity="0"/>
+            <stop offset="1" stop-color="#0c121c" stop-opacity="0.5"/>
+          </linearGradient>
+          <radialGradient id="loft-lamp" cx="50%" cy="8%" r="62%">
+            <stop offset="0" stop-color="#f7ecd0" stop-opacity="0.42"/>
+            <stop offset="0.28" stop-color="#f0c060" stop-opacity="0.28"/>
+            <stop offset="0.62" stop-color="#e0a03a" stop-opacity="0.1"/>
             <stop offset="1" stop-color="#1a2438" stop-opacity="0"/>
           </radialGradient>
-          <linearGradient id="loft-maple" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="loft-pipe" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#d7e0ec"/>
+            <stop offset="0.16" stop-color="#9aabc0"/>
+            <stop offset="0.48" stop-color="#5a6e88"/>
+            <stop offset="0.8" stop-color="#2a3c58"/>
+            <stop offset="1" stop-color="#141c28"/>
+          </linearGradient>
+          <linearGradient id="loft-pipe-foot" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#6a7e96"/>
+            <stop offset="1" stop-color="#1a2438"/>
+          </linearGradient>
+          <linearGradient id="loft-chest" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e2c08a"/>
+            <stop offset="0.35" stop-color="#c48a4a"/>
+            <stop offset="1" stop-color="#6e4220"/>
+          </linearGradient>
+          <linearGradient id="loft-tread" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f0d8a8"/>
+            <stop offset="0.55" stop-color="#e2c08a"/>
+            <stop offset="1" stop-color="#c48a4a"/>
+          </linearGradient>
+          <linearGradient id="loft-riser" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c48a4a"/>
+            <stop offset="0.4" stop-color="#8a5a2e"/>
+            <stop offset="1" stop-color="#4a3218"/>
+          </linearGradient>
+          <linearGradient id="loft-paper" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fbf6ea"/>
+            <stop offset="1" stop-color="#e4d8c0"/>
+          </linearGradient>
+          <linearGradient id="loft-frame" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#e2c08a"/>
             <stop offset="1" stop-color="#8a5a2e"/>
           </linearGradient>
-          <linearGradient id="loft-paper" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#f4efe4"/>
-            <stop offset="1" stop-color="#e8dfcc"/>
+          <linearGradient id="loft-brass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f0d8a8"/>
+            <stop offset="0.45" stop-color="#c48a4a"/>
+            <stop offset="1" stop-color="#6e4220"/>
           </linearGradient>
+          <radialGradient id="loft-glass" cx="42%" cy="28%" r="78%">
+            <stop offset="0" stop-color="#f7ecd0" stop-opacity="0.92"/>
+            <stop offset="0.45" stop-color="#f0c060" stop-opacity="0.72"/>
+            <stop offset="1" stop-color="#c48a4a" stop-opacity="0.4"/>
+          </radialGradient>
+          <radialGradient id="loft-pool" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#f0c060" stop-opacity="0.28"/>
+            <stop offset="1" stop-color="#f0c060" stop-opacity="0"/>
+          </radialGradient>
         </defs>
         <rect width="720" height="200" fill="url(#loft-wall)"/>
+        <g class="loft-masonry" stroke="#e2c08a" stroke-width="0.7" opacity="0.12" fill="none">
+          <path d="M184 36 h80 M184 52 h80 M184 68 h80 M264 44 h72 M264 60 h72"/>
+          <path d="M480 36 h80 M480 52 h80 M480 68 h80 M456 44 h72 M456 60 h72"/>
+        </g>
+        <path class="loft-arch" d="M198 168 Q360 28 522 168" fill="none" stroke="#1a2438" stroke-width="18" opacity="0.35"/>
+        <path d="M206 168 Q360 44 514 168" fill="none" stroke="#e2c08a" stroke-width="1.3" opacity="0.28"/>
+        <path d="M218 168 Q360 58 502 168" fill="none" stroke="#e2c08a" stroke-width="0.7" opacity="0.18"/>
         <rect width="720" height="200" fill="url(#loft-lamp)"/>
-        <g fill="#2a3c58">
-          <rect x="42" y="38" width="14" height="118" rx="3"/>
-          <rect x="62" y="28" width="16" height="128" rx="3"/>
-          <rect x="84" y="18" width="18" height="138" rx="3"/>
-          <rect x="108" y="28" width="16" height="128" rx="3"/>
-          <rect x="130" y="38" width="14" height="118" rx="3"/>
+        <rect width="720" height="200" fill="url(#loft-wall-side)"/>
+        <g class="loft-beam">
+          <rect x="0" y="0" width="720" height="16" fill="#2a1c10"/>
+          <rect x="0" y="6" width="720" height="12" fill="#4a3218"/>
+          <path d="M0 6 H720" stroke="#e2c08a" stroke-width="1.1" opacity="0.4"/>
+          <path d="M0 18 H720" stroke="#1a1208" stroke-width="1.6"/>
+          <circle cx="96" cy="12" r="1.7" fill="#e2c08a"/><circle cx="240" cy="12" r="1.7" fill="#e2c08a"/>
+          <circle cx="480" cy="12" r="1.7" fill="#e2c08a"/><circle cx="624" cy="12" r="1.7" fill="#e2c08a"/>
         </g>
-        <g fill="#c48a4a">
-          <rect x="36" y="148" width="116" height="10" rx="2"/>
-          <ellipse cx="94" cy="164" rx="58" ry="8"/>
+        <g class="organ-case">
+          <rect x="26" y="22" width="136" height="132" rx="3" fill="#161e2c"/>
+          <path d="M22 28 h144 l-5 9 H27 Z" fill="url(#loft-chest)"/>
+          <rect x="26" y="36" width="8" height="118" fill="#4a3218"/>
+          <rect x="154" y="36" width="8" height="118" fill="#3a2814"/>
+          <path d="M30 40 v110 M158 40 v110" stroke="#e2c08a" stroke-width="0.7" opacity="0.28"/>
+          ${pipes}
+          <rect x="30" y="148" width="128" height="16" rx="2" fill="url(#loft-chest)"/>
+          <rect x="30" y="148" width="128" height="4" fill="#f0d8a8" opacity="0.28"/>
+          <path d="M40 156 h108 M40 160 h108" stroke="#6e4220" stroke-width="0.8" opacity="0.55"/>
+          <ellipse cx="94" cy="168" rx="60" ry="7" fill="#0c121c" opacity="0.4"/>
         </g>
-        <path d="M220 168 L500 168 L548 198 L172 198 Z" fill="url(#loft-maple)"/>
-        <path d="M248 148 L472 148 L508 168 L212 168 Z" fill="#c48a4a"/>
-        <path d="M276 130 L444 130 L472 148 L248 148 Z" fill="#e2c08a"/>
-        <g>
-          <rect x="528" y="62" width="132" height="92" rx="8" fill="url(#loft-paper)"/>
-          <path d="M548 86 h92 M548 102 h92 M548 118 h92 M548 134 h92" stroke="#2a241c" stroke-width="1.4" opacity="0.45"/>
-          <ellipse cx="568" cy="116" rx="8" ry="6" fill="#1a2438" transform="rotate(-18 568 116)"/>
-          <path d="M574 116 L574 86" stroke="#1a2438" stroke-width="2"/>
+        <g class="risers">
+          <ellipse class="lamp-pool" cx="360" cy="138" rx="96" ry="18" fill="url(#loft-pool)"/>
+          <path class="riser-tread" d="M220 168 L500 168 L518 178 L202 178 Z" fill="url(#loft-tread)"/>
+          <path d="M202 178 L518 178 L524 182 L196 182 Z" fill="#8a5a2e"/>
+          <path class="riser-front" d="M196 182 L524 182 L548 198 L172 198 Z" fill="url(#loft-riser)"/>
+          <path d="M208 188 H512 M200 193 H528" stroke="#6e4220" stroke-width="0.8" opacity="0.45"/>
+          <path d="M220 168 L500 168" stroke="#f7ecd0" stroke-width="1.1" opacity="0.45"/>
+          <path class="riser-tread" d="M248 148 L472 148 L490 158 L230 158 Z" fill="url(#loft-tread)"/>
+          <path d="M230 158 L490 158 L496 162 L224 162 Z" fill="#8a5a2e"/>
+          <path class="riser-front" d="M224 162 L496 162 L508 168 L212 168 Z" fill="url(#loft-riser)"/>
+          <path d="M238 165 H482" stroke="#6e4220" stroke-width="0.7" opacity="0.4"/>
+          <path d="M248 148 L472 148" stroke="#f7ecd0" stroke-width="1" opacity="0.5"/>
+          <path class="riser-tread" d="M276 128 L444 128 L458 138 L262 138 Z" fill="url(#loft-tread)"/>
+          <path d="M262 138 L458 138 L464 142 L256 142 Z" fill="#8a5a2e"/>
+          <path class="riser-front" d="M256 142 L464 142 L472 148 L248 148 Z" fill="url(#loft-riser)"/>
+          <path d="M276 128 L444 128" stroke="#f7ecd0" stroke-width="1" opacity="0.55"/>
         </g>
-        <circle cx="360" cy="22" r="10" fill="#f0c060"/>
-        <path d="M360 32 L352 46 L368 46 Z" fill="#e0a03a"/>
+        <g class="lantern">
+          <path d="M360 18 v10" stroke="#c48a4a" stroke-width="1.7"/>
+          <circle cx="360" cy="22" r="1.8" fill="#e2c08a"/>
+          <circle cx="360" cy="28" r="1.8" fill="#e2c08a"/>
+          <path d="M344 36 L360 26 L376 36 L371 42 L349 42 Z" fill="url(#loft-brass)"/>
+          <path d="M349 42 L371 42 L378 72 L342 72 Z" fill="url(#loft-glass)"/>
+          <path d="M360 42 V72 M351 50 H369 M349 60 H371" stroke="#8a5a2e" stroke-width="0.9" opacity="0.65"/>
+          <path d="M349 42 L371 42 L378 72 L342 72 Z" fill="none" stroke="#c48a4a" stroke-width="1.8"/>
+          <ellipse cx="360" cy="56" rx="5.2" ry="9" fill="#f0c060"/>
+          <ellipse cx="360" cy="58" rx="2.2" ry="5" fill="#fbf6ea"/>
+          <path d="M342 72 L378 72 L373 78 L347 78 Z" fill="url(#loft-brass)"/>
+        </g>
+        <g class="score-card">
+          <rect x="534" y="68" width="132" height="92" rx="6" fill="#0c121c" opacity="0.42"/>
+          <rect x="528" y="60" width="132" height="92" rx="6" fill="url(#loft-frame)"/>
+          <rect x="534" y="66" width="120" height="80" rx="3" fill="url(#loft-paper)"/>
+          <rect x="538" y="70" width="112" height="72" rx="2" fill="none" stroke="#2a241c" stroke-width="0.7" opacity="0.32"/>
+          <g class="score-staff" stroke="#2a241c" stroke-width="0.9" opacity="0.5" fill="none">
+            <path d="M548 86 h92 M548 98 h92 M548 110 h92 M548 122 h92 M548 134 h92"/>
+          </g>
+          <path d="M548 86 v48 M640 86 v48" stroke="#2a241c" stroke-width="1.15" opacity="0.7"/>
+          <g transform="translate(550 91.2) scale(1.22)">
+            <path fill="#1a2438" d="${G_CLEF_D}"/>
+          </g>
+          <g fill="#1a2438" stroke="#1a2438">
+            <ellipse cx="590" cy="122" rx="5.4" ry="3.8" transform="rotate(-18 590 122)" stroke="none"/>
+            <path d="M594.8 122 v-26" stroke-width="1.35" fill="none"/>
+            <ellipse cx="608" cy="110" rx="5.4" ry="3.8" transform="rotate(-18 608 110)" stroke="none"/>
+            <path d="M612.8 110 v-26" stroke-width="1.35" fill="none"/>
+            <ellipse cx="626" cy="98" rx="5.4" ry="3.8" transform="rotate(-18 626 98)" stroke="none"/>
+            <path d="M630.8 98 v-26" stroke-width="1.35" fill="none"/>
+            <path d="M594.8 96 L630.8 72" stroke-width="3.1" stroke-linecap="square" fill="none"/>
+          </g>
+        </g>
       </svg>
       </div>
       ${caption ? `<figcaption class="caption">${caption}</figcaption>` : ""}
@@ -733,7 +865,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") setMenu(false);
   });
-  window.addEventListener("hashchange", render);
+  window.addEventListener("hashchange", () => { if (!applyingHash) render(); });
   if (document.documentElement.dataset.runner !== "1" && "serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
