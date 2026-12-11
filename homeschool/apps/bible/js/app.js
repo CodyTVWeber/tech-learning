@@ -153,9 +153,18 @@
           <rect x="346" y="32" width="28" height="120" rx="2" fill="#8a6a32"/>
           <rect x="118" y="46" width="224" height="92" rx="2" fill="none" stroke="url(#desk-gold)" stroke-width="1.4"/>
           <rect x="378" y="46" width="224" height="92" rx="2" fill="none" stroke="url(#desk-gold)" stroke-width="1.4"/>
-          <path d="M132 78 C138 54 168 50 176 78 C186 56 214 62 208 86 C224 92 214 122 184 116 C170 132 140 124 136 102 C122 104 124 86 132 78 Z" fill="#3f4a32"/>
-          <path d="M186 64 L190 118" stroke="#2c261c" stroke-width="1.4" fill="none"/>
-          <path d="M198 70 h124 M198 84 h112 M198 98 h118 M198 112 h90" stroke="#4a4034" stroke-width="1.35" opacity="0.5"/>
+          <g fill="#3f4a32">
+            <path d="M132 118 C136 94 138 74 146 52" fill="none" stroke="#3f4a32" stroke-width="1.55" stroke-linecap="round"/>
+            <ellipse cx="138" cy="64" rx="7.2" ry="3.1" transform="rotate(-48 138 64)"/>
+            <ellipse cx="152" cy="60" rx="7.6" ry="3.2" transform="rotate(44 152 60)" fill="#536142"/>
+            <ellipse cx="136" cy="82" rx="8" ry="3.3" transform="rotate(-42 136 82)"/>
+            <ellipse cx="154" cy="78" rx="7.2" ry="3" transform="rotate(38 154 78)" fill="#4a5840"/>
+            <ellipse cx="140" cy="100" rx="6.8" ry="2.9" transform="rotate(-36 140 100)" fill="#536142"/>
+            <ellipse cx="151" cy="96" rx="6.4" ry="2.7" transform="rotate(32 151 96)"/>
+          </g>
+          <ellipse cx="146" cy="72" rx="2.3" ry="3.1" fill="#4a3424"/>
+          <ellipse cx="144" cy="90" rx="2.1" ry="2.9" fill="#322318"/>
+          <path d="M168 58 h148 M168 74 h136 M168 90 h142 M168 106 h108" stroke="#4a4034" stroke-width="1.25" opacity="0.42"/>
           <circle cx="490" cy="86" r="22" fill="none" stroke="#c4a056" stroke-width="3"/>
           <path d="M490 70 v32 M474 86 h32" stroke="#c4a056" stroke-width="2"/>
           <path d="M400 70 h80 M400 86 h70 M400 102 h76" stroke="#4a4034" stroke-width="1.3" opacity="0.45"/>
@@ -225,9 +234,56 @@
     return screen === id;
   }
 
-  function dockBtn(id, label, screen) {
+  function dockBtn(id, label, screen, extra) {
     const on = dockOn(id, screen);
-    return `<button type="button" data-go="${id}" class="${on ? "on" : ""}" ${on ? 'aria-current="page"' : ""}>${label}</button>`;
+    const extraClass = extra ? " dock-extra" : "";
+    return `<button type="button" data-go="${id}" class="${on ? "on" : ""}${extraClass}" ${on ? 'aria-current="page"' : ""}>${label}</button>`;
+  }
+
+  function menuBtn(where) {
+    return `<button type="button" class="menu-btn menu-btn-${where}" data-act="menu" aria-label="Menu" aria-expanded="false" aria-controls="hill-menu">
+      <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+    </button>`;
+  }
+
+  function menuPanel(screen) {
+    return `<div class="menu-backdrop" data-act="closemenu" hidden></div>
+      <nav id="hill-menu" class="menu-drawer" hidden role="dialog" aria-modal="true" aria-label="Hillside menu">
+        <div class="menu-head">
+          <p>Hillside paths</p>
+          <button type="button" class="btn" data-act="closemenu" aria-label="Close menu">Close</button>
+        </div>
+        ${dockBtn("home", "Fold", screen)}
+        ${dockBtn("memory", "Memory", screen)}
+        ${dockBtn("stories", "Stories", screen)}
+        ${dockBtn("books", "Books", screen)}
+        ${dockBtn("character", "Heart", screen)}
+        <button type="button" data-act="reband">Change path</button>
+      </nav>`;
+  }
+
+  function fold(kind, title, inner) {
+    const wide = window.matchMedia && window.matchMedia("(min-width: 720px)").matches;
+    return `<details class="fold ${kind}"${wide ? " open" : ""}>
+      <summary>${title}</summary>
+      <div class="fold-body">${inner}</div>
+    </details>`;
+  }
+
+  function setMenu(open) {
+    const drawer = $("#hill-menu");
+    const backdrop = $(".menu-backdrop");
+    if (!drawer) return;
+    drawer.hidden = !open;
+    if (backdrop) backdrop.hidden = !open;
+    document.querySelectorAll(".menu-btn").forEach((b) => {
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.body.classList.toggle("menu-open", !!open);
+    if (open) {
+      const close = drawer.querySelector("[data-act='closemenu']");
+      if (close) close.focus();
+    }
   }
 
   function shell(inner) {
@@ -241,16 +297,19 @@
           <p class="kicker">Illuminated scripture desk</p>
           <h1>Shepherd’s Hillside</h1>
         </div>
+        ${menuBtn("mast")}
         <button class="band-chip touchy" type="button" data-act="reband">${label}</button>
       </header>
       <main id="stage">${inner}<p class="colophon">Untested, awaiting parent test.</p></main>
       <nav class="dock" aria-label="Hillside paths">
         ${dockBtn("home", "Fold", screen)}
         ${dockBtn("memory", "Memory", screen)}
-        ${dockBtn("stories", "Stories", screen)}
-        ${dockBtn("books", "Books", screen)}
-        ${dockBtn("character", "Heart", screen)}
-      </nav>`;
+        ${dockBtn("stories", "Stories", screen, true)}
+        ${dockBtn("books", "Books", screen, true)}
+        ${dockBtn("character", "Heart", screen, true)}
+        ${menuBtn("dock")}
+      </nav>
+      ${menuPanel(screen)}`;
   }
 
   function picker() {
@@ -278,18 +337,14 @@
         <p class="kicker">The fold</p>
         <h2>Come, gather the sheep</h2>
         <p class="lead">Walk the hillside. Hide a verse. A sheep comes home. Finish a story and a lantern glows. Finish a book fold or a heart quality and a star hangs over the ridge.</p>
-        ${sheepSvg()}
-        ${rewards()}
         <div class="grid" style="margin-top:12px">
           <button class="tile touchy" type="button" data-go="memory"><span class="ico">Pasture</span><strong>Scripture memory</strong></button>
           <button class="tile touchy" type="button" data-go="stories"><span class="ico">Path</span><strong>Stories in order</strong></button>
           <button class="tile touchy" type="button" data-go="books"><span class="ico">Fold names</span><strong>Books of the Bible</strong></button>
           <button class="tile touchy" type="button" data-go="character"><span class="ico">Heart</span><strong>Character qualities</strong></button>
         </div>
-      </section>
-      <section class="panel">
-        <p class="kicker">${BIBLE.translationNote}</p>
-        <p class="tiny">Now using ${p.translation.toUpperCase()}. Switch inside Memory. Nothing leaves this device. No names are stored.</p>
+        ${fold("extras", "Flock and lanterns", sheepSvg() + rewards())}
+        ${fold("settings", "Desk notes", `<p class="kicker">${BIBLE.translationNote}</p><p class="tiny">Now using ${p.translation.toUpperCase()}. Switch inside Memory. Nothing leaves this device. No names are stored.</p>`)}
       </section>
     `)}</div>`;
   }
@@ -378,10 +433,10 @@
     appEl.innerHTML = `<div class="app">${shell(`
       <section class="panel">
         <p class="kicker folio-index">Memory pasture · ${memCursor + 1} of ${list.length}</p>
-        <div class="toggle">
+        ${fold("settings", "Translation", `<div class="toggle">
           <button type="button" class="${p.translation==="kjv"?"on":""}" data-tr="kjv">KJV</button>
           <button type="button" class="${p.translation==="web"?"on":""}" data-tr="web">WEB</button>
-        </div>
+        </div>`)}
         <img class="story-art" src="${img(v.img)}" alt="">
         <p class="ref">${v.ref}</p>
         <p class="verse" id="verse-full">${verseHtml}</p>
@@ -645,6 +700,15 @@
       return;
     }
     if (t.dataset.go) { go(t.dataset.go); return; }
+    if (t.dataset.act === "menu") {
+      const drawer = $("#hill-menu");
+      setMenu(drawer ? drawer.hidden : true);
+      return;
+    }
+    if (t.dataset.act === "closemenu") {
+      setMenu(false);
+      return;
+    }
     if (t.dataset.act === "reband") {
       localStorage.removeItem(KEY_BAND);
       const url = new URL(location.href);
@@ -747,6 +811,9 @@
     }
   });
 
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setMenu(false);
+  });
   window.addEventListener("hashchange", render);
   if (document.documentElement.dataset.runner !== "1" && "serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
