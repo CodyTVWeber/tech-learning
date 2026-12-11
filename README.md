@@ -32,6 +32,10 @@ Keep module `id` and drill `id` values stable once you start recording progress;
 
 To change app behavior (today's-drill picker, export format, theme), edit `app.js` and `styles.css`, not `data.js`.
 
+## Agent tooling
+
+`public-ai-sync` is a root **devDependency** only. It copies the Public-AI pack into gitignored `.public-ai/` on `npm ci`. It is not a bundler and is not required to serve the site. Product rules stay in `AGENTS.md`; `CLAUDE.md` and `GEMINI.md` only point there.
+
 ## Homeschool
 
 A separate static site lives in `homeschool/`. Open `/homeschool/` on Pages (or `http://127.0.0.1:4173/tech-learning/homeschool/` with `python3 tools/homeschool/serve.py`). See `homeschool/README.md`.

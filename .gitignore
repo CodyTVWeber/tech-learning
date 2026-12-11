@@ -6,3 +6,17 @@ playwright-report/
 test-results/
 blob-report/
 .DS_Store
+# public-ai-sync
+/.public-ai/
+/rules
+/skills
+/AI-setup
+/shared
+/repo
+/understand
+/PRIVACY.md
+/.claude/settings.json
+/.claude/skills
+/.func-size
+/.mr-size
+# end public-ai-sync

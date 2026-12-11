@@ -1,0 +1,28 @@
+{
+  "name": "tech-learning",
+  "private": true,
+  "description": "Static GitHub Pages sites. public-ai-sync is agent tooling only; there is no site bundler.",
+  "scripts": {
+    "public-ai:sync": "public-ai-sync",
+    "public-ai:lint-docs": "bash shared/lint-docs.sh",
+    "public-ai:lint-explainer": "bash understand/explain-code/lint-explainer.sh",
+    "public-ai:lint": "bash shared/lint-clean-code.sh",
+    "public-ai:check-languages": "bash shared/check-languages.sh",
+    "public-ai:check-db-outcome": "bash shared/check-db-outcome.sh",
+    "public-ai:check-copies": "bash repo/setup-repo/scripts/check-copies.sh",
+    "public-ai:check-duplicates": "bash shared/check-duplicates.sh",
+    "public-ai:check-skill-catalog": "bash shared/check-skill-catalog.sh",
+    "public-ai:check-1k-cross": "bash shared/check-1k-cross.sh",
+    "public-ai:verdict-parse": "bash development/build/check-work/verdict-parse.sh",
+    "public-ai:code-quality": "bash repo/setup-repo/assets/scripts/code-quality-check.sh",
+    "public-ai:privacy": "bash repo/check-privacy.sh",
+    "public-ai:install-hooks": "bash repo/install-hooks.sh"
+  },
+  "devDependencies": {
+    "public-ai-sync": "^0.0.158"
+  },
+  "publicAiSync": {
+    "source": "https://github.com/CodyTVWeber/Public-AI",
+    "target": ".public-ai"
+  }
+}

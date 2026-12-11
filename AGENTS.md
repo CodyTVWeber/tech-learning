@@ -62,3 +62,13 @@ Plan the change and its done-when first. Implement the smallest diff that lands 
 Research is not authorization. Finding a possible approach, URL, or command does not authorize publishing, committing to a remote, or changing anyone else's systems.
 
 Do not create GitHub remotes, repositories, or Pages settings unless the maintainer explicitly asks. Do not commit secrets.
+
+## Public-AI pack
+
+This repo installs the Public-AI pack with the `public-ai-sync` npm devDependency (`npm ci` fills gitignored `.public-ai/` and boot links). That pack does **not** replace this file or `homeschool/AGENTS.md`.
+
+- Product rules stay in this file. Homeschool rules stay in `homeschool/AGENTS.md` (that file wins under `homeschool/`).
+- `CLAUDE.md` and `GEMINI.md` only point here. Do not add rules in those files.
+- There is no site bundler. Root `package.json` is agent tooling only.
+- Git hooks and Public-AI CI jobs are not installed: this tree is Python + static HTML, and Homeschool CI (`.github/workflows/homeschool.yml`) is the product check.
+- After `npm ci`, pack skills are at `skills/` (gitignored). Re-run: `npm run public-ai:sync`.
