@@ -61,17 +61,65 @@ test("standalone movement shows a band picker, then the fieldhouse on a phone", 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/movement/index.html", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Who is marching?");
-  await expect(page.locator(".untested-banner")).toHaveText(/Untested, awaiting parent test/);
+  const banner = page.locator(".untested-banner");
+  await expect(banner).toHaveText(/Untested, awaiting parent test/);
+  await expect(banner).toBeVisible();
+  expect(await page.locator("header.mast .untested-banner").count()).toBe(1);
+  const stacked = await page.evaluate(() => {
+    const gym = document.querySelector(".gym");
+    const first = gym && gym.firstElementChild;
+    return first && first.classList.contains("untested-banner");
+  });
+  expect(stacked, "untested strip must not sit above the mast").toBe(false);
+  await expect(page.locator("#home-btn-top .ctrl-label")).toHaveText(/Home/i);
+  await expect(page.locator("#quiet-btn .ctrl-label")).toHaveText(/Sound|Muted/i);
+  await expect(page.locator("#star-count .ctrl-label")).toHaveText(/Stars/i);
+  await expect(page.locator("#star-num")).toHaveText("0");
   await expect(page.locator(".kicker").first()).toContainText("Fieldhouse Coach");
   await expect(page.locator("[data-band]").first()).toBeVisible();
+  await expect(page.locator(".band-ring")).toHaveCount(6);
+  await expect(page.locator(".band-blurb").first()).toBeVisible();
+  const blurb = await page.locator(".band-blurb").first().evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { weight: parseInt(style.fontWeight, 10), transform: style.textTransform };
+  });
+  expect(blurb.weight).toBeLessThan(600);
+  expect(blurb.transform).not.toBe("uppercase");
   await expect(page.locator(".court-hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
+  const scoreboard = await page.locator(".court-hero svg").evaluate((el) => el.textContent || "");
+  expect(scoreboard).not.toMatch(/\b12\b/);
+  expect(scoreboard).not.toMatch(/\b08\b/);
+  await expect(page.locator(".field-plaque")).toContainText("Fieldhouse");
+  await expect(page.locator(".plaque-stats dt").first()).toHaveText(/Stars/i);
+  await expect(page.locator("#plaque-stars")).toHaveText("0");
+  await expect(page.locator("#plaque-drills")).toHaveText("0");
+  const hero = await page.locator(".court-hero").evaluate((el) => {
+    const svg = el.querySelector("svg");
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    const svgBox = svg.getBoundingClientRect();
+    return {
+      overflow: style.overflow,
+      ratio: style.aspectRatio,
+      viewBox: svg.getAttribute("viewBox"),
+      height: box.height,
+      svgHeight: svgBox.height,
+    };
+  });
+  expect(hero.overflow).not.toBe("hidden");
+  expect(hero.viewBox).toBe("0 0 720 300");
+  expect(hero.height).toBeGreaterThan(100);
+  expect(Math.abs(hero.height - hero.svgHeight)).toBeLessThan(8);
   await noHorizontalOverflow(page);
   await minTarget(page, "[data-band]");
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-r1-mobile.png", fullPage: true });
 
   await page.locator('[data-band="toddler"]').click();
   await expect(page.locator("h1")).toContainText("Circus Parade");
   await expect(page.locator(".card").first()).toBeVisible();
   await expect(page.locator(".court-hero")).toBeVisible();
+  await expect(page.locator(".field-plaque")).toBeVisible();
   await minTarget(page, ".card");
   await minTarget(page, "#quiet-btn");
   await minTarget(page, "#home-btn-top");
@@ -85,12 +133,18 @@ test("desktop fieldhouse uses two columns and stays on screen", async ({ page })
   const errors = [];
   onErrors(page, errors);
   await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + "apps/movement/index.html", { waitUntil: "load" });
+  await expect(page.locator(".band-pick [data-band]")).toHaveCount(6);
+  await expect(page.locator(".field-plaque")).toContainText("Fieldhouse");
+  fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/movement-r1-desktop.png", fullPage: true });
   await page.goto(BASE + "apps/movement/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Circus Parade");
   await expect(page.locator(".grid .card").first()).toBeVisible();
   const cols = await page.locator(".grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
   await noHorizontalOverflow(page);
+  await expect(page.locator(".field-plaque")).toContainText("Circus Parade");
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/movement-desktop-1280x800.png", fullPage: true });
   expect(errors).toEqual([]);
@@ -214,6 +268,9 @@ test("progress writes a privacy-safe movement key", async ({ page }) => {
   expect(stored.stars).toBeGreaterThanOrEqual(1);
   expect(stored.ribbons).toContain("blue");
   expect(JSON.stringify(stored)).not.toMatch(/Joey|Theo|Bella|grade|birthday|last name/i);
+  await page.locator("#home-btn").click();
+  await expect(page.locator("#plaque-stars")).toHaveText(String(stored.stars));
+  await expect(page.locator("#plaque-drills")).not.toHaveText("0");
   expect(errors).toEqual([]);
 });
 

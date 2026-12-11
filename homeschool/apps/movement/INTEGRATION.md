@@ -14,7 +14,7 @@ Plug this folder in as subject `movement`. Do not rewrite files here unless the 
 - Progress: `HS.progressKey('movement')` (`hs.progress.<folder>.movement`) — `{ stars, ribbons[], stamps[], done{}, updated }`. Stars/ribbons/stamps only; never grades.
 - Quiet toggle: kit `HS.muted()` / `hs.mute` is the contract. `HS.followMute` silences WebAudio and speech and sets `html[data-app-quiet]`. Standalone still mirrors `localStorage['hs.movement.quiet']`. A standalone quiet button calls `HS.toggleMute()` when the kit is loaded.
 - Precache: read `assets.json` → `files`. Standalone `sw.js` precaches that list. Do **not** register it inside the learner runner (`dataset.runner`).
-- Visible banner: “Untested, awaiting parent test.” (not screen-reader-only).
+- Visible “Untested, awaiting parent test.” plaque lives **inside** the gym mast (not a stacked strip above the header). Hidden in the runner; the kit banner remains. Not screen-reader-only.
 - Images: `images.json` slots. Generated stills ship in `images/`.
 
 ## Coverage

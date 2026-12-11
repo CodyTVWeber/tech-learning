@@ -119,20 +119,27 @@ body {
 .untested-banner {
   display: block;
   margin: 0;
-  padding: 8px 12px;
+  padding: 6px 10px;
+  max-width: 11.5rem;
   font-family: var(--display);
-  font-size: 0.78rem;
+  font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.04em;
+  line-height: 1.25;
   text-align: center;
   text-wrap: balance;
-  background: var(--forest-deep);
-  color: var(--chalk);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+  text-transform: uppercase;
+  background: var(--amber);
+  color: var(--ink);
+  border-radius: var(--r-in);
+  box-shadow:
+    0 0 0 1px oklch(0.55 0.12 55 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
 header.mast {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -177,11 +184,12 @@ header.mast {
 }
 
 .court-hero {
+  position: relative;
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 720 / 200;
-  overflow: hidden;
+  aspect-ratio: 720 / 300;
+  overflow: visible;
   background: var(--maple-deep);
   line-height: 0;
   box-shadow: inset 0 -1px 0 hsl(var(--sh) / 0.22);
@@ -189,7 +197,73 @@ header.mast {
 .court-hero svg {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 720 / 300;
+}
+
+.field-plaque {
+  position: absolute;
+  right: 10px;
+  top: 48px;
+  z-index: 1;
+  min-width: 118px;
+  padding: 8px 10px 10px;
+  background:
+    linear-gradient(180deg, #2a2218 0%, #1a1610 100%);
+  color: var(--chalk);
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 2px #c4a06a,
+    0 0 0 3px #2a2218,
+    0 8px 16px hsl(var(--sh) / 0.35);
+  line-height: 1.2;
+}
+.plaque-kicker {
+  margin: 0 0 2px;
+  font-family: var(--display);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--amber-lit);
+}
+.plaque-name {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--chalk);
+}
+.plaque-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0;
+}
+.plaque-stats div {
+  background: #0e0c09;
+  padding: 4px 6px 6px;
+  border-radius: 2px;
+  text-align: center;
+  box-shadow: inset 0 0 0 1px oklch(0.7 0.08 70 / 0.28);
+}
+.plaque-stats dt {
+  font-family: var(--display);
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: oklch(0.82 0.04 95);
+}
+.plaque-stats dd {
+  margin: 2px 0 0;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--amber-lit);
 }
 
 .sr-only {
@@ -232,17 +306,39 @@ header.mast {
   cursor: default;
 }
 
+.ctrl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 4px 6px;
+}
+.ctrl-label {
+  font-family: var(--display);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: oklch(0.9 0.04 95);
+}
 .icon-btn {
-  display: grid;
-  place-items: center;
-  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 6px;
   background: var(--forest-deep);
   color: var(--chalk);
   box-shadow:
     0 0 0 1px oklch(0.78 0.06 95 / 0.35),
     inset 0 1px 0 rgb(255 255 255 / 0.22);
 }
-.icon-btn svg { width: 28px; height: 28px; fill: currentColor; }
+.icon-btn svg { width: 22px; height: 22px; fill: currentColor; }
 
 .chip {
   background: var(--forest-deep);
@@ -260,8 +356,6 @@ header.mast {
 .stars {
   min-height: var(--target);
   min-width: var(--target);
-  display: grid;
-  place-items: center;
   font-family: var(--display);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -272,6 +366,11 @@ header.mast {
   box-shadow:
     0 0 0 1px oklch(0.78 0.08 70 / 0.4),
     inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+.stars .star-num {
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--amber-lit);
 }
 
 .btn-main {
@@ -392,22 +491,92 @@ header.mast {
   color: var(--forest);
 }
 
-.band-pick { display: grid; gap: 10px; }
+.band-pick {
+  display: grid;
+  gap: 12px;
+  position: relative;
+  padding: 18px 8px 16px;
+  isolation: isolate;
+}
+.band-pick::before,
+.band-pick::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 2px 6px;
+  border-radius: 48% / 16%;
+  border: 1px solid oklch(0.42 0.07 40 / 0.38);
+  z-index: 0;
+}
+.band-pick::after {
+  inset: 12px 22px;
+  border-radius: 46% / 18%;
+  border-color: oklch(0.52 0.08 55 / 0.28);
+  box-shadow: inset 0 0 0 1px oklch(0.7 0.06 85 / 0.18);
+}
 .band-pick button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 12px;
   min-height: var(--target-lg);
   text-align: left;
-  padding: 12px 16px;
-  background: var(--linen);
+  padding: 12px 14px 12px 10px;
+  background:
+    linear-gradient(90deg, #8a6230 0 7px, var(--linen) 7px);
   color: var(--ink);
-  border-radius: calc(var(--r-in) + 12px);
+  border-radius: calc(var(--r-in) + 10px);
+  box-shadow:
+    var(--lift),
+    var(--edge),
+    inset 7px 0 0 0 #c4a06a;
 }
 .band-pick button strong {
   display: block;
-  font-size: 1.2rem;
+  font-family: var(--display);
+  font-size: 1.12rem;
+  font-weight: 800;
   letter-spacing: -0.02em;
+  line-height: 1.15;
   text-wrap: balance;
+  color: var(--ink);
 }
-.band-pick button span { color: var(--ink-soft); text-wrap: pretty; }
+.band-pick .band-blurb {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--body);
+  font-size: 0.88rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-transform: none;
+  text-wrap: pretty;
+  color: var(--ink-soft);
+}
+.band-ring {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--linen-ink);
+  color: var(--forest);
+  box-shadow:
+    0 0 0 1px oklch(0.45 0.06 145 / 0.45),
+    0 0 0 4px oklch(0.72 0.05 85 / 0.55),
+    0 0 0 5px oklch(0.42 0.06 40 / 0.35);
+}
+.band-ring svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 .photo-plate {
   position: relative;
@@ -714,7 +883,7 @@ header.mast {
   border-radius: var(--r-in);
   box-shadow: var(--lift), var(--edge);
 }
-html:not([data-runner]) .toast { top: 140px; }
+html:not([data-runner]) .toast { top: 92px; }
 
 .progress-peek {
   display: flex;
@@ -754,6 +923,20 @@ html[data-app-quiet="1"] .beat-lamp.on {
 @media (min-width: 560px) {
   .grid.two { grid-template-columns: 1fr 1fr; }
   .grid { grid-template-columns: 1fr 1fr; }
+  .band-pick {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+    row-gap: 12px;
+    padding: 22px 12px 20px;
+  }
+  .band-pick button:nth-child(even) {
+    margin-top: 20px;
+  }
+  .field-plaque {
+    top: 56px;
+    right: 16px;
+    min-width: 136px;
+  }
 }
 
 @media (max-width: 430px) {
@@ -768,7 +951,22 @@ html[data-app-quiet="1"] .beat-lamp.on {
   }
   .brand span { display: none; }
   .brand strong { font-size: 0.95rem; }
-  .court-hero { min-height: 72px; }
+  .untested-banner {
+    max-width: 11.5rem;
+    flex: 0 0 auto;
+    order: 5;
+    margin-inline: auto;
+  }
+  .court-hero { min-height: 0; }
+  .field-plaque {
+    top: 10px;
+    bottom: auto;
+    right: 8px;
+    min-width: 104px;
+    padding: 6px 8px 8px;
+  }
+  .plaque-name { font-size: 0.72rem; margin-bottom: 6px; }
+  .plaque-stats dd { font-size: 1rem; }
   #view { padding: 10px 10px 20px; }
   .card { grid-template-columns: 76px 1fr; }
   .card img { width: 76px; height: 76px; }
@@ -816,7 +1014,7 @@ html[data-runner] .gym {
   min-height: calc(100dvh - 112px);
   border-radius: 0;
 }
-html[data-runner] .court-hero { min-height: 84px; }
+html[data-runner] .court-hero { min-height: 0; }
 html[data-runner] .practice-clock { top: 8px; }
 
 @media (prefers-color-scheme: dark) {
