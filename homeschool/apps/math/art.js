@@ -39,25 +39,36 @@
       esc(cls || "voyage-hero-art") +
       '" aria-hidden="true">' +
       '<svg viewBox="0 0 720 360" preserveAspectRatio="xMidYMid slice">' +
-      '<defs>' +
-      '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="#9fd4dc"/>' +
+      "<defs>" +
+      '<linearGradient id="voyage-sky" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#c5e8ee"/>' +
+      '<stop offset="0.58" stop-color="#7ebcc6"/>' +
       '<stop offset="1" stop-color="#3a8a96"/>' +
       "</linearGradient>" +
-      '<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">' +
+      '<linearGradient id="voyage-sea" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="#1a6a78"/>' +
       '<stop offset="1" stop-color="#041c24"/>' +
       "</linearGradient>" +
+      '<radialGradient id="voyage-sun-glow" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0" stop-color="#fff8e4" stop-opacity="0.9"/>' +
+      '<stop offset="0.38" stop-color="#f3d789" stop-opacity="0.42"/>' +
+      '<stop offset="1" stop-color="#f3d789" stop-opacity="0"/>' +
+      "</radialGradient>" +
+      '<radialGradient id="voyage-sun-core" cx="38%" cy="34%" r="62%">' +
+      '<stop offset="0" stop-color="#fff6d2"/>' +
+      '<stop offset="0.55" stop-color="#efd07c"/>' +
+      '<stop offset="1" stop-color="#c9a227"/>' +
+      "</radialGradient>" +
       "</defs>" +
-      '<rect width="720" height="188" fill="url(#sky)"/>' +
-      '<circle cx="560" cy="64" r="36" fill="#f7efe0"/>' +
-      '<circle cx="560" cy="64" r="22" fill="#c9a227"/>' +
+      '<rect width="720" height="188" fill="url(#voyage-sky)"/>' +
+      '<circle cx="560" cy="86" r="92" fill="url(#voyage-sun-glow)"/>' +
+      '<circle cx="560" cy="86" r="24" fill="url(#voyage-sun-core)"/>' +
       '<ellipse cx="96" cy="250" rx="42" ry="10" fill="#d7b56a" opacity=".55"/>' +
       '<path d="M68 250c8-14 22-22 36-18 6 12-8 22-22 22-8 0-14-2-14-4z" fill="#2f6b45"/>' +
       '<ellipse cx="624" cy="256" rx="48" ry="11" fill="#d7b56a" opacity=".4"/>' +
-      '<rect y="188" width="720" height="172" fill="url(#sea)"/>' +
+      '<rect y="188" width="720" height="172" fill="url(#voyage-sea)"/>' +
       '<path class="voyage-wake" d="M0 246c80-10 140 10 220 0s160 12 240 0 160 10 260 0v114H0z" fill="#0a3d48"/>' +
-      '<g transform="translate(160 80)">' +
+      '<g transform="translate(48 96)">' +
       '<path d="M54 118h252l-32 22H86z" fill="#5c3317" stroke="#1c150c" stroke-width="2"/>' +
       '<path d="M70 118h220l-12-16H82z" fill="#7a4520"/>' +
       '<rect x="168" y="42" width="7" height="76" fill="#1c150c"/>' +

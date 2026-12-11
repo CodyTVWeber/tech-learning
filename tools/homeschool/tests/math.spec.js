@@ -19,12 +19,39 @@ async function noHorizontalOverflow(page) {
     return {
       root: root.scrollWidth <= root.clientWidth + 1,
       body: body.scrollWidth <= body.clientWidth + 1,
+      inner: root.scrollWidth <= window.innerWidth + 1,
       sw: root.scrollWidth,
       cw: root.clientWidth,
+      iw: window.innerWidth,
     };
   });
   expect(box.root, "scrollWidth " + box.sw + " clientWidth " + box.cw).toBe(true);
   expect(box.body).toBe(true);
+  expect(box.inner, "scrollWidth " + box.sw + " innerWidth " + box.iw).toBe(true);
+}
+
+async function expectHamburgerClosed(page) {
+  const menu = page.locator("#math-menu");
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#math-menu-drawer")).toBeHidden();
+  await minTarget(page, "#math-menu");
+}
+
+async function toggleHamburger(page) {
+  const menu = page.locator("#math-menu");
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  const drawer = page.locator("#math-menu-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(page.locator("#math-mute")).toBeVisible();
+  await expect(page.locator("#math-reband")).toBeVisible();
+  await minTarget(page, "#math-mute");
+  await minTarget(page, "#math-reband");
+  await noHorizontalOverflow(page);
+  await page.locator("#math-menu-close").click();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(drawer).toBeHidden();
 }
 
 async function minTarget(page, selector) {
@@ -32,6 +59,10 @@ async function minTarget(page, selector) {
   expect(box, selector).toBeTruthy();
   expect(box.height, selector + " height").toBeGreaterThanOrEqual(56);
   expect(box.width, selector + " width").toBeGreaterThanOrEqual(56);
+  const vp = page.viewportSize();
+  expect(box.x, selector + " clips left").toBeGreaterThanOrEqual(-1);
+  expect(box.y, selector + " clips top").toBeGreaterThanOrEqual(-1);
+  expect(box.x + box.width, selector + " clips right").toBeLessThanOrEqual(vp.width + 1);
   return box;
 }
 
@@ -88,18 +119,35 @@ test("standalone math shows a band picker, then the chart on a phone", async ({ 
   await minTarget(page, '[data-band="toddler"]');
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/math-r1-mobile.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/math-r2-mobile.png" });
 
   await page.locator('[data-band="toddler"]').click();
   await expect(page.locator("h1")).toContainText("Treasure Voyage");
   await expect(page.locator(".voyage-island-btn").first()).toBeVisible();
   await expect(page.locator(".voyage-compass")).toBeVisible();
-  await expect(page.locator(".voyage-crew-row")).toBeVisible();
+  await expect(page.locator("#math-hear-map")).toBeVisible();
+  await expect(page.locator(".voyage-extras-toggle")).toBeVisible();
+  await expect(page.locator(".voyage-crew-row")).toBeHidden();
   await expect(page.locator("body")).not.toContainText(/Chart table/i);
   await minTarget(page, ".voyage-island-btn");
   await minTarget(page, "#math-hear-map");
+  await minTarget(page, "#math-extras");
+  await expectHamburgerClosed(page);
+  await toggleHamburger(page);
+  await page.locator("#math-extras").click();
+  await expect(page.locator(".voyage-crew-row")).toBeVisible();
+  await expect(page.locator(".voyage-diff")).toBeVisible();
+  await minTarget(page, '[data-diff="steady"]');
   await noHorizontalOverflow(page);
   await page.screenshot({ path: "/opt/cursor/artifacts/math-mobile-chart-390x844.png", fullPage: true });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await noHorizontalOverflow(page);
+  await expect(page.locator("#math-menu")).toBeHidden();
+  await expect(page.locator("#math-mute")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectHamburgerClosed(page);
+  await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });
 
@@ -108,9 +156,12 @@ test("Cast off opens a crate and keeps 56px targets", async ({ page }) => {
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/math/index.html?band=toddler", { waitUntil: "load" });
+  await expectHamburgerClosed(page);
   await page.locator(".voyage-island-btn").first().click();
   await expect(page.locator("#math-start")).toBeVisible();
   await minTarget(page, "#math-start");
+  await expectHamburgerClosed(page);
+  await toggleHamburger(page);
   await page.locator("#math-start").click();
   await expect(page.locator(".voyage-cabin h2")).toBeVisible();
   await minTarget(page, "#math-hear");
@@ -133,12 +184,15 @@ test("desktop picker is full-bleed and the chart uses two columns", async ({ pag
   expect(picker.width, "picker must not float as a 696px column").toBeGreaterThan(1200);
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/math-r1-desktop.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/math-r2-desktop.png" });
 
   await page.goto(BASE + "apps/math/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator(".voyage-chart")).toBeVisible();
   const cols = await page.locator(".voyage-chart").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
+  await expect(page.locator("#math-menu")).toBeHidden();
+  await expect(page.locator("#math-mute")).toBeVisible();
+  await expect(page.locator(".voyage-crew-row")).toBeVisible();
   await expectFullBleedHero(page, 1260);
   await expect(page.locator("body")).not.toContainText(/Chart table/i);
   await noHorizontalOverflow(page);
