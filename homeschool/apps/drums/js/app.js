@@ -73,7 +73,8 @@
     volume: 1,
     canInstall: false,
     unitOpen: 0,
-    deferredPrompt: null
+    deferredPrompt: null,
+    fsTip: ""
   };
   var downs = new Set();
   var motionMag = 0;
@@ -705,14 +706,15 @@
     return cadence + swipe;
   }
 
-  function velFromRadius(nr, boost) {
+  function velFromHeight(ny, boost) {
+    var t = 1 - Math.max(0, Math.min(1, ny));
     var idx;
-    if (nr < 0.18) idx = 5;
-    else if (nr < 0.34) idx = 4;
-    else if (nr < 0.5) idx = 3;
-    else if (nr < 0.66) idx = 2;
-    else if (nr < 0.82) idx = 1;
-    else idx = 0;
+    if (t < 1 / 6) idx = 0;
+    else if (t < 2 / 6) idx = 1;
+    else if (t < 3 / 6) idx = 2;
+    else if (t < 4 / 6) idx = 3;
+    else if (t < 5 / 6) idx = 4;
+    else idx = 5;
     idx = Math.max(0, Math.min(5, idx + (boost || 0)));
     return DYN_LADDER[idx];
   }
@@ -746,14 +748,9 @@
     }
     var rect = pad.getBoundingClientRect();
     var cx = rect.left + rect.width / 2;
-    var cy = rect.top + rect.height / 2;
     var hand = forcedHand || pad.getAttribute("data-hand") || (clientX < cx ? "L" : "R");
-    var dx = clientX - cx;
-    var dy = clientY - cy;
-    var r = Math.sqrt(dx * dx + dy * dy);
-    var maxR = Math.max(12, Math.sqrt((rect.width / 2) * (rect.width / 2) + (rect.height / 2) * (rect.height / 2)));
-    var nr = r / maxR;
-    var vel = velFromRadius(nr, attackBoost(clientX, clientY));
+    var ny = (clientY - rect.top) / Math.max(1, rect.height);
+    var vel = velFromHeight(ny, attackBoost(clientX, clientY));
     vel = applyMotion(vel);
     if (DYN_LADDER.indexOf(vel) < 0) vel = "mf";
     return { hand: hand, vel: vel, x: clientX, y: clientY };
@@ -926,6 +923,108 @@
     if (state.phase !== "run") startIdleMetro();
   }
 
+  function openJourney() {
+    stopQuiet();
+    if (state.exercise) prepare();
+    state.menuOpen = false;
+    state.screen = "journey";
+    state.phase = "ready";
+    paint();
+  }
+
+  function jumpUnit(id) {
+    var unit = Number(id);
+    if (!isFinite(unit) || unit < 0) return;
+    var rec = global.DrumJourney && global.DrumJourney.itemsForUnit
+      ? global.DrumJourney.itemsForUnit(unit, state.band)
+      : [];
+    if (rec[0]) {
+      chooseLine(rec[0].id);
+      return;
+    }
+    state.unitOpen = unit;
+    state.menuOpen = false;
+    openPatterns();
+  }
+
+  var fsTipTimer = 0;
+
+  function showFsTip(text) {
+    state.fsTip = text || "";
+    var tip = document.getElementById("fs-tip");
+    if (tip) {
+      tip.textContent = state.fsTip;
+      tip.hidden = !state.fsTip;
+    }
+    if (fsTipTimer) clearTimeout(fsTipTimer);
+    if (state.fsTip) {
+      fsTipTimer = setTimeout(function () {
+        state.fsTip = "";
+        var el = document.getElementById("fs-tip");
+        if (el) {
+          el.textContent = "";
+          el.hidden = true;
+        }
+      }, 4200);
+    }
+  }
+
+  function enterFullscreen() {
+    var root = document.documentElement;
+    var req = root.requestFullscreen || root.webkitRequestFullscreen || root.webkitRequestFullScreen;
+    var finishFallback = function () {
+      root.classList.add("is-fs-fallback");
+      try { global.scrollTo(0, 1); } catch (e) {}
+      if (global.DrumUI.refreshFsButton) global.DrumUI.refreshFsButton();
+      showFsTip("This browser cannot hide the address bar. Add to Home Screen for a full screen.");
+    };
+    if (typeof req === "function") {
+      try {
+        var p = req.call(root);
+        if (p && typeof p.then === "function") {
+          p.then(function () {
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+              if (global.DrumUI.refreshFsButton) global.DrumUI.refreshFsButton();
+            } else {
+              finishFallback();
+            }
+          }).catch(function () {
+            finishFallback();
+          });
+          return;
+        }
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          if (global.DrumUI.refreshFsButton) global.DrumUI.refreshFsButton();
+        } else {
+          finishFallback();
+        }
+        return;
+      } catch (e) {
+        finishFallback();
+        return;
+      }
+    }
+    finishFallback();
+  }
+
+  function exitFullscreen() {
+    document.documentElement.classList.remove("is-fs-fallback");
+    var exit = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
+    if (typeof exit === "function") {
+      try {
+        var p = exit.call(document);
+        if (p && typeof p.catch === "function") p.catch(function () {});
+      } catch (e) {}
+    }
+    showFsTip("");
+    if (global.DrumUI.refreshFsButton) global.DrumUI.refreshFsButton();
+  }
+
+  function toggleFullscreen() {
+    if (global.DrumUI.isFullscreen && global.DrumUI.isFullscreen()) exitFullscreen();
+    else enterFullscreen();
+  }
+
   function toggleMenu(force) {
     state.menuOpen = force == null ? !state.menuOpen : !!force;
     var drawer = document.getElementById("menu-drawer");
@@ -1046,6 +1145,9 @@
     else if (act === "mute") toggleMute();
     else if (act === "menu") toggleMenu();
     else if (act === "menu-close") toggleMenu(false);
+    else if (act === "journey") openJourney();
+    else if (act === "fullscreen") toggleFullscreen();
+    else if (act === "unit-jump") jumpUnit(btn.getAttribute("data-unit"));
     else if (act === "install") promptInstall();
     else if (act === "unit") {
       var unit = Number(btn.getAttribute("data-unit"));
@@ -1220,6 +1322,11 @@
     global.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && state.menuOpen) toggleMenu(false);
     });
+    ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
+      document.addEventListener(ev, function () {
+        if (global.DrumUI.refreshFsButton) global.DrumUI.refreshFsButton();
+      });
+    });
     global.addEventListener("beforeinstallprompt", function (e) {
       e.preventDefault();
       state.deferredPrompt = e;
@@ -1334,6 +1441,16 @@
       return plan.slots.slice();
     },
     nextBar: function () { return global.DrumUI.nextFor(state, state.page || 0); },
+    previewBar: function () {
+      return global.DrumStaff.nextPageBar(
+        state.page || 0,
+        global.DrumStaff.measureCount(state.totalBeats),
+        !!loopRegion()
+      );
+    },
+    fullscreen: function () {
+      return !!(global.DrumUI.isFullscreen && global.DrumUI.isFullscreen());
+    },
     audioProbe: function () { return global.DrumAudio.status(); },
     clickCount: function () { return global.DrumAudio.clickCount(); }
   };

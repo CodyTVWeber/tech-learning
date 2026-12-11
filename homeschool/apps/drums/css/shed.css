@@ -1,6 +1,11 @@
+html {
+  overscroll-behavior: none;
+}
+
 html:not([data-runner]) body {
   margin: 0;
   background: #1c2a31;
+  overscroll-behavior: none;
 }
 
 #app {
@@ -44,6 +49,7 @@ html:not([data-runner]) body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: none;
   max-width: 100%;
   background-color: var(--steel);
   background-image:
@@ -72,6 +78,19 @@ html[data-runner],
 html[data-runner] body.hs-play {
   height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html.is-fs-fallback #app,
+html[data-fs="1"] #app {
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+html.is-fs-fallback[data-runner] #app,
+html[data-fs="1"][data-runner] #app {
+  height: calc(100dvh - 112px);
+  max-height: calc(100dvh - 112px);
 }
 
 html[data-runner] #app-root {
@@ -442,6 +461,12 @@ html[data-runner] #app .sheet > .audio-status {
   to { transform: translateY(var(--page-shift, -20%)); }
 }
 
+@keyframes preview-promote {
+  from { transform: translateY(0); filter: brightness(1); }
+  40% { transform: translateY(-6px); filter: brightness(1.08); }
+  to { transform: translateY(0); filter: brightness(1); }
+}
+
 #app .staff-view.is-countin #staff-host {
   opacity: 0.35;
 }
@@ -617,7 +642,9 @@ html[data-runner] #app .sheet > .audio-status {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 10px calc(20px + env(safe-area-inset-bottom, 0px));
+  overscroll-behavior: none;
+  touch-action: none;
   background-color: var(--rubber);
   background-image:
     radial-gradient(ellipse 70% 80% at 50% 18%, oklch(0.55 0.08 80 / 0.28), transparent 58%),
@@ -634,12 +661,18 @@ html[data-runner] #app .sheet > .audio-status {
   min-height: 112px;
   border-radius: 14px;
   overflow: hidden;
-  touch-action: manipulation;
+  touch-action: none;
+  overscroll-behavior: none;
   user-select: none;
   cursor: pointer;
   background:
-    radial-gradient(ellipse 55% 70% at 50% 42%, oklch(0.88 0.06 85 / 0.55), transparent 62%),
-    linear-gradient(180deg in oklch, oklch(0.78 0.08 80), oklch(0.62 0.08 70));
+    linear-gradient(
+      180deg in oklch,
+      oklch(0.88 0.11 78) 0%,
+      oklch(0.76 0.09 75) 36%,
+      oklch(0.64 0.07 70) 68%,
+      oklch(0.5 0.05 65) 100%
+    );
   box-shadow:
     0 0 0 1px oklch(0.4 0.06 70 / 0.55),
     0 8px 16px var(--shade-2),
@@ -648,21 +681,20 @@ html[data-runner] #app .sheet > .audio-status {
     inset 0 -3px 0 oklch(0.45 0.06 70 / 0.28);
 }
 
-#app .pad-rect .zone-ring {
+#app .pad-dyn {
   position: absolute;
-  inset: 10%;
-  border-radius: 10px;
+  right: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+  color: var(--maple-deep);
+  opacity: 0.42;
   pointer-events: none;
-  box-shadow: 0 0 0 1px oklch(0.32 0.04 70 / 0.22);
 }
 
-#app .pad-rect .zone-edge { inset: 6%; }
-#app .pad-rect .zone-mid { inset: 22%; border-radius: 8px; }
-#app .pad-rect .zone-center {
-  inset: 34%;
-  border-radius: 6px;
-  background: rgba(212, 162, 74, 0.16);
-}
+#app .pad-dyn-f { top: 8px; }
+#app .pad-dyn-p { bottom: 28px; }
 
 #app .pad-hand {
   position: absolute;
@@ -703,14 +735,14 @@ html[data-runner] #app .sheet > .audio-status {
   filter: brightness(1.06);
 }
 
-#app .pad-rect.hit-vel-f .zone-center,
-#app .pad-rect.hit-vel-ff .zone-center {
-  background: rgba(212, 162, 74, 0.42);
+#app .pad-rect.hit-vel-f,
+#app .pad-rect.hit-vel-ff {
+  filter: brightness(1.08);
 }
 
-#app .pad-rect.hit-vel-p .zone-edge,
-#app .pad-rect.hit-vel-pp .zone-edge {
-  box-shadow: inset 0 0 0 3px rgba(106, 100, 88, 0.45);
+#app .pad-rect.hit-vel-p,
+#app .pad-rect.hit-vel-pp {
+  filter: brightness(0.96);
 }
 
 #app .pad {
@@ -927,6 +959,9 @@ html[data-runner] #app .sheet > .audio-status {
   #app .staff-roll.is-roll {
     animation: staff-advance 150ms var(--ease) forwards;
   }
+  #app .staff-stack.is-promote .staff-preview {
+    animation: preview-promote 150ms var(--ease);
+  }
   #app .menu-drawer {
     transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease);
   }
@@ -938,6 +973,7 @@ html[data-runner] #app .sheet > .audio-status {
 @media (prefers-reduced-motion: reduce) {
   #app button { transition: none; }
   #app .staff-roll.is-roll { animation: none; }
+  #app .staff-stack.is-promote .staff-preview { animation: none; }
   #app .ripple.is-pop { animation: none; opacity: 0; }
 }
 
@@ -1123,6 +1159,60 @@ html[data-runner] #app .sheet > .audio-status {
   min-width: 0;
 }
 
+#app .chrome-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+#app .journey-pill {
+  flex: none;
+  min-height: 28px;
+  min-width: 0;
+  height: auto;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: transparent;
+  color: var(--worklight);
+  box-shadow: 0 0 0 1px oklch(0.78 0.03 90 / 0.32);
+}
+
+#app .fs-btn {
+  flex: none;
+  min-width: 56px;
+  padding: 8px 10px;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: transparent;
+  color: var(--paper);
+  box-shadow: 0 0 0 1px oklch(0.78 0.03 90 / 0.32);
+}
+
+#app .fs-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--worklight);
+}
+
+#app .fs-tip {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  top: 64px;
+  z-index: 12;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  text-align: center;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 18px var(--shade-2);
+}
+
 #app .menu-btn {
   position: relative;
   z-index: 10;
@@ -1173,6 +1263,151 @@ html[data-runner] #app .sheet > .audio-status {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+#app .staff-stack {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#app .staff-stack #staff-host {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+#app .staff-preview {
+  flex: 0 0 auto;
+  height: clamp(72px, 20%, 118px);
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px dashed oklch(0.5 0.08 70 / 0.45);
+  background: oklch(0.95 0.03 85);
+  overflow: hidden;
+}
+
+#app .staff-preview.is-empty {
+  background: oklch(0.92 0.02 80);
+}
+
+#app .preview-label {
+  flex: none;
+  margin: 0;
+  padding: 2px 10px 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--maple-deep);
+}
+
+#app #preview-host {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#app #preview-host svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#app .staff-preview .measure.is-peek {
+  filter: none;
+}
+
+#app .journey-menu-btn {
+  background: linear-gradient(180deg in oklch, oklch(0.82 0.12 85), oklch(0.7 0.12 70));
+}
+
+#app .journey-next {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: oklch(0.94 0.04 85);
+  box-shadow: inset 0 0 0 1px oklch(0.55 0.08 70 / 0.28);
+}
+
+#app .journey-next p { margin: 0 0 var(--space-2); }
+
+#app .journey-path {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 var(--space-5);
+  position: relative;
+}
+
+#app .journey-path::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--maple), var(--maple-deep));
+  opacity: 0.45;
+}
+
+#app .journey-node {
+  position: relative;
+  margin: 0 0 var(--space-3);
+  padding-left: 0;
+}
+
+#app .journey-node.is-right { padding-left: 12px; }
+#app .journey-node.is-left { padding-right: 12px; }
+
+#app .node-btn {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+#app .node-badge {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--maple);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+#app .journey-node.is-locked .node-badge {
+  background: var(--nickel-dark);
+}
+
+#app .journey-node.is-done .node-badge {
+  background: var(--perfect);
+}
+
+#app .node-btn strong {
+  flex: 1 1 60%;
+}
+
+#app .node-btn small {
+  flex: 1 1 100%;
+  color: var(--ink-soft);
+}
+
+#app .tier-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
 }
 
 #app .menu-backdrop {
@@ -1264,7 +1499,10 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app button:focus-visible,
 #app .pad-rect:focus-visible,
-#app .skip:focus-visible {
+#app .skip:focus-visible,
+#app .journey-pill:focus-visible,
+#app .fs-btn:focus-visible,
+#app .node-btn:focus-visible {
   outline: 3px solid var(--worklight);
   outline-offset: 3px;
 }
