@@ -3,11 +3,19 @@
   const BANDS = ["baby", "toddler", "preschool", "early", "primary", "upper"];
   const BAND_LABEL = {
     baby: "Care time",
-    toddler: "Toddler",
-    preschool: "Early learner",
-    early: "Early elementary",
-    primary: "Early-middle elementary",
-    upper: "Upper elementary",
+    toddler: "Little sailors",
+    preschool: "Harbor hands",
+    early: "Chart readers",
+    primary: "Bosun’s watch",
+    upper: "Quartermasters",
+  };
+  const BAND_CUE = {
+    baby: "Together time — no voyage yet",
+    toddler: "Play-based counting · coins 1–5",
+    preschool: "Ten-frames and add to ten",
+    early: "Bonds, tens-crates, and clocks",
+    primary: "Fact families, then every table",
+    upper: "Fractions and long ops · then paper",
   };
   const CREW = {
     pip: { name: "Pip", role: "lookout", hat: "#c49a3c", scarf: "#f3e2c4" },
@@ -628,7 +636,7 @@
     if (band === "baby") {
       document.documentElement.dataset.mathBand = band;
       host.innerHTML =
-        '<div class="voyage-cabin voyage-note"><p class="voyage-kicker">Chart table</p><h1>Treasure Voyage</h1>' +
+        '<div class="voyage-cabin voyage-note"><h1>Treasure Voyage</h1>' +
         "<p>Care time is not a lesson track. A home that leaves math off does not keep this chart on the device. Count coins together, with a grown-up, when you want. There is no voyage to sail here.</p>" +
         '<button type="button" id="math-reband">Choose another band</button></div>';
       const re = document.getElementById("math-reband");
@@ -885,7 +893,7 @@
           '">' +
           (muteOn ? "Sound off" : "Sound on") +
           "</button>" +
-          '<button type="button" class="voyage-band-btn" id="math-reband">Band: ' +
+          '<button type="button" class="voyage-band-btn" id="math-reband">' +
           esc(BAND_LABEL[band] || band) +
           "</button></div>";
       return tools + inner;
@@ -952,7 +960,6 @@
           art("hero", "voyage-hero-art") +
           '<div class="voyage-mast-copy">' +
           (window.VoyageArt ? VoyageArt.compass("voyage-compass") : "") +
-          '<p class="voyage-kicker">Chart table</p>' +
           "<h1>Treasure Voyage</h1>" +
           "<p>" +
           esc(data.title) +
@@ -2046,23 +2053,27 @@
     host.innerHTML =
       '<div class="voyage-picker">' +
       (window.VoyageArt ? VoyageArt.ship("voyage-hero-art") : "") +
-      '<p class="voyage-kicker">Chart table</p>' +
+      '<div class="voyage-mast-copy">' +
+      (window.VoyageArt ? VoyageArt.compass("voyage-compass") : "") +
       "<h1>Treasure Voyage</h1>" +
-      "<p>Pick a band. Names and ages stay off this page.</p>" +
+      "<p>Pick a course. Names and ages stay off this page.</p>" +
+      "</div>" +
       '<div class="voyage-pick-grid">' +
       BANDS.filter(function (b) {
         return b !== "baby";
-      }).map(function (b) {
-        return (
-          '<button type="button" data-band="' +
-          b +
-          '">' +
-          esc(BAND_LABEL[b]) +
-          "<small>" +
-          esc(b) +
-          "</small></button>"
-        );
-      }).join("") +
+      })
+        .map(function (b) {
+          return (
+            '<button type="button" data-band="' +
+            b +
+            '"><strong>' +
+            esc(BAND_LABEL[b]) +
+            "</strong><small>" +
+            esc(BAND_CUE[b]) +
+            "</small></button>"
+          );
+        })
+        .join("") +
       "</div></div>";
     host.querySelectorAll("[data-band]").forEach(function (btn) {
       btn.onclick = function () {

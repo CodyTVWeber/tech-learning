@@ -38,7 +38,7 @@
       '<div class="' +
       esc(cls || "voyage-hero-art") +
       '" aria-hidden="true">' +
-      '<svg viewBox="0 0 720 168" preserveAspectRatio="xMidYMid slice">' +
+      '<svg viewBox="0 0 720 360" preserveAspectRatio="xMidYMid slice">' +
       '<defs>' +
       '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="#9fd4dc"/>' +
@@ -49,15 +49,15 @@
       '<stop offset="1" stop-color="#041c24"/>' +
       "</linearGradient>" +
       "</defs>" +
-      '<rect width="720" height="78" fill="url(#sky)"/>' +
-      '<circle cx="472" cy="36" r="18" fill="#f7efe0"/>' +
-      '<circle cx="472" cy="36" r="11" fill="#c9a227"/>' +
-      '<ellipse cx="96" cy="122" rx="42" ry="10" fill="#d7b56a" opacity=".55"/>' +
-      '<path d="M68 122c8-14 22-22 36-18 6 12-8 22-22 22-8 0-14-2-14-4z" fill="#2f6b45"/>' +
-      '<ellipse cx="624" cy="126" rx="48" ry="11" fill="#d7b56a" opacity=".4"/>' +
-      '<rect y="78" width="720" height="90" fill="url(#sea)"/>' +
-      '<path class="voyage-wake" d="M0 118c80-10 140 10 220 0s160 12 240 0 160 10 260 0v50H0z" fill="#0a3d48"/>' +
-      '<g transform="translate(180 0)">' +
+      '<rect width="720" height="188" fill="url(#sky)"/>' +
+      '<circle cx="560" cy="64" r="36" fill="#f7efe0"/>' +
+      '<circle cx="560" cy="64" r="22" fill="#c9a227"/>' +
+      '<ellipse cx="96" cy="250" rx="42" ry="10" fill="#d7b56a" opacity=".55"/>' +
+      '<path d="M68 250c8-14 22-22 36-18 6 12-8 22-22 22-8 0-14-2-14-4z" fill="#2f6b45"/>' +
+      '<ellipse cx="624" cy="256" rx="48" ry="11" fill="#d7b56a" opacity=".4"/>' +
+      '<rect y="188" width="720" height="172" fill="url(#sea)"/>' +
+      '<path class="voyage-wake" d="M0 246c80-10 140 10 220 0s160 12 240 0 160 10 260 0v114H0z" fill="#0a3d48"/>' +
+      '<g transform="translate(160 80)">' +
       '<path d="M54 118h252l-32 22H86z" fill="#5c3317" stroke="#1c150c" stroke-width="2"/>' +
       '<path d="M70 118h220l-12-16H82z" fill="#7a4520"/>' +
       '<rect x="168" y="42" width="7" height="76" fill="#1c150c"/>' +
