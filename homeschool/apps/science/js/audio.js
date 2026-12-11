@@ -1,10 +1,15 @@
 (function (w) {
   let ctx = null;
+  let master = null;
+
   function ac() {
     if (!ctx) {
       const C = w.AudioContext || w.webkitAudioContext;
       if (!C) return null;
       ctx = new C();
+      master = ctx.createGain();
+      master.gain.value = muted() ? 0 : 1;
+      master.connect(ctx.destination);
     }
     if (ctx.state === "suspended") ctx.resume();
     return ctx;
@@ -16,10 +21,26 @@
     return false;
   }
 
+  function applyMute(on) {
+    const quiet = on === undefined ? muted() : !!on;
+    if (ctx && master) master.gain.setValueAtTime(quiet ? 0 : 1, ctx.currentTime);
+    if (quiet && w.HSScienceSpeech && w.HSScienceSpeech.stop) w.HSScienceSpeech.stop();
+    if (quiet && w.speechSynthesis) {
+      try { w.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  function dest() {
+    const c = ac();
+    if (!c) return null;
+    return master || c.destination;
+  }
+
   function beep(freq, dur, type, gain, at) {
     if (muted()) return;
     const c = ac();
-    if (!c) return;
+    const out = dest();
+    if (!c || !out) return;
     const t = c.currentTime + (at || 0);
     const o = c.createOscillator();
     const g = c.createGain();
@@ -28,7 +49,7 @@
     g.gain.setValueAtTime(gain || 0.05, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g);
-    g.connect(c.destination);
+    g.connect(out);
     o.start(t);
     o.stop(t + dur + 0.02);
   }
@@ -36,7 +57,8 @@
   function noise(dur, gain) {
     if (muted()) return;
     const c = ac();
-    if (!c) return;
+    const out = dest();
+    if (!c || !out) return;
     const n = Math.floor(c.sampleRate * dur);
     const buf = c.createBuffer(1, n, c.sampleRate);
     const data = buf.getChannelData(0);
@@ -50,7 +72,7 @@
     g.gain.value = gain || 0.04;
     src.connect(f);
     f.connect(g);
-    g.connect(c.destination);
+    g.connect(out);
     src.start();
   }
 
@@ -73,12 +95,8 @@
   };
 
   if (w.HS && typeof w.HS.followMute === "function") {
-    w.HS.followMute(function (on) {
-      if (!on) return;
-      if (w.HSScienceSpeech && w.HSScienceSpeech.stop) w.HSScienceSpeech.stop();
-      if (w.speechSynthesis) {
-        try { w.speechSynthesis.cancel(); } catch (e) {}
-      }
-    });
+    w.HS.followMute(function (on) { applyMute(on); });
+  } else {
+    document.documentElement.dataset.appQuiet = muted() ? "1" : "0";
   }
 })(window);

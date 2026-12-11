@@ -102,6 +102,7 @@
   }
 
   function renderPicker() {
+    document.documentElement.dataset.scienceBand = "";
     const box = $("#band-grid");
     box.innerHTML = D.bands.map(function (b) {
       return '<button class="band-pick" data-act="choose-band" data-id="' + b.id + '">' +
@@ -122,6 +123,7 @@
   function enterBand(id) {
     state.band = id;
     Store.setBand(id);
+    document.documentElement.dataset.scienceBand = id || "";
     document.body.classList.toggle("baby-mode", id === "baby" && !document.documentElement.dataset.runner);
     const root = $("#app");
     if (root) root.classList.toggle("baby-mode", id === "baby");
@@ -189,7 +191,7 @@
       "<p class='kicker'>Habitat plate</p><h2>" + h.name + "</h2>" +
       img(h.img, h.name, "hero-plate") +
       "<p class='lede'>" + h.blurb + " " + h.read + "</p>" +
-      "<div class='row'><button data-act='magnify-src' data-id='" + h.img + "'>Hand lens</button>" +
+      "<div class='row'><button class='ink' data-act='magnify-src' data-id='" + h.img + "'>Hand lens</button>" +
       "<button class='moss' data-act='speak-text' data-text=\"" + encodeURIComponent(h.read) + "\">Read aloud</button></div>" +
       "<h3>Finds in this place</h3><div class='grid' id='habitat-finds'></div>";
     const finds = D.specimens.filter(function (s) { return h.finds.indexOf(s.id) !== -1 && D.inBand(s, state.band); });
