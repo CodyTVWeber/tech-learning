@@ -724,8 +724,12 @@
         rect.setAttribute("fill", "#e06b1a");
         el.insertBefore(rect, el.firstChild);
       }
-      var tagEl = el.querySelector(".measure-tag");
-      if (tagEl) tagEl.textContent = tag;
+      if (global.DrumStaff.applyMeasureTag) {
+        global.DrumStaff.applyMeasureTag(el, tag, { isNow: isNow, endSlot: endSlot });
+      } else {
+        var tagEl = el.querySelector(".measure-tag");
+        if (tagEl) tagEl.textContent = tag;
+      }
     }
     return true;
   }
@@ -749,8 +753,11 @@
       var slot = plan.slots.indexOf(state.page || 0);
       if (slot < 0) slot = 0;
       el.style.left = pct + "%";
-      el.style.top = ((slot / rows) * 100 + 4) + "%";
-      el.style.height = (100 / rows * 0.78) + "%";
+      var tagH = global.DrumStaff.TAG_H || 18;
+      var rowH = global.DrumStaff.MH || 126;
+      var tagPct = (tagH / Math.max(1, rows * rowH)) * 100;
+      el.style.top = ((slot / rows) * 100 + tagPct) + "%";
+      el.style.height = (100 / rows * 0.7) + "%";
     }
     return pt;
   }

@@ -2,11 +2,14 @@
   "use strict";
 
   var VW = 420;
-  var MH = 118;
-  var TOP = 6;
-  var STAFF_Y = 48;
+  var MH = 126;
+  var TOP = 4;
+  var STAFF_Y = 70;
+  var TAG_H = 18;
   var LEFT = 78;
   var RIGHT = 402;
+  var PAPER_X = 10;
+  var PAPER_W = 400;
   var BEATS = 4;
   var PAGE = 4;
   var INK = "#141210";
@@ -333,8 +336,71 @@
   function percussionClef(y) {
     return '<rect x="18" y="' + (y - 22) + '" width="6" height="44" rx="0.5" fill="' + INK + '"/>' +
       '<rect x="28" y="' + (y - 22) + '" width="6" height="44" rx="0.5" fill="' + INK + '"/>' +
-      '<text x="46" y="' + (y - 4) + '" font-size="20" font-family="Georgia, Palatino Linotype, serif" font-weight="700" fill="' + INK + '">4</text>' +
-      '<text x="46" y="' + (y + 16) + '" font-size="20" font-family="Georgia, Palatino Linotype, serif" font-weight="700" fill="' + INK + '">4</text>';
+      '<text x="46" y="' + (y - 5) + '" font-size="18" font-family="Georgia, Palatino Linotype, serif" font-weight="700" fill="' + INK + '">4</text>' +
+      '<text x="46" y="' + (y + 15) + '" font-size="18" font-family="Georgia, Palatino Linotype, serif" font-weight="700" fill="' + INK + '">4</text>';
+  }
+
+  function tagWidth(tag) {
+    var t = String(tag || "");
+    if (!t) return 0;
+    return Math.ceil(Math.max(34, 12 + t.length * 6.15));
+  }
+
+  function tagFill(opts) {
+    if (opts && opts.endSlot) return "#3a4450";
+    if (opts && opts.isNow) return NOW;
+    return "#2a241c";
+  }
+
+  function tagInk(opts) {
+    if (opts && opts.endSlot) return "#f4ead6";
+    if (opts && opts.isNow) return "#fff7ec";
+    return PAPER;
+  }
+
+  function drawMeasureTag(tag, y0, opts) {
+    opts = opts || {};
+    var t = String(tag || "");
+    var w = tagWidth(t) || 34;
+    var h = 14;
+    var x = PAPER_X + PAPER_W - 8 - w;
+    var y = y0 + 3;
+    var show = t ? "1" : "0";
+    return '<g class="measure-tag-lane" data-has="' + show + '" pointer-events="none">' +
+      '<rect class="measure-tag-pill" x="' + x.toFixed(1) + '" y="' + y + '" width="' + w + '" height="' + h +
+      '" rx="7" fill="' + tagFill(opts) + '" opacity="' + (t ? "1" : "0") + '"/>' +
+      '<text class="measure-tag" x="' + (x + w / 2).toFixed(1) + '" y="' + (y + 10.5) +
+      '" text-anchor="middle" font-size="9" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="700" fill="' +
+      tagInk(opts) + '" opacity="' + (t ? "1" : "0") + '">' + esc(t) + "</text>" +
+      "</g>";
+  }
+
+  function applyMeasureTag(el, tag, opts) {
+    if (!el) return;
+    opts = opts || {};
+    var tagEl = el.querySelector(".measure-tag");
+    var pill = el.querySelector(".measure-tag-pill");
+    var lane = el.querySelector(".measure-tag-lane");
+    var bg = el.querySelector(".measure-bg");
+    if (!tagEl || !pill) return;
+    var t = String(tag || "");
+    var y0 = bg ? Number(bg.getAttribute("y")) || 0 : 0;
+    var w = tagWidth(t) || 34;
+    var h = 14;
+    var x = PAPER_X + PAPER_W - 8 - w;
+    var y = y0 + 3;
+    tagEl.textContent = t;
+    tagEl.setAttribute("x", (x + w / 2).toFixed(1));
+    tagEl.setAttribute("y", String(y + 10.5));
+    tagEl.setAttribute("fill", tagInk(opts));
+    tagEl.setAttribute("opacity", t ? "1" : "0");
+    pill.setAttribute("x", x.toFixed(1));
+    pill.setAttribute("y", String(y));
+    pill.setAttribute("width", String(w));
+    pill.setAttribute("height", String(h));
+    pill.setAttribute("fill", tagFill(opts));
+    pill.setAttribute("opacity", t ? "1" : "0");
+    if (lane) lane.setAttribute("data-has", t ? "1" : "0");
   }
 
   function ornaments(x, y, note, scale, showWords, place) {
@@ -498,17 +564,17 @@
     if (!endSlot && !hasSticking(notes, m)) {
       for (b = 0; b < BEATS; b++) {
         var tx = xForBeat(b);
-        ticks += '<line x1="' + tx + '" y1="' + (y - 6) + '" x2="' + tx + '" y2="' + (y + 6) +
-          '" stroke="' + INK + '" stroke-width="1" opacity="0.28"/>';
-        ticks += '<text x="' + tx + '" y="' + (y0 + MH - 14) +
-          '" text-anchor="middle" font-size="10" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' + INK +
-          '" opacity="0.45">' + (b + 1) + "</text>";
+        ticks += '<line class="beat-tick" x1="' + tx + '" y1="' + (y - 5) + '" x2="' + tx + '" y2="' + (y + 5) +
+          '" stroke="' + INK + '" stroke-width="1.1" opacity="0.32"/>';
+        ticks += '<text class="beat-num" data-beat="' + (b + 1) + '" x="' + tx + '" y="' + (y + 40) +
+          '" text-anchor="middle" font-size="9.5" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="700" fill="' + INK +
+          '" opacity="0.5">' + (b + 1) + "</text>";
       }
     }
     var isNow = current === m;
     var isPeek = !endSlot && peekM != null && m === peekM;
     var isNext = !endSlot && !isNow && !isPeek && m === nextM;
-    var tag = endSlot ? "End of chart" : (isNow ? "Now" : (isPeek ? "Next page" : (isNext ? "On deck" : "")));
+    var tag = endSlot ? "End" : (isNow ? "Now" : (isPeek ? "Next page" : (isNext ? "On deck" : "")));
     var num = endSlot ? "" : String(m + 1);
     var cls = "measure" + (endSlot ? " is-end" : isNow ? " is-now" : isPeek ? " is-peek" : isNext ? " is-next" : " is-from");
     var slotName = endSlot ? "end" : (isNow ? "current" : (isPeek ? "peek" : (isNext ? "next" : "from")));
@@ -517,30 +583,26 @@
     var bgOp = endSlot ? "0.94" : (isNow ? "0.22" : isPeek ? "0.1" : "0.05");
     var line = endSlot ? "#d7cbb3" : INK;
     var rail = isNow
-      ? '<rect class="now-rail" x="10" y="' + y0 + '" width="7" height="' + (MH - 6) + '" rx="3" fill="' + NOW + '"/>'
+      ? '<rect class="now-rail" x="' + PAPER_X + '" y="' + y0 + '" width="7" height="' + (MH - 6) + '" rx="3" fill="' + NOW + '"/>'
       : "";
     var paper = endSlot
       ? ""
-      : '<rect class="measure-paper" x="10" y="' + y0 + '" width="400" height="' + (MH - 6) +
+      : '<rect class="measure-paper" x="' + PAPER_X + '" y="' + y0 + '" width="' + PAPER_W + '" height="' + (MH - 6) +
         '" rx="4" fill="' + PAPER + '"/>';
     return '<g class="' + cls + '" data-m="' + m + '" data-slot="' + slotName + '" opacity="' + opacity + '">' +
       paper +
-      '<rect class="measure-bg" data-m="' + m + '" data-current="' + cur + '" x="10" y="' + y0 +
-      '" width="400" height="' + (MH - 6) + '" rx="4" fill="' + bgFill + '" opacity="' + bgOp + '"/>' +
+      '<rect class="measure-bg" data-m="' + m + '" data-current="' + cur + '" x="' + PAPER_X + '" y="' + y0 +
+      '" width="' + PAPER_W + '" height="' + (MH - 6) + '" rx="4" fill="' + bgFill + '" opacity="' + bgOp + '"/>' +
       rail +
-      '<text class="measure-num" x="16" y="' + (y0 + 16) + '" font-size="11" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' +
+      '<text class="measure-num" x="18" y="' + (y0 + 13.5) + '" font-size="10" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="700" fill="' +
       (endSlot ? "#f4ead6" : INK) +
-      '" opacity="' + (endSlot ? "0.9" : "0.7") + '">' + esc(num) + "</text>" +
-      '<text class="measure-tag" x="' + (RIGHT - 4) + '" y="' + (y0 + 16) +
-      '" text-anchor="end" font-size="10" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' +
-      (endSlot ? "#f4ead6" : INK) +
-      '" stroke="' + (endSlot ? END : PAPER) + '" stroke-width="3" paint-order="stroke fill" opacity="' +
-      (endSlot ? "0.92" : "0.78") + '">' + esc(tag) + "</text>" +
+      '" opacity="' + (endSlot ? "0.9" : "0.55") + '">' + esc(num) + "</text>" +
+      drawMeasureTag(tag, y0, { isNow: isNow, endSlot: endSlot }) +
       (endSlot ? "" : percussionClef(y)) +
       '<line x1="14" y1="' + y + '" x2="' + RIGHT + '" y2="' + y + '" stroke="' + line + '" stroke-width="' +
-      (endSlot ? "1.2" : "2.4") + '"/>' +
-      '<line x1="' + RIGHT + '" y1="' + (y - 26) + '" x2="' + RIGHT + '" y2="' + (y + 26) +
-      '" stroke="' + line + '" stroke-width="' + (endSlot ? "1.2" : "2.4") + '"/>' +
+      (endSlot ? "1.2" : "2.2") + '"/>' +
+      '<line x1="' + RIGHT + '" y1="' + (y - 24) + '" x2="' + RIGHT + '" y2="' + (y + 24) +
+      '" stroke="' + line + '" stroke-width="' + (endSlot ? "1.2" : "2.2") + '"/>' +
       (endSlot ? "" : ticks) +
       "</g>";
   }
@@ -693,9 +755,12 @@
     VW: VW,
     MH: MH,
     TOP: TOP,
+    STAFF_Y: STAFF_Y,
+    TAG_H: TAG_H,
     BEATS: BEATS,
     PAGE: PAGE,
     xForBeat: xForBeat,
+    applyMeasureTag: applyMeasureTag,
     measureCount: measureCount,
     playheadPoint: playheadPoint,
     pagePlan: pagePlan,

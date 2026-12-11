@@ -1103,4 +1103,65 @@ test.describe("drums pad surface and sticking", () => {
     await expect(page.locator(".play-chrome #fs-toggle")).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  test("drums Now and On deck pills stay above sixteenth stems", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+    await openMenu(page);
+    await page.locator("#patterns").click();
+    await page.locator('[data-act="pick-line"][data-id="single-stroke"]').click();
+    await expect(page.locator("h1")).toContainText("Single Stroke");
+    await expect(page.locator("#staff .measure.is-now .measure-tag")).toHaveText("Now");
+    await expect(page.locator("#staff .measure.is-next .measure-tag")).toHaveText("On deck");
+    await expect(page.locator("#staff .measure.is-now .measure-tag-pill")).toBeVisible();
+
+    const clearance = await page.evaluate(() => {
+      function box(el) {
+        const b = el.getBoundingClientRect();
+        return { x: b.x, y: b.y, r: b.right, b: b.bottom, w: b.width, h: b.height };
+      }
+      function overlap(a, b) {
+        return !(a.r < b.x + 0.5 || a.x > b.r - 0.5 || a.b < b.y + 0.5 || a.y > b.b - 0.5);
+      }
+      function laneClear(sel) {
+        const measure = document.querySelector(sel);
+        if (!measure) return { ok: false, reason: "missing " + sel };
+        const pill = measure.querySelector(".measure-tag-pill");
+        const paper = measure.querySelector(".measure-paper, .measure-bg");
+        if (!pill || !paper) return { ok: false, reason: "missing pill" };
+        const pb = box(pill);
+        const mb = box(paper);
+        const hits = [];
+        Array.from(document.querySelectorAll("#staff line, #staff path, #staff ellipse")).forEach((el) => {
+          if (el.closest(".measure-tag-lane") || el.classList.contains("now-rail")) return;
+          const eb = box(el);
+          if (eb.b < mb.y - 1 || eb.y > mb.b + 1) return;
+          if (overlap(pb, eb)) hits.push(el.tagName);
+        });
+        return {
+          ok: hits.length === 0 && pb.w > 20 && pb.h > 8,
+          hits: hits.length,
+          pillBottom: pb.b,
+          paperTop: mb.y,
+          gap: pb.y - mb.y
+        };
+      }
+      return {
+        now: laneClear("#staff .measure.is-now"),
+        next: laneClear("#staff .measure.is-next"),
+        sw: document.documentElement.scrollWidth,
+        cw: document.documentElement.clientWidth
+      };
+    });
+    expect(clearance.now.ok, JSON.stringify(clearance.now)).toBe(true);
+    expect(clearance.next.ok, JSON.stringify(clearance.next)).toBe(true);
+    expect(clearance.sw).toBeLessThanOrEqual(clearance.cw + 1);
+
+    await openMenu(page);
+    await noHorizontalOverflow(page);
+    await closeMenu(page);
+    expect(errors).toEqual([]);
+  });
 });
