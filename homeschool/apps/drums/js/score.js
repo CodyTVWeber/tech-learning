@@ -1,6 +1,14 @@
 (function (global) {
   "use strict";
 
+  var TIMING_WEIGHT = 50;
+  var STICK_WEIGHT = 25;
+  var DYN_WEIGHT = 25;
+  var STAR_THREE = 85;
+  var STAR_TWO = 70;
+  var STAR_ONE = 40;
+  var BUCKET_RANK = { p: 0, mf: 1, f: 2 };
+
   function playable(notes) {
     return (notes || []).filter(function (n) { return !n.rest; });
   }
@@ -34,6 +42,74 @@
     return "mf";
   }
 
+  function dynWord(want, got) {
+    if (!want || !got) return "";
+    var w = velBucket(want);
+    var g = velBucket(got);
+    if (w === g) return "match";
+    if ((BUCKET_RANK[g] || 0) < (BUCKET_RANK[w] || 0)) return "soft";
+    return "loud";
+  }
+
+  function dynLiveLabel(word) {
+    if (word === "match") return "Volume good";
+    if (word === "soft") return "Too soft";
+    if (word === "loud") return "Too loud";
+    return "";
+  }
+
+  function timingLiveLabel(word) {
+    if (word === "Perfect") return "Note on time";
+    if (word === "Good") return "Note close";
+    if (word === "Hand") return "Wrong hand";
+    if (word === "Miss") return "Missed note";
+    return "";
+  }
+
+  function liveAria(timing, dyn) {
+    var parts = [];
+    var t = timingLiveLabel(timing) || timing;
+    var d = dynLiveLabel(dyn);
+    if (t) parts.push(t);
+    if (d) parts.push(d);
+    return parts.join(". ");
+  }
+
+  function rateOrNull(hit, need) {
+    if (!need) return null;
+    return hit / need;
+  }
+
+  function compositeScore(summary) {
+    var t = summary && summary.need ? summary.landed / summary.need : 0;
+    var hasStick = !!(summary && summary.stickNeed);
+    var hasDyn = !!(summary && summary.dynNeed);
+    var tw = TIMING_WEIGHT;
+    var sw = hasStick ? STICK_WEIGHT : 0;
+    var dw = hasDyn ? DYN_WEIGHT : 0;
+    if (!hasStick) tw += STICK_WEIGHT;
+    if (!hasDyn) tw += DYN_WEIGHT;
+    var s = hasStick ? summary.stickHit / summary.stickNeed : 0;
+    var d = hasDyn ? summary.dynHit / summary.dynNeed : 0;
+    return Math.round((t * tw + s * sw + d * dw));
+  }
+
+  function starRating(composite) {
+    var n = Number(composite);
+    if (!isFinite(n)) n = 0;
+    if (n >= STAR_THREE) return 3;
+    if (n >= STAR_TWO) return 2;
+    if (n >= STAR_ONE) return 1;
+    return 0;
+  }
+
+  function starWord(stars) {
+    if (stars === 1) return "one star";
+    if (stars === 2) return "two stars";
+    if (stars === 3) return "three stars";
+    return "zero stars";
+  }
+
   function summarize(notes, extras, bestStreak) {
     var need = playable(notes);
     var perfect = countJudge(notes, "Perfect");
@@ -59,7 +135,7 @@
       if (!n.vel) return false;
       return velBucket(n.vel) === velBucket(n.dynamic);
     }).length;
-    return {
+    var summary = {
       need: need.length,
       perfect: perfect,
       good: good,
@@ -75,65 +151,81 @@
       stickNeed: stickNeed.length,
       stickHit: stickHit,
       dynNeed: dynNeed.length,
-      dynHit: dynHit
+      dynHit: dynHit,
+      timingRate: hitRate,
+      stickRate: rateOrNull(stickHit, stickNeed.length),
+      dynRate: rateOrNull(dynHit, dynNeed.length)
     };
+    summary.composite = compositeScore(summary);
+    summary.stars = starRating(summary.composite);
+    return summary;
   }
 
   function tip(summary, exercise) {
     var kind = (exercise && exercise.kind) || "line";
     if (summary.need && summary.landed === 0) {
-      return "Listen to the clicks once, then tap with the notes. The drum will wait.";
+      return "Listen to the clicks once, then tap with the notes.";
     }
     if (summary.extra >= 3) {
       return "Extra taps sat in the rests. Leave the quiet beats empty.";
     }
     if (summary.lean === "early" && summary.landed) {
-      return "The taps arrived a little early. Ride the click and land with it.";
+      return "A little early. Ride the click.";
     }
     if (summary.lean === "late" && summary.landed) {
-      return "The taps sat behind the click. Meet the beat on the nose.";
+      return "A little late. Meet the beat.";
     }
     if (summary.miss >= 3 && kind === "rudiment") {
-      return "Slow the clicks and say the sticking out loud, then tap.";
+      return "Slow the clicks and say the sticking out loud.";
     }
     if (summary.handMiss || (summary.stickNeed && summary.stickHit < summary.stickNeed / 2)) {
-      return "Watch the R and L under the notes. The left pad is L. The right pad is R. Wrong-hand taps count as misses.";
+      return "Left pad is L. Right pad is R.";
     }
     if (summary.dynNeed && summary.dynHit < summary.dynNeed / 2) {
-      return "Center of each pad is an accent. The rim is a quiet ghost.";
+      return "Top of each pad is accent. Bottom is soft.";
     }
     if (summary.miss >= 3 && kind === "lesson") {
-      return "Keep the backbeat on two and four. Ghost notes stay small.";
+      return "Keep the backbeat on two and four.";
     }
     if (summary.hitRate >= 0.85) {
-      return "The line stayed with you. Try a hair faster, or the next piece.";
+      return "Locked in. Try a hair faster, or the next piece.";
     }
-    return "Tap the bright notes again. Leave the rests and the late edges.";
+    return "Tap the bright notes again. Leave the rests.";
   }
 
   function praise(summary) {
     if (summary.landed === 0) return "";
-    if (summary.mark === "locked") return "The shed kept a locked mark.";
-    if (summary.mark === "steady") return "A steady mark is saved.";
-    return "A trying mark is saved. The line will wait.";
+    if (summary.mark === "locked") return "Locked mark saved.";
+    if (summary.mark === "steady") return "Steady mark saved.";
+    return "Trying mark saved.";
   }
 
   function landedLine(summary) {
-    var line = "Landed " + summary.landed + " of " + summary.need + ".";
-    if (summary.bestStreak) line += " Longest streak " + summary.bestStreak + ".";
-    return line;
+    return (summary.landed || 0) + " / " + (summary.need || 0) + " notes";
   }
 
   function stickLine(summary) {
     if (!summary || !summary.stickNeed) return "";
-    var line = "Sticking: " + summary.stickHit + " of " + summary.stickNeed + " hands matched.";
-    if (summary.handMiss) line += " " + summary.handMiss + " wrong-hand.";
-    return line;
+    return summary.stickHit + " / " + summary.stickNeed + " hands";
   }
 
   function dynLine(summary) {
     if (!summary || !summary.dynNeed) return "";
-    return "Dynamics: " + summary.dynHit + " of " + summary.dynNeed + " accents and ghosts matched.";
+    return summary.dynHit + " / " + summary.dynNeed + " volume";
+  }
+
+  function ttsSummary(summary, sequence) {
+    var parts = [
+      "Score " + (summary.composite || 0) + " percent.",
+      starWord(summary.stars || 0) + ".",
+      (summary.landed || 0) + " of " + (summary.need || 0) + " notes."
+    ];
+    if (sequence && sequence.status === "next" && sequence.nextTitle) {
+      parts.push("Next: " + sequence.nextTitle + ".");
+    } else if (sequence && sequence.status === "complete") {
+      parts.push("Sequence complete.");
+    }
+    return parts.join(" ");
   }
 
   global.DrumScore = {
@@ -143,7 +235,21 @@
     landedLine: landedLine,
     stickLine: stickLine,
     dynLine: dynLine,
+    ttsSummary: ttsSummary,
     markWord: markWord,
-    velBucket: velBucket
+    velBucket: velBucket,
+    dynWord: dynWord,
+    dynLiveLabel: dynLiveLabel,
+    timingLiveLabel: timingLiveLabel,
+    liveAria: liveAria,
+    compositeScore: compositeScore,
+    starRating: starRating,
+    starWord: starWord,
+    STAR_THREE: STAR_THREE,
+    STAR_TWO: STAR_TWO,
+    STAR_ONE: STAR_ONE,
+    TIMING_WEIGHT: TIMING_WEIGHT,
+    STICK_WEIGHT: STICK_WEIGHT,
+    DYN_WEIGHT: DYN_WEIGHT
   };
 })(window);

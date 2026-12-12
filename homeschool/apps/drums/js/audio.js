@@ -422,6 +422,7 @@
     metroOn: function () { return metroOn; },
     startFreeMetro: startFreeMetro,
     stopFreeMetro: stopFreeMetro,
+    freeMetroOn: function () { return !!metroTimer; },
     setMetroBpm: setMetroBpm,
     stopAll: stopAll,
     soundCount: function () { return soundCount; },

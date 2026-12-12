@@ -39,7 +39,7 @@
       var side = hand === "L" ? "Left" : "Right";
       var keys = hand === "L" ? "D / F" : "J / K";
       var keyTitle = hand === "L" ? "Left keys D and F" : "Right keys J and K";
-      var label = side + " hand pad. Bottom pianissimo (pp) through piano, mezzo piano, mezzo forte, forte, to fortissimo (ff) at the top.";
+      var label = side + " hand pad. Tap the top third for an accent (f to ff), the middle for a normal hit (mp to mf), and the bottom third for a soft ghost (pp to p).";
       var marks = DYN_MARKS.map(function (d) {
         return '<span class="pad-dyn pad-dyn-' + d.id + '" data-dyn="' + d.id +
           '" title="' + d.name + '" aria-label="' + d.name + " (" + d.id + ')">' + d.id + "</span>";
@@ -49,6 +49,11 @@
         '<span class="pad-ramp" role="group" aria-label="Dynamics, pianissimo to fortissimo">' +
         '<span class="pad-dyns">' + marks + "</span>" +
         '<span class="pad-ramp-fill" aria-hidden="true"></span>' +
+        "</span>" +
+        '<span class="pad-zones" aria-hidden="true">' +
+        '<span class="pad-zone pad-zone-accent" data-zone="accent">Accent</span>' +
+        '<span class="pad-zone pad-zone-normal" data-zone="normal">Normal</span>' +
+        '<span class="pad-zone pad-zone-soft" data-zone="soft">Soft</span>' +
         "</span>" +
         '<span class="pad-hand" aria-hidden="true">' + hand + "</span>" +
         '<span class="pad-keys" title="' + keyTitle + '" aria-label="' + keyTitle + '">' + keys + "</span>" +
@@ -116,18 +121,38 @@
       "</div>";
   }
 
+  function starRow(stars) {
+    var n = Math.max(0, Math.min(3, Number(stars) || 0));
+    var i;
+    var glyphs = "";
+    for (i = 1; i <= 3; i++) {
+      glyphs += '<span class="star' + (i <= n ? " is-on" : " is-off") + '" aria-hidden="true">' +
+        (i <= n ? "★" : "☆") + "</span>";
+    }
+    return '<p class="star-row" id="score-stars" data-stars="' + n +
+      '" aria-label="' + n + " of 3 stars" + '">' + glyphs + "</p>";
+  }
+
   function reportBlock(s) {
     if (!s.report) return s.endText ? '<p class="end-line">' + esc(s.endText) + "</p>" : "";
     var r = s.report;
-    var html = '<div class="report" id="report">';
-    if (s.endText) html += '<p class="end-line">' + esc(s.endText) + "</p>";
-    html += '<p class="hit-line">' + esc(r.landedLine) + "</p>";
-    if (r.stickLine) html += '<p class="hit-line" id="stick-line">' + esc(r.stickLine) + "</p>";
-    if (r.dynLine) html += '<p class="hit-line" id="dyn-line">' + esc(r.dynLine) + "</p>";
-    html += '<p class="mark-line">Shed mark: ' + esc(r.mark) + ". Timing: " + esc(r.lean) + ".</p>";
-    if (r.streakLine) html += '<p class="hit-line">' + esc(r.streakLine) + "</p>";
-    if (r.tierLine) html += '<p class="hit-line" id="tier-line">' + esc(r.tierLine) + "</p>";
-    html += '<p class="tip">' + esc(r.tip) + "</p>";
+    var seq = r.sequence || s.sequence || {};
+    var html = '<div class="report" id="report" data-sequence="' + esc(seq.status || "") + '">';
+    html += starRow(r.stars);
+    html += '<p class="score-line" id="score-composite">' + esc(r.composite) + "%</p>";
+    html += '<ul class="score-subs" id="score-subs">';
+    html += '<li id="score-notes"><span>Notes</span> <strong>' + esc(r.landedLine) + "</strong></li>";
+    if (r.stickLine) html += '<li id="stick-line"><span>Sticking</span> <strong>' + esc(r.stickLine) + "</strong></li>";
+    if (r.dynLine) html += '<li id="dyn-line"><span>Volume</span> <strong>' + esc(r.dynLine) + "</strong></li>";
+    html += "</ul>";
+    if (r.tts) html += '<p class="tts-line" id="score-tts">' + esc(r.tts) + "</p>";
+    if (r.tip) html += '<p class="tip">' + esc(r.tip) + "</p>";
+    if (seq.status === "next") {
+      html += '<button type="button" id="next" class="btn-primary" data-act="next">Next: ' +
+        esc(seq.nextTitle || "next lesson") + "</button>";
+    } else if (seq.status === "complete") {
+      html += '<button type="button" id="next" data-act="patterns">Sequence complete</button>';
+    }
     html += "</div>";
     return html;
   }
@@ -300,27 +325,34 @@
   function playStage(ctx) {
     var s = ctx.state;
     var ex = s.exercise;
-    var idx = ctx.lines.findIndex(function (item) { return item.id === ex.id; });
-    var hasNext = idx >= 0 && idx < ctx.lines.length - 1;
-    var nextBtn = (s.phase === "done" && hasNext)
-      ? '<button type="button" id="next" data-act="next">Next</button>'
-      : "";
     var kind = ex.kind ? ' data-kind="' + esc(ex.kind) + '"' : "";
-    return '<div class="stage play-stage"' + kind + ">" +
-      playChrome(ctx) +
-      menuDrawer(ctx) +
-      '<section class="staff-pane" aria-label="Snare chart">' +
-      (s.endText ? "" : '<p class="blurb">' + esc(ex.blurb) + "</p>") +
+    var liveHidden = s.phase !== "run" || !(s.liveTiming || s.liveDyn);
+    var tLabel = (global.DrumScore && global.DrumScore.timingLiveLabel)
+      ? global.DrumScore.timingLiveLabel(s.liveTiming) : (s.liveTiming || "");
+    var dLabel = (global.DrumScore && global.DrumScore.dynLiveLabel)
+      ? global.DrumScore.dynLiveLabel(s.liveDyn) : "";
+    var blurb = s.phase === "done" ? "" : '<p class="blurb">' + esc(ex.blurb) + "</p>";
+    var chart = blurb +
       '<div class="staff-view">' +
       '<p id="streak" class="streak" hidden></p>' +
       '<p id="count" class="count" aria-hidden="true"></p>' +
+      '<div id="live-hud" class="live-hud"' + (liveHidden ? " hidden" : "") + ' role="status">' +
+      '<p id="live-timing" class="live-chip live-timing" data-state="' + esc((s.liveTiming || "").toLowerCase()) + '">' +
+      esc(tLabel || "Note") + "</p>" +
+      '<p id="live-dyn" class="live-chip live-dyn" data-state="' + esc(s.liveDyn || "") + '"' +
+      (s.liveDyn ? "" : " hidden") + ">" + esc(dLabel || "Volume") + "</p>" +
+      "</div>" +
       '<div class="staff-stack" id="staff-stack">' +
       '<div id="staff-host"></div>' +
       '<aside id="next-preview" class="staff-preview" aria-label="Next page preview">' +
       '<p class="preview-label" id="preview-label">Next page</p>' +
-      '<div id="preview-host"></div></aside></div></div>' +
-      reportBlock(s) +
-      nextBtn +
+      '<div id="preview-host"></div></aside></div></div>';
+    var pane = s.phase === "done" ? reportBlock(s) + chart : chart + reportBlock(s);
+    return '<div class="stage play-stage"' + kind + ">" +
+      playChrome(ctx) +
+      menuDrawer(ctx) +
+      '<section class="staff-pane" aria-label="Snare chart">' +
+      pane +
       "</section>" +
       dualPads() +
       "</div>";
@@ -831,6 +863,31 @@
     if (el && el.textContent !== text) el.textContent = text;
   }
 
+  function setLivePair(timing, dyn) {
+    var hud = document.getElementById("live-hud");
+    var tEl = document.getElementById("live-timing");
+    var dEl = document.getElementById("live-dyn");
+    var tLabel = (global.DrumScore && global.DrumScore.timingLiveLabel)
+      ? global.DrumScore.timingLiveLabel(timing) : (timing || "");
+    var dLabel = (global.DrumScore && global.DrumScore.dynLiveLabel)
+      ? global.DrumScore.dynLiveLabel(dyn) : "";
+    if (hud) hud.hidden = !(timing || dyn);
+    if (tEl) {
+      tEl.hidden = !timing;
+      tEl.textContent = tLabel || "Note";
+      tEl.setAttribute("data-state", (timing || "").toLowerCase());
+    }
+    if (dEl) {
+      dEl.hidden = !dyn;
+      dEl.textContent = dLabel || "Volume";
+      dEl.setAttribute("data-state", dyn || "");
+    }
+    var aria = (global.DrumScore && global.DrumScore.liveAria)
+      ? global.DrumScore.liveAria(timing, dyn)
+      : [tLabel, dLabel].filter(Boolean).join(". ");
+    if (aria) setLive(aria);
+  }
+
   function setPulse(beat) {
     ["metro-pulse", "metro-pulse-live"].forEach(function (id) {
       var el = document.getElementById(id);
@@ -900,6 +957,8 @@
       el.textContent = num;
       el.className = "count is-num";
       if (view) view.classList.add("is-countin");
+      var hud = document.getElementById("live-hud");
+      if (hud) hud.hidden = true;
       if (num !== state.shownCount) {
         state.shownCount = num;
         setLive(num);
@@ -907,13 +966,9 @@
       return;
     }
     if (view) view.classList.remove("is-countin");
-    if (state.tapWord) {
-      el.textContent = state.tapWord;
-      el.className = "count is-word word-" + state.tapWord.toLowerCase();
-    } else {
-      el.textContent = "";
-      el.className = "count";
-    }
+    el.textContent = "";
+    el.className = "count";
+    if (state.liveTiming || state.liveDyn) setLivePair(state.liveTiming, state.liveDyn);
     setStreak(state.streak);
   }
 
@@ -995,6 +1050,7 @@
     setMarker: setMarker,
     setStick: setStick,
     setLive: setLive,
+    setLivePair: setLivePair,
     setPulse: setPulse,
     setStreak: setStreak,
     flashPad: flashPad,

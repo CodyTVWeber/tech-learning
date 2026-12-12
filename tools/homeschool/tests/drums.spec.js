@@ -301,8 +301,10 @@ test("drums post-run report stores a privacy-safe mastery mark", async ({ page }
   await page.waitForFunction(() => window.__drums && window.__drums.playing());
   await page.waitForFunction(() => window.__drums && window.__drums.phase() === "done", null, { timeout: 20000 });
   await expect(page.locator("#report")).toBeVisible();
-  await expect(page.locator("#report .hit-line").first()).toContainText(/Landed 0 of 8/);
-  await expect(page.locator("#report .mark-line")).toContainText(/trying/);
+  await expect(page.locator("#score-notes")).toContainText(/0 \/ 8 notes/);
+  await expect(page.locator("#score-stars")).toHaveAttribute("data-stars", "0");
+  await expect(page.locator("#score-composite")).toContainText("0%");
+  await expect(page.locator("#score-tts")).toContainText(/Score 0 percent/);
   await expect(page.locator("#report .tip")).not.toHaveText("");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("hs.progress.drums") || "{}"));
   expect(stored.mastery["four-steady"].mark).toBe("trying");
@@ -325,6 +327,10 @@ test("drums catalog check and score helper stay on the page", async ({ page }) =
       { rest: true, judge: "" },
       { rest: false, judge: "Miss", offsetMs: 80 }
     ], 1, 2);
+    const mixed = window.DrumScore.summarize([
+      { rest: false, judge: "Perfect", offsetMs: 0, stick: "R", hand: "R", dynamic: "ff", vel: "pp", accent: true },
+      { rest: false, judge: "Perfect", offsetMs: 0, stick: "L", hand: "L", dynamic: "ff", vel: "pp", accent: true }
+    ], 0, 2);
     return {
       lines: groups.line.length,
       rudiments: groups.rudiment.length,
@@ -343,7 +349,18 @@ test("drums catalog check and score helper stay on the page", async ({ page }) =
       }),
       lineFree: (groups.line || []).some(function (ex) {
         return (ex.notes || []).some(function (n) { return !n.rest && !n.stick; });
-      })
+      }),
+      composite: summary.composite,
+      stars: summary.stars,
+      mixedComposite: mixed.composite,
+      mixedStars: mixed.stars,
+      star0: window.DrumScore.starRating(39),
+      star1: window.DrumScore.starRating(40),
+      star2: window.DrumScore.starRating(70),
+      star3: window.DrumScore.starRating(85),
+      dynSoft: window.DrumScore.dynWord("ff", "pp"),
+      dynLoud: window.DrumScore.dynWord("pp", "ff"),
+      dynMatch: window.DrumScore.dynWord("f", "ff")
     };
   });
   expect(info.lines).toBeGreaterThanOrEqual(8);
@@ -356,6 +373,17 @@ test("drums catalog check and score helper stay on the page", async ({ page }) =
   expect(info.rudimentSticks).toBe(true);
   expect(info.unit0Sticks).toBe(true);
   expect(info.lineFree).toBe(true);
+  expect(info.composite).toBe(67);
+  expect(info.stars).toBe(1);
+  expect(info.star0).toBe(0);
+  expect(info.star1).toBe(1);
+  expect(info.star2).toBe(2);
+  expect(info.star3).toBe(3);
+  expect(info.dynSoft).toBe("soft");
+  expect(info.dynLoud).toBe("loud");
+  expect(info.dynMatch).toBe("match");
+  expect(info.mixedComposite).toBe(75);
+  expect(info.mixedStars).toBe(2);
 });
 
 test("drums audio unlocks on a gesture with audible default gain", async ({ page }) => {
