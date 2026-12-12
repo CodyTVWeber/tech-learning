@@ -760,109 +760,18 @@ html[data-runner] #app .sheet > .audio-status {
     inset 0 0 0 3px oklch(0.42 0.08 55 / 0.22);
 }
 
-#app .pad-ramp {
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 8px;
-  width: 46px;
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  gap: 5px;
-  z-index: 1;
-  pointer-events: none;
-}
-
-#app .pad-dyns {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
-  min-width: 1.5em;
-  pointer-events: none;
-}
-
-#app .pad-ramp-fill {
-  flex: none;
-  width: 8px;
-  border-radius: 6px;
-  background: linear-gradient(
-    180deg in oklch,
-    oklch(0.9 0.16 85) 0%,
-    oklch(0.62 0.1 70) 50%,
-    oklch(0.28 0.03 55) 100%
-  );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    0 0 0 1px oklch(0.22 0.04 55 / 0.55);
-  pointer-events: none;
-}
-
-#app .pad-dyn {
-  font-size: 0.66rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  font-style: italic;
-  font-family: var(--chart);
-  text-transform: lowercase;
-  color: var(--ink);
-  pointer-events: none;
-  line-height: 1;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.55);
-}
-
-#app .pad-dyn-ff,
-#app .pad-dyn-f,
-#app .pad-dyn-mf {
-  color: #3a1d08;
-}
-
-#app .pad-dyn-mp {
-  color: #2a2118;
-}
-
-#app .pad-dyn-p,
-#app .pad-dyn-pp {
-  color: #f8f1e0;
-  text-shadow:
-    0 1px 0 #120e0b,
-    0 0 2px #120e0b,
-    0 0 4px #120e0b;
-}
-
 #app .pad-hand {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -58%);
-  font-size: 2.1rem;
+  transform: translate(-50%, -50%);
+  font-size: 1.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--maple-deep);
-  opacity: 0.55;
+  opacity: 0.42;
   pointer-events: none;
-  z-index: 1;
-}
-
-#app .pad-keys {
-  position: absolute;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
-  z-index: 1;
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #f4ead6;
-  background: #1a1410;
-  padding: 4px 9px 3px;
-  border-radius: 999px;
-  box-shadow:
-    0 0 0 1px oklch(0.85 0.04 85 / 0.22),
-    inset 0 1px 0 rgb(255 255 255 / 0.08);
-  pointer-events: none;
+  z-index: 2;
 }
 
 #app .pad-hit {
@@ -1817,28 +1726,46 @@ html[data-runner] #app .sheet > .audio-status {
   outline-offset: 3px;
 }
 
-#app .live-hud {
-  position: absolute;
-  top: 22px;
-  right: 8px;
-  z-index: 4;
+#app .live-strip {
+  flex: none;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+  padding: 0 8px;
   pointer-events: none;
-  max-width: calc(100% - 16px);
+  z-index: 2;
+}
+
+#app .live-hud {
+  position: static;
+  top: auto;
+  right: auto;
+  z-index: 2;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  max-width: 100%;
+  padding: 4px 0 2px;
+}
+
+#app .live-hud[hidden] {
+  display: none;
 }
 
 #app .live-chip {
   margin: 0;
-  padding: 6px 10px;
-  min-height: 1.7em;
-  font-size: 0.78rem;
+  padding: 4px 8px;
+  min-height: 1.5em;
+  font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 0 0 2px oklch(0.32 0.04 70 / 0.4);
@@ -2021,7 +1948,7 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .pad-zones {
   position: absolute;
-  inset: 8px 8px 34px 58px;
+  inset: 0;
   display: flex;
   flex-direction: column;
   pointer-events: none;
@@ -2030,48 +1957,26 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .pad-zone {
   flex: 1 1 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  padding: 0 8px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  min-height: 0;
   pointer-events: none;
-}
-
-#app .pad-zone b {
-  font-family: var(--chart);
-  font-style: italic;
-  font-size: 0.95rem;
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: 0;
+  line-height: 0;
+  color: transparent;
 }
 
 #app .pad-zone-accent {
-  color: #3a1d08;
-  border-bottom: 2px solid #9b1c12;
-  background: linear-gradient(180deg, oklch(0.72 0.16 35 / 0.45), transparent);
+  background: linear-gradient(180deg, oklch(0.62 0.18 32 / 0.42), oklch(0.55 0.08 55 / 0.04));
+  box-shadow: inset 0 -1px 0 oklch(0.42 0.12 32 / 0.35);
 }
-
-#app .pad-zone-accent b { color: #9b1c12; }
 
 #app .pad-zone-normal {
-  color: #2a2118;
-  border-bottom: 1px dashed oklch(0.32 0.06 55 / 0.4);
+  background: transparent;
 }
-
-#app .pad-zone-normal b { color: #1a1814; }
 
 #app .pad-zone-soft {
-  color: #d6e6ff;
-  text-shadow: 0 1px 0 #120e0b, 0 0 3px #120e0b;
-  background: linear-gradient(0deg, #1d4f93 0%, oklch(0.22 0.03 55 / 0.08) 70%);
+  background: linear-gradient(0deg, oklch(0.38 0.08 250 / 0.4), oklch(0.5 0.04 70 / 0.04));
+  box-shadow: inset 0 1px 0 oklch(0.55 0.08 250 / 0.28);
 }
-
-#app .pad-zone-soft b { color: #d6e6ff; }
 
 #app[data-phase="done"] .staff-view {
   flex: 0 1 28%;
@@ -2080,6 +1985,7 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 #app[data-phase="done"] .staff-preview,
+#app[data-phase="done"] .live-strip,
 #app[data-phase="done"] .live-hud {
   display: none;
 }
@@ -2165,8 +2071,11 @@ html[data-runner] #app .sheet > .audio-status {
   #app[data-phase="done"] .report {
     max-height: none;
   }
-  #app .live-hud {
-    top: 8px;
-    right: 4px;
+  #app .live-strip {
+    padding: 0 4px;
+  }
+  #app .live-chip {
+    font-size: 0.66rem;
+    padding: 3px 6px;
   }
 }

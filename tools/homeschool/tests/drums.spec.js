@@ -517,7 +517,7 @@ test("drums dual pads split hands, rings set dynamics, and practice tools live i
       left: leftHit,
       right: rightHit,
       hasZones: !!document.querySelector("#pad .zone-center, #pad .zone-ring"),
-      hasDyn: !!document.querySelector("#pad .pad-dyn-f") && !!document.querySelector("#pad .pad-dyn-p")
+      hasDyn: !!document.querySelector("#pad .pad-zone-accent") && !!document.querySelector("#pad .pad-zone-soft")
     };
   });
   expect(hit.left.hand).toBe("L");
@@ -758,16 +758,13 @@ test("drums pads map quiet at the bottom and loud at the top", async ({ page }) 
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
   await expect(page.locator("#pad-l")).toBeVisible();
   await expect(page.locator("#pad .zone-ring")).toHaveCount(0);
-  await expect(page.locator("#pad-l .pad-dyn-ff")).toHaveText("ff");
-  await expect(page.locator("#pad-l .pad-dyn-ff")).toHaveAttribute("title", "fortissimo");
-  await expect(page.locator("#pad-l .pad-dyn-f")).toHaveText("f");
-  await expect(page.locator("#pad-l .pad-dyn-mf")).toHaveText("mf");
-  await expect(page.locator("#pad-l .pad-dyn-mp")).toHaveText("mp");
-  await expect(page.locator("#pad-l .pad-dyn-p")).toHaveText("p");
-  await expect(page.locator("#pad-l .pad-dyn-pp")).toHaveText("pp");
-  await expect(page.locator("#pad-l .pad-dyn-pp")).toHaveAttribute("title", "pianissimo");
-  await expect(page.locator("#pad-r .pad-dyn-f")).toBeVisible();
-  await expect(page.locator("#pad-r .pad-dyn-p")).toBeVisible();
+  await expect(page.locator("#pad-l .pad-zone-accent")).toHaveAttribute("data-dyn", "ff");
+  await expect(page.locator("#pad-l .pad-zone-normal")).toHaveAttribute("data-dyn", "mf");
+  await expect(page.locator("#pad-l .pad-zone-soft")).toHaveAttribute("data-dyn", "pp");
+  await expect(page.locator("#pad-r .pad-zone-accent")).toHaveAttribute("data-dyn", "ff");
+  await expect(page.locator("#pad-r .pad-zone-soft")).toHaveAttribute("data-dyn", "pp");
+  await expect(page.locator("#pad-l .pad-dyn")).toHaveCount(0);
+  await expect(page.locator("#pad-l .pad-keys")).toHaveCount(0);
   const quiet = await page.evaluate(() => {
     const pad = document.getElementById("pad-l");
     const rect = pad.getBoundingClientRect();

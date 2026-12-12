@@ -25,38 +25,19 @@
       esc(label) + "</button>";
   }
 
-  var DYN_MARKS = [
-    { id: "ff", name: "fortissimo" },
-    { id: "f", name: "forte" },
-    { id: "mf", name: "mezzo forte" },
-    { id: "mp", name: "mezzo piano" },
-    { id: "p", name: "piano" },
-    { id: "pp", name: "pianissimo" }
-  ];
-
   function dualPads() {
     function pad(hand) {
       var side = hand === "L" ? "Left" : "Right";
-      var keys = hand === "L" ? "D / F" : "J / K";
       var keyTitle = hand === "L" ? "Left keys D and F" : "Right keys J and K";
-      var label = side + " hand pad. Tap the top third for an accent (f to ff), the middle for a normal hit (mp to mf), and the bottom third for a soft ghost (pp to p).";
-      var marks = DYN_MARKS.map(function (d) {
-        return '<span class="pad-dyn pad-dyn-' + d.id + '" data-dyn="' + d.id +
-          '" title="' + d.name + '" aria-label="' + d.name + " (" + d.id + ')">' + d.id + "</span>";
-      }).join("");
+      var label = side + " hand pad. Tap the top third for an accent (f to ff), the middle for a normal hit (mp to mf), and the bottom third for a soft ghost (pp to p). " + keyTitle + ".";
       return '<div id="pad-' + hand.toLowerCase() + '" class="pad-rect" data-hand="' + hand +
         '" role="button" tabindex="0" aria-label="' + esc(label) + '">' +
-        '<span class="pad-ramp" role="group" aria-label="Dynamics, pianissimo to fortissimo">' +
-        '<span class="pad-dyns">' + marks + "</span>" +
-        '<span class="pad-ramp-fill" aria-hidden="true"></span>' +
-        "</span>" +
         '<span class="pad-zones" aria-hidden="true">' +
-        '<span class="pad-zone pad-zone-accent" data-zone="accent">Accent <b>ff</b></span>' +
-        '<span class="pad-zone pad-zone-normal" data-zone="normal">Normal <b>mf</b></span>' +
-        '<span class="pad-zone pad-zone-soft" data-zone="soft">Soft <b>pp</b></span>' +
+        '<span class="pad-zone pad-zone-accent" data-zone="accent" data-dyn="ff"></span>' +
+        '<span class="pad-zone pad-zone-normal" data-zone="normal" data-dyn="mf"></span>' +
+        '<span class="pad-zone pad-zone-soft" data-zone="soft" data-dyn="pp"></span>' +
         "</span>" +
         '<span class="pad-hand" aria-hidden="true">' + hand + "</span>" +
-        '<span class="pad-keys" title="' + keyTitle + '" aria-label="' + keyTitle + '">' + keys + "</span>" +
         '<span class="pad-hit" aria-hidden="true"></span>' +
         '<span class="ripple" hidden></span>' +
         "</div>";
@@ -364,9 +345,7 @@
       ? global.DrumScore.dynLiveLabel(s.liveDyn) : "";
     var blurb = s.phase === "done" ? "" : '<p class="blurb">' + esc(ex.blurb) + "</p>";
     var chart = blurb +
-      '<div class="staff-view">' +
-      '<p id="streak" class="streak" hidden></p>' +
-      '<p id="count" class="count" aria-hidden="true"></p>' +
+      '<div class="live-strip" id="live-strip">' +
       '<div id="live-hud" class="live-hud"' + (liveHidden ? " hidden" : "") + ' role="status">' +
       '<p id="live-timing" class="live-chip live-timing" data-state="' + esc((s.liveTiming || "").toLowerCase()) + '">' +
       esc(tLabel || "Note") + "</p>" +
@@ -380,7 +359,10 @@
       "</span>" +
       '<span class="dyn-word" id="live-dyn-word">' + esc(dLabel || "Volume") + "</span>" +
       "</p>" +
-      "</div>" +
+      "</div></div>" +
+      '<div class="staff-view">' +
+      '<p id="streak" class="streak" hidden></p>' +
+      '<p id="count" class="count" aria-hidden="true"></p>' +
       '<div class="staff-stack" id="staff-stack">' +
       '<div id="staff-host"></div>' +
       '<aside id="next-preview" class="staff-preview" aria-label="Next page preview">' +
@@ -683,6 +665,8 @@
     var raw = 0;
     if (state.t0 && state.beatDur && state.phase === "run") {
       raw = (global.DrumAudio.now() - state.t0) / state.beatDur;
+      var lat = Number(state.latencyMs) || 0;
+      raw -= (lat / 1000) / state.beatDur;
     }
     var fromPlan = from != null ? global.DrumStaff.pagePlan(from, total, looping) : null;
     var toPlan = global.DrumStaff.pagePlan(current, total, looping);
@@ -806,10 +790,7 @@
   }
 
   function placePlayhead(state, absBeat) {
-    var lat = 0;
-    try { lat = Number(localStorage.getItem("hs.drums.latencyMs")) || 0; } catch (e) { lat = 0; }
     var visual = absBeat;
-    if (state.phase === "run" && state.beatDur) visual = absBeat - (lat / 1000) / state.beatDur;
     var looping = loopOpts(state).looping;
     var total = global.DrumStaff.measureCount(state.totalBeats);
     var plan = global.DrumStaff.pagePlan(state.page || 0, total, looping);
@@ -995,7 +976,7 @@
     var el = document.getElementById("count");
     var view = document.querySelector("#app .staff-view");
     if (!el || state.phase !== "run") return;
-    if (raw < 0) {
+    if (raw < 0 && state.countIn) {
       var n = Math.floor(raw + 4) + 1;
       if (n < 1) n = 1;
       if (n > 4) n = 4;

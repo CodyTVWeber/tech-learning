@@ -292,9 +292,9 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     const errors = [];
     onErrors(page, errors);
     await openPlay(page, "upper");
-    await expect(page.locator("#pad-l .pad-zone-accent")).toHaveText(/Accent/i);
-    await expect(page.locator("#pad-l .pad-zone-normal")).toHaveText(/Normal/i);
-    await expect(page.locator("#pad-l .pad-zone-soft")).toHaveText(/Soft/i);
+    await expect(page.locator("#pad-l .pad-zone-accent")).toBeVisible();
+    await expect(page.locator("#pad-l .pad-zone-normal")).toBeVisible();
+    await expect(page.locator("#pad-l .pad-zone-soft")).toBeVisible();
     await expect(page.locator("#pad-r .pad-zone[data-zone]")).toHaveCount(3);
     const zones = await page.evaluate(() => {
       function pack(id) {
@@ -310,7 +310,9 @@ test.describe("drums live dual indicators, score, and results UX", () => {
           order: a.y < n.y && n.y < s.y,
           accentTop: (a.top - pr.top) / pr.height,
           softBottom: (pr.bottom - s.bottom) / pr.height,
-          label: pad.getAttribute("aria-label")
+          label: pad.getAttribute("aria-label"),
+          text: (accent.textContent + normal.textContent + soft.textContent).trim(),
+          hand: (pad.querySelector(".pad-hand") || {}).textContent || ""
         };
       }
       return { L: pack("pad-l"), R: pack("pad-r") };
@@ -321,6 +323,10 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     expect(zones.L.softBottom).toBeLessThan(0.45);
     expect(zones.L.label).toMatch(/top third for an accent/i);
     expect(zones.L.label).toMatch(/bottom third for a soft/i);
+    expect(zones.L.text).toBe("");
+    expect(zones.R.text).toBe("");
+    expect(zones.L.hand).toBe("L");
+    expect(zones.R.hand).toBe("R");
     await noHorizontalOverflow(page);
     expect(errors).toEqual([]);
   });
@@ -401,8 +407,8 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     expect(visual.liveWant).toBe("ff");
     expect(visual.liveGot).toBe("pp");
     expect(visual.liveDyn).toBe("soft");
-    await expect(page.locator("#pad-l .pad-zone-accent b")).toHaveText("ff");
-    await expect(page.locator("#pad-l .pad-zone-soft b")).toHaveText("pp");
+    await expect(page.locator("#pad-l .pad-zone-accent")).toHaveAttribute("data-dyn", "ff");
+    await expect(page.locator("#pad-l .pad-zone-soft")).toHaveAttribute("data-dyn", "pp");
     expect(errors).toEqual([]);
   });
 });
@@ -534,3 +540,203 @@ test.describe("drums small-phone layout", () => {
     });
   }
 });
+
+function assertBeatSync(probe, label) {
+  expect(probe.phase, label + " phase").toBe("run");
+  expect(probe.sharedOrigin, label + " shared origin").toBe(true);
+  expect(probe.freeMetro, label + " idle metro").toBe(false);
+  expect(probe.clickCount, label + " clicks").toBeGreaterThan(0);
+  expect(probe.noteCount, label + " notes").toBeGreaterThan(0);
+  expect(probe.maxAbsOffset, label + " click-vs-note " + JSON.stringify(probe.grid.slice(0, 4))).toBeLessThan(0.002);
+  probe.grid.forEach((row) => {
+    const onBeat = Math.abs(row.onset - Math.round(row.onset)) < 1e-4;
+    if (!onBeat) return;
+    expect(row.clickTime, label + " note " + row.onset + " has a click").not.toBeNull();
+    expect(Math.abs(row.offset), label + " note " + row.onset).toBeLessThan(0.002);
+  });
+}
+
+async function startAlignedRun(page) {
+  await page.evaluate(() => {
+    window.__drums.setLoop("off");
+    window.__drums.setCountIn(false);
+    window.__drums.setBpm(80);
+  });
+  await page.locator("#start").click();
+  await page.waitForFunction(() => window.__drums && window.__drums.playing());
+  await page.waitForFunction(() => {
+    const p = window.__drums.timingProbe && window.__drums.timingProbe();
+    return p && p.clickCount > 0 && p.noteCount > 0;
+  });
+  return page.evaluate(() => window.__drums.timingProbe());
+}
+
+test.describe("drums beat-sync, HUD slot, and decluttered pads", () => {
+  test("drums metronome clicks stay on the note grid across start, again, switch, and restart", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await openPlay(page, "upper");
+    const first = await startAlignedRun(page);
+    assertBeatSync(first, "first run");
+
+    await page.locator("#start").click();
+    expect(await page.evaluate(() => window.__drums.phase())).toBe("ready");
+    expect(await page.evaluate(() => window.__drums.freeMetro())).toBe(false);
+    const again = await startAlignedRun(page);
+    assertBeatSync(again, "again");
+
+    await page.evaluate(() => window.__drums.choose("quiet-middle"));
+    expect(await page.evaluate(() => window.__drums.phase())).toBe("ready");
+    expect(await page.evaluate(() => window.__drums.freeMetro())).toBe(false);
+    const switched = await startAlignedRun(page);
+    assertBeatSync(switched, "lesson switch");
+    expect(await page.evaluate(() => document.querySelector("h1").textContent)).toMatch(/Quiet Middle/);
+
+    await page.locator("#start").click();
+    await page.waitForFunction(() => window.__drums && window.__drums.phase() === "ready");
+    await page.locator("#start").click();
+    await page.waitForFunction(() => window.__drums && window.__drums.playing());
+    const restarted = await page.evaluate(() => window.__drums.timingProbe());
+    assertBeatSync(restarted, "restart");
+    await noHorizontalOverflow(page);
+    expect(errors).toEqual([]);
+  });
+
+  test("drums live HUD never overlaps noteheads or staff lines on small phones", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    const phones = [
+      { w: 320, h: 568, scale: 1, px: 16 },
+      { w: 320, h: 568, scale: 1.25, px: 20 },
+      { w: 320, h: 568, scale: 1.5, px: 24 },
+      { w: 360, h: 640, scale: 1, px: 16 },
+      { w: 360, h: 640, scale: 1.25, px: 20 },
+      { w: 360, h: 640, scale: 1.5, px: 24 },
+      { w: 390, h: 844, scale: 1, px: 16 },
+      { w: 390, h: 844, scale: 1.25, px: 20 },
+      { w: 390, h: 844, scale: 1.5, px: 24 }
+    ];
+
+    for (const phone of phones) {
+      await page.setViewportSize({ width: phone.w, height: phone.h });
+      await openPlay(page, "upper");
+      await page.evaluate((px) => {
+        document.documentElement.style.fontSize = px + "px";
+      }, phone.px);
+      await page.evaluate(() => {
+        window.__drums.probeLive({ dynamic: "ff", vel: "pp", hand: "R", accent: true });
+        window.DrumUI.setLivePair("Perfect", "soft", "ff", "pp");
+      });
+      await page.evaluate(() => {
+        window.__drums.setLoop("off");
+        window.__drums.setCountIn(false);
+        window.__drums.setBpm(100);
+      });
+      await page.locator("#start").click();
+      await page.waitForFunction(() => window.__drums && window.__drums.playing());
+      await page.waitForFunction(() => {
+        const p = window.__drums.timingProbe();
+        return p && p.phase === "run" && p.playheadBeat >= 0;
+      });
+      await page.evaluate(() => {
+        window.DrumUI.setLivePair("Perfect", "soft", "ff", "pp");
+      });
+      const check = await page.evaluate(() => {
+        function box(el) {
+          const b = el.getBoundingClientRect();
+          return { x: b.x, y: b.y, r: b.right, b: b.bottom, w: b.width, h: b.height };
+        }
+        function hit(a, b) {
+          return !(a.r < b.x + 0.5 || a.x > b.r - 0.5 || a.b < b.y + 0.5 || a.y > b.b - 0.5);
+        }
+        const hud = document.getElementById("live-hud");
+        const strip = document.getElementById("live-strip");
+        const staff = document.getElementById("staff");
+        const view = document.querySelector(".staff-view");
+        if (!hud || hud.hidden) return { ok: false, reason: "hud hidden" };
+        const hb = box(hud);
+        const heads = Array.from(document.querySelectorAll("#staff ellipse.head")).map(box);
+        const lines = Array.from(document.querySelectorAll("#staff .staff-line")).map(box);
+        const headHits = heads.filter((n) => hit(hb, n)).length;
+        const lineHits = lines.filter((n) => hit(hb, n)).length;
+        const viewBox = view ? box(view) : null;
+        return {
+          ok: headHits === 0 && lineHits === 0 && hb.w > 8 && hb.h > 8,
+          headHits: headHits,
+          lineHits: lineHits,
+          inStrip: !!(strip && strip.contains(hud)),
+          aboveStaff: viewBox ? hb.b <= viewBox.y + 1 : false,
+          hud: hb,
+          sw: document.documentElement.scrollWidth,
+          cw: document.documentElement.clientWidth
+        };
+      });
+      expect(check.ok, phone.w + "x" + phone.h + "@" + phone.scale + " " + JSON.stringify(check)).toBe(true);
+      expect(check.inStrip, phone.w + " hud in strip").toBe(true);
+      expect(check.aboveStaff, phone.w + " hud above staff").toBe(true);
+      expect(check.sw).toBeLessThanOrEqual(check.cw + 1);
+      await page.locator("#start").click();
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test("drums L/R pads stay decluttered while tap zones still map loud, normal, and soft", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await openPlay(page, "upper");
+    await expect(page.locator("#pad-l .pad-hand")).toHaveText("L");
+    await expect(page.locator("#pad-r .pad-hand")).toHaveText("R");
+    await expect(page.locator("#pad .pad-dyn")).toHaveCount(0);
+    await expect(page.locator("#pad .pad-keys")).toHaveCount(0);
+    await expect(page.locator("#pad .pad-ramp")).toHaveCount(0);
+    const face = await page.evaluate(() => {
+      function pack(id) {
+        const pad = document.getElementById(id);
+        const text = pad.innerText.replace(/\s+/g, " ").trim();
+        const zones = Array.from(pad.querySelectorAll(".pad-zone")).map((z) => z.getAttribute("data-zone"));
+        return { text: text, zones: zones, label: pad.getAttribute("aria-label") };
+      }
+      return { L: pack("pad-l"), R: pack("pad-r") };
+    });
+    const loud = await page.evaluate(() => {
+      const left = document.getElementById("pad-l");
+      const lr = left.getBoundingClientRect();
+      left.dispatchEvent(new PointerEvent("pointerdown", {
+        bubbles: true, cancelable: true, pointerId: 401, pointerType: "touch", isPrimary: true,
+        clientX: lr.left + lr.width * 0.55, clientY: lr.top + lr.height * 0.08, buttons: 1
+      }));
+      return window.__drums.vel();
+    });
+    await page.waitForTimeout(350);
+    const mid = await page.evaluate(() => {
+      const left = document.getElementById("pad-l");
+      const lr = left.getBoundingClientRect();
+      left.dispatchEvent(new PointerEvent("pointerdown", {
+        bubbles: true, cancelable: true, pointerId: 402, pointerType: "touch", isPrimary: true,
+        clientX: lr.left + lr.width * 0.55, clientY: lr.top + lr.height * 0.5, buttons: 1
+      }));
+      return window.__drums.vel();
+    });
+    await page.waitForTimeout(350);
+    const soft = await page.evaluate(() => {
+      const left = document.getElementById("pad-l");
+      const lr = left.getBoundingClientRect();
+      left.dispatchEvent(new PointerEvent("pointerdown", {
+        bubbles: true, cancelable: true, pointerId: 403, pointerType: "touch", isPrimary: true,
+        clientX: lr.left + lr.width * 0.55, clientY: lr.top + lr.height * 0.92, buttons: 1
+      }));
+      return window.__drums.vel();
+    });
+    expect(face.L.zones).toEqual(["accent", "normal", "soft"]);
+    expect(face.R.zones).toEqual(["accent", "normal", "soft"]);
+    expect(face.L.text).toMatch(/^L$/);
+    expect(face.R.text).toMatch(/^R$/);
+    expect(face.L.text).not.toMatch(/Accent|Normal|Soft|ff|pp|mf/i);
+    expect(["f", "ff"]).toContain(loud);
+    expect(["mp", "mf"]).toContain(mid);
+    expect(["pp", "p"]).toContain(soft);
+    await noHorizontalOverflow(page);
+    expect(errors).toEqual([]);
+  });
+});
+

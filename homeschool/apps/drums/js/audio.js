@@ -16,6 +16,10 @@
   var metroBpm = 80;
   var metroPulse = null;
   var metroGen = 0;
+  var freeMetroLive = false;
+  var originT0 = 0;
+  var originBeat = 1;
+  var scheduledClicks = [];
   var songSource = null;
   var unlocked = false;
   var primed = false;
@@ -164,7 +168,8 @@
     var g = ctx.createGain();
     var a = Math.max(0.001, attack);
     var p = Math.max(0.0002, peak);
-    var t = Math.max(at, ctx.currentTime);
+    var t = at;
+    if (!isFinite(t)) t = ctx.currentTime;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(p, t + a);
     g.gain.setValueAtTime(p, t + a + hold);
@@ -283,12 +288,13 @@
 
   function scheduleClick(when, bus) {
     var c = ctx || unlockSync();
-    if (!c) return;
+    if (!c) return false;
     if (c.state !== "running") unlockSync();
-    if (muted()) return;
+    if (muted()) return false;
     var t = when;
-    if (t < c.currentTime - 0.02) return;
-    t = Math.max(t, c.currentTime);
+    if (!isFinite(t)) return false;
+    // Skip late events. Never retarget onto currentTime — that shifts the grid.
+    if (t < c.currentTime - 0.02) return false;
     var osc = c.createOscillator();
     osc.type = "square";
     osc.frequency.setValueAtTime(bus === "count" ? 1320 : 1040, t);
@@ -299,6 +305,8 @@
     osc.stop(t + 0.06);
     track(osc);
     clickCount += 1;
+    scheduledClicks.push({ when: t, bus: bus || "metro" });
+    return true;
   }
 
   function scheduleGroove(t0, beatDur, totalBeats) {
@@ -343,16 +351,21 @@
       try { node.stop(); } catch (e) {}
     });
     nodes = [];
+    scheduledClicks = [];
   }
 
   function stopFreeMetro() {
     metroGen += 1;
+    freeMetroLive = false;
     if (metroTimer) clearInterval(metroTimer);
     metroTimer = 0;
     metroPulse = null;
+    metroNext = 0;
+    metroBeat = 0;
   }
 
   function metroSched() {
+    if (!freeMetroLive || !metroTimer) return;
     if (!ctx) return;
     var gen = metroGen;
     if (ctx.state !== "running") {
@@ -362,13 +375,13 @@
     var horizon = ctx.currentTime + 0.12;
     var dur = 60 / metroBpm;
     while (metroNext < horizon) {
-      if (gen !== metroGen) return;
+      if (!freeMetroLive || gen !== metroGen) return;
       var accent = metroBeat % 4 === 0;
       if (metroOn) scheduleClick(metroNext, accent ? "count" : "metro");
       (function (beat, t, token) {
         var delay = Math.max(0, (t - ctx.currentTime) * 1000);
         setTimeout(function () {
-          if (token !== metroGen) return;
+          if (!freeMetroLive || token !== metroGen) return;
           if (metroPulse) metroPulse(beat % 4);
         }, delay);
       }(metroBeat, metroNext, gen));
@@ -385,8 +398,14 @@
     metroPulse = onPulse;
     metroBeat = 0;
     metroNext = c.currentTime + 0.05;
+    freeMetroLive = true;
     metroTimer = setInterval(metroSched, 25);
     metroSched();
+  }
+
+  function setOrigin(t0, beatDur) {
+    originT0 = t0;
+    originBeat = beatDur;
   }
 
   function setMetroBpm(bpm) {
@@ -421,6 +440,9 @@
     applyMute: applyMute,
     unlockSync: unlockSync,
     now: function () { return ctx ? ctx.currentTime : 0; },
+    setOrigin: setOrigin,
+    origin: function () { return { t0: originT0, beatDur: originBeat, now: ctx ? ctx.currentTime : 0 }; },
+    scheduledClicks: function () { return scheduledClicks.slice(); },
     playSnare: playSnare,
     scheduleClick: scheduleClick,
     scheduleGroove: scheduleGroove,
