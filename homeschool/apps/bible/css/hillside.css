@@ -280,7 +280,9 @@ header.mast .kicker {
   text-transform: uppercase;
   color: var(--olive);
 }
-.menu-drawer > button {
+.menu-drawer > button,
+.menu-drawer .hs-pwa-slot,
+.menu-drawer .hs-pwa-slot button {
   width: 100%;
   margin-bottom: 8px;
   justify-content: center;

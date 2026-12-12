@@ -468,6 +468,7 @@
           "</button>" +
           '<div id="garden-menu-drawer" class="garden-menu-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="garden-menu-title">' +
           '<p id="garden-menu-title" class="garden-menu-title">Garden menu</p>' +
+          '<div data-hs-pwa-slot class="hs-pwa-slot"></div>' +
           extras +
           "</div>";
       }

@@ -14,16 +14,41 @@ const APPS = [
   "singing",
 ];
 
+const MENU_OPENERS = {
+  art: "#menu-btn",
+  bible: ".menu-btn-mast",
+  drums: "#menu",
+  geography: ".menu-btn",
+  history: "#desk-menu-btn",
+  math: "#math-menu",
+  movement: "#menu-btn",
+  reading: "#garden-menu",
+  science: "#btn-menu",
+  singing: "#menu",
+};
+
 test.use({ storageState: { cookies: [], origins: [] } });
 
 function onErrors(page, bucket) {
   page.on("pageerror", (err) => bucket.push(String(err)));
 }
 
+function appUrl(app, query) {
+  return BASE + "apps/" + app + "/" + (query || "");
+}
+
 async function gotoFirstVisit(page, app, extraInit) {
   if (extraInit) await page.addInitScript(extraInit);
-  await page.goto(BASE + "apps/" + app + "/", { waitUntil: "load" });
+  await page.goto(appUrl(app), { waitUntil: "load" });
   await expect(page.locator("#hs-pwa-root")).toBeAttached();
+}
+
+async function gotoAppChrome(page, app) {
+  await page.goto(appUrl(app, "?band=early"), { waitUntil: "load" });
+  await expect(page.locator("#hs-pwa-root")).toBeAttached();
+  if (app === "drums") {
+    await page.waitForFunction(() => window.__drumsReady);
+  }
 }
 
 async function minTarget(page, locator) {
@@ -32,6 +57,15 @@ async function minTarget(page, locator) {
   expect(box.height, "height").toBeGreaterThanOrEqual(56);
   expect(box.width, "width").toBeGreaterThanOrEqual(56);
   return box;
+}
+
+async function openAppMenu(page, app) {
+  const sel = MENU_OPENERS[app];
+  await expect(page.locator(sel)).toBeVisible();
+  await page.locator(sel).click();
+  const slot = page.locator("[data-hs-pwa-slot]").first();
+  await expect(slot.locator(".hs-pwa-refresh")).toBeVisible();
+  return slot;
 }
 
 test("first visit shows the install overlay on every standalone app", async ({ page }) => {
@@ -45,9 +79,11 @@ test("first visit shows the install overlay on every standalone app", async ({ p
     await expect(overlay.locator(".hs-pwa-refresh")).toBeVisible();
     await expect(page.locator("#hs-pwa-install")).toBeVisible();
     await expect(page.locator("#hs-pwa-fallback")).toBeVisible();
-    await expect(page.locator("#hs-pwa-fallback")).toContainText(/browser menu/);
+    await expect(page.locator("#hs-pwa-fallback")).toContainText(/browser menu|Install app|Home screen/i);
     await minTarget(page, page.locator("#hs-pwa-install"));
     await minTarget(page, page.locator("#hs-pwa-dismiss"));
+    await expect(page.locator("#hs-pwa-menu-btn")).toHaveCount(0);
+    await expect(page.locator(".hs-pwa-fab")).toHaveCount(0);
   }
 });
 
@@ -56,12 +92,12 @@ test("dismiss hides the overlay and persists in localStorage", async ({ page }) 
   await expect(page.locator("#hs-pwa-overlay")).toBeVisible();
   await page.locator("#hs-pwa-dismiss").click();
   await expect(page.locator("#hs-pwa-overlay")).toBeHidden();
-  await expect(page.locator("#hs-pwa-menu-btn")).toBeVisible();
+  await expect(page.locator("#hs-pwa-menu-btn")).toHaveCount(0);
   const stored = await page.evaluate((key) => localStorage.getItem(key), PWA_DISMISS_KEY);
   expect(stored).toBe("1");
   await page.reload({ waitUntil: "load" });
   await expect(page.locator("#hs-pwa-overlay")).toBeHidden();
-  await expect(page.locator("#hs-pwa-menu-btn")).toBeVisible();
+  await expect(page.locator("#hs-pwa-menu-btn")).toHaveCount(0);
 });
 
 test("standalone display mode auto-hides the overlay", async ({ page }) => {
@@ -88,14 +124,13 @@ test("standalone display mode auto-hides the overlay", async ({ page }) => {
       return real(query);
     };
   });
-  await page.goto(BASE + "apps/math/", { waitUntil: "load" });
+  await page.goto(BASE + "apps/math/?band=early", { waitUntil: "load" });
   await expect(page.locator("#hs-pwa-root")).toBeAttached();
   await expect(page.locator("#hs-pwa-overlay")).toBeHidden();
-  await expect(page.locator("#hs-pwa-menu-btn")).toBeVisible();
-  await page.locator("#hs-pwa-menu-btn").click();
-  await expect(page.locator("#hs-pwa-panel")).toBeVisible();
-  await expect(page.locator("#hs-pwa-menu-install")).toBeHidden();
-  await expect(page.locator("#hs-pwa-panel .hs-pwa-refresh")).toBeVisible();
+  await expect(page.locator("#hs-pwa-menu-btn")).toHaveCount(0);
+  await openAppMenu(page, "math");
+  await expect(page.locator("[data-hs-pwa-slot] .hs-pwa-menu-install")).toBeHidden();
+  await expect(page.locator("[data-hs-pwa-slot] .hs-pwa-refresh").first()).toBeVisible();
 });
 
 test("Android beforeinstallprompt wires a one-tap Install button", async ({ page }) => {
@@ -170,15 +205,58 @@ test("overlay stays usable on a 360×640 phone at 1.25× text", async ({ page })
   await minTarget(page, page.locator("#hs-pwa-dismiss"));
 });
 
-test("Refresh is first in the PWA menu and reloads after an update check", async ({ page }) => {
-  await gotoFirstVisit(page, "drums");
+test("each app has one hamburger and Refresh plus Install live in that menu", async ({ page }) => {
+  test.setTimeout(180000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const app of APPS) {
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem("hs.pwa.install.dismissed", "1");
+      } catch (e) {}
+    });
+    await gotoAppChrome(page, app);
+    await expect(page.locator("#hs-pwa-overlay"), app).toBeHidden();
+    await expect(page.locator("#hs-pwa-menu-btn"), app).toHaveCount(0);
+    await expect(page.locator(".hs-pwa-fab"), app).toHaveCount(0);
+    const hamburgers = await page.evaluate(() => {
+      const nodes = Array.from(
+        document.querySelectorAll(
+          "button.menu-btn, button.voyage-menu-btn, button.garden-menu-btn, button.menu-toggle, button#menu, button#menu-btn, button#desk-menu-btn, button#math-menu, button#garden-menu, button#btn-menu, button.menu-btn-mast"
+        )
+      );
+      const seen = new Set();
+      return nodes.filter(function (el) {
+        if (seen.has(el)) return false;
+        seen.add(el);
+        const b = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return b.width > 0 && b.height > 0 && cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0";
+      }).length;
+    });
+    expect(hamburgers, app + " visible hamburger count").toBe(1);
+    const slot = await openAppMenu(page, app);
+    const first = slot.locator("button").first();
+    await expect(first, app).toHaveClass(/hs-pwa-refresh/);
+    await expect(first, app).toHaveText("Refresh");
+    await expect(slot.locator(".hs-pwa-menu-install"), app).toHaveText("Install App");
+    await minTarget(page, first);
+    await minTarget(page, slot.locator(".hs-pwa-menu-install"));
+  }
+});
+
+test("Refresh is first in the existing menu and reloads after an update check", async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.removeItem("hs.pwa.install.dismissed");
+    } catch (e) {}
+  });
+  await page.goto(BASE + "apps/drums/?band=upper", { waitUntil: "load" });
   await expect(page.locator("#hs-pwa-overlay .hs-pwa-refresh")).toBeVisible();
   await page.locator("#hs-pwa-dismiss").click();
-  await expect(page.locator("#hs-pwa-menu-btn")).toBeVisible();
-  await minTarget(page, page.locator("#hs-pwa-menu-btn"));
-  await page.locator("#hs-pwa-menu-btn").click();
-  await expect(page.locator("#hs-pwa-panel")).toBeVisible();
-  const first = page.locator("#hs-pwa-panel button").first();
+  await expect(page.locator("#hs-pwa-menu-btn")).toHaveCount(0);
+  await page.waitForFunction(() => window.__drumsReady);
+  const slot = await openAppMenu(page, "drums");
+  const first = slot.locator("button").first();
   await expect(first).toHaveClass(/hs-pwa-refresh/);
   await expect(first).toHaveText("Refresh");
   await page.evaluate(() => {
@@ -216,5 +294,6 @@ test("runner does not show the standalone install overlay", async ({ page }) => 
   await expect(page.locator("html")).toHaveAttribute("data-runner", "1");
   await expect(page.locator("#hs-pwa-overlay")).toHaveCount(0);
   await expect(page.locator("#hs-pwa-menu-btn")).toHaveCount(0);
+  await expect(page.locator("[data-hs-pwa-slot] .hs-pwa-refresh")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

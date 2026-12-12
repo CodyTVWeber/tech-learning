@@ -29,7 +29,7 @@
     function pad(hand) {
       var side = hand === "L" ? "Left" : "Right";
       var keyTitle = hand === "L" ? "Left keys D and F" : "Right keys J and K";
-      var label = side + " hand pad. Tap the top third for an accent (f to ff), the middle for a normal hit (mp to mf), and the bottom third for a soft ghost (pp to p). " + keyTitle + ".";
+      var label = side + " hand pad. Dynamics run ff at the top through pp at the bottom. Tap the top third for an accent (f to ff), the middle for a normal hit (mp to mf), and the bottom third for a soft ghost (pp to p). " + keyTitle + ".";
       return '<div id="pad-' + hand.toLowerCase() + '" class="pad-rect" data-hand="' + hand +
         '" role="button" tabindex="0" aria-label="' + esc(label) + '">' +
         '<span class="pad-zones" aria-hidden="true">' +
@@ -37,6 +37,14 @@
         '<span class="pad-zone pad-zone-normal" data-zone="normal" data-dyn="mf"></span>' +
         '<span class="pad-zone pad-zone-soft" data-zone="soft" data-dyn="pp"></span>' +
         "</span>" +
+        '<ol class="pad-rail" aria-hidden="true">' +
+        '<li class="pad-mark" data-dyn="ff">ff</li>' +
+        '<li class="pad-mark" data-dyn="f">f</li>' +
+        '<li class="pad-mark" data-dyn="mf">mf</li>' +
+        '<li class="pad-mark" data-dyn="mp">mp</li>' +
+        '<li class="pad-mark" data-dyn="p">p</li>' +
+        '<li class="pad-mark" data-dyn="pp">pp</li>' +
+        "</ol>" +
         '<span class="pad-hand" aria-hidden="true">' + hand + "</span>" +
         '<span class="pad-hit" aria-hidden="true"></span>' +
         '<span class="ripple" hidden></span>' +
@@ -177,20 +185,6 @@
     return "Bar " + bar + " / " + total;
   }
 
-  function iosStandalone() {
-    try {
-      if (global.navigator && navigator.standalone) return true;
-      return !!(global.matchMedia && global.matchMedia("(display-mode: standalone)").matches);
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function isIOS() {
-    var ua = (global.navigator && navigator.userAgent) || "";
-    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  }
-
   function nativeFullscreenAvailable() {
     var el = global.document && document.documentElement;
     return !!(el && (el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen));
@@ -217,19 +211,6 @@
     }
     paint(document.getElementById("fs-toggle"), "Exit", "Full");
     paint(document.getElementById("fs-toggle-menu"), "Exit full screen", "Full screen");
-  }
-
-  function installBlock(ctx) {
-    var html = '<div class="install-row" id="install-row">';
-    if (ctx.state.canInstall) {
-      html += '<button type="button" id="install" data-act="install">Install app</button>';
-    } else if (isIOS() && !iosStandalone()) {
-      html += '<p class="lede" id="ios-install">On iPhone or iPad: Share, then Add to Home Screen.</p>';
-    } else {
-      html += '<p class="lede" id="install-hint">This drum line can be installed as an app from the browser menu.</p>';
-    }
-    html += "</div>";
-    return html;
   }
 
   function unitPicker(ctx) {
@@ -270,6 +251,7 @@
     html += '<div id="menu-drawer" class="menu-drawer' + open + '" role="dialog" aria-label="Practice menu"' +
       (s.menuOpen ? "" : " hidden") + ">";
     html += '<div class="menu-head"><p>Menu</p><button type="button" data-act="menu-close">Close</button></div>';
+    html += '<div data-hs-pwa-slot class="hs-pwa-slot"></div>';
     html += '<button type="button" id="journey-menu" class="journey-menu-btn" data-act="journey">Snare Journey</button>';
     html += '<button type="button" id="patterns" data-act="patterns">Patterns and units</button>';
     html += '<button type="button" data-act="lineup">Line up taps</button>';
@@ -296,7 +278,7 @@
       '<label class="file-btn">Load chart<input type="file" accept="application/json,.json" data-act="song-chart" class="sr-file"></label>' +
       "</div>";
     if (s.importMsg) html += '<p class="lede" id="import-msg">' + esc(s.importMsg) + "</p>";
-    html += installBlock(ctx) + "</details>";
+    html += "</details>";
     html += "</div>";
     return html;
   }
@@ -442,7 +424,6 @@
       "<h2>Load a song</h2>" +
       '<p class="lede">Audio and a chart stay on this phone. Nothing is sent away.</p>' +
       load +
-      installBlock(ctx) +
       "<blockquote><p>Make a joyful noise unto the LORD, all ye lands.</p><cite>Psalm 100:1, KJV</cite></blockquote>" +
       "</div></div>";
   }

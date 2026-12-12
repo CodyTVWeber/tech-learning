@@ -88,7 +88,9 @@
   var lastStrokeX = 0;
   var lastStrokeY = 0;
   var lastStrokeId = "";
+  var lastStrokeHand = "";
   var holdTimer = 0;
+  var FLAM_CLUSTER = 0.09;
 
   function young(band) {
     return band === "baby" || band === "toddler" || band === "preschool" || band === "early";
@@ -242,10 +244,13 @@
         accent: !!n.accent,
         onset: beat,
         time: null,
+        graceTime: null,
         judge: "",
         offsetMs: null,
         hand: "",
         vel: "",
+        graceHit: null,
+        primaryHit: null,
         zone: n.zone || null
       };
       beat += n.beats;
@@ -301,6 +306,23 @@
     return note && (note.stick === "R" || note.stick === "L") ? note.stick : "";
   }
 
+  function otherHand(stick) {
+    return stick === "L" ? "R" : stick === "R" ? "L" : "";
+  }
+
+  function graceStick(note) {
+    if (!note || !note.grace) return "";
+    return otherHand(specifiedStick(note));
+  }
+
+  function flamLeadFor(note) {
+    var beat = state.beatDur || 0.5;
+    if (global.DrumAudio && global.DrumAudio.flamLeadSec) {
+      return global.DrumAudio.flamLeadSec(note && note.grace, beat);
+    }
+    return (note && note.grace >= 2) ? Math.min(0.11, beat * 0.2) : Math.min(0.055, beat * 0.14);
+  }
+
   function paintLive(timing, dyn, want, got) {
     state.liveTiming = timing || "";
     state.liveDyn = dyn || "";
@@ -351,6 +373,67 @@
     global.DrumUI.setStreak(state.streak);
   }
 
+  function finishFlam(note, win) {
+    var primary = note.primaryHit;
+    var grace = note.graceHit;
+    if (!primary && !grace) return "";
+    if (!primary) {
+      mark(note.i, "Miss", (grace.time - note.time) * 1000, { hand: grace.hand, vel: grace.vel }, { silentLive: false });
+      state.tapWord = "Miss";
+      return "Miss";
+    }
+    var pAbs = Math.abs(primary.time - note.time);
+    var word;
+    if (pAbs > win.good) word = "Miss";
+    else if (!grace) word = pAbs <= win.perfect ? "Good" : "Good";
+    else word = pAbs <= win.perfect ? "Perfect" : "Good";
+    var hit = { hand: primary.hand, vel: primary.vel };
+    if (specifiedStick(note) && primary.hand && primary.hand !== note.stick && !(grace && grace.hand === note.stick)) {
+      word = "Hand";
+    }
+    mark(note.i, word, (primary.time - note.time) * 1000, hit);
+    state.tapWord = word;
+    return word;
+  }
+
+  function judgeFlam(now, hit, note, adj, win) {
+    var primaryStick = specifiedStick(note);
+    var gStick = graceStick(note);
+    var got = hit && (hit.hand === "R" || hit.hand === "L") ? hit.hand : "";
+    var lead = flamLeadFor(note);
+    var graceT = note.graceTime != null ? note.graceTime : note.time - lead;
+    var cluster = Math.max(FLAM_CLUSTER, win.perfect);
+
+    if (got && gStick && got === gStick) {
+      if (!note.graceHit) note.graceHit = { time: adj, vel: hit.vel, hand: got };
+      if (note.primaryHit) return finishFlam(note, win);
+      state.lastJudge = "";
+      state.tapWord = "";
+      return "pending";
+    }
+
+    if (!got || !primaryStick || got === primaryStick) {
+      if (!note.primaryHit) note.primaryHit = { time: adj, vel: hit.vel, hand: got || primaryStick };
+      if (note.graceHit) return finishFlam(note, win);
+      if (Math.abs(adj - note.time) <= cluster) {
+        state.lastJudge = "";
+        state.tapWord = "";
+        return "pending";
+      }
+      return finishFlam(note, win);
+    }
+
+    if (Math.abs(adj - graceT) <= win.good && !note.graceHit) {
+      note.graceHit = { time: adj, vel: hit.vel, hand: got };
+      if (note.primaryHit) return finishFlam(note, win);
+      return "pending";
+    }
+
+    mark(note.i, "Hand", (adj - note.time) * 1000, hit);
+    state.tapWord = "Hand";
+    return "Hand";
+  }
+
   function judge(now, hit) {
     var win = windowsFor(state.band);
     var adj = now - latencySec();
@@ -358,10 +441,17 @@
     var bestAbs = Infinity;
     state.notes.forEach(function (n) {
       if (n.rest || n.judge || n.time == null) return;
-      var ad = Math.abs(adj - n.time);
+      var target = n.time;
+      if (n.grace) {
+        var gT = n.graceTime != null ? n.graceTime : n.time - flamLeadFor(n);
+        var adG = Math.abs(adj - gT);
+        var adP = Math.abs(adj - n.time);
+        target = adG < adP ? gT : n.time;
+      }
+      var ad = Math.abs(adj - target);
       if (ad < bestAbs) { bestAbs = ad; best = n; }
     });
-    if (!best || bestAbs > win.good) {
+    if (!best || bestAbs > win.good + (best.grace ? FLAM_CLUSTER : 0)) {
       state.lastJudge = "Miss";
       state.tapWord = "Miss";
       state.streak = 0;
@@ -370,6 +460,7 @@
       global.DrumUI.setStreak(state.streak);
       return "Miss";
     }
+    if (best.grace) return judgeFlam(now, hit, best, adj, win);
     var want = specifiedStick(best);
     var got = hit && (hit.hand === "R" || hit.hand === "L") ? hit.hand : "";
     if (want && got !== want) {
@@ -388,7 +479,12 @@
     var adj = now - latencySec();
     state.notes.forEach(function (n) {
       if (n.rest || n.judge || n.time == null) return;
-      if (adj > n.time + win.good) mark(n.i, "Miss", (adj - n.time) * 1000, null, { silentLive: true });
+      if (adj <= n.time + win.good) return;
+      if (n.grace && (n.primaryHit || n.graceHit)) {
+        finishFlam(n, win);
+        return;
+      }
+      mark(n.i, "Miss", (adj - n.time) * 1000, null, { silentLive: true });
     });
   }
 
@@ -450,7 +546,10 @@
         n.offsetMs = null;
         n.hand = "";
         n.vel = "";
+        n.graceHit = null;
+        n.primaryHit = null;
         n.time = state.t0 + n.onset * state.beatDur;
+        if (n.grace) n.graceTime = n.time - flamLeadFor(n);
       }
     });
     scheduleRegion(state.t0, region);
@@ -521,7 +620,12 @@
     state.beatDur = beat;
     state.t0 = t0;
     if (global.DrumAudio.setOrigin) global.DrumAudio.setOrigin(t0, beat);
-    state.notes.forEach(function (n) { n.time = t0 + n.onset * beat; });
+    state.notes.forEach(function (n) {
+      n.time = t0 + n.onset * beat;
+      n.graceHit = null;
+      n.primaryHit = null;
+      if (n.grace) n.graceTime = n.time - flamLeadFor(n);
+    });
     global.DrumAudio.setMetro(state.metro);
     schedulePiece(t0, countBeats);
     state.phase = "run";
@@ -894,6 +998,7 @@
     app.setAttribute("data-phase", state.phase);
     app.innerHTML = global.DrumUI.html(uiCtx());
     if (state.screen === "play") global.DrumUI.mountStaff(state);
+    if (global.HsPwa && typeof global.HsPwa.fillSlots === "function") global.HsPwa.fillSlots();
   }
 
   function onStart() {
@@ -1152,12 +1257,15 @@
   }
 
   function promptInstall() {
+    if (global.HsPwa && typeof global.HsPwa.promptInstall === "function") {
+      global.HsPwa.promptInstall();
+      return;
+    }
     var ev = state.deferredPrompt;
     if (!ev || typeof ev.prompt !== "function") return;
     ev.prompt();
     state.deferredPrompt = null;
     state.canInstall = false;
-    paint();
   }
 
   function toggleMotion() {
@@ -1298,12 +1406,13 @@
     else if (act === "volume") setVolume(input.value);
   }
 
-  function sameStroke(id, x, y, now) {
+  function sameStroke(id, x, y, now, hand) {
     if (id && id === lastStrokeId && now - lastStrokeAt < 90) return true;
-    if (now - lastStrokeAt < 24) {
+    if (hand && lastStrokeHand && hand !== lastStrokeHand) return false;
+    if (now - lastStrokeAt < 18) {
       var dx = x - lastStrokeX;
       var dy = y - lastStrokeY;
-      if (dx * dx + dy * dy < 900) return true;
+      if (dx * dx + dy * dy < 400) return true;
     }
     return false;
   }
@@ -1334,13 +1443,16 @@
 
   function strikePad(clientX, clientY, id) {
     var nowPerf = (global.performance && performance.now) ? performance.now() : Date.now();
-    if (sameStroke(id, clientX, clientY, nowPerf)) return false;
-    var pad = padElFromPoint(clientX, clientY);
+    var padGuess = padElFromPoint(clientX, clientY);
+    var handGuess = padGuess && padGuess.getAttribute("data-hand");
+    if (sameStroke(id, clientX, clientY, nowPerf, handGuess || "")) return false;
+    var pad = padGuess;
     if (!pad) return false;
     lastStrokeAt = nowPerf;
     lastStrokeX = clientX;
     lastStrokeY = clientY;
     lastStrokeId = id || "";
+    lastStrokeHand = handGuess || "";
     global.DrumAudio.unlockSync();
     var forced = pad.getAttribute("data-hand") || "";
     var hit = hitFromPoint(clientX, clientY, forced || null);
@@ -1501,18 +1613,8 @@
       });
     });
     global.addEventListener("beforeinstallprompt", function (e) {
-      e.preventDefault();
       state.deferredPrompt = e;
       state.canInstall = true;
-      var row = document.getElementById("install-row");
-      if (row && !document.getElementById("install")) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.id = "install";
-        btn.setAttribute("data-act", "install");
-        btn.textContent = "Install app";
-        row.insertBefore(btn, row.firstChild);
-      }
     });
     global.addEventListener("hs-mute", onMuteEvent);
     if (global.DrumAudio.onStatus) {
@@ -1557,12 +1659,102 @@
       state.notes.forEach(function (n) {
         if (n.rest || n.judge || n.time == null) return;
         var ad = Math.abs(adj - n.time);
+        if (n.grace) {
+          var gT = n.graceTime != null ? n.graceTime : n.time - flamLeadFor(n);
+          ad = Math.min(ad, Math.abs(adj - gT));
+        }
         if (ad < bestAbs) { bestAbs = ad; best = n; }
       });
-      if (!best || bestAbs > win.good - 0.008) return null;
-      return { i: best.i, time: best.time, stick: best.stick || "" };
+      var slack = best && best.grace ? FLAM_CLUSTER : 0;
+      if (!best || bestAbs > win.good + slack - 0.008) return null;
+      return { i: best.i, time: best.time, stick: best.stick || "", grace: best.grace || 0 };
     },
     lastJudge: function () { return state.lastJudge; },
+    extraTaps: function () { return state.extraTaps; },
+    notes: function () { return state.notes; },
+    playFlam: function (when, dynamic, graceCount) {
+      return global.DrumAudio.playFlam(when, dynamic, graceCount, state.beatDur);
+    },
+    scheduledSnares: function () {
+      return global.DrumAudio.scheduledSnares ? global.DrumAudio.scheduledSnares() : [];
+    },
+    probeFlam: function (opts) {
+      opts = opts || {};
+      var now = global.DrumAudio.now();
+      var saved = {
+        phase: state.phase,
+        notes: state.notes,
+        t0: state.t0,
+        beatDur: state.beatDur,
+        lastJudge: state.lastJudge,
+        tapWord: state.tapWord,
+        liveTiming: state.liveTiming,
+        liveDyn: state.liveDyn,
+        liveWant: state.liveWant,
+        liveGot: state.liveGot,
+        streak: state.streak,
+        extraTaps: state.extraTaps
+      };
+      var stick = opts.stick === "L" ? "L" : "R";
+      var lead = 0.05;
+      state.phase = "run";
+      state.beatDur = 0.5;
+      state.t0 = now - 0.2;
+      state.extraTaps = 0;
+      state.notes = [{
+        i: 8001,
+        beats: 1,
+        rest: false,
+        stick: stick,
+        dynamic: opts.dynamic || "f",
+        accent: true,
+        time: now,
+        graceTime: now - lead,
+        judge: "",
+        hand: "",
+        vel: "",
+        onset: 0,
+        grace: opts.grace >= 2 ? 2 : 1,
+        graceHit: null,
+        primaryHit: null,
+        offsetMs: null
+      }];
+      var taps = opts.taps || [
+        { hand: otherHand(stick), vel: "p", dt: -lead },
+        { hand: stick, vel: opts.vel || "f", dt: 0 }
+      ];
+      var words = [];
+      taps.forEach(function (tap) {
+        words.push(judge(now + (tap.dt || 0), { hand: tap.hand, vel: tap.vel || "mf" }));
+      });
+      var note = state.notes[0];
+      var result = {
+        words: words,
+        judge: note.judge,
+        extraTaps: state.extraTaps,
+        graceHit: !!note.graceHit,
+        primaryHit: !!note.primaryHit,
+        hand: note.hand,
+        stick: note.stick,
+        offsetMs: note.offsetMs
+      };
+      state.phase = saved.phase;
+      state.notes = saved.notes;
+      state.t0 = saved.t0;
+      state.beatDur = saved.beatDur;
+      state.lastJudge = saved.lastJudge;
+      state.tapWord = saved.tapWord;
+      state.liveTiming = saved.liveTiming;
+      state.liveDyn = saved.liveDyn;
+      state.liveWant = saved.liveWant;
+      state.liveGot = saved.liveGot;
+      state.streak = saved.streak;
+      state.extraTaps = saved.extraTaps;
+      if (global.DrumUI.setLivePair) {
+        global.DrumUI.setLivePair(saved.liveTiming, saved.liveDyn, saved.liveWant, saved.liveGot);
+      }
+      return result;
+    },
     probeStick: function (noteStick, hitHand) {
       var now = global.DrumAudio.now();
       var saved = {

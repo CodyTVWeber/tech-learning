@@ -253,6 +253,7 @@
           <p>Hillside paths</p>
           <button type="button" class="btn" data-act="closemenu" aria-label="Close menu">Close</button>
         </div>
+        <div data-hs-pwa-slot class="hs-pwa-slot"></div>
         ${dockBtn("home", "Fold", screen)}
         ${dockBtn("memory", "Memory", screen)}
         ${dockBtn("stories", "Stories", screen)}

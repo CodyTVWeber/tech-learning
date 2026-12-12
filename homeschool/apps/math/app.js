@@ -920,6 +920,7 @@
         '" role="navigation" aria-label="Voyage tools">' +
         '<div class="voyage-menu-head"><p>Chart tools</p>' +
         '<button type="button" id="math-menu-close">Close</button></div>' +
+        '<div data-hs-pwa-slot class="hs-pwa-slot"></div>' +
         toolButtons(muteOn) +
         "</div></div>";
       return tools + inner;

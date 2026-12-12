@@ -90,7 +90,7 @@ async function appFilesFromAssets() {
 }
 
 async function fillCache() {
-  const cache = await caches.open(cacheName("runtime"));
+  const cache = await caches.open(cacheName("v2"));
   const lists = await Promise.all([localFiles(), kitFiles(), appFilesFromAssets()]);
   const urls = Array.from(new Set([].concat.apply([], lists)));
   for (let i = 0; i < urls.length; i++) await put(cache, urls[i]);
@@ -113,7 +113,7 @@ self.addEventListener("activate", function (event) {
         return Promise.all(
           keys
             .filter(function (k) {
-              return k.indexOf(CACHE_PREFIX) === 0 && k !== cacheName("runtime");
+              return k.indexOf(CACHE_PREFIX) === 0 && k !== cacheName("v2");
             })
             .map(function (k) {
               return caches.delete(k);

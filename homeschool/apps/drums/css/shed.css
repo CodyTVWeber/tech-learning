@@ -1624,6 +1624,8 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 #app .menu-drawer > button,
+#app .menu-drawer .hs-pwa-slot,
+#app .menu-drawer .hs-pwa-slot button,
 #app .menu-drawer .metro-bar,
 #app .menu-drawer .practice-tray,
 #app .menu-drawer .audio-status,
@@ -1976,6 +1978,46 @@ html[data-runner] #app .sheet > .audio-status {
 #app .pad-zone-soft {
   background: linear-gradient(0deg, oklch(0.38 0.08 250 / 0.4), oklch(0.5 0.04 70 / 0.04));
   box-shadow: inset 0 1px 0 oklch(0.55 0.08 250 / 0.28);
+}
+
+#app .pad-rail {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  width: 1.45rem;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  list-style: none;
+  pointer-events: none;
+  z-index: 3;
+}
+
+#app #pad-l .pad-rail { left: 5px; }
+#app #pad-r .pad-rail { right: 5px; }
+
+#app .pad-mark {
+  font-family: var(--chart);
+  font-style: italic;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--maple-deep);
+  text-shadow: 0 1px 0 oklch(0.95 0.06 85 / 0.85);
+}
+
+#app .pad-mark[data-dyn="ff"],
+#app .pad-mark[data-dyn="f"] {
+  color: #6b1c14;
+}
+
+#app .pad-mark[data-dyn="pp"],
+#app .pad-mark[data-dyn="p"] {
+  color: #173a72;
 }
 
 #app[data-phase="done"] .staff-view {

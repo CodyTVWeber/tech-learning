@@ -68,11 +68,11 @@ async function openSettings(page) {
 
 async function openExtras(page) {
   await openMenu(page);
-  const row = page.locator("#install-row");
-  if (!(await row.isVisible().catch(() => false))) {
+  const extras = page.locator("#menu-extras");
+  if (!(await extras.locator(".file-btn").first().isVisible().catch(() => false))) {
     await page.locator("#menu-extras > summary").click();
   }
-  await expect(row).toBeVisible();
+  await expect(extras.locator(".file-btn").first()).toBeVisible();
 }
 
 async function touchPad(page, id, nx, ny) {
@@ -750,8 +750,11 @@ test("drums PWA manifest, icons, and service worker cache the app shell", async 
   ].forEach((f) => expect(manifest.files, f + " in assets.json").toContain(f));
   await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
-  await openExtras(page);
-  await expect(page.locator("#install-row")).toBeVisible();
+  await openMenu(page);
+  const slot = page.locator("[data-hs-pwa-slot]").first();
+  await expect(slot.locator(".hs-pwa-refresh")).toBeVisible();
+  await expect(slot.locator(".hs-pwa-menu-install")).toBeVisible();
+  await expect(page.locator("#hs-pwa-menu-btn")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

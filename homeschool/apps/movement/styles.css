@@ -1083,6 +1083,10 @@ html[data-app-quiet="1"] .beat-lamp.on {
     border-top: 1px solid oklch(0.88 0.04 95 / 0.22);
   }
   header.mast.is-open .mast-panel { display: flex; }
+  .mast-panel .hs-pwa-slot,
+  .mast-panel .hs-pwa-slot button {
+    width: 100%;
+  }
   header.mast.is-open .menu-bars span:nth-child(1) {
     transform: translateY(7px) rotate(45deg);
   }

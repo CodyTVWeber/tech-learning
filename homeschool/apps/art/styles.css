@@ -177,7 +177,9 @@ body {
   display: flex;
 }
 .atelier-menu .ink-btn,
-.atelier-menu .chip {
+.atelier-menu .chip,
+.atelier-menu .hs-pwa-slot,
+.atelier-menu .hs-pwa-slot button {
   width: 100%;
   justify-content: flex-start;
 }

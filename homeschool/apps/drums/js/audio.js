@@ -20,6 +20,7 @@
   var originT0 = 0;
   var originBeat = 1;
   var scheduledClicks = [];
+  var scheduledSnares = [];
   var songSource = null;
   var unlocked = false;
   var primed = false;
@@ -200,11 +201,17 @@
     return Math.max(now, when);
   }
 
-  function playSnare(when, dynamic) {
+  function playSnare(when, dynamic, opts) {
     var c = unlockSync();
-    if (!c) return;
-    if (muted()) return;
-    var t = playWhen(c, when);
+    if (!c) return null;
+    if (muted()) return null;
+    opts = opts || {};
+    var t;
+    if (opts.exact && isFinite(when)) {
+      t = when < c.currentTime + 0.0005 ? c.currentTime + 0.001 : when;
+    } else {
+      t = playWhen(c, when);
+    }
     var peak = peakFor(dynamic);
     var snap = dynamic === "ff" || dynamic === "f" ? 1 : dynamic === "p" || dynamic === "pp" ? 0 : 0.5;
     var bodyHz = 132 + snap * 110;
@@ -250,6 +257,34 @@
     rattle.stop(t + 0.055);
     track(rattle);
     soundCount += 1;
+    var row = { when: t, dynamic: dynamic || "mf", role: opts.role || "stroke" };
+    scheduledSnares.push(row);
+    return row;
+  }
+
+  function flamLeadSec(graceCount, beatDur) {
+    var n = graceCount >= 2 ? 2 : 1;
+    var beat = beatDur || 0.5;
+    if (n >= 2) return Math.min(0.11, beat * 0.2);
+    return Math.min(0.055, beat * 0.14);
+  }
+
+  function playFlam(when, dynamic, graceCount, beatDur) {
+    var c = unlockSync();
+    if (!c) return [];
+    graceCount = graceCount >= 2 ? 2 : 1;
+    var t = playWhen(c, when);
+    var lead = flamLeadSec(graceCount, beatDur);
+    var out = [];
+    var g;
+    for (g = 0; g < graceCount; g++) {
+      var gt = t - lead * ((g + 1) / graceCount);
+      var grace = playSnare(gt, "p", { exact: true, role: "grace" });
+      if (grace) out.push(grace);
+    }
+    var primary = playSnare(t, dynamic || "f", { exact: true, role: "primary" });
+    if (primary) out.push(primary);
+    return out;
   }
 
   function playKick(when) {
@@ -352,6 +387,7 @@
     });
     nodes = [];
     scheduledClicks = [];
+    scheduledSnares = [];
   }
 
   function stopFreeMetro() {
@@ -444,6 +480,9 @@
     origin: function () { return { t0: originT0, beatDur: originBeat, now: ctx ? ctx.currentTime : 0 }; },
     scheduledClicks: function () { return scheduledClicks.slice(); },
     playSnare: playSnare,
+    playFlam: playFlam,
+    flamLeadSec: flamLeadSec,
+    scheduledSnares: function () { return scheduledSnares.slice(); },
     scheduleClick: scheduleClick,
     scheduleGroove: scheduleGroove,
     playBuffer: playBuffer,
