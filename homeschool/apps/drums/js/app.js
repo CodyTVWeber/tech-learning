@@ -443,6 +443,7 @@
     if (times < 1) return;
     state.t0 += times * region.beats * state.beatDur;
     state.loopCount += times;
+    if (global.DrumAudio.setOrigin) global.DrumAudio.setOrigin(state.t0, state.beatDur);
     state.notes.forEach(function (n) {
       if (n.onset >= region.start && n.onset < end) {
         n.judge = "";
@@ -473,11 +474,10 @@
     if (state.phase !== "run") return;
     var now = global.DrumAudio.now();
     wrapIfNeeded(now);
-    var raw = state.beatDur ? (now - state.t0) / state.beatDur : 0;
     var vis = visualRaw(now);
     global.DrumUI.movePlayhead(state, vis);
-    global.DrumUI.updateHud(state, raw);
-    pulsePlayhead(raw);
+    global.DrumUI.updateHud(state, vis);
+    pulsePlayhead(vis);
     sweep(now);
     if (pieceOver(now)) {
       finish();
@@ -515,11 +515,12 @@
     }
     var bpm = clampBpm(state.bpm * (state.speed || 1));
     var beat = 60 / bpm;
-    var first = ctx.currentTime + 0.08;
+    var first = ctx.currentTime + 0.12;
     var countBeats = state.countIn ? 4 : 0;
     var t0 = first + countBeats * beat;
     state.beatDur = beat;
     state.t0 = t0;
+    if (global.DrumAudio.setOrigin) global.DrumAudio.setOrigin(t0, beat);
     state.notes.forEach(function (n) { n.time = t0 + n.onset * beat; });
     global.DrumAudio.setMetro(state.metro);
     schedulePiece(t0, countBeats);
@@ -1769,7 +1770,54 @@
       return !!(global.DrumUI.isFullscreen && global.DrumUI.isFullscreen());
     },
     audioProbe: function () { return global.DrumAudio.status(); },
-    clickCount: function () { return global.DrumAudio.clickCount(); }
+    clickCount: function () { return global.DrumAudio.clickCount(); },
+    timingProbe: function () {
+      var now = global.DrumAudio.now();
+      var clicks = (global.DrumAudio.scheduledClicks && global.DrumAudio.scheduledClicks()) || [];
+      var t0 = state.t0;
+      var beat = state.beatDur;
+      var origin = global.DrumAudio.origin ? global.DrumAudio.origin() : { t0: t0, beatDur: beat, now: now };
+      var pieceClicks = clicks.filter(function (c) {
+        return c.bus !== "count" && t0 && c.when >= t0 - 0.0005;
+      });
+      var rows = [];
+      var maxAbs = 0;
+      (state.notes || []).forEach(function (n) {
+        if (n.rest || n.time == null) return;
+        var nearest = null;
+        var best = Infinity;
+        pieceClicks.forEach(function (c) {
+          var d = Math.abs(c.when - n.time);
+          if (d < best) { best = d; nearest = c; }
+        });
+        var offset = nearest ? nearest.when - n.time : null;
+        if (offset != null && Math.abs(offset) > maxAbs) maxAbs = Math.abs(offset);
+        rows.push({
+          i: n.i,
+          onset: n.onset,
+          noteTime: n.time,
+          clickTime: nearest ? nearest.when : null,
+          offset: offset
+        });
+      });
+      return {
+        phase: state.phase,
+        t0: t0,
+        beatDur: beat,
+        now: now,
+        latencySec: latencySec(),
+        originT0: origin.t0,
+        originBeat: origin.beatDur,
+        sharedOrigin: Math.abs((origin.t0 || 0) - (t0 || 0)) < 1e-9,
+        freeMetro: !!(global.DrumAudio.freeMetroOn && global.DrumAudio.freeMetroOn()),
+        clickCount: pieceClicks.length,
+        noteCount: rows.length,
+        grid: rows,
+        maxAbsOffset: maxAbs,
+        playheadBeat: beat ? (now - t0 - latencySec()) / beat : 0,
+        audioBeat: beat ? (now - t0) / beat : 0
+      };
+    }
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

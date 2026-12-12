@@ -638,7 +638,7 @@
       '" opacity="' + (endSlot ? "0.9" : "0.55") + '">' + esc(num) + "</text>" +
       drawMeasureTag(tag, y0, { isNow: isNow, endSlot: endSlot }) +
       (endSlot ? "" : percussionClef(y)) +
-      '<line x1="14" y1="' + y + '" x2="' + RIGHT + '" y2="' + y + '" stroke="' + line + '" stroke-width="' +
+      '<line class="staff-line" x1="14" y1="' + y + '" x2="' + RIGHT + '" y2="' + y + '" stroke="' + line + '" stroke-width="' +
       (endSlot ? "1.2" : "2.2") + '"/>' +
       '<line x1="' + RIGHT + '" y1="' + (y - 24) + '" x2="' + RIGHT + '" y2="' + (y + 24) +
       '" stroke="' + line + '" stroke-width="' + (endSlot ? "1.2" : "2.2") + '"/>' +
