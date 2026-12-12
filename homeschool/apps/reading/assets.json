@@ -3,9 +3,11 @@
   "title": "Garden reading",
   "shortTitle": "Reading",
   "theme": "garden",
-  "version": "7",
+  "version": "8",
   "files": [
     "index.html",
+    "../../kit/pwa-install.css",
+    "../../kit/pwa-install.js",
     "style.css",
     "app.js",
     "reader.js",

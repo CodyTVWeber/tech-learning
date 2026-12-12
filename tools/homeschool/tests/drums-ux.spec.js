@@ -36,7 +36,10 @@ async function finishPiece(page) {
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    try { localStorage.clear(); } catch (e) {}
+    try {
+      localStorage.clear();
+      localStorage.setItem("hs.pwa.install.dismissed", "1");
+    } catch (e) {}
   });
 });
 

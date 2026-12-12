@@ -11,6 +11,15 @@ export default defineConfig({
     browserName: "chromium",
     viewport: { width: 412, height: 915 },
     ignoreHTTPSErrors: true,
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: "http://127.0.0.1:4173",
+          localStorage: [{ name: "hs.pwa.install.dismissed", value: "1" }],
+        },
+      ],
+    },
   },
   webServer: {
     command: "python3 serve.py --port 4173 --bind 127.0.0.1",

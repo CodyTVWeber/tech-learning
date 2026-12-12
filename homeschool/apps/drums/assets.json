@@ -6,6 +6,8 @@
   "version": "13",
   "files": [
     "index.html",
+    "../../kit/pwa-install.css",
+    "../../kit/pwa-install.js",
     "manifest.webmanifest",
     "css/shed.css",
     "js/exercises.js",

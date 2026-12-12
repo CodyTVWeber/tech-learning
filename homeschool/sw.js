@@ -1,6 +1,6 @@
 /* Hub service worker: this folder + kit + learner index pages. Apps cache in each learner SW. */
 const SW_URL = new URL(self.location.href);
-const CACHE = "hs-hub-v1";
+const CACHE = "hs-hub-v2";
 
 async function put(cache, url) {
   try {
@@ -35,6 +35,8 @@ async function fill() {
     "./kit/pwa.js",
     "./kit/runner.js",
     "./kit/home.js",
+    "./kit/pwa-install.css",
+    "./kit/pwa-install.js",
   ].map(function (p) {
     return new URL(p, SW_URL).href;
   });

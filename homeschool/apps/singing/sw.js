@@ -1,14 +1,26 @@
-const CACHE = "hs-singing-v5";
+const CACHE = "hs-singing-v6";
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    fetch("assets.json")
-      .then((r) => r.json())
-      .then((j) => caches.open(CACHE).then((c) => c.addAll(j.files)))
-      .then(() => self.skipWaiting())
+    (async function () {
+      const assets = await (await fetch("assets.json", { cache: "reload" })).json();
+      const cache = await caches.open(CACHE);
+      const files = assets.files || [];
+      for (let i = 0; i < files.length; i++) {
+        try {
+          const url = new URL(files[i], self.location).href;
+          const res = await fetch(url, { cache: "reload" });
+          if (res.ok) await cache.put(url, res.clone());
+        } catch (e) {}
+      }
+      await self.skipWaiting();
+    })()
   );
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
+});
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "skip-waiting") self.skipWaiting();
 });
 self.addEventListener("fetch", (event) => {
   event.respondWith(

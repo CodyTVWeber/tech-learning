@@ -3,6 +3,8 @@
   "title": "Choir Loft",
   "files": [
     "index.html",
+    "../../kit/pwa-install.css",
+    "../../kit/pwa-install.js",
     "css/loft.css",
     "js/data.js",
     "js/synth.js",

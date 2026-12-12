@@ -29,6 +29,8 @@ async function kitFiles() {
     "pwa.js",
     "runner.js",
     "home.js",
+    "pwa-install.css",
+    "pwa-install.js",
   ];
   return names.map(function (n) {
     return new URL("../kit/" + n, SW_URL).href;

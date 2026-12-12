@@ -86,7 +86,10 @@ function contrastRatio(fg, bg) {
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    try { localStorage.clear(); } catch (e) {}
+    try {
+      localStorage.clear();
+      localStorage.setItem("hs.pwa.install.dismissed", "1");
+    } catch (e) {}
   });
 });
 
