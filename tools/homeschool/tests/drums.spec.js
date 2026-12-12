@@ -571,19 +571,138 @@ test("drums single-stroke roll plays once and stops when loop is off", async ({ 
   expect(errors).toEqual([]);
 });
 
+async function inspectPng(page, url) {
+  return page.evaluate(async (src) => {
+    const res = await fetch(src, { cache: "no-store" });
+    const type = (res.headers.get("content-type") || "").toLowerCase();
+    const buf = await res.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const pngSig = bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+    const blob = new Blob([buf], { type: "image/png" });
+    const bmp = await createImageBitmap(blob);
+    const canvas = document.createElement("canvas");
+    canvas.width = bmp.width;
+    canvas.height = bmp.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(bmp, 0, 0);
+    const data = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
+    let minL = 255;
+    let maxL = 0;
+    let acc = 0;
+    let black = 0;
+    const seen = new Set();
+    const n = data.length / 4;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      if (l < minL) minL = l;
+      if (l > maxL) maxL = l;
+      acc += l;
+      if (r < 18 && g < 18 && b < 18) black += 1;
+      seen.add((r >> 4) + "," + (g >> 4) + "," + (b >> 4));
+    }
+    function sample(x, y) {
+      const i = (y * bmp.width + x) * 4;
+      return { r: data[i], g: data[i + 1], b: data[i + 2] };
+    }
+    const inset = Math.max(2, Math.floor(bmp.width * 0.04));
+    const corners = [
+      sample(inset, inset),
+      sample(bmp.width - 1 - inset, inset),
+      sample(inset, bmp.height - 1 - inset),
+      sample(bmp.width - 1 - inset, bmp.height - 1 - inset)
+    ];
+    return {
+      ok: res.ok,
+      status: res.status,
+      type: type,
+      bytes: buf.byteLength,
+      pngSig: pngSig,
+      width: bmp.width,
+      height: bmp.height,
+      unique: seen.size,
+      contrast: maxL - minL,
+      mean: acc / n,
+      blackRatio: black / n,
+      corners: corners
+    };
+  }, url);
+}
+
+function expectVisibleDrumIcon(info, label, size, opts) {
+  const maskable = !!(opts && opts.maskable);
+  expect(info.ok, label + " loaded").toBe(true);
+  expect(info.pngSig, label + " is a PNG").toBe(true);
+  expect(info.type).toMatch(/png|octet-stream/);
+  expect(info.width, label + " width").toBe(size);
+  expect(info.height, label + " height").toBe(size);
+  expect(info.bytes, label + " is not an empty file").toBeGreaterThan(4000);
+  expect(info.unique, label + " is not a solid swatch").toBeGreaterThanOrEqual(12);
+  expect(info.contrast, label + " has visible contrast").toBeGreaterThanOrEqual(40);
+  expect(info.mean, label + " is not a black square").toBeGreaterThan(50);
+  expect(info.blackRatio, label + " is not mostly black").toBeLessThan(0.35);
+  if (maskable) {
+    for (const c of info.corners) {
+      expect(c.r, label + " maskable corner stays warm").toBeGreaterThan(80);
+      expect(c.r, label + " maskable corner is maple, not steel").toBeGreaterThan(c.b);
+      expect(c.r + c.g + c.b, label + " maskable corner is not black").toBeGreaterThan(120);
+    }
+  }
+}
+
 test("drums PWA manifest, icons, and service worker cache the app shell", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  const head = await page.evaluate(() => {
+    const icons = Array.from(document.querySelectorAll('link[rel="icon"]')).map((el) => ({
+      href: el.getAttribute("href"),
+      sizes: el.getAttribute("sizes"),
+      type: el.getAttribute("type")
+    }));
+    const apple = document.querySelector('link[rel="apple-touch-icon"]');
+    const manifest = document.querySelector('link[rel="manifest"]');
+    const theme = document.querySelector('meta[name="theme-color"]');
+    return {
+      icons: icons,
+      apple: apple && { href: apple.getAttribute("href"), sizes: apple.getAttribute("sizes") },
+      manifest: manifest && manifest.getAttribute("href"),
+      theme: theme && theme.getAttribute("content")
+    };
+  });
+  expect(head.manifest).toMatch(/manifest\.webmanifest/);
+  expect(head.theme).toBe("#b57438");
+  expect(head.icons.some((i) => /icons\/icon-192\.png/.test(i.href) && i.sizes === "192x192")).toBe(true);
+  expect(head.icons.some((i) => /icons\/icon-512\.png/.test(i.href) && i.sizes === "512x512")).toBe(true);
+  expect(head.apple.href).toMatch(/icons\/apple-touch-icon\.png/);
+  expect(head.apple.sizes).toBe("180x180");
+
+  const appleUrl = new URL(head.apple.href, page.url()).href;
+  const icon192 = new URL("./icons/icon-192.png", page.url()).href;
+  const icon512 = new URL("./icons/icon-512.png", page.url()).href;
+  const mask192 = new URL("./icons/maskable-192.png", page.url()).href;
+  const mask512 = new URL("./icons/maskable-512.png", page.url()).href;
+  expectVisibleDrumIcon(await inspectPng(page, icon192), "icon-192", 192);
+  expectVisibleDrumIcon(await inspectPng(page, icon512), "icon-512", 512);
+  expectVisibleDrumIcon(await inspectPng(page, mask192), "maskable-192", 192, { maskable: true });
+  expectVisibleDrumIcon(await inspectPng(page, mask512), "maskable-512", 512, { maskable: true });
+  expectVisibleDrumIcon(await inspectPng(page, appleUrl), "apple-touch-icon", 180);
+
   const manifest = await page.evaluate(async () => {
     const link = document.querySelector('link[rel="manifest"]');
     const res = await fetch(link.href);
     const json = await res.json();
     const icons = {};
+    const resolved = {};
     for (const icon of json.icons || []) {
-      const ir = await fetch(new URL(icon.src, link.href).href);
-      icons[icon.sizes + ":" + icon.purpose] = ir.ok && ir.headers.get("content-type").indexOf("png") !== -1;
+      const abs = new URL(icon.src, link.href).href;
+      const ir = await fetch(abs);
+      icons[icon.sizes + ":" + icon.purpose] = ir.ok && (ir.headers.get("content-type") || "").indexOf("png") !== -1;
+      resolved[icon.sizes + ":" + icon.purpose] = abs;
     }
+    const assets = await (await fetch(new URL("./assets.json", location.href))).json();
     const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
     return {
       href: link && link.getAttribute("href"),
@@ -595,7 +714,10 @@ test("drums PWA manifest, icons, and service worker cache the app shell", async 
       theme: json.theme_color,
       bg: json.background_color,
       iconCount: (json.icons || []).length,
-      icons,
+      icons: icons,
+      resolved: resolved,
+      files: assets.files || [],
+      cacheVersion: assets.version,
       sw: !!(sw && /drums\/sw\.js/.test(sw.scriptURL))
     };
   });
@@ -605,13 +727,24 @@ test("drums PWA manifest, icons, and service worker cache the app shell", async 
   expect(manifest.display).toBe("standalone");
   expect(manifest.start).toBe("./");
   expect(manifest.scope).toBe("./");
-  expect(manifest.theme).toBe("#1c2a31");
-  expect(manifest.bg).toBe("#1c2a31");
+  expect(manifest.theme).toBe("#b57438");
+  expect(manifest.bg).toBe("#b57438");
   expect(manifest.iconCount).toBeGreaterThanOrEqual(4);
   expect(manifest.icons["192x192:any"]).toBe(true);
   expect(manifest.icons["512x512:any"]).toBe(true);
   expect(manifest.icons["192x192:maskable"]).toBe(true);
   expect(manifest.icons["512x512:maskable"]).toBe(true);
+  expect(manifest.resolved["192x192:any"]).toMatch(/icons\/icon-192\.png/);
+  expect(manifest.resolved["512x512:any"]).toMatch(/icons\/icon-512\.png/);
+  expect(manifest.resolved["192x192:maskable"]).toMatch(/icons\/maskable-192\.png/);
+  expect(manifest.resolved["512x512:maskable"]).toMatch(/icons\/maskable-512\.png/);
+  [
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "icons/maskable-192.png",
+    "icons/maskable-512.png",
+    "icons/apple-touch-icon.png"
+  ].forEach((f) => expect(manifest.files, f + " in assets.json").toContain(f));
   await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
   await openExtras(page);
