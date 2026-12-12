@@ -971,6 +971,10 @@ html[data-runner] .fold > summary {
     box-shadow: 0 10px 18px hsl(var(--sh) / 0.22);
   }
   .topbar-tools[hidden] { display: none; }
+  .topbar-tools .hs-pwa-slot,
+  .topbar-tools .hs-pwa-slot button {
+    width: 100%;
+  }
   .topbar-tools .stats {
     display: flex;
     flex-wrap: wrap;

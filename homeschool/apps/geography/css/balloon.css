@@ -280,6 +280,11 @@ body.band-early .touch {
   margin: 0 0 12px;
 }
 
+.menu-drawer .hs-pwa-slot,
+.menu-drawer .hs-pwa-slot button {
+  width: 100%;
+}
+
 .menu-drawer .icon-btn {
   display: flex;
   align-items: center;

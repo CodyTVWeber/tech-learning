@@ -176,6 +176,7 @@
           '<span class="menu-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
         "</button>" +
         '<nav class="topbar-tools" id="desk-menu" aria-label="Desk tools"' + (toolsHidden ? " hidden" : "") + ">" +
+          '<div data-hs-pwa-slot class="hs-pwa-slot"></div>' +
           '<p class="stats" aria-live="polite">' +
             '<span>' + p.tickets.length + ' tix</span>' +
             '<span>' + Object.keys(p.stamps).length + ' stamps</span>' +

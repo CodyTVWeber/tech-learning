@@ -1,4 +1,4 @@
-var CACHE = "hs-geography-v10";
+var CACHE = "hs-geography-v11";
 var ASSETS = [
   "./",
   "../../kit/pwa-install.css",

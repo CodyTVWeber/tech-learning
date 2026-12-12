@@ -956,6 +956,9 @@ html[data-science-band="preschool"] .app .btn {
   .field-chrome.menu-open .tabs {
     display: flex;
   }
+  .tabs .hs-pwa-slot {
+    width: 100%;
+  }
   .tabs button {
     width: 100%;
     justify-content: flex-start;

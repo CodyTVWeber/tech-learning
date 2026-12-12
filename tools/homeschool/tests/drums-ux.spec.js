@@ -689,15 +689,17 @@ test.describe("drums beat-sync, HUD slot, and decluttered pads", () => {
     await openPlay(page, "upper");
     await expect(page.locator("#pad-l .pad-hand")).toHaveText("L");
     await expect(page.locator("#pad-r .pad-hand")).toHaveText("R");
-    await expect(page.locator("#pad .pad-dyn")).toHaveCount(0);
+    await expect(page.locator("#pad-l .pad-rail .pad-mark")).toHaveCount(6);
+    await expect(page.locator("#pad-r .pad-rail .pad-mark")).toHaveCount(6);
     await expect(page.locator("#pad .pad-keys")).toHaveCount(0);
     await expect(page.locator("#pad .pad-ramp")).toHaveCount(0);
     const face = await page.evaluate(() => {
       function pack(id) {
         const pad = document.getElementById(id);
         const text = pad.innerText.replace(/\s+/g, " ").trim();
+        const marks = Array.from(pad.querySelectorAll(".pad-mark")).map((z) => z.textContent.trim());
         const zones = Array.from(pad.querySelectorAll(".pad-zone")).map((z) => z.getAttribute("data-zone"));
-        return { text: text, zones: zones, label: pad.getAttribute("aria-label") };
+        return { text: text, marks: marks, zones: zones, label: pad.getAttribute("aria-label") };
       }
       return { L: pack("pad-l"), R: pack("pad-r") };
     });
@@ -732,9 +734,12 @@ test.describe("drums beat-sync, HUD slot, and decluttered pads", () => {
     });
     expect(face.L.zones).toEqual(["accent", "normal", "soft"]);
     expect(face.R.zones).toEqual(["accent", "normal", "soft"]);
-    expect(face.L.text).toMatch(/^L$/);
-    expect(face.R.text).toMatch(/^R$/);
-    expect(face.L.text).not.toMatch(/Accent|Normal|Soft|ff|pp|mf/i);
+    expect(face.L.marks).toEqual(["ff", "f", "mf", "mp", "p", "pp"]);
+    expect(face.R.marks).toEqual(["ff", "f", "mf", "mp", "p", "pp"]);
+    expect(face.L.text).toMatch(/\bL\b/);
+    expect(face.R.text).toMatch(/\bR\b/);
+    expect(face.L.text).not.toMatch(/Accent|Normal|Soft/);
+    expect(face.R.text).not.toMatch(/Accent|Normal|Soft/);
     expect(["f", "ff"]).toContain(loud);
     expect(["mp", "mf"]).toContain(mid);
     expect(["pp", "p"]).toContain(soft);

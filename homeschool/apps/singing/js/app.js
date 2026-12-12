@@ -361,6 +361,7 @@
         <p>Loft menu</p>
         <button type="button" class="btn touchy" data-act="menu-close">Close</button>
       </div>
+      <div data-hs-pwa-slot class="hs-pwa-slot"></div>
       <p class="tiny menu-kicker">Paths</p>
       ${pathButtons(screen, "menu-link touchy")}
       <p class="tiny menu-kicker">Studio hour</p>

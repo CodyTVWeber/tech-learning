@@ -240,24 +240,28 @@
     if (!count) return "";
     var html = "";
     var g;
+    var graceHand = otherStick(note.stick);
     for (g = 0; g < count; g++) {
-      var gx = x - (16 + g * 11) * scale;
-      var gy = y - 10 * scale;
-      var rx = 5.5 * scale;
-      var ry = 4 * scale;
-      html += '<ellipse cx="' + gx + '" cy="' + gy + '" rx="' + rx + '" ry="' + ry +
+      var gx = x - (22 + g * 12) * scale;
+      var gy = y;
+      var rx = 5.2 * scale;
+      var ry = 3.7 * scale;
+      var sx = gx + 4.2 * scale;
+      html += '<g class="grace" data-grace="' + (g + 1) + '" data-stick="' + esc(graceHand) + '">';
+      html += '<ellipse class="grace-head" cx="' + gx + '" cy="' + gy + '" rx="' + rx + '" ry="' + ry +
         '" fill="' + INK + '" transform="rotate(-26 ' + gx + " " + gy + ')"/>';
-      html += '<line x1="' + (gx + 4 * scale) + '" y1="' + gy + '" x2="' + (gx + 4 * scale) +
-        '" y2="' + (gy - 16 * scale) + '" stroke="' + INK + '" stroke-width="' + (1.4 * scale) + '"/>';
+      html += '<line class="grace-stem" x1="' + sx + '" y1="' + gy + '" x2="' + sx +
+        '" y2="' + (gy - 18 * scale) + '" stroke="' + INK + '" stroke-width="' + (1.35 * scale) + '"/>';
       if (g === 0) {
-        html += '<line x1="' + (gx - 2 * scale) + '" y1="' + (gy - 4 * scale) + '" x2="' +
-          (gx + 10 * scale) + '" y2="' + (gy - 12 * scale) + '" stroke="' + INK +
-          '" stroke-width="' + (1.6 * scale) + '"/>';
+        html += '<line class="grace-slash" x1="' + (sx - 6 * scale) + '" y1="' + (gy - 4 * scale) +
+          '" x2="' + (sx + 7 * scale) + '" y2="' + (gy - 14 * scale) + '" stroke="' + INK +
+          '" stroke-width="' + (1.7 * scale) + '" stroke-linecap="round"/>';
       }
-      html += '<text x="' + gx + '" y="' + (gy + 18 * scale) +
+      html += '<text class="grace-stick" x="' + gx + '" y="' + (gy + 16 * scale) +
         '" text-anchor="middle" font-size="' + (8 * scale) +
-        '" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' + INK + '" opacity="0.55">' +
-        esc(otherStick(note.stick).toLowerCase()) + "</text>";
+        '" font-family="Trebuchet MS, Segoe UI, sans-serif" fill="' + INK + '" opacity="0.7">' +
+        esc(graceHand.toLowerCase()) + "</text>";
+      html += "</g>";
     }
     return html;
   }
@@ -291,9 +295,12 @@
     var loud = isLoud(note);
     var ghost = isGhost(note);
     var size = (loud ? 13 : ghost ? 9 : 11) * scale;
+    var grace = note.grace || 0;
+    var tx = grace ? x + 16 * scale : x - 18 * scale;
+    var anchor = grace ? "start" : "end";
     return '<text class="dyn-label" data-dyn="' + esc(note.dynamic) +
-      '" x="' + (x - 18 * scale) + '" y="' + (y + 5 * scale) +
-      '" text-anchor="end" font-size="' + size +
+      '" x="' + tx + '" y="' + (y + 5 * scale) +
+      '" text-anchor="' + anchor + '" font-size="' + size +
       '" font-family="Georgia, Palatino Linotype, serif" font-style="italic" font-weight="' +
       (loud ? "800" : "600") + '" fill="' + dynInk(note) + '">' +
       esc(note.dynamic) + "</text>";

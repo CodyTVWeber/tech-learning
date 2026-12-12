@@ -316,6 +316,11 @@ header.mast h1 {
   letter-spacing: -0.02em;
   color: var(--ink);
 }
+.menu-drawer .hs-pwa-slot,
+.menu-drawer .hs-pwa-slot button {
+  width: 100%;
+}
+
 .menu-kicker {
   margin: 12px 0 6px;
   letter-spacing: 0.14em;

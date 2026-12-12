@@ -245,7 +245,9 @@ html[data-math-band="toddler"] .voyage button {
 
 .voyage-menu-drawer .voyage-mute,
 .voyage-menu-drawer .voyage-band-btn,
-.voyage-menu-drawer #math-menu-close {
+.voyage-menu-drawer #math-menu-close,
+.voyage-menu-drawer .hs-pwa-slot,
+.voyage-menu-drawer .hs-pwa-slot button {
   width: 100%;
   flex: none;
 }
@@ -1595,9 +1597,14 @@ html[data-runner] .voyage-picker .voyage-hero-art {
     overflow: visible;
   }
   .voyage-menu-drawer .voyage-mute,
-  .voyage-menu-drawer .voyage-band-btn {
+  .voyage-menu-drawer .voyage-band-btn,
+  .voyage-menu-drawer .hs-pwa-slot,
+  .voyage-menu-drawer .hs-pwa-slot button {
     flex: 1;
     width: auto;
+  }
+  .voyage-menu-drawer .hs-pwa-slot {
+    display: contents;
   }
   .voyage-hero-art {
     height: min(38dvh, 320px);
