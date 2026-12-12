@@ -61,6 +61,8 @@
     lastVel: "",
     liveTiming: "",
     liveDyn: "",
+    liveWant: "",
+    liveGot: "",
     sequence: null,
     menuOpen: false,
     volume: 1,
@@ -207,7 +209,8 @@
   }
 
   function startIdleMetro() {
-    if (state.screen !== "play" || state.phase === "run") return;
+    if (state.screen !== "play") return;
+    if (state.phase === "run" || state.phase === "done" || state.phase === "lineup") return;
     if (!state.metro) {
       stopIdleMetro();
       return;
@@ -265,6 +268,8 @@
     state.lastVel = "";
     state.liveTiming = "";
     state.liveDyn = "";
+    state.liveWant = "";
+    state.liveGot = "";
     state.sequence = null;
   }
 
@@ -296,11 +301,14 @@
     return note && (note.stick === "R" || note.stick === "L") ? note.stick : "";
   }
 
-  function paintLive(timing, dyn) {
+  function paintLive(timing, dyn, want, got) {
     state.liveTiming = timing || "";
     state.liveDyn = dyn || "";
-    if (global.DrumUI.setLivePair) global.DrumUI.setLivePair(state.liveTiming, state.liveDyn);
-    else if (timing) global.DrumUI.setLive(timing);
+    state.liveWant = want || "";
+    state.liveGot = got || "";
+    if (global.DrumUI.setLivePair) {
+      global.DrumUI.setLivePair(state.liveTiming, state.liveDyn, state.liveWant, state.liveGot);
+    } else if (timing) global.DrumUI.setLive(timing);
   }
 
   function dynForHit(note, hit) {
@@ -337,7 +345,9 @@
       state.streak = 0;
     }
     global.DrumUI.setMarker(i, word);
-    if (!(opts && opts.silentLive)) paintLive(word, dyn);
+    if (!(opts && opts.silentLive)) {
+      paintLive(word, dyn, note && note.dynamic, hit && hit.vel);
+    }
     global.DrumUI.setStreak(state.streak);
   }
 
@@ -356,7 +366,7 @@
       state.tapWord = "Miss";
       state.streak = 0;
       state.extraTaps += 1;
-      paintLive("Miss", "");
+      paintLive("Miss", "", "", hit && hit.vel);
       global.DrumUI.setStreak(state.streak);
       return "Miss";
     }
@@ -580,6 +590,17 @@
       lean: summary.lean,
       composite: summary.composite,
       stars: summary.stars,
+      timingStars: summary.timingStars,
+      stickStars: summary.stickStars,
+      dynStars: summary.dynStars,
+      landed: summary.landed,
+      need: summary.need,
+      miss: summary.miss,
+      extra: summary.extra,
+      stickHit: summary.stickHit,
+      stickNeed: summary.stickNeed,
+      dynHit: summary.dynHit,
+      dynNeed: summary.dynNeed,
       sequence: sequence,
       tts: global.DrumScore.ttsSummary(summary, sequence),
       tip: global.DrumScore.tip(summary, state.exercise)
@@ -610,7 +631,6 @@
     state.bestStreak = 0;
     state.loopCount = 0;
     paint();
-    startIdleMetro();
   }
 
   function lineupFrame() {
@@ -901,7 +921,6 @@
     state.screen = "play";
     state.phase = "ready";
     paint();
-    startIdleMetro();
   }
 
   function chooseBand(band) {
@@ -909,7 +928,6 @@
     stopQuiet();
     adoptBand(band);
     paint();
-    startIdleMetro();
   }
 
   function chooseLine(id) {
@@ -922,7 +940,6 @@
     state.loopCount = 0;
     state.menuOpen = false;
     paint();
-    startIdleMetro();
   }
 
   function goNext() {
@@ -949,7 +966,10 @@
     global.DrumAudio.setMetro(state.metro);
     savePractice();
     global.DrumUI.refreshMetroButton(state.metro);
-    if (state.phase === "run") return;
+    if (state.phase === "run" || state.phase === "done") {
+      if (!state.metro) stopIdleMetro();
+      return;
+    }
     if (state.metro) startIdleMetro();
     else stopIdleMetro();
   }
@@ -959,7 +979,7 @@
     state.bpm = clampBpm(state.bpm + delta);
     global.DrumAudio.setMetroBpm(state.bpm);
     global.DrumUI.refreshBpm(state.bpm);
-    if (state.metro) startIdleMetro();
+    if (state.metro && global.DrumAudio.freeMetroOn && global.DrumAudio.freeMetroOn()) startIdleMetro();
   }
 
   function nudgeSpeed(dir) {
@@ -997,7 +1017,6 @@
     state.practiceOpen = !state.practiceOpen;
     state.menuOpen = true;
     paint();
-    if (state.phase !== "run") startIdleMetro();
   }
 
   function openJourney() {
@@ -1171,7 +1190,6 @@
       }
     }
     global.DrumUI.refreshAudioStatus();
-    if (state.screen === "play" && state.phase !== "run" && state.metro) startIdleMetro();
   }
 
   function loadAudioFile(file) {
@@ -1188,7 +1206,6 @@
       state.screen = "play";
       state.phase = "ready";
       paint();
-      startIdleMetro();
     }).catch(function () {
       state.importMsg = "That audio file could not be read on this phone.";
       paint();
@@ -1206,7 +1223,6 @@
       state.screen = "play";
       state.phase = "ready";
       paint();
-      startIdleMetro();
     }).catch(function () {
       state.importMsg = "That chart could not be read. Use a JSON chart with notes and bpm.";
       paint();
@@ -1557,6 +1573,8 @@
         tapWord: state.tapWord,
         liveTiming: state.liveTiming,
         liveDyn: state.liveDyn,
+        liveWant: state.liveWant,
+        liveGot: state.liveGot,
         streak: state.streak,
         extraTaps: state.extraTaps
       };
@@ -1594,9 +1612,13 @@
       state.tapWord = saved.tapWord;
       state.liveTiming = saved.liveTiming;
       state.liveDyn = saved.liveDyn;
+      state.liveWant = saved.liveWant;
+      state.liveGot = saved.liveGot;
       state.streak = saved.streak;
       state.extraTaps = saved.extraTaps;
-      if (global.DrumUI.setLivePair) global.DrumUI.setLivePair(saved.liveTiming, saved.liveDyn);
+      if (global.DrumUI.setLivePair) {
+        global.DrumUI.setLivePair(saved.liveTiming, saved.liveDyn, saved.liveWant, saved.liveGot);
+      }
       return result;
     },
     probeLive: function (opts) {
@@ -1611,6 +1633,8 @@
         tapWord: state.tapWord,
         liveTiming: state.liveTiming,
         liveDyn: state.liveDyn,
+        liveWant: state.liveWant,
+        liveGot: state.liveGot,
         streak: state.streak,
         extraTaps: state.extraTaps
       };
@@ -1640,6 +1664,8 @@
         dyn: note.dynJudge || state.liveDyn,
         liveTiming: state.liveTiming,
         liveDyn: state.liveDyn,
+        liveWant: state.liveWant,
+        liveGot: state.liveGot,
         timingLabel: global.DrumScore.timingLiveLabel(state.liveTiming),
         dynLabel: global.DrumScore.dynLiveLabel(state.liveDyn)
       };
@@ -1651,9 +1677,13 @@
       state.tapWord = saved.tapWord;
       state.liveTiming = saved.liveTiming;
       state.liveDyn = saved.liveDyn;
+      state.liveWant = saved.liveWant;
+      state.liveGot = saved.liveGot;
       state.streak = saved.streak;
       state.extraTaps = saved.extraTaps;
-      if (global.DrumUI.setLivePair) global.DrumUI.setLivePair(saved.liveTiming, saved.liveDyn);
+      if (global.DrumUI.setLivePair) {
+        global.DrumUI.setLivePair(saved.liveTiming, saved.liveDyn, saved.liveWant, saved.liveGot);
+      }
       return result;
     },
     soundCount: function () { return global.DrumAudio.soundCount(); },
@@ -1663,6 +1693,11 @@
     report: function () { return state.report; },
     liveTiming: function () { return state.liveTiming; },
     liveDyn: function () { return state.liveDyn; },
+    liveWant: function () { return state.liveWant; },
+    liveGot: function () { return state.liveGot; },
+    peakFor: function (dyn) {
+      return global.DrumAudio.peakFor ? global.DrumAudio.peakFor(dyn) : 0;
+    },
     sequence: function () { return state.sequence; },
     choose: function (id) { chooseLine(id); return state.exercise && state.exercise.id; },
     freeMetro: function () { return global.DrumAudio.freeMetroOn ? global.DrumAudio.freeMetroOn() : false; },

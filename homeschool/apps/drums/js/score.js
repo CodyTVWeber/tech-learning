@@ -66,12 +66,13 @@
     return "";
   }
 
-  function liveAria(timing, dyn) {
+  function liveAria(timing, dyn, want, got) {
     var parts = [];
     var t = timingLiveLabel(timing) || timing;
     var d = dynLiveLabel(dyn);
     if (t) parts.push(t);
     if (d) parts.push(d);
+    if (want && got) parts.push("Want " + want + ", played " + got);
     return parts.join(". ");
   }
 
@@ -158,6 +159,9 @@
     };
     summary.composite = compositeScore(summary);
     summary.stars = starRating(summary.composite);
+    summary.timingStars = starRating(Math.round((summary.timingRate || 0) * 100));
+    summary.stickStars = summary.stickNeed ? starRating(Math.round((summary.stickRate || 0) * 100)) : null;
+    summary.dynStars = summary.dynNeed ? starRating(Math.round((summary.dynRate || 0) * 100)) : null;
     return summary;
   }
 

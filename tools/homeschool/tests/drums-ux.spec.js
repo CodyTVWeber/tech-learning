@@ -41,7 +41,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("drums live dual indicators, score, and results UX", () => {
-  test("drums results card stays scrollable and concise at 1.5x font on a phone", async ({ page }) => {
+  test("drums results card is symbol-first with optional Details", async ({ page }) => {
     const errors = [];
     onErrors(page, errors);
     await openPlay(page, "upper");
@@ -53,44 +53,54 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     const done = await page.evaluate(() => window.__drums.finishNow());
     expect(done.phase).toBe("done");
     await expect(page.locator("#report")).toBeVisible();
-    await expect(page.locator("#score-tts")).toBeVisible();
-    const layout = await page.evaluate(() => {
+    await expect(page.locator("#score-stars")).toBeVisible();
+    await expect(page.locator("#score-timing .star-row")).toBeVisible();
+    await expect(page.locator("#stick-line .star-row")).toBeVisible();
+    await expect(page.locator("#dyn-line .star-row")).toBeVisible();
+    await expect(page.locator("#score-notes")).toHaveText(/\d+\/\d+|—/);
+    await expect(page.locator("#score-hits")).toBeVisible();
+    await expect(page.locator("#score-tts")).toBeHidden();
+    await expect(page.locator("#details-toggle")).toBeVisible();
+    const compact = await page.evaluate(() => {
       const report = document.getElementById("report");
       const pane = document.querySelector(".staff-pane");
       const pad = document.getElementById("pad");
-      const tts = document.getElementById("score-tts");
       const next = document.getElementById("next");
-      const rs = getComputedStyle(report);
-      const ps = getComputedStyle(pane);
+      const head = document.querySelector("#report .report-head");
+      const cats = document.getElementById("score-subs");
+      const visible = ((head && head.innerText) || "") + " " + ((cats && cats.innerText) || "");
       const rb = report.getBoundingClientRect();
       const pb = pad.getBoundingClientRect();
-      const words = (tts.textContent || "").trim().split(/\s+/).filter(Boolean);
       return {
-        reportTop: rb.top,
-        reportBottom: rb.bottom,
-        padTop: pb.top,
-        padBottom: pb.bottom,
-        paneOverflow: ps.overflowY,
-        reportOverflow: rs.overflowY,
-        paneScrollable: pane.scrollHeight > pane.clientHeight + 1,
-        reportScrollable: report.scrollHeight > report.clientHeight + 1,
-        words: words.length,
-        tts: tts.textContent,
-        nextText: next ? next.textContent : "",
-        nextVisible: !!(next && next.getClientRects().length),
+        visible: visible.replace(/\s+/g, " ").trim(),
+        detailsOpen: document.getElementById("report-details").open,
+        paneOverflow: getComputedStyle(pane).overflowY,
         clippedTop: rb.top < -1,
         padOnScreen: pb.top >= 0 && pb.bottom <= window.innerHeight + 1,
-        flavor: /The shed kept|Steady hands|You found the line/.test(report.textContent || "")
+        nextVisible: !!(next && next.getClientRects().length),
+        flavor: /The shed kept|Steady hands|You found the line/.test(visible)
       };
     });
-    expect(layout.clippedTop, JSON.stringify(layout)).toBe(false);
-    expect(["auto", "scroll", "overlay"]).toContain(layout.paneOverflow);
-    expect(layout.paneScrollable || layout.reportScrollable || layout.reportBottom <= layout.padTop + 2).toBe(true);
-    expect(layout.padOnScreen).toBe(true);
-    expect(layout.words).toBeLessThanOrEqual(28);
-    expect(layout.tts).toMatch(/Score \d+ percent/);
-    expect(layout.flavor).toBe(false);
-    expect(layout.nextVisible).toBe(true);
+    expect(compact.detailsOpen).toBe(false);
+    expect(compact.flavor).toBe(false);
+    expect(compact.visible).not.toMatch(/Score \d+ percent/);
+    expect(["auto", "scroll", "overlay"]).toContain(compact.paneOverflow);
+    expect(compact.clippedTop).toBe(false);
+    expect(compact.padOnScreen).toBe(true);
+    expect(compact.nextVisible).toBe(true);
+    await page.locator("#details-toggle").click();
+    await expect(page.locator("#score-tts")).toBeVisible();
+    await expect(page.locator("#score-tts")).toContainText(/Score \d+ percent/);
+    const details = await page.evaluate(() => {
+      const body = document.getElementById("details-body");
+      const cs = getComputedStyle(body);
+      return {
+        overflow: cs.overflowY,
+        scrollable: body.scrollHeight > body.clientHeight + 1 || body.clientHeight > 0
+      };
+    });
+    expect(["auto", "scroll", "overlay"]).toContain(details.overflow);
+    expect(details.scrollable).toBe(true);
     await noHorizontalOverflow(page);
     expect(errors).toEqual([]);
   });
@@ -164,6 +174,19 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     expect(painted.liveTiming).toBeTruthy();
     expect(painted.liveDyn).toBeTruthy();
     expect(painted.timing).not.toEqual(painted.dyn);
+    const pair = await page.evaluate(() => {
+      const el = document.getElementById("live-dyn");
+      return {
+        want: el && el.getAttribute("data-want"),
+        got: el && el.getAttribute("data-got"),
+        wantText: document.getElementById("live-dyn-want") && document.getElementById("live-dyn-want").textContent,
+        gotText: document.getElementById("live-dyn-got") && document.getElementById("live-dyn-got").textContent
+      };
+    });
+    expect(pair.want).toBeTruthy();
+    expect(pair.got).toBeTruthy();
+    expect(pair.wantText).toMatch(/pp|p|mp|mf|f|ff/);
+    expect(pair.gotText).toMatch(/pp|p|mp|mf|f|ff/);
     await noHorizontalOverflow(page);
     expect(errors).toEqual([]);
   });
@@ -222,7 +245,9 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     expect(card.label).toMatch(/of 3 stars/);
     expect(card.glyphs).toMatch(/★|☆/);
     expect(card.composite).toMatch(/%/);
-    expect(card.notes).toMatch(/\d+ \/ \d+ notes/);
+    expect(card.notes).toMatch(/\d+\/\d+|—/);
+    await expect(page.locator("#score-timing")).toHaveAttribute("data-cat", "timing");
+    await expect(page.locator("#score-hits")).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -299,4 +324,213 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     await noHorizontalOverflow(page);
     expect(errors).toEqual([]);
   });
+
+  test("drums metronome stops on stop, back, and lesson switch", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await openPlay(page, "upper");
+    await page.locator("#start").click();
+    await page.waitForFunction(() => window.__drums && window.__drums.playing());
+    await page.locator("#start").click();
+    expect(await page.evaluate(() => window.__drums.phase())).toBe("ready");
+    expect(await page.evaluate(() => window.__drums.freeMetro())).toBe(false);
+    const afterStop = await page.evaluate(() => window.__drums.clickCount());
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.__drums.clickCount())).toBe(afterStop);
+
+    await page.locator("#start").click();
+    await page.waitForFunction(() => window.__drums && window.__drums.playing());
+    await page.locator("#menu").click();
+    await page.locator("#patterns").click();
+    await expect(page.locator("h1")).toContainText("Set list");
+    expect(await page.evaluate(() => window.__drums.freeMetro())).toBe(false);
+    await page.locator("#back").click();
+    expect(await page.evaluate(() => window.__drums.freeMetro())).toBe(false);
+
+    await page.evaluate(() => window.__drums.choose("quiet-middle"));
+    expect(await page.evaluate(() => window.__drums.freeMetro())).toBe(false);
+    const afterSwitch = await page.evaluate(() => window.__drums.clickCount());
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.__drums.clickCount())).toBe(afterSwitch);
+    expect(errors).toEqual([]);
+  });
+
+  test("drums target vs played dynamics are visually and audibly distinct", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await openPlay(page, "upper");
+    expect(await page.evaluate(() => window.__drums.choose("ghost-hall"))).toBe("ghost-hall");
+    const visual = await page.evaluate(() => {
+      const heads = Array.from(document.querySelectorAll("#staff ellipse.head[data-dyn]"));
+      const labels = Array.from(document.querySelectorAll("#staff .dyn-label[data-dyn]"));
+      function pack(dyn) {
+        const el = heads.find((h) => h.getAttribute("data-dyn") === dyn);
+        if (!el) return null;
+        const rx = Number(el.getAttribute("rx")) || 0;
+        const fill = el.getAttribute("fill") || "";
+        return { rx: rx, fill: fill, dyn: dyn };
+      }
+      const live = window.__drums.probeLive({ dynamic: "ff", vel: "pp", hand: "R", accent: true });
+      return {
+        dyns: heads.map((h) => h.getAttribute("data-dyn")),
+        labelDyns: labels.map((t) => t.getAttribute("data-dyn") || t.textContent),
+        pp: pack("pp") || pack("p"),
+        ff: pack("ff") || pack("f"),
+        peaks: {
+          pp: window.DrumAudio.peakFor("pp"),
+          p: window.DrumAudio.peakFor("p"),
+          mf: window.DrumAudio.peakFor("mf"),
+          f: window.DrumAudio.peakFor("f"),
+          ff: window.DrumAudio.peakFor("ff")
+        },
+        liveWant: live.liveWant,
+        liveGot: live.liveGot,
+        liveDyn: live.liveDyn
+      };
+    });
+    expect(visual.dyns.length).toBeGreaterThan(0);
+    expect(visual.labelDyns.join(" ")).toMatch(/pp|p|mf|f|ff/);
+    expect(visual.pp).toBeTruthy();
+    expect(visual.ff).toBeTruthy();
+    expect(visual.ff.rx).toBeGreaterThan(visual.pp.rx + 1);
+    expect(visual.pp.fill).not.toBe(visual.ff.fill);
+    expect(visual.peaks.ff).toBeGreaterThan(visual.peaks.mf);
+    expect(visual.peaks.mf).toBeGreaterThan(visual.peaks.p);
+    expect(visual.peaks.p).toBeGreaterThan(visual.peaks.pp);
+    expect(visual.peaks.ff / visual.peaks.pp).toBeGreaterThan(8);
+    expect(visual.liveWant).toBe("ff");
+    expect(visual.liveGot).toBe("pp");
+    expect(visual.liveDyn).toBe("soft");
+    await expect(page.locator("#pad-l .pad-zone-accent b")).toHaveText("ff");
+    await expect(page.locator("#pad-l .pad-zone-soft b")).toHaveText("pp");
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("drums small-phone layout", () => {
+  const phones = [
+    { w: 320, h: 568, scale: 1.25, px: 20 },
+    { w: 320, h: 568, scale: 1.5, px: 24 },
+    { w: 360, h: 640, scale: 1.25, px: 20 },
+    { w: 360, h: 640, scale: 1.5, px: 24 }
+  ];
+
+  for (const phone of phones) {
+    test("drums " + phone.w + "x" + phone.h + " at " + phone.scale + "x font scrolls without clipping", async ({ page }) => {
+      const errors = [];
+      onErrors(page, errors);
+      await page.setViewportSize({ width: phone.w, height: phone.h });
+      await openPlay(page, "upper");
+      await page.evaluate((px) => {
+        if (document.documentElement) document.documentElement.style.fontSize = px + "px";
+      }, phone.px);
+      const play = await page.evaluate((h) => {
+        function box(id) {
+          const el = document.getElementById(id);
+          if (!el) return null;
+          const b = el.getBoundingClientRect();
+          return { t: b.top, b: b.bottom, l: b.left, r: b.right, w: b.width, h: b.height };
+        }
+        const pane = document.querySelector(".staff-pane");
+        const start = box("start");
+        const pad = box("pad");
+        const menu = box("menu");
+        const w = window.innerWidth;
+        return {
+          start: start,
+          pad: pad,
+          menu: menu,
+          paneOverflow: pane ? getComputedStyle(pane).overflowY : "",
+          paneScroll: pane ? pane.scrollHeight - pane.clientHeight : 0,
+          startOn: start && start.t >= -1 && start.b <= h + 2 && start.h >= 48,
+          padOn: pad && pad.t >= -1 && pad.b <= h + 2 && pad.h >= 96,
+          menuOn: menu && menu.t >= -1 && menu.b <= h + 2 && menu.h >= 48,
+          xClip: [start, pad, menu].some((b) => b && (b.l < -1 || b.r > w + 1)),
+          sw: document.documentElement.scrollWidth,
+          cw: document.documentElement.clientWidth
+        };
+      }, phone.h);
+      expect(play.startOn, JSON.stringify(play.start)).toBe(true);
+      expect(play.padOn, JSON.stringify(play.pad)).toBe(true);
+      expect(play.menuOn, JSON.stringify(play.menu)).toBe(true);
+      expect(play.xClip).toBe(false);
+      expect(["auto", "scroll", "overlay"]).toContain(play.paneOverflow);
+      expect(play.sw).toBeLessThanOrEqual(play.cw + 1);
+
+      await page.locator("#menu").click();
+      const drawer = page.locator("#menu-drawer");
+      await expect(drawer).toBeVisible();
+      await page.locator("#menu-units > summary").click();
+      const menuScroll = await page.evaluate(() => {
+        const el = document.getElementById("menu-drawer");
+        const cs = getComputedStyle(el);
+        el.scrollTop = 80;
+        const taps = Array.from(el.querySelectorAll("button, summary")).filter(function (n) {
+          const b = n.getBoundingClientRect();
+          return b.height > 0 && n.getClientRects().length;
+        });
+        return {
+          overflow: cs.overflowY,
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
+          moved: el.scrollTop >= 1,
+          minTap: taps.length ? Math.min.apply(null, taps.map(function (n) { return n.getBoundingClientRect().height; })) : 0
+        };
+      });
+      expect(["auto", "scroll", "overlay"]).toContain(menuScroll.overflow);
+      expect(menuScroll.scrollHeight).toBeGreaterThan(menuScroll.clientHeight);
+      expect(menuScroll.moved).toBe(true);
+      expect(menuScroll.minTap).toBeGreaterThanOrEqual(48);
+      await page.keyboard.press("Escape");
+
+      await page.locator("#menu").click();
+      await page.locator("#patterns").click();
+      await expect(page.locator("h1")).toContainText("Set list");
+      const list = await page.evaluate((h) => {
+        const sheet = document.querySelector("#app .sheet");
+        const cs = getComputedStyle(sheet);
+        sheet.scrollTop = 80;
+        const btn = document.querySelector("#app .line-btn");
+        const bb = btn ? btn.getBoundingClientRect() : null;
+        return {
+          overflow: cs.overflowY,
+          scrollHeight: sheet.scrollHeight,
+          clientHeight: sheet.clientHeight,
+          moved: sheet.scrollTop >= 1,
+          btnH: bb ? bb.height : 0,
+          sw: document.documentElement.scrollWidth,
+          cw: document.documentElement.clientWidth,
+          sheetBottom: sheet.getBoundingClientRect().bottom,
+          viewH: h
+        };
+      }, phone.h);
+      expect(["auto", "scroll", "overlay"]).toContain(list.overflow);
+      expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+      expect(list.moved).toBe(true);
+      expect(list.btnH).toBeGreaterThanOrEqual(48);
+      expect(list.sw).toBeLessThanOrEqual(list.cw + 1);
+
+      await page.locator("#back").click();
+      await page.evaluate(() => window.__drums.finishNow());
+      await expect(page.locator("#report")).toBeVisible();
+      const done = await page.evaluate((h) => {
+        const pad = document.getElementById("pad").getBoundingClientRect();
+        const report = document.getElementById("report").getBoundingClientRect();
+        const pane = document.querySelector(".staff-pane");
+        return {
+          padOn: pad.top >= -1 && pad.bottom <= h + 2,
+          reportTop: report.top,
+          paneOverflow: getComputedStyle(pane).overflowY,
+          sw: document.documentElement.scrollWidth,
+          cw: document.documentElement.clientWidth
+        };
+      }, phone.h);
+      expect(done.padOn).toBe(true);
+      expect(done.reportTop).toBeGreaterThan(-2);
+      expect(["auto", "scroll", "overlay"]).toContain(done.paneOverflow);
+      expect(done.sw).toBeLessThanOrEqual(done.cw + 1);
+      await noHorizontalOverflow(page);
+      expect(errors).toEqual([]);
+    });
+  }
 });

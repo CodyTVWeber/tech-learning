@@ -301,9 +301,12 @@ test("drums post-run report stores a privacy-safe mastery mark", async ({ page }
   await page.waitForFunction(() => window.__drums && window.__drums.playing());
   await page.waitForFunction(() => window.__drums && window.__drums.phase() === "done", null, { timeout: 20000 });
   await expect(page.locator("#report")).toBeVisible();
-  await expect(page.locator("#score-notes")).toContainText(/0 \/ 8 notes/);
+  await expect(page.locator("#score-notes")).toHaveText(/0\/8/);
   await expect(page.locator("#score-stars")).toHaveAttribute("data-stars", "0");
   await expect(page.locator("#score-composite")).toContainText("0%");
+  await expect(page.locator("#score-tts")).toBeHidden();
+  await page.locator("#details-toggle").click();
+  await expect(page.locator("#score-tts")).toBeVisible();
   await expect(page.locator("#score-tts")).toContainText(/Score 0 percent/);
   await expect(page.locator("#report .tip")).not.toHaveText("");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("hs.progress.drums") || "{}"));
