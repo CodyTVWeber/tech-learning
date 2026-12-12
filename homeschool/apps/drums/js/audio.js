@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  var PEAK = { pp: 0.22, p: 0.34, mp: 0.5, mf: 0.72, f: 0.9, ff: 1 };
+  var PEAK = { pp: 0.06, p: 0.14, mp: 0.32, mf: 0.52, f: 0.84, ff: 1 };
   var ctx = null;
   var master = null;
   var countBus = null;
@@ -15,6 +15,7 @@
   var metroBeat = 0;
   var metroBpm = 80;
   var metroPulse = null;
+  var metroGen = 0;
   var songSource = null;
   var unlocked = false;
   var primed = false;
@@ -201,15 +202,17 @@
     var t = playWhen(c, when);
     var peak = peakFor(dynamic);
     var snap = dynamic === "ff" || dynamic === "f" ? 1 : dynamic === "p" || dynamic === "pp" ? 0 : 0.5;
-    var bodyHz = 168 + snap * 48;
-    var noiseHz = 900 + snap * 900;
-    var rattleHz = 2400 + snap * 1800;
+    var bodyHz = 132 + snap * 110;
+    var noiseHz = 620 + snap * 1600;
+    var rattleHz = 1600 + snap * 3400;
+    var bodyDrop = 48 + snap * 28;
+    var bodyDur = 0.1 + (1 - snap) * 0.16;
 
     var body = c.createOscillator();
-    body.type = "sine";
+    body.type = snap > 0.7 ? "triangle" : "sine";
     body.frequency.setValueAtTime(bodyHz, t);
-    body.frequency.exponentialRampToValueAtTime(64 + snap * 18, t + 0.18);
-    var bg = env(t, 0.003, 0.018, 0.12 + (1 - snap) * 0.06, peak);
+    body.frequency.exponentialRampToValueAtTime(Math.max(40, bodyHz - bodyDrop), t + bodyDur);
+    var bg = env(t, 0.002, 0.012 + snap * 0.008, bodyDur, peak);
     body.connect(bg);
     bg.connect(master);
     body.start(t);
@@ -221,7 +224,7 @@
     var hp = c.createBiquadFilter();
     hp.type = "highpass";
     hp.frequency.setValueAtTime(noiseHz, t);
-    var ng = env(t, 0.002, 0.01, 0.08, peak * (0.55 + snap * 0.28));
+    var ng = env(t, 0.001, 0.008, 0.05 + snap * 0.05, peak * (0.35 + snap * 0.6));
     noise.connect(hp);
     hp.connect(ng);
     ng.connect(master);
@@ -234,7 +237,7 @@
     var hp2 = c.createBiquadFilter();
     hp2.type = "highpass";
     hp2.frequency.setValueAtTime(rattleHz, t);
-    var rg = env(t, 0.001, 0.006, 0.04, peak * (0.22 + snap * 0.32));
+    var rg = env(t, 0.001, 0.004 + snap * 0.004, 0.025 + snap * 0.03, peak * (0.08 + snap * 0.55));
     rattle.connect(hp2);
     hp2.connect(rg);
     rg.connect(master);
@@ -334,6 +337,7 @@
   }
 
   function stopAll() {
+    stopFreeMetro();
     stopSong();
     nodes.forEach(function (node) {
       try { node.stop(); } catch (e) {}
@@ -342,6 +346,7 @@
   }
 
   function stopFreeMetro() {
+    metroGen += 1;
     if (metroTimer) clearInterval(metroTimer);
     metroTimer = 0;
     metroPulse = null;
@@ -349,6 +354,7 @@
 
   function metroSched() {
     if (!ctx) return;
+    var gen = metroGen;
     if (ctx.state !== "running") {
       try { ctx.resume(); } catch (e) {}
       return;
@@ -356,14 +362,16 @@
     var horizon = ctx.currentTime + 0.12;
     var dur = 60 / metroBpm;
     while (metroNext < horizon) {
+      if (gen !== metroGen) return;
       var accent = metroBeat % 4 === 0;
       if (metroOn) scheduleClick(metroNext, accent ? "count" : "metro");
-      (function (beat, t) {
+      (function (beat, t, token) {
         var delay = Math.max(0, (t - ctx.currentTime) * 1000);
         setTimeout(function () {
+          if (token !== metroGen) return;
           if (metroPulse) metroPulse(beat % 4);
         }, delay);
-      }(metroBeat, metroNext));
+      }(metroBeat, metroNext, gen));
       metroBeat += 1;
       metroNext += dur;
     }
@@ -422,6 +430,7 @@
     metroOn: function () { return metroOn; },
     startFreeMetro: startFreeMetro,
     stopFreeMetro: stopFreeMetro,
+    freeMetroOn: function () { return !!metroTimer; },
     setMetroBpm: setMetroBpm,
     stopAll: stopAll,
     soundCount: function () { return soundCount; },
@@ -429,6 +438,7 @@
     status: status,
     onStatus: function (fn) { onStatus = fn; },
     setVolume: setVolume,
-    volume: function () { return userGain; }
+    volume: function () { return userGain; },
+    peakFor: peakFor
   };
 })(window);

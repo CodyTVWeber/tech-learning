@@ -61,6 +61,27 @@
     return note.dynamic === "pp" || note.dynamic === "p";
   }
 
+  function isLoud(note) {
+    return note.dynamic === "f" || note.dynamic === "ff" || !!note.accent;
+  }
+
+  function dynScale(note) {
+    var d = note && note.dynamic;
+    if (d === "pp") return 0.58;
+    if (d === "p") return 0.7;
+    if (d === "mp") return 0.86;
+    if (d === "f") return 1.22;
+    if (d === "ff") return 1.42;
+    return 1;
+  }
+
+  function dynInk(note) {
+    var d = note && note.dynamic;
+    if (d === "pp" || d === "p") return "#1d4f93";
+    if (d === "f" || d === "ff") return "#9b1c12";
+    return INK;
+  }
+
   function noteBase(beats) {
     var b = Number(beats) || 0;
     if (Math.abs(b - 3) < 0.05) return { base: 2, dots: 1 };
@@ -150,26 +171,28 @@
     if (note.judge === "Perfect") return "#2c6b4c";
     if (note.judge === "Good") return "#b56a24";
     if (hollow) return "#f6f1e6";
-    if (isGhost(note)) return "#6a6458";
-    return INK;
+    return dynInk(note);
   }
 
   function drawHead(x, y, note, scale) {
-    var ghost = isGhost(note) ? 0.82 : 1;
-    var rx = 10.5 * scale * ghost;
-    var ry = 7.6 * scale * ghost;
+    var ds = dynScale(note);
+    var rx = 10.5 * scale * ds;
+    var ry = 7.6 * scale * ds;
     var hollow = note.beats >= 2 && note.judge !== "Perfect" && note.judge !== "Good";
     var fill = headFill(note, hollow);
-    var stroke = hollow ? INK : fill;
+    var stroke = hollow ? dynInk(note) : fill;
     var lit = note.judge === "Perfect" || note.judge === "Good";
+    var dyn = note.dynamic || "mf";
     var ring = lit
-      ? '<circle cx="' + x + '" cy="' + y + '" r="' + (15.5 * scale) +
+      ? '<circle cx="' + x + '" cy="' + y + '" r="' + (15.5 * scale * Math.max(1, ds)) +
         '" fill="none" stroke="' + fill + '" stroke-width="' + (1.8 * scale) + '"/>'
       : "";
+    var sw = hollow ? 2 * scale : (isLoud(note) ? 2.2 * scale : (isGhost(note) ? 1.6 * scale : 0));
     return ring +
-      '<ellipse class="head" data-i="' + note.i + '" cx="' + x + '" cy="' + y +
+      '<ellipse class="head" data-i="' + note.i + '" data-dyn="' + esc(dyn) +
+      '" cx="' + x + '" cy="' + y +
       '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '" stroke="' + stroke +
-      '" stroke-width="' + (hollow ? 2 * scale : 0) +
+      '" stroke-width="' + sw +
       '" transform="rotate(-26 ' + x + " " + y + ')"/>';
   }
 
@@ -255,10 +278,25 @@
   }
 
   function drawAccent(x, y, note, scale) {
-    if (!note.accent) return "";
-    return '<text x="' + x + '" y="' + (y - 44 * scale) +
-      '" text-anchor="middle" font-size="' + (14 * scale) +
-      '" font-family="Georgia, Palatino Linotype, serif" fill="' + INK + '">&gt;</text>';
+    if (!note.accent && !isLoud(note)) return "";
+    return '<text class="accent-mark" data-dyn="' + esc(note.dynamic || "f") +
+      '" x="' + x + '" y="' + (y - 44 * scale) +
+      '" text-anchor="middle" font-size="' + (16 * scale) +
+      '" font-family="Georgia, Palatino Linotype, serif" font-weight="700" fill="' +
+      dynInk(note) + '">&gt;</text>';
+  }
+
+  function drawDynLabel(x, y, note, scale) {
+    if (!note.dynamic) return "";
+    var loud = isLoud(note);
+    var ghost = isGhost(note);
+    var size = (loud ? 13 : ghost ? 9 : 11) * scale;
+    return '<text class="dyn-label" data-dyn="' + esc(note.dynamic) +
+      '" x="' + (x - 18 * scale) + '" y="' + (y + 5 * scale) +
+      '" text-anchor="end" font-size="' + size +
+      '" font-family="Georgia, Palatino Linotype, serif" font-style="italic" font-weight="' +
+      (loud ? "800" : "600") + '" fill="' + dynInk(note) + '">' +
+      esc(note.dynamic) + "</text>";
   }
 
   function drawDot(x, y, scale, extra) {
@@ -407,6 +445,7 @@
     return drawGrace(x, y, note, scale) +
       drawStick(x, y, note, scale) +
       drawAccent(x, y, note, scale) +
+      drawDynLabel(x, y, note, scale) +
       (showWords ? drawMarker(x, y, note, scale, place) : "");
   }
 
