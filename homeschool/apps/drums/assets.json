@@ -3,9 +3,11 @@
   "title": "Drum Line Shed",
   "shortTitle": "Drums",
   "theme": "drum line shed",
-  "version": "12",
+  "version": "13",
   "files": [
     "index.html",
+    "../../kit/pwa-install.css",
+    "../../kit/pwa-install.js",
     "manifest.webmanifest",
     "css/shed.css",
     "js/exercises.js",

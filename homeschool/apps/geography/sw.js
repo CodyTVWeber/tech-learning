@@ -1,6 +1,8 @@
-var CACHE = "hs-geography-v9";
+var CACHE = "hs-geography-v10";
 var ASSETS = [
   "./",
+  "../../kit/pwa-install.css",
+  "../../kit/pwa-install.js",
   "./index.html",
   "./css/balloon.css",
   "./js/audio.js",
@@ -25,11 +27,17 @@ var ASSETS = [
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
-    caches.open(CACHE).then(function (cache) {
-      return cache.addAll(ASSETS);
-    }).then(function () {
-      return self.skipWaiting();
-    })
+    (async function () {
+      const cache = await caches.open(CACHE);
+      for (let i = 0; i < ASSETS.length; i++) {
+        try {
+          const url = new URL(ASSETS[i], self.location).href;
+          const res = await fetch(url, { cache: "reload" });
+          if (res.ok) await cache.put(url, res.clone());
+        } catch (e) {}
+      }
+      await self.skipWaiting();
+    })()
   );
 });
 
@@ -43,6 +51,9 @@ self.addEventListener("activate", function (event) {
   );
 });
 
+self.addEventListener("message", function (event) {
+  if (event.data && event.data.type === "skip-waiting") self.skipWaiting();
+});
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
   event.respondWith(

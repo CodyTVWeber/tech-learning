@@ -87,7 +87,10 @@ async function touchPad(page, id, nx, ny) {
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 915 });
   await page.addInitScript(() => {
-    try { localStorage.clear(); } catch (e) {}
+    try {
+      localStorage.clear();
+      localStorage.setItem("hs.pwa.install.dismissed", "1");
+    } catch (e) {}
   });
 });
 

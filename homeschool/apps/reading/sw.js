@@ -1,4 +1,4 @@
-const CACHE = "hs-reading-v8";
+const CACHE = "hs-reading-v9";
 const BASE = new URL("./", self.location);
 
 self.addEventListener("install", function (event) {

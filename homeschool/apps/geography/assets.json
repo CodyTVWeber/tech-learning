@@ -3,9 +3,11 @@
   "title": "Hot-Air Balloon Expedition",
   "shortTitle": "Geography",
   "theme": "hot-air balloon expedition",
-  "version": "5",
+  "version": "6",
   "files": [
     "index.html",
+    "../../kit/pwa-install.css",
+    "../../kit/pwa-install.js",
     "css/balloon.css",
     "js/audio.js",
     "js/progress.js",

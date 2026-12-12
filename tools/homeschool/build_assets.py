@@ -16,6 +16,8 @@ from png import parse_hex, write_png  # noqa: E402
 
 RUNTIME_EXT = {".html", ".css", ".js", ".json", ".png", ".webmanifest", ".svg", ".woff2"}
 SKIP_NAMES = {"INTEGRATION.md"}
+# Shared PWA overlay lives in kit/; every standalone app must list and cache it.
+SHARED_PWA_FILES = ["../../kit/pwa-install.css", "../../kit/pwa-install.js"]
 
 APP_TINTS = {
     "math": (14, 74, 87),
@@ -189,6 +191,11 @@ def validate_app(app_dir: Path) -> list[str]:
     listed = set(files)
     if assets.get("id") != app_dir.name:
         errors.append(f"{app_dir.name}: assets.json id must match folder")
+    for shared in SHARED_PWA_FILES:
+        if shared not in listed:
+            errors.append(f"{app_dir.name}: {shared} not in assets.json")
+        elif not (app_dir / shared).is_file():
+            errors.append(f"{app_dir.name}: listed missing {shared}")
     for f in files:
         if not (app_dir / f).is_file():
             errors.append(f"{app_dir.name}: listed missing {f}")

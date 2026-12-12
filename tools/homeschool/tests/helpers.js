@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 export const BASE = "/tech-learning/homeschool/";
+export const PWA_DISMISS_KEY = "hs.pwa.install.dismissed";
 
 export function trackErrFailed(page, bucket) {
   page.on("requestfailed", (req) => {
