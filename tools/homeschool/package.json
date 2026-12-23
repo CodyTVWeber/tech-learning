@@ -6,6 +6,6 @@
     "serve": "python3 serve.py --port 4173"
   },
   "devDependencies": {
-    "@playwright/test": "^1.49.1"
+    "@playwright/test": "^1.66.0"
   }
 }
