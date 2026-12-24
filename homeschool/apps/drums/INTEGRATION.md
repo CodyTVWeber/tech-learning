@@ -11,7 +11,7 @@ Theme: a drum-line practice shed. Bone chart paper in a maple frame, black rubbe
 - Progress: `HS.progressKey('drums')` / `localStorage['hs.progress.drums']` when standalone — `{ stamps, lastId, latencyMs, metroOn, countIn, speed, loopMode, motionBoost, volume, mastery, lastRun, journey, updatedAt }`. Stamps are collectibles. Mastery stores `{ mark, bestHitRate, bestStreak, runs }` per piece id. `journey` stores `{ xp, streak, lastDay, tiers, bestBpm, dynBest }` with Bronze / Silver / Gold per piece. `lastRun` stores landed/need/mark plus composite (0–100) and stars (0–3). No names, ages, or surnames. `lastDay` is a UTC date stamp only.
 - Latency calibration: `localStorage['hs.drums.latencyMs']` (also copied onto the progress object). Milliseconds to subtract from a tap, and to shift the playhead, for headphone or phone lag. Range −250 to 250.
 - Mute: `HS.muted()` / `hs.mute`. Default is **unmuted** (`hs.mute` is not `"1"`). The kit `hs-mute` event silences the snare, the clicks, the rock backing, loaded audio, and speech. Visual metronome pulse still moves. There is no private mute key. `HS.followMute` sets `html[data-app-quiet]`. Tapping **Tap to enable** or **Sound: Muted** unlocks Web Audio on the same gesture and clears mute.
-- Standalone registers `./sw.js` (ignoreSearch, navigate falls back to cached `index.html`, cache `hs-drums-v17`). The runner does not register it. Standalone is installable: `manifest.webmanifest`, 192/512 `any` icons, 192/512 maskable icons with safe-zone padding, 180 `apple-touch-icon`, maple theme/background `#b57438`, `beforeinstallprompt` **Install app** in the hamburger (iOS Safari gets an Add to Home Screen tip).
+- Standalone registers `./sw.js` (ignoreSearch, navigate falls back to cached `index.html`, cache `hs-drums-v18`). The runner does not register it. Standalone is installable: `manifest.webmanifest`, 192/512 `any` icons, 192/512 maskable icons with safe-zone padding, 180 `apple-touch-icon`, maple theme/background `#b57438`, `beforeinstallprompt` **Install app** in the hamburger (iOS Safari gets an Add to Home Screen tip).
 - Precache list: `assets.json`. New runtime JS, CSS, manifest, and icon files must be listed there. Regenerate PWA marks with `python3 homeschool/apps/drums/tools/make_icons.py` (192/512 any, 192/512 maskable, 180 apple-touch).
 
 ## What plays
@@ -26,7 +26,7 @@ Staff heads show dynamics as **size + color + italic `pp`/`p`/`mf`/`f`/`ff` labe
 
 Clicks, the playhead, and note-hit grading share one transport origin (`t0` + `beatDur`). Piece clicks are scheduled on that grid; the idle metronome cannot queue leftover ticks onto a run. `stopAll` kills the idle scheduler (including a callback already in the timer queue) before a new origin is armed.
 
-**Sticking:** Rudiments and Unit 0 stroke lessons mark every playable note `R` or `L` under the head. A matching pad is Perfect/Good; the other pad is a **Hand** miss (wrong-hand feedback, streak reset). Shed lines and other unmarked notes accept either pad. Count-in is a toggleable one-bar `1-2-3-4`. Judging uses `AudioContext.currentTime`, not `setTimeout`. Rests use distinct whole / half / quarter / 8th / 16th glyphs and split at beat boundaries. AudioContext is resumed on the same touch gesture as the hit.
+**Sticking:** Rudiments and Unit 1 stroke lessons mark every playable note `R` or `L` under the head. A matching pad is Perfect/Good; the other pad is a **Hand** miss (wrong-hand feedback, streak reset). Shed lines and other unmarked notes accept either pad. Count-in is a toggleable one-bar `1-2-3-4`. Judging uses `AudioContext.currentTime`, not `setTimeout`. Rests use distinct whole / half / quarter / 8th / 16th glyphs and split at beat boundaries. AudioContext is resumed on the same touch gesture as the hit.
 
 Rudiments and every other piece play **once per Start** unless the loop control is on (`bar` / `2 bars` / `piece`) or the chart has an explicit `repeat` flag. The metronome **stops the instant any run or section finishes** — piece end, Stop, Back, lesson switch, mute, or page hide. Preference `metroOn` is unchanged; idle clicks do not restart unless the family taps **Clicks on**. The results card is **symbol-first**: per-category stars (timing / sticking / dynamics), compact ✓/✕ hit-miss counts, and **Next: {title}** or **Sequence complete**. Wordy TTS and tips live behind a scrollable **Details** toggle. It does not silently restart the same lesson. Clicks and pulse respect `HS.muted()` / `data-app-quiet`. BPM is 40–200. Layout is small-phone-first (`320×568`, `360×640`); the staff pane, set list, and hamburger drawer all scroll vertically.
 
@@ -34,29 +34,30 @@ Rudiments and every other piece play **once per Start** unless the loop control 
 | --- | --- |
 | baby | Four Steady |
 | toddler | Four Steady, Quiet Middle |
-| preschool | those, plus Walk and Wait, Unit 0 strokes, Single Stroke Roll, Flam |
+| preschool | those, plus Walk and Wait, Unit 0 how-to, Unit 1 strokes, Single Stroke Roll, Flam |
 | early | those, plus After One, Little Pairs, more rudiments, Backbeat Door, Ghost Hall |
 | primary | those, plus Split Line, Long and Short, Five Stroke, Flam Accent, song lessons, Yard Gate, Porch Light |
-| upper | all lines, Units 0–7, song lessons, and play-along |
+| upper | all lines, Units 0–8, song lessons, and play-along |
 
 Homes: preschool, early, primary, and upper are on. Toddler and baby are `none` in `stages.json` (the standalone page still runs `?band=toddler` for the offline check).
 
-Set list groups: Shed lines, Unit 0, Rudiments (Units 1–7), Table of time, Song lessons, Play-along.
+Set list groups: Shed lines, Units 0–8, Table of time, Side lessons, Song lessons, Play-along.
 
 A shed stamp is written after a piece plays through with at least one Perfect or Good. Stopping early does not stamp. The end of a (non-looping) piece shows a compact results card: overall **0–3 stars** plus **0–100%**, then one star row per category (timing / sticking / dynamics) with compact `hit/need` counts. Composite weights are timing 50, sticking 25, dynamics 25; unused legs fold into timing. Stars: 3 at ≥85, 2 at ≥70, 1 at ≥40, else 0. The spoken line is the short TTS summary (score, stars, notes, next or sequence complete), shown only inside **Details**. The staff pane, report Details, set list, and menu drawer scroll if content overflows at 1.25–1.5× system font on a 320-wide phone. It does not show a school grade.
 
-## Journey (Units 0–7)
+## Journey (Units 0–8)
 
-Duolingo-style snare path persisted in `journey`. Open it in one tap from the header **Journey** pill or the first hamburger item (**Snare Journey**). The view maps Units 0–7 with Bronze / Silver / Gold badges, XP, streak, and the next recommended lesson. Bronze / silver / gold use hit rate, BPM target, and `pp`–`ff` dynamics. XP and a daily streak gate later units (every piece stays selectable so a parent can skip).
+Duolingo-style snare path persisted in `journey`. Open it in one tap from the header **Journey** pill or the first hamburger item (**Snare Journey**). The view maps Units 0–8 with Bronze / Silver / Gold badges, XP, streak, and the next recommended lesson. Silver+ unlocks the next unit (Bronze = tried). `journey.placed` records test-out unlocks. Set list stays free practice.
 
-- **Unit 0:** matched grip, optional traditional left, Full / Down / Up / Tap strokes, Bucks, quarters.
-- **Unit 1:** Single Stroke Roll, Single Stroke Four, Single Stroke Seven, eighths, weak-hand lead.
-- **Unit 2:** Long Roll (open double), Buzz Eights, S-P-OO-L press, triplets.
-- **Unit 3:** Flam, Flam Accent, Flam Tap, Flamacue, Swiss Army Triplet, sixteenths.
-- **Unit 4:** Drag, Single/Double Drag Tap, Lesson 25, snare zones (center / edge / rim / cross-stick).
-- **Unit 5:** Paradiddle, Double / Triple / Inverted, Single Paradiddle-Diddle, sextuplets.
-- **Unit 6:** 5, 7, 9, 10, 11, 13, 15, 17-stroke rolls.
-- **Unit 7:** Flam paradiddles, drag paradiddles, ratamacues, sixteenth accent grid, 32nds.
+- **Unit 0:** How to play — L/R pads, soft-to-loud dynamics, ready check.
+- **Unit 1:** Grip and strokes — matched grip, Full / Down / Up / Tap, Bucks finale.
+- **Unit 2:** Single Stroke Roll, Single Stroke Four, Single Stroke Seven, weak-hand lead.
+- **Unit 3:** Long Roll (open double), Buzz Eights, S-P-OO-L press.
+- **Unit 4:** Flam, Flam Accent, Flam Tap, Flamacue, Swiss Army Triplet.
+- **Unit 5:** Drag, Single/Double Drag Tap, Lesson 25 / Drag Tap Tap, snare zones demo.
+- **Unit 6:** Paradiddle, Double / Triple / Inverted, Single Paradiddle-Diddle.
+- **Unit 7:** 5, 7, 9, 10, 11, 13, 15, 17-stroke rolls (plus groove check).
+- **Unit 8:** Flam paradiddles, drag paradiddles, ratamacues, sixteenth accent grid.
 
 26 Standard American (NARD) rudiments plus Inverted Paradiddle, Triple Paradiddle, Single Paradiddle-Diddle, and 17-Stroke Roll. Public-domain stickings, not method-book copies.
 

@@ -37,9 +37,60 @@
 
   var STROKES = [
     {
-      id: "grip-matched",
+      id: "how-to-hands",
       kind: "lesson",
       unit: 0,
+      title: "Left and Right",
+      blurb: "Tap the L pad, then the R pad. Hands match the chart.",
+      audioText: "Left pad, right pad. Match the letters under the notes.",
+      bpm: 52,
+      bpmTarget: 60,
+      tempoLocked: false,
+      tempoMin: 40,
+      tempoMax: 72,
+      bands: FROM_PRE,
+      notes: repeat([
+        H(1, "mf", "L"), H(1, "mf", "R"),
+        H(1, "mf", "L"), H(1, "mf", "R")
+      ], 2)
+    },
+    {
+      id: "how-to-dynamics",
+      kind: "lesson",
+      unit: 0,
+      title: "Soft to Loud",
+      blurb: "Bottom of the pad is quiet. Top is loud. Climb the ladder.",
+      audioText: "Soft at the bottom. Loud at the top. Match each mark.",
+      bpm: 50,
+      bpmTarget: 58,
+      tempoLocked: false,
+      tempoMin: 40,
+      tempoMax: 66,
+      bands: FROM_PRE,
+      notes: repeat([
+        H(1, "pp", "R"), H(1, "p", "L"),
+        H(1, "mf", "R"), H(1, "ff", "L", { accent: true })
+      ], 2)
+    },
+    {
+      id: "how-to-ready",
+      kind: "lesson",
+      unit: 0,
+      title: "Ready to Play",
+      blurb: "Four even taps. You are ready for Unit 1 grip and strokes.",
+      audioText: "Four steady taps. Then the journey opens Unit 1.",
+      bpm: 56,
+      bpmTarget: 64,
+      tempoLocked: false,
+      tempoMin: 44,
+      tempoMax: 72,
+      bands: FROM_PRE,
+      notes: repeat(alt(1, 4, "mf", "R"), 2)
+    },
+    {
+      id: "grip-matched",
+      kind: "lesson",
+      unit: 1,
       title: "Matched Grip",
       blurb: "Both hands match. Sticks sit on the pad like two quiet rails.",
       audioText: "Hold the sticks the same in both hands. Tap slow and even.",
@@ -70,7 +121,7 @@
     {
       id: "stroke-full",
       kind: "lesson",
-      unit: 0,
+      unit: 1,
       title: "Full Stroke",
       blurb: "Start high, tap, and let the stick rebound to the same height.",
       audioText: "Full strokes. Up, tap, back up.",
@@ -88,7 +139,7 @@
     {
       id: "stroke-down",
       kind: "lesson",
-      unit: 0,
+      unit: 1,
       title: "Down Stroke",
       blurb: "Tap from high and stop the stick low for the next tap.",
       audioText: "Down strokes. Land and stay low.",
@@ -106,7 +157,7 @@
     {
       id: "stroke-up",
       kind: "lesson",
-      unit: 0,
+      unit: 1,
       title: "Up Stroke",
       blurb: "A quiet tap from low that lifts the stick for the accent.",
       audioText: "Up strokes. Soft, then rise.",
@@ -124,7 +175,7 @@
     {
       id: "stroke-tap",
       kind: "lesson",
-      unit: 0,
+      unit: 1,
       title: "Tap Stroke",
       blurb: "Stay low. Small taps, even hands, no bounce show.",
       audioText: "Tap strokes. Keep them small and even.",
@@ -139,9 +190,9 @@
     {
       id: "bucks",
       kind: "lesson",
-      unit: 0,
+      unitFinale: 1,
       title: "Bucks",
-      blurb: "Accent, tap. Accent, tap. The loud tap trains the down and up.",
+      blurb: "Unit 1 finale · accent, tap. The loud tap trains the down and up.",
       audioText: "Loud, quiet. Loud, quiet. Right, then left.",
       bpm: 60,
       bpmTarget: 80,
@@ -189,7 +240,7 @@
     {
       id: "time-weak-lead",
       kind: "lesson",
-      unit: 1,
+      unit: 2,
       family: "singles",
       title: "Weak-Hand Lead",
       blurb: "Start every group on the left. The weak hand learns to lead.",

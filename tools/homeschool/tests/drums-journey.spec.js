@@ -66,11 +66,11 @@ test.describe("drums journey payoff and fuzz fixes", () => {
       return {
         count: nodes.length,
         ids: window.DrumJourney.unitsForBand("preschool").map((u) => u.id),
-        emptyComplete: window.DrumJourney.unitComplete(window.DrumJourney.empty(), 2, "preschool"),
+        emptyComplete: window.DrumJourney.unitComplete(window.DrumJourney.empty(), 3, "preschool"),
         text: nodes.map((n) => n.textContent).join(" | ")
       };
     });
-    expect(info.ids).not.toContain(2);
+    expect(info.ids).not.toContain(3);
     expect(info.emptyComplete).toBe(false);
     expect(info.text).not.toMatch(/0 of 0/);
     expect(info.count).toBe(info.ids.length);

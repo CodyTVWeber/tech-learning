@@ -2,14 +2,15 @@
   "use strict";
 
   var UNITS = [
-    { id: 0, title: "Grip and strokes", blurb: "Start here · grip, then four stroke types", finaleId: "bucks" },
-    { id: 1, title: "Single strokes", blurb: "Builds on grip · even hands, then speed", finaleId: "backbeat-door" },
-    { id: 2, title: "Doubles and buzz", blurb: "Builds on singles · open doubles, then press", finaleId: "ghost-hall" },
-    { id: 3, title: "Flams", blurb: "Builds on doubles · grace tap, then main stroke", finaleId: "four-bar-house" },
-    { id: 4, title: "Drags", blurb: "Builds on flams · ruffs and drags", finaleId: "soft-then-loud" },
-    { id: 5, title: "Paradiddles", blurb: "Builds on drags · single through inverted", finaleId: "stop-and-punch" },
-    { id: 6, title: "Measured rolls", blurb: "Builds on diddles · five through seventeen", finaleId: "two-then-four" },
-    { id: 7, title: "Compound and mastery", blurb: "Capstone · flams on diddles, accent grids", finaleId: null }
+    { id: 0, title: "How to play", blurb: "Start here · pads, hands, soft to loud", finaleId: null },
+    { id: 1, title: "Grip and strokes", blurb: "Basic playing · grip, then four stroke types", finaleId: "bucks" },
+    { id: 2, title: "Single strokes", blurb: "Builds on grip · even hands, then speed", finaleId: "backbeat-door" },
+    { id: 3, title: "Doubles and buzz", blurb: "Builds on singles · open doubles, then press", finaleId: "ghost-hall" },
+    { id: 4, title: "Flams", blurb: "Builds on doubles · grace tap, then main stroke", finaleId: "four-bar-house" },
+    { id: 5, title: "Drags", blurb: "Builds on flams · ruffs and drags", finaleId: "soft-then-loud" },
+    { id: 6, title: "Paradiddles", blurb: "Builds on drags · single through inverted", finaleId: "stop-and-punch" },
+    { id: 7, title: "Measured rolls", blurb: "Builds on diddles · five through seventeen", finaleId: "two-then-four" },
+    { id: 8, title: "Compound and mastery", blurb: "Capstone · flams on diddles, accent grids", finaleId: null }
   ];
 
   var TIER_XP = { bronze: 10, silver: 25, gold: 50 };
@@ -37,7 +38,9 @@
       dynBest: {},
       playedAt: {},
       rewards: {},
-      reviewDone: ""
+      reviewDone: "",
+      introSeen: false,
+      placed: 0
     };
   }
 
@@ -91,6 +94,13 @@
     return out;
   }
 
+  function clampPlaced(n) {
+    n = Number(n);
+    if (!isFinite(n) || n < 0) return 0;
+    if (n > UNITS.length - 1) return UNITS.length - 1;
+    return Math.floor(n);
+  }
+
   function read(prog) {
     var j = (prog && prog.journey) || {};
     return {
@@ -102,7 +112,9 @@
       dynBest: copyMap(j.dynBest),
       playedAt: cleanDateMap(j.playedAt),
       rewards: copyMap(j.rewards),
-      reviewDone: /^\d{4}-\d{2}-\d{2}$/.test(String(j.reviewDone || "")) ? String(j.reviewDone) : ""
+      reviewDone: /^\d{4}-\d{2}-\d{2}$/.test(String(j.reviewDone || "")) ? String(j.reviewDone) : "",
+      introSeen: !!j.introSeen,
+      placed: clampPlaced(j.placed)
     };
   }
 
@@ -116,7 +128,9 @@
       dynBest: copyMap(journey.dynBest),
       playedAt: cleanDateMap(journey.playedAt),
       rewards: copyMap(journey.rewards),
-      reviewDone: journey.reviewDone || ""
+      reviewDone: journey.reviewDone || "",
+      introSeen: !!journey.introSeen,
+      placed: clampPlaced(journey.placed)
     };
     return prog;
   }
@@ -366,7 +380,8 @@
     return journey;
   }
 
-  function applyRun(prog, exercise, summary, bpm) {
+  function applyRun(prog, exercise, summary, bpm, opts) {
+    opts = opts || {};
     var before = read(prog);
     var journey = read(prog);
     var reward = {
@@ -376,12 +391,14 @@
       unlockedUnit: null,
       unlockedReward: null,
       path: pathMeta(exercise, prog && prog.band),
-      payoff: false
+      payoff: false,
+      placedUnlock: false
     };
     if (!exercise || exercise.id === "import") {
       writeInto(prog, journey);
       return { journey: journey, reward: reward };
     }
+    if (lessonUnit(exercise) === 0) journey.introSeen = true;
     var id = exercise.id;
     var next = tierFor(summary, exercise, bpm);
     var prev = journey.tiers[id] || "";
@@ -406,8 +423,20 @@
     if (summary && summary.dynNeed) {
       journey.dynBest[id] = Math.max(Number(journey.dynBest[id]) || 0, summary.dynHit);
     }
+    var testOut = opts.testOutUnit != null ? Number(opts.testOutUnit) : null;
+    if (testOut != null && isFinite(testOut) && testOut >= 1 && TIER_RANK[next] >= PASS_RANK) {
+      var beforePlaced = clampPlaced(before.placed);
+      journey.placed = Math.max(clampPlaced(journey.placed), testOut);
+      reward.placedUnlock = journey.placed > beforePlaced;
+      if (reward.placedUnlock) {
+        reward.unlockedUnit = unitMeta(testOut);
+        journey.rewards = journey.rewards || {};
+        journey.rewards["place-" + testOut] = "groove";
+        reward.unlockedReward = "Rock groove";
+      }
+    }
     var u = lessonUnit(exercise);
-    if (u != null) {
+    if (u != null && !reward.placedUnlock) {
       var nextU = u + 1;
       while (nextU < UNITS.length && !unitHasContent(nextU, prog && prog.band)) nextU += 1;
       if (nextU < UNITS.length) {
@@ -436,9 +465,21 @@
   function unitUnlocked(journey, unit, band) {
     if (unit <= 0) return true;
     if (!unitHasContent(unit, band)) return false;
+    if (clampPlaced(journey && journey.placed) >= unit) return true;
     var prev = priorContentUnit(unit, band);
     if (prev < 0) return true;
     return unitComplete(journey, prev, band);
+  }
+
+  function testOutChallenge(unit, band) {
+    if (unit < 1) return null;
+    var items = itemsForUnit(unit, band);
+    if (!items.length) return null;
+    var i;
+    for (i = 0; i < items.length; i++) {
+      if (!items[i].unitFinale) return items[i];
+    }
+    return items[0];
   }
 
   function gateHint(unit) {
@@ -472,6 +513,26 @@
     var items;
     var ex;
     var tier;
+    if (!journey.introSeen || !unitComplete(journey, 0, band)) {
+      var howtoItems = itemsForUnit(0, band);
+      var howtoPick = null;
+      var hi;
+      for (hi = 0; hi < howtoItems.length; hi++) {
+        if (TIER_RANK[(journey.tiers && journey.tiers[howtoItems[hi].id]) || ""] < PASS_RANK) {
+          howtoPick = howtoItems[hi];
+          break;
+        }
+      }
+      if (!howtoPick) howtoPick = howtoItems[0] || null;
+      if (howtoPick) {
+        return {
+          unit: UNITS[0],
+          exercise: howtoPick,
+          reason: journey.introSeen ? "How to play" : "Welcome · How to play",
+          intro: !journey.introSeen
+        };
+      }
+    }
     var review = grooveCheck(journey, band);
     if (review && review.exercises && review.exercises[0]) {
       var first = review.exercises[0];
@@ -523,6 +584,7 @@
     PASS_RANK: PASS_RANK,
     empty: empty,
     read: read,
+    writeInto: writeInto,
     sanitizeProg: sanitizeProg,
     applyRun: applyRun,
     tierFor: tierFor,
@@ -545,6 +607,7 @@
     todayStamp: todayStamp,
     grooveCheck: grooveCheck,
     markReviewDone: markReviewDone,
-    isJourneyLocked: isJourneyLocked
+    isJourneyLocked: isJourneyLocked,
+    testOutChallenge: testOutChallenge
   };
 })(window);

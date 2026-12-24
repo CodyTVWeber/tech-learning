@@ -561,7 +561,16 @@
     html += "<h1>Snare Journey</h1>";
     html += '<p class="journey-stats" id="journey-stats">' +
       esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
-    html += '<p class="lede">Silver+ unlocks the next unit. Bronze means tried.</p>';
+    if (!journey.introSeen) {
+      html += '<div class="journey-intro" id="journey-intro">';
+      html += "<p><strong>How to play</strong></p>";
+      html += "<p>Unit 0 teaches the pads. Then Unit 1 starts grip and strokes. Silver+ opens the next unit.</p>";
+      html += '<p class="lede">L and R pads · soft at the bottom · loud at the top</p>';
+      html += '<button type="button" class="btn-primary" id="journey-howto" data-act="journey-howto">Try the pads</button>';
+      html += "</div>";
+    } else {
+      html += '<p class="lede">Silver+ unlocks the next unit. Bronze means tried. Test out skips ahead.</p>';
+    }
     if (rec && rec.review && rec.review.exercises && rec.review.exercises.length) {
       html += '<div class="groove-check" id="groove-check">';
       html += "<p><strong>Groove check</strong></p>";
@@ -572,7 +581,7 @@
       });
       html += "</div>";
     }
-    if (rec && rec.exercise) {
+    if (rec && rec.exercise && journey.introSeen) {
       var pathStep = global.DrumJourney && global.DrumJourney.pathMeta
         ? global.DrumJourney.pathMeta(rec.exercise, band)
         : null;
@@ -585,8 +594,10 @@
           ? " · " + (pathStep.index + 1) + " of " + pathStep.total
           : "") +
         " · " + esc(rec.exercise.title) + "</p>";
-      html += '<button type="button" class="btn-primary" data-act="pick-line" data-id="' +
-        esc(rec.exercise.id) + '">Play next</button>';
+      html += '<button type="button" class="btn-primary" data-act="' +
+        (rec.intro ? "journey-howto" : "pick-line") + '"' +
+        (rec.intro ? "" : ' data-id="' + esc(rec.exercise.id) + '"') +
+        ">" + (rec.intro ? "Try the pads" : "Play next") + "</button>";
       html += "</div>";
     }
     if (ctx.state.gateHint) {
@@ -617,7 +628,12 @@
       if (tally.gold) html += '<span class="stamp stamp-gold">' + tally.gold + " gold</span>";
       if (tally.silver) html += '<span class="stamp stamp-silver">' + tally.silver + " silver</span>";
       if (tally.bronze) html += '<span class="stamp stamp-bronze">' + tally.bronze + " tried</span>";
-      html += "</span></button></li>";
+      html += "</span></button>";
+      if (!unlocked && unit.id >= 1) {
+        html += '<button type="button" class="testout-btn" data-act="unit-testout" data-unit="' +
+          unit.id + '">Test out</button>';
+      }
+      html += "</li>";
     });
     html += "</ol></div></div>";
     return html;
