@@ -1,0 +1,269 @@
+import { test, expect } from "@playwright/test";
+
+const BASE = "/tech-learning/homeschool/";
+
+function onErrors(page, bucket) {
+  page.on("pageerror", (err) => bucket.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") bucket.push(msg.text());
+  });
+}
+
+async function openPlay(page, band) {
+  await page.goto(BASE + "apps/drums/index.html?band=" + (band || "upper"), { waitUntil: "load" });
+  await page.waitForFunction(() => window.__drumsReady);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    try {
+      localStorage.clear();
+      localStorage.setItem("hs.pwa.install.dismissed", "1");
+    } catch (e) {}
+  });
+});
+
+test.describe("drums journey payoff and fuzz fixes", () => {
+  test("locked units cannot jump and show a gate hint", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await openPlay(page, "upper");
+    await page.locator("#menu").click();
+    await page.locator("#journey-menu").click();
+    await expect(page.locator("#journey")).toBeVisible();
+    await page.locator(".journey-node.is-locked .node-btn").first().click();
+    await expect(page.locator("#gate-hint")).toBeVisible({ timeout: 5000 });
+    await expect(page.locator("#gate-hint")).toContainText(/Silver\+/);
+    await expect(page.locator("#journey")).toBeVisible();
+    const jumped = await page.evaluate(() => {
+      const before = document.querySelector("h1") ? document.querySelector("h1").textContent : "";
+      /* jumpUnit must refuse locked units even if choose() allows free practice */
+      if (window.__drums.jumpUnit) window.__drums.jumpUnit(5);
+      else {
+        const btn = document.querySelector('.journey-node.is-locked .node-btn');
+        if (btn) btn.click();
+      }
+      return {
+        before,
+        after: document.querySelector("h1") ? document.querySelector("h1").textContent : "",
+        gate: (document.getElementById("gate-hint") || {}).textContent || ""
+      };
+    });
+    expect(jumped.after).toMatch(/Snare Journey|Silver\+/);
+    expect(jumped.after).not.toMatch(/Paradiddle/);
+    expect(errors).toEqual([]);
+  });
+
+  test("empty age-band units are skipped, not shown as 0 of 0", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await openPlay(page, "preschool");
+    await page.locator("#menu").click();
+    await page.locator("#journey-menu").click();
+    const info = await page.evaluate(() => {
+      const nodes = Array.from(document.querySelectorAll(".journey-node"));
+      return {
+        count: nodes.length,
+        ids: window.DrumJourney.unitsForBand("preschool").map((u) => u.id),
+        emptyComplete: window.DrumJourney.unitComplete(window.DrumJourney.empty(), 2, "preschool"),
+        text: nodes.map((n) => n.textContent).join(" | ")
+      };
+    });
+    expect(info.ids).not.toContain(2);
+    expect(info.emptyComplete).toBe(false);
+    expect(info.text).not.toMatch(/0 of 0/);
+    expect(info.count).toBe(info.ids.length);
+    expect(errors).toEqual([]);
+  });
+
+  test("XP and streak alone do not unlock the next unit", async ({ page }) => {
+    await openPlay(page, "upper");
+    const unlocked = await page.evaluate(() => {
+      const j = window.DrumJourney.empty();
+      j.xp = 999;
+      j.streak = 12;
+      return window.DrumJourney.unitUnlocked(j, 1, "upper");
+    });
+    expect(unlocked).toBe(false);
+  });
+
+  test("CTA open-unit label matches the next lesson unit", async ({ page }) => {
+    await openPlay(page, "upper");
+    const label = await page.evaluate(() => {
+      const items = window.DrumJourney.itemsForUnit(0, "upper");
+      const prog = {
+        band: "upper",
+        journey: { xp: 0, streak: 0, lastDay: "", tiers: {}, bestBpm: {}, dynBest: {}, playedAt: {}, rewards: {} }
+      };
+      items.forEach((ex, i) => {
+        if (i < items.length - 1) prog.journey.tiers[ex.id] = "silver";
+      });
+      localStorage.setItem("hs.progress.drums", JSON.stringify(prog));
+      const last = items[items.length - 1];
+      window.__drums.choose(last.id);
+      window.__drums.notes().forEach((n) => {
+        if (n.rest) return;
+        n.judge = "Perfect";
+        n.hitHand = n.hand || "R";
+        n.hitVel = n.dynamic || "mf";
+        n.offsetMs = 0;
+      });
+      window.__drums.setBpm(last.bpmTarget || last.bpm);
+      const done = window.__drums.finishNow();
+      const next = document.getElementById("next");
+      return {
+        text: next ? next.textContent : "",
+        nextId: done.sequence && done.sequence.nextId,
+        nextUnit: done.sequence && done.sequence.nextUnit,
+        unlocked: done.report && done.report.unlockedUnit && done.report.unlockedUnit.id
+      };
+    });
+    expect(label.nextUnit).toBe(1);
+    expect(label.text).toMatch(/Open Unit 1:/);
+    expect(label.text).not.toMatch(/Up Stroke/);
+  });
+
+  test("0% fail flow makes Again primary and Next secondary", async ({ page }) => {
+    await openPlay(page, "upper");
+    await page.evaluate(() => {
+      window.__drums.choose("four-steady");
+      window.__drums.finishNow();
+    });
+    await expect(page.locator("#again")).toBeVisible();
+    await expect(page.locator("#again")).toHaveClass(/btn-primary/);
+    const next = page.locator("#next");
+    if (await next.count()) {
+      await expect(next).toHaveClass(/btn-secondary/);
+    }
+  });
+
+  test("streak uses local date and only bumps on tier-earning runs", async ({ page }) => {
+    await openPlay(page, "upper");
+    const out = await page.evaluate(() => {
+      const prog = { band: "upper", journey: window.DrumJourney.empty() };
+      const ex = window.DrumCatalog.byId("four-steady");
+      const fail = window.DrumJourney.applyRun(prog, ex, { need: 8, landed: 0, hitRate: 0 }, 60);
+      const afterFail = window.DrumJourney.read(prog);
+      const pass = window.DrumJourney.applyRun(prog, ex, {
+        need: 8, landed: 8, hitRate: 1, dynNeed: 0, dynHit: 0
+      }, ex.bpm);
+      const afterPass = window.DrumJourney.read(prog);
+      const today = window.DrumJourney.todayStamp();
+      const utc = (function () {
+        const d = new Date();
+        const m = d.getUTCMonth() + 1;
+        const day = d.getUTCDate();
+        return d.getUTCFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+      })();
+      return {
+        failStreak: afterFail.streak,
+        failDay: afterFail.lastDay,
+        passStreak: afterPass.streak,
+        passDay: afterPass.lastDay,
+        today,
+        utc,
+        tier: pass.reward.tier
+      };
+    });
+    expect(out.failStreak).toBe(0);
+    expect(out.failDay).toBe("");
+    expect(out.passStreak).toBeGreaterThanOrEqual(1);
+    expect(out.passDay).toBe(out.today);
+    expect(out.tier).toBeTruthy();
+  });
+
+  test("bad localStorage journey values are sanitized", async ({ page }) => {
+    await openPlay(page, "upper");
+    const clean = await page.evaluate(() => {
+      localStorage.setItem("hs.progress.drums", JSON.stringify({
+        journey: { xp: -99, streak: -3, tiers: { x: "diamond", y: "silver" }, lastDay: "nope" }
+      }));
+      const prog = JSON.parse(localStorage.getItem("hs.progress.drums"));
+      window.DrumJourney.sanitizeProg(prog);
+      return prog.journey;
+    });
+    expect(clean.xp).toBe(0);
+    expect(clean.streak).toBe(0);
+    expect(clean.tiers.x).toBeUndefined();
+    expect(clean.tiers.y).toBe("silver");
+    expect(clean.lastDay).toBe("");
+  });
+
+  test("default tempo can earn silver and gold uses target BPM", async ({ page }) => {
+    await openPlay(page, "upper");
+    const tiers = await page.evaluate(() => {
+      const ex = window.DrumCatalog.byId("grip-matched");
+      const summary = { need: 8, landed: 8, hitRate: 1, dynNeed: 0, dynHit: 0 };
+      return {
+        atStart: window.DrumJourney.tierFor(summary, ex, ex.bpm),
+        atGold: window.DrumJourney.tierFor(summary, ex, ex.bpmTarget),
+        goldLabel: window.DrumJourney.goldBpm(ex)
+      };
+    });
+    expect(tiers.atStart).toBe("silver");
+    expect(tiers.atGold).toBe("gold");
+    expect(tiers.goldLabel).toBeGreaterThan(0);
+    await page.evaluate(() => window.__drums.choose("grip-matched"));
+    await expect(page.locator("#tempo-target")).toContainText(/Gold at/);
+  });
+
+  test("Silver+ is required to complete a unit; bronze is tried only", async ({ page }) => {
+    await openPlay(page, "upper");
+    const result = await page.evaluate(() => {
+      const items = window.DrumJourney.itemsForUnit(0, "upper");
+      const j = window.DrumJourney.empty();
+      items.forEach((ex) => { j.tiers[ex.id] = "bronze"; });
+      const bronzeOnly = window.DrumJourney.unitComplete(j, 0, "upper");
+      items.forEach((ex) => { j.tiers[ex.id] = "silver"; });
+      const silverOk = window.DrumJourney.unitComplete(j, 0, "upper");
+      return { bronzeOnly, silverOk };
+    });
+    expect(result.bronzeOnly).toBe(false);
+    expect(result.silverOk).toBe(true);
+  });
+
+  test("groove check surfaces spaced review after dated plays", async ({ page }) => {
+    await openPlay(page, "upper");
+    const check = await page.evaluate(() => {
+      const j = window.DrumJourney.empty();
+      const a = window.DrumCatalog.byId("flam");
+      const b = window.DrumCatalog.byId("drag");
+      const c = window.DrumCatalog.byId("paradiddle");
+      const old = "2020-01-01";
+      j.tiers[a.id] = "silver";
+      j.tiers[b.id] = "gold";
+      j.tiers[c.id] = "silver";
+      j.playedAt[a.id] = old;
+      j.playedAt[b.id] = old;
+      j.playedAt[c.id] = old;
+      const g = window.DrumJourney.grooveCheck(j, "upper");
+      return g && g.exercises ? g.exercises.map((ex) => ex.id) : [];
+    });
+    expect(check.length).toBeGreaterThanOrEqual(2);
+  });
+
+  test("tier-earning finish can play a musical payoff", async ({ page }) => {
+    await openPlay(page, "upper");
+    const played = await page.evaluate(() => {
+      let calls = 0;
+      const orig = window.DrumAudio.playPayoff;
+      window.DrumAudio.playPayoff = function () {
+        calls += 1;
+        return true;
+      };
+      window.__drums.choose("four-steady");
+      window.__drums.notes().forEach((n) => {
+        if (n.rest) return;
+        n.judge = "Perfect";
+        n.hitHand = n.hand || "R";
+        n.hitVel = n.dynamic || "mf";
+      });
+      window.__drums.setBpm(80);
+      window.__drums.finishNow();
+      window.DrumAudio.playPayoff = orig;
+      return calls;
+    });
+    expect(played).toBeGreaterThanOrEqual(1);
+  });
+});

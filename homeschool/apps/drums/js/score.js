@@ -31,7 +31,7 @@
   }
 
   function markWord(hitRate) {
-    if (hitRate >= 0.85) return "locked";
+    if (hitRate >= 0.85) return "mastered";
     if (hitRate >= 0.5) return "steady";
     return "trying";
   }

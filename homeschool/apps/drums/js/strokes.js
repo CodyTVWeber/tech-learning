@@ -54,7 +54,8 @@
     {
       id: "grip-traditional",
       kind: "lesson",
-      unit: 0,
+      optional: true,
+      track: "side",
       title: "Traditional Left",
       blurb: "Optional left-hand track. The right hand stays matched.",
       audioText: "Left hand turns. Right hand stays matched. Slow taps.",
@@ -158,7 +159,7 @@
     {
       id: "time-quarters",
       kind: "lesson",
-      unit: 0,
+      track: "time",
       title: "Table of Time: Quarters",
       blurb: "One tap per beat. The pyramid starts here.",
       audioText: "Quarter notes. One tap on each click.",
@@ -173,7 +174,7 @@
     {
       id: "time-eighths",
       kind: "lesson",
-      unit: 1,
+      track: "time",
       title: "Table of Time: Eighths",
       blurb: "Two taps per beat. Keep the weak hand as honest as the strong.",
       audioText: "Eighth notes. Two even taps on each beat.",
@@ -189,6 +190,7 @@
       id: "time-weak-lead",
       kind: "lesson",
       unit: 1,
+      family: "singles",
       title: "Weak-Hand Lead",
       blurb: "Start every group on the left. The weak hand learns to lead.",
       audioText: "Left first. Keep the left as even as the right.",
@@ -203,7 +205,7 @@
     {
       id: "time-triplets",
       kind: "lesson",
-      unit: 2,
+      track: "time",
       title: "Table of Time: Triplets",
       blurb: "Three even taps in the space of one beat.",
       audioText: "Triplets. One, trip, let. Hands stay even.",
@@ -218,7 +220,7 @@
     {
       id: "time-sixteenths",
       kind: "lesson",
-      unit: 3,
+      track: "time",
       title: "Table of Time: Sixteenths",
       blurb: "Four taps per beat. Count one-e-and-a.",
       audioText: "Sixteenth notes. Four even taps on each beat.",
@@ -233,7 +235,7 @@
     {
       id: "time-sextuplets",
       kind: "lesson",
-      unit: 5,
+      track: "time",
       title: "Table of Time: Sextuplets",
       blurb: "Six taps per beat. Two triplets, or three pairs.",
       audioText: "Sextuplets. Six even taps on each beat.",
@@ -248,7 +250,7 @@
     {
       id: "time-32nds",
       kind: "lesson",
-      unit: 7,
+      track: "time",
       title: "Table of Time: Thirty-Seconds",
       blurb: "Eight taps per beat. Stay loose. The pyramid’s top step.",
       audioText: "Thirty-second notes. Small taps, even hands.",

@@ -1890,6 +1890,53 @@ html[data-runner] #app .sheet > .audio-status {
   opacity: 0.92;
 }
 
+#app .tempo-target {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--worklight);
+  opacity: 0.9;
+}
+
+#app[data-phase="run"] .tempo-target,
+#app[data-phase="run"] .chrome-path {
+  display: none;
+}
+
+#app .gate-hint,
+#app .groove-check {
+  margin: 0 0 var(--space-2);
+  padding: 8px 10px;
+  border-radius: var(--panel, 10px);
+  background: oklch(0.92 0.04 85 / 0.85);
+  box-shadow: 0 0 0 1px oklch(0.55 0.06 70 / 0.25);
+}
+
+#app .groove-check .line-btn {
+  width: 100%;
+  margin-top: 6px;
+}
+
+#app .btn-secondary {
+  width: 100%;
+  margin-top: 6px;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: 0 0 0 1px oklch(0.45 0.04 70 / 0.35);
+}
+
+#app .line-btn.is-locked {
+  opacity: 0.72;
+  filter: grayscale(0.2);
+}
+
+#app .report #again {
+  width: 100%;
+  margin-top: 6px;
+}
+
 #app .reward-strip {
   display: flex;
   flex-wrap: wrap;

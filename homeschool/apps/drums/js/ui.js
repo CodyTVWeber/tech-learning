@@ -158,17 +158,19 @@
     html += '<span class="hit-ico" aria-hidden="true">✓</span><span id="score-hit-n">' + (r.landed || 0) + "</span>";
     html += '<span class="miss-ico" aria-hidden="true">✕</span><span id="score-miss-n">' + miss + "</span>";
     html += "</span></div>";
-    if (r.tier || r.xpGain || r.unlockedUnit) {
+    if (r.tier || r.xpGain || r.unlockedUnit || r.unlockedReward) {
       html += '<div class="reward-strip" id="reward-strip" role="status">';
       if (r.tier) {
-        html += '<span class="stamp stamp-' + esc(r.tier) + '" id="reward-tier">' + esc(r.tier) + "</span>";
+        html += '<span class="stamp stamp-' + esc(r.tier) + '" id="reward-tier">' +
+          (r.tier === "bronze" ? "tried" : esc(r.tier)) + "</span>";
       }
       if (r.xpGain) {
         html += '<span class="xp-gain" id="reward-xp">+' + esc(r.xpGain) + " XP</span>";
       }
       if (r.unlockedUnit) {
         html += '<span class="unlock-toast" id="reward-unlock">Unit ' +
-          esc(r.unlockedUnit.id) + " open · " + esc(r.unlockedUnit.title) + "</span>";
+          esc(r.unlockedUnit.id) + " open · " + esc(r.unlockedUnit.title) +
+          (r.unlockedReward ? " · " + esc(r.unlockedReward) : "") + "</span>";
       }
       html += "</div>";
     }
@@ -177,12 +179,28 @@
     html += catRow("stick-line", "⇄", "Sticking", r.stickStars, r.stickHit, r.stickNeed, "score-stick");
     html += catRow("dyn-line", "𝑓", "Dynamics", r.dynStars, r.dynHit, r.dynNeed, "score-dyn");
     html += "</ul>";
-    if (seq.status === "next") {
-      var nextLabel = r.unlockedUnit
-        ? ("Open Unit " + r.unlockedUnit.id + ": " + (seq.nextTitle || r.unlockedUnit.title))
-        : ("Next: " + (seq.nextTitle || "next lesson"));
+    if (r.failed) {
+      html += '<button type="button" id="again" class="btn-primary" data-act="start">Again</button>';
+      if (seq.status === "next" && seq.nextTitle) {
+        html += '<button type="button" id="next" class="btn-secondary" data-act="next">Next: ' +
+          esc(seq.nextTitle) + "</button>";
+      } else if (seq.status === "finale") {
+        html += '<button type="button" id="next" class="btn-secondary" data-act="next">Unit complete · Journey</button>';
+      } else if (seq.status === "complete") {
+        html += '<button type="button" id="next" class="btn-secondary" data-act="patterns">Sequence complete</button>';
+      }
+    } else if (seq.status === "next") {
+      var nextLabel = "Next: " + (seq.nextTitle || "next lesson");
+      if (r.opensUnit != null && seq.nextUnit === r.opensUnit) {
+        nextLabel = "Open Unit " + r.opensUnit + ": " + (seq.nextTitle || "");
+      } else if (r.unlockedUnit && seq.nextUnit === r.unlockedUnit.id) {
+        nextLabel = "Open Unit " + r.unlockedUnit.id + ": " + (seq.nextTitle || r.unlockedUnit.title);
+      }
       html += '<button type="button" id="next" class="btn-primary' +
-        (r.unlockedUnit ? " is-unlock" : "") + '" data-act="next">' + esc(nextLabel) + "</button>";
+        (r.unlockedUnit && seq.nextUnit === r.unlockedUnit.id ? " is-unlock" : "") +
+        '" data-act="next">' + esc(nextLabel) + "</button>";
+    } else if (seq.status === "finale") {
+      html += '<button type="button" id="next" class="btn-primary is-unlock" data-act="next">Unit complete · Journey</button>';
     } else if (seq.status === "complete") {
       html += '<button type="button" id="next" data-act="patterns">Sequence complete</button>';
     }
@@ -237,28 +255,36 @@
 
   function unitPicker(ctx) {
     var journey = ctx.journey || { xp: 0, streak: 0, tiers: {} };
-    var units = (global.DrumJourney && global.DrumJourney.UNITS) || [];
+    var band = ctx.state.band;
+    var units = (global.DrumJourney && global.DrumJourney.unitsForBand)
+      ? global.DrumJourney.unitsForBand(band)
+      : ((global.DrumJourney && global.DrumJourney.UNITS) || []);
     var html = '<div class="unit-picker" id="unit-picker">';
     html += '<p class="journey-stats" id="journey-stats">' + esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
     units.forEach(function (unit) {
       var open = ctx.state.unitOpen === unit.id;
-      var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, ctx.state.band);
-      html += '<button type="button" class="unit-btn" data-act="unit" data-unit="' + unit.id +
-        '" aria-expanded="' + (open ? "true" : "false") + '">' +
+      var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, band);
+      html += '<button type="button" class="unit-btn" data-act="' + (unlocked ? "unit" : "unit-gate") +
+        '" data-unit="' + unit.id + '" aria-expanded="' + (open ? "true" : "false") + '">' +
         "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>" +
         "<small>" + (unlocked
           ? esc(unit.blurb)
           : esc(global.DrumJourney && global.DrumJourney.gateHint
             ? global.DrumJourney.gateHint(unit.id)
             : "Finish the unit before this")) + "</small></button>";
-      if (open) {
-        var items = (ctx.groups && ctx.groups.units && ctx.groups.units[unit.id]) || [];
+      if (open && unlocked) {
+        var items = (global.DrumJourney && global.DrumJourney.itemsForUnit)
+          ? global.DrumJourney.itemsForUnit(unit.id, band)
+          : ((ctx.groups && ctx.groups.units && ctx.groups.units[unit.id]) || []);
         items.forEach(function (ex) {
           var tier = (journey.tiers && journey.tiers[ex.id]) || "";
-          var stamp = tier ? '<span class="stamp stamp-' + esc(tier) + '">' + esc(tier) + "</span>" : "";
+          var stamp = tier
+            ? '<span class="stamp stamp-' + esc(tier) + '">' +
+              (tier === "bronze" ? "tried" : esc(tier)) + "</span>"
+            : "";
           html += '<button type="button" class="line-btn" data-act="pick-line" data-id="' + esc(ex.id) + '">' +
             "<strong>" + esc(ex.title) + "</strong>" + stamp +
-            "<small>" + esc(ex.bpm) + " BPM</small></button>";
+            "<small>" + esc(ex.bpm) + " BPM · Gold at " + esc(ex.bpmTarget || ex.bpm) + "</small></button>";
         });
       }
     });
@@ -334,6 +360,10 @@
       (path && path.label
         ? '<p class="path-crumb chrome-path" id="chrome-path">' + esc(path.label) + "</p>"
         : "") +
+      (ex.bpmTarget || ex.bpm
+        ? '<p class="tempo-target" id="tempo-target">Gold at ' +
+          esc(ex.bpmTarget || ex.bpm) + " BPM</p>"
+        : "") +
       '<p id="bar-indicator" class="bar-indicator">' +
       '<span id="metro-pulse" class="' + pulseClass + '" aria-hidden="true"></span>' +
       '<span data-bar-text>' + esc(barText(s)) + "</span></p>" +
@@ -407,52 +437,79 @@
       "</div></div>";
   }
 
-  function lineButtons(items, stamps, mastery, journey) {
+  function lineButtons(items, stamps, mastery, journey, band) {
     mastery = mastery || {};
     journey = journey || { tiers: {} };
     return items.map(function (ex) {
+      var locked = global.DrumJourney && global.DrumJourney.isJourneyLocked
+        ? global.DrumJourney.isJourneyLocked(ex, band, journey)
+        : false;
       var stamp = stamps[ex.id] ? '<span class="stamp">Stamp</span>' : "";
       var mark = mastery[ex.id] && mastery[ex.id].mark
         ? '<span class="stamp stamp-mark">' + esc(mastery[ex.id].mark) + "</span>"
         : "";
-      var tier = journey.tiers && journey.tiers[ex.id]
-        ? '<span class="stamp stamp-' + esc(journey.tiers[ex.id]) + '">' + esc(journey.tiers[ex.id]) + "</span>"
+      var tierName = journey.tiers && journey.tiers[ex.id];
+      var tier = tierName
+        ? '<span class="stamp stamp-' + esc(tierName) + '">' +
+          (tierName === "bronze" ? "tried" : esc(tierName)) + "</span>"
         : "";
-      return '<button type="button" class="line-btn" data-act="pick-line" data-id="' + esc(ex.id) + '">' +
+      var note = locked
+        ? "Practice · journey gated"
+        : (esc(ex.bpm) + " BPM · Gold at " + esc(ex.bpmTarget || ex.bpm));
+      return '<button type="button" class="line-btn' + (locked ? " is-practice" : "") +
+        '" data-act="pick-line" data-id="' + esc(ex.id) + '">' +
         "<strong>" + esc(ex.title) + "</strong>" + stamp + mark + tier +
-        "<small>" + esc(ex.bpm) + " BPM</small></button>";
+        "<small>" + note + "</small></button>";
     }).join("");
   }
 
-  function section(title, items, stamps, mastery, journey) {
+  function section(title, items, stamps, mastery, journey, band) {
     if (!items || !items.length) return "";
-    return "<h2>" + esc(title) + "</h2>" + lineButtons(items, stamps, mastery, journey);
+    return "<h2>" + esc(title) + "</h2>" + lineButtons(items, stamps, mastery, journey, band);
   }
 
   function patternStage(ctx) {
     var stamps = ctx.stamps || {};
     var mastery = ctx.mastery || {};
     var journey = ctx.journey || {};
+    var band = ctx.state.band;
     var g = ctx.groups || { line: ctx.lines, rudiment: [], lesson: [], song: [], units: [] };
-    var timeLines = (g.lesson || []).filter(function (ex) { return ex.unit > 0; });
-    var songs = (g.lesson || []).filter(function (ex) { return ex.unit == null; });
+    var all = (global.DrumCatalog && global.DrumCatalog.forBand)
+      ? global.DrumCatalog.forBand(band)
+      : [];
+    var timeLines = all.filter(function (ex) { return ex.track === "time"; });
+    var sideLines = all.filter(function (ex) { return ex.optional || ex.track === "side" || ex.track === "demo"; });
+    var songs = (g.lesson || []).filter(function (ex) {
+      return ex.unit == null && ex.unitFinale == null && !ex.track && !ex.optional;
+    });
     var load = '<div class="load-row">' +
       '<label class="file-btn">Load audio<input type="file" accept="audio/*" data-act="song-audio" class="sr-file"></label>' +
       '<label class="file-btn">Load chart<input type="file" accept="application/json,.json" data-act="song-chart" class="sr-file"></label>' +
       "</div>" +
       (ctx.state.importMsg ? '<p class="lede" id="import-msg">' + esc(ctx.state.importMsg) + "</p>" : "");
+    var unitSections = "";
+    var units = (global.DrumJourney && global.DrumJourney.unitsForBand)
+      ? global.DrumJourney.unitsForBand(band)
+      : ((global.DrumJourney && global.DrumJourney.UNITS) || []);
+    units.forEach(function (unit) {
+      var items = (global.DrumJourney && global.DrumJourney.itemsForUnit)
+        ? global.DrumJourney.itemsForUnit(unit.id, band)
+        : ((g.units && g.units[unit.id]) || []);
+      unitSections += section("Unit " + unit.id + " · " + unit.title, items, stamps, mastery, journey, band);
+    });
     return '<div class="stage"><div class="sheet">' +
       audioStatusButton(false, "audio-status") +
       '<button type="button" id="back" data-act="back">Back to the drum</button>' +
       '<button type="button" data-act="lineup">Line up taps</button>' +
       "<h1>Set list</h1>" +
       '<p class="journey-stats">' + esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>" +
-      section("Shed lines", g.line, stamps, mastery, journey) +
-      section("Unit 0 · Grip and strokes", (g.units && g.units[0]) || [], stamps, mastery, journey) +
-      section("Rudiments", g.rudiment, stamps, mastery, journey) +
-      section("Table of time", timeLines, stamps, mastery, journey) +
-      section("Song lessons", songs, stamps, mastery, journey) +
-      section("Play-along", g.song, stamps, mastery, journey) +
+      '<p class="lede">Set list is free practice. Snare Journey gates the path.</p>' +
+      section("Shed lines", g.line, stamps, mastery, journey, band) +
+      unitSections +
+      section("Table of Time", timeLines, stamps, mastery, journey, band) +
+      section("Side lessons", sideLines, stamps, mastery, journey, band) +
+      section("Song lessons", songs, stamps, mastery, journey, band) +
+      section("Play-along", g.song, stamps, mastery, journey, band) +
       "<h2>Load a song</h2>" +
       '<p class="lede">Audio and a chart stay on this phone. Nothing is sent away.</p>' +
       load +
@@ -496,20 +553,34 @@
     var rec = global.DrumJourney && global.DrumJourney.nextRecommended
       ? global.DrumJourney.nextRecommended(journey, band)
       : null;
-    var units = (global.DrumJourney && global.DrumJourney.UNITS) || [];
+    var units = (global.DrumJourney && global.DrumJourney.unitsForBand)
+      ? global.DrumJourney.unitsForBand(band)
+      : ((global.DrumJourney && global.DrumJourney.UNITS) || []);
     var html = '<div class="stage journey-stage"><div class="sheet" id="journey">';
     html += '<button type="button" id="back" data-act="back">Back to the drum</button>';
     html += "<h1>Snare Journey</h1>";
     html += '<p class="journey-stats" id="journey-stats">' +
       esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
-    html += '<p class="lede">Warm-ups, then Units 0–7 in order.</p>';
+    html += '<p class="lede">Silver+ unlocks the next unit. Bronze means tried.</p>';
+    if (rec && rec.review && rec.review.exercises && rec.review.exercises.length) {
+      html += '<div class="groove-check" id="groove-check">';
+      html += "<p><strong>Groove check</strong></p>";
+      html += "<p>Mix " + rec.review.exercises.length + " past lessons · spaced review</p>";
+      rec.review.exercises.forEach(function (ex) {
+        html += '<button type="button" class="line-btn" data-act="pick-line" data-id="' +
+          esc(ex.id) + '"><strong>' + esc(ex.title) + "</strong><small>Review</small></button>";
+      });
+      html += "</div>";
+    }
     if (rec && rec.exercise) {
       var pathStep = global.DrumJourney && global.DrumJourney.pathMeta
         ? global.DrumJourney.pathMeta(rec.exercise, band)
         : null;
       html += '<div class="journey-next" id="journey-next">';
       html += "<p><strong>" + esc(rec.reason) + "</strong></p>";
-      html += "<p>Unit " + rec.unit.id + " · " + esc(rec.unit.title) +
+      html += "<p>" + (rec.unit
+        ? ("Unit " + rec.unit.id + " · " + esc(rec.unit.title))
+        : "Path") +
         (pathStep && pathStep.total
           ? " · " + (pathStep.index + 1) + " of " + pathStep.total
           : "") +
@@ -518,31 +589,34 @@
         esc(rec.exercise.id) + '">Play next</button>';
       html += "</div>";
     }
+    if (ctx.state.gateHint) {
+      html += '<p class="gate-hint" id="gate-hint" role="status">' + esc(ctx.state.gateHint) + "</p>";
+    }
     html += '<ol class="journey-path">';
     units.forEach(function (unit, idx) {
       var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, band);
       var tally = global.DrumJourney && global.DrumJourney.unitTally
         ? global.DrumJourney.unitTally(journey, unit.id, band)
-        : { total: 0, bronze: 0, silver: 0, gold: 0, done: 0 };
+        : { total: 0, bronze: 0, silver: 0, gold: 0, done: 0, tried: 0 };
       var side = idx % 2 === 0 ? "is-left" : "is-right";
       var status = !unlocked ? "is-locked" : (tally.done >= tally.total && tally.total ? "is-done" : "is-open");
       var gate = unlocked
-        ? (tally.done + " of " + tally.total + " · " + esc(unit.blurb))
+        ? (tally.done + " of " + tally.total + " Silver+ · " + esc(unit.blurb))
         : esc(global.DrumJourney && global.DrumJourney.gateHint
           ? global.DrumJourney.gateHint(unit.id)
           : "Finish the unit before this");
       html += '<li class="journey-node ' + side + " " + status + '">';
       html += '<span class="path-stem" aria-hidden="true"></span>';
-      html += '<button type="button" class="node-btn" data-act="unit-jump" data-unit="' + unit.id + '"' +
-        (unlocked ? "" : ' aria-disabled="true"') + ">";
+      html += '<button type="button" class="node-btn" data-act="' +
+        (unlocked ? "unit-jump" : "unit-gate") + '" data-unit="' + unit.id + '"' +
+        (unlocked ? "" : ' aria-label="Locked. ' + esc(gate) + '"') + ">";
       html += '<span class="node-badge">' + unit.id + "</span>";
       html += "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>";
       html += "<small>" + gate + "</small>";
       html += '<span class="tier-row">';
       if (tally.gold) html += '<span class="stamp stamp-gold">' + tally.gold + " gold</span>";
       if (tally.silver) html += '<span class="stamp stamp-silver">' + tally.silver + " silver</span>";
-      if (tally.bronze) html += '<span class="stamp stamp-bronze">' + tally.bronze + " bronze</span>";
-      if (!tally.done) html += '<span class="stamp stamp-mark">0 marks</span>';
+      if (tally.bronze) html += '<span class="stamp stamp-bronze">' + tally.bronze + " tried</span>";
       html += "</span></button></li>";
     });
     html += "</ol></div></div>";
