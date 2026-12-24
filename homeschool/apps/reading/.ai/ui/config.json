@@ -1,0 +1,57 @@
+{
+  "app": {
+    "name": "Garden reading",
+    "id": "reading"
+  },
+  "vibe": "Sunlit letterpress reading desk looking onto garden soil beds \u2014 linen parchment, oak desk, lamp amber.",
+  "personality": "Quiet gardener-librarian; letter sounds first for young bands.",
+  "tokens": {
+    "palette": {
+      "linen": "#f7f0e4",
+      "parchment": "#f6eedc",
+      "desk": "#6b3f24",
+      "walnut": "#3a2416",
+      "lamp": "#d4893a",
+      "moss": "#2f5d3a",
+      "ink": "#241910",
+      "terracotta": "#b55238"
+    },
+    "surfaces": {
+      "desk": "var(--desk)",
+      "card": "var(--parchment)"
+    },
+    "accent": "#d4893a",
+    "typography": {
+      "display": "Palatino, Georgia, serif",
+      "body": "system-ui, sans-serif"
+    },
+    "radius": 8,
+    "elevation": {
+      "desk": "oak desk over linen ground"
+    },
+    "motion": {
+      "fast": "150ms",
+      "base": "300ms"
+    },
+    "light": {
+      "lamp": "#d4893a"
+    }
+  },
+  "chrome": {
+    "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
+    "standalone": "Standalone may keep app header, band picker, and install affordances.",
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts.",
+    "narrow": "On \u2264719px, Sound/Switch plot fold into #garden-menu drawer; Untested is a quiet footnote."
+  },
+  "avoid": [
+    "kid-friendly or kid-tested claims",
+    "grade labels (K, 1st, upper elementary)",
+    "duplicate mute or second header in the runner",
+    "CDN, analytics, webfonts, or runtime network calls",
+    "purple-on-white generic AI theme",
+    "bolted-on modal chrome that fights kit nav",
+    "letter names as the first toddler/preschool prompt",
+    "voyage chart or drum shed look",
+    "sticky Untested banner in standalone"
+  ]
+}

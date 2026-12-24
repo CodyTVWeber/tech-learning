@@ -1,0 +1,54 @@
+{
+  "app": {
+    "name": "Hot-Air Balloon Expedition",
+    "id": "geography"
+  },
+  "vibe": "Atlas cartographer\u2019s table \u2014 sea-glass teal, vellum chart, compass-rose brass, terracotta land. Balloon over a U.S. expedition chart.",
+  "personality": "Careful cartographer pinning routes, not a cartoon balloon ride.",
+  "tokens": {
+    "palette": {
+      "table": "#3c2f22",
+      "vellum": "#eadcc3",
+      "sea": "#2f6f6c",
+      "brass": "#b08a42",
+      "terra": "#b45c3c",
+      "foam": "#e8f2ee",
+      "ink": "#2a2418"
+    },
+    "surfaces": {
+      "table": "var(--table)",
+      "chart": "var(--vellum)"
+    },
+    "accent": "#b08a42",
+    "typography": {
+      "display": "Palatino, Georgia, serif",
+      "body": "Segoe UI, system-ui, sans-serif"
+    },
+    "radius": 8,
+    "elevation": {
+      "table": "walnut table under vellum sheet"
+    },
+    "motion": {
+      "fast": "150ms",
+      "base": "300ms"
+    },
+    "light": {
+      "brass": "#b08a42"
+    }
+  },
+  "chrome": {
+    "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
+    "standalone": "Standalone may keep app header, band picker, and install affordances.",
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+  },
+  "avoid": [
+    "kid-friendly or kid-tested claims",
+    "grade labels (K, 1st, upper elementary)",
+    "duplicate mute or second header in the runner",
+    "CDN, analytics, webfonts, or runtime network calls",
+    "purple-on-white generic AI theme",
+    "bolted-on modal chrome that fights kit nav",
+    "history railway indigo desk twin",
+    "copyrighted map packs"
+  ]
+}

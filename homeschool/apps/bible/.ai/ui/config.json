@@ -1,0 +1,57 @@
+{
+  "app": {
+    "name": "Shepherd\u2019s Hillside",
+    "id": "bible"
+  },
+  "vibe": "Illuminated scripture desk on a shepherd\u2019s hillside \u2014 ivory vellum, cedar and olive wood, gold leaf, lantern light.",
+  "personality": "Quiet hillside shepherd-scribe; gather sheep, light lanterns, hang stars.",
+  "tokens": {
+    "palette": {
+      "vellum": "#f4ead6",
+      "ivory": "#f7f0e2",
+      "cedar": "#4a3424",
+      "olive": "#3f4a32",
+      "gold": "#c4a056",
+      "lamp": "#e6c07a",
+      "ink": "#2a2318"
+    },
+    "surfaces": {
+      "desk": "var(--cedar)",
+      "page": "var(--vellum)"
+    },
+    "accent": "#c4a056",
+    "typography": {
+      "display": "Palatino, Georgia, serif",
+      "body": "system-ui, sans-serif"
+    },
+    "radius": {
+      "inner": 4,
+      "panel": 6
+    },
+    "elevation": {
+      "desk": "cedar desk under ivory vellum"
+    },
+    "motion": {
+      "fast": "150ms",
+      "base": "300ms"
+    },
+    "light": {
+      "lamp": "#e6c07a"
+    }
+  },
+  "chrome": {
+    "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
+    "standalone": "Standalone may keep app header, band picker, and install affordances.",
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+  },
+  "avoid": [
+    "kid-friendly or kid-tested claims",
+    "grade labels (K, 1st, upper elementary)",
+    "duplicate mute or second header in the runner",
+    "CDN, analytics, webfonts, or runtime network calls",
+    "purple-on-white generic AI theme",
+    "bolted-on modal chrome that fights kit nav",
+    "cartoon church clipart",
+    "loud primary-school poster look"
+  ]
+}
