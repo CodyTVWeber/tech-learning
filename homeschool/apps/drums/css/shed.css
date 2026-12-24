@@ -766,10 +766,11 @@ html[data-runner] #app .sheet > .audio-status {
   top: 50%;
   transform: translate(-50%, -50%);
   font-size: 1.7rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.08em;
-  color: var(--maple-deep);
-  opacity: 0.42;
+  color: var(--ink);
+  opacity: 0.78;
+  text-shadow: 0 1px 0 oklch(0.95 0.06 85 / 0.7);
   pointer-events: none;
   z-index: 2;
 }
@@ -1285,6 +1286,10 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .chrome-title {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: center;
 }
 
 #app .chrome-tools {
@@ -1558,8 +1563,27 @@ html[data-runner] #app .sheet > .audio-status {
   background: var(--nickel-dark);
 }
 
+#app .journey-node.is-locked .node-btn {
+  opacity: 0.72;
+  filter: grayscale(0.25);
+  box-shadow:
+    0 0 0 1px oklch(0.45 0.02 70 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+#app .journey-node.is-locked .node-btn strong {
+  color: var(--ink-soft);
+}
+
 #app .journey-node.is-done .node-badge {
   background: var(--perfect);
+}
+
+#app .journey-node.is-open .node-btn {
+  box-shadow:
+    0 0 0 1px oklch(0.45 0.08 70 / 0.35),
+    0 8px 16px var(--shade-2),
+    inset 0 1px 0 rgb(255 255 255 / 0.55);
 }
 
 #app .node-btn strong {
@@ -1800,6 +1824,14 @@ html[data-runner] #app .sheet > .audio-status {
   background: #1d4f93;
 }
 
+#app .live-dyn[data-want="mp"] .dyn-want,
+#app .live-dyn[data-want="mf"] .dyn-want,
+#app .live-dyn[data-got="mp"] .dyn-got,
+#app .live-dyn[data-got="mf"] .dyn-got {
+  color: #1a1814;
+  background: #e6d3a8;
+}
+
 #app .live-dyn[data-want="f"] .dyn-want,
 #app .live-dyn[data-want="ff"] .dyn-want,
 #app .live-dyn[data-got="f"] .dyn-got,
@@ -1842,6 +1874,71 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 #app .star.is-off { opacity: 0.35; }
+
+#app .path-crumb {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--maple-deep);
+}
+
+#app .chrome-path {
+  margin: 0;
+  color: var(--worklight);
+  opacity: 0.92;
+}
+
+#app .reward-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 6px;
+  min-height: 28px;
+}
+
+#app .xp-gain {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--maple-deep);
+}
+
+#app .unlock-toast {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg in oklch, oklch(0.86 0.12 85), oklch(0.74 0.12 70));
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 0 0 1px oklch(0.45 0.08 70 / 0.35),
+    0 6px 12px var(--shade-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #app .report[data-unlock="1"] .unlock-toast {
+    animation: unlock-pop var(--base) var(--ease);
+  }
+  #app .reward-strip .stamp {
+    animation: tier-glow var(--base) var(--ease);
+  }
+}
+
+@keyframes unlock-pop {
+  from { transform: scale(0.86); opacity: 0.2; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes tier-glow {
+  from { filter: brightness(1.25); }
+  to { filter: none; }
+}
 
 #app .report-head {
   display: flex;
@@ -1886,7 +1983,7 @@ html[data-runner] #app .sheet > .audio-status {
 #app .cat-row,
 #app .score-subs li {
   display: grid;
-  grid-template-columns: 1.4em minmax(0, 1fr) auto;
+  grid-template-columns: 1.2em minmax(4.5rem, auto) minmax(0, 1fr) auto;
   gap: 6px;
   align-items: center;
   min-height: 28px;
@@ -1896,6 +1993,14 @@ html[data-runner] #app .sheet > .audio-status {
   font-size: 1rem;
   font-weight: 800;
   text-align: center;
+}
+
+#app .cat-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
 }
 
 #app .cat-row .star-row {
@@ -1946,6 +2051,20 @@ html[data-runner] #app .sheet > .audio-status {
 #app .report #next {
   width: 100%;
   margin-top: 6px;
+}
+
+#app .report #next.is-unlock {
+  background: linear-gradient(180deg in oklch, oklch(0.86 0.12 85), oklch(0.72 0.13 70));
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px oklch(0.45 0.08 70 / 0.4),
+    0 8px 16px var(--shade-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #app .report[data-unlock="1"] #next.is-unlock {
+    animation: unlock-pop var(--base) var(--ease);
+  }
 }
 
 #app .pad-zones {
