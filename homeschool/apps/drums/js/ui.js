@@ -132,10 +132,11 @@
     var html = '<li class="cat-row" id="' + id + '" data-cat="' + esc(label.toLowerCase()) +
       '" data-stars="' + (scored ? stars : "") + '">';
     html += '<span class="cat-ico" aria-hidden="true">' + ico + "</span>";
+    html += '<span class="cat-label">' + esc(label) + "</span>";
     html += scored ? starRow(stars, id + "-stars") : '<span class="star-row cat-na" aria-hidden="true">—</span>';
     html += '<span class="cat-count"' + (countId ? ' id="' + countId + '"' : "") + ">" +
       frac(hit, need) + "</span>";
-    html += '<span class="sr-only">' + esc(label) + (scored ? " " + stars + " of 3 stars" : "") + "</span>";
+    html += '<span class="sr-only">' + (scored ? stars + " of 3 stars" : "") + "</span>";
     return html + "</li>";
   }
 
@@ -144,7 +145,11 @@
     var r = s.report;
     var seq = r.sequence || s.sequence || {};
     var miss = (r.miss || 0) + (r.extra || 0);
-    var html = '<div class="report" id="report" data-sequence="' + esc(seq.status || "") + '">';
+    var html = '<div class="report" id="report" data-sequence="' + esc(seq.status || "") + '"' +
+      (r.unlockedUnit ? ' data-unlock="1"' : "") + ">";
+    if (r.pathLabel) {
+      html += '<p class="path-crumb" id="path-crumb">' + esc(r.pathLabel) + "</p>";
+    }
     html += '<div class="report-head">';
     html += starRow(r.stars, "score-stars");
     html += '<span class="score-line" id="score-composite">' + esc(r.composite) + "%</span>";
@@ -153,14 +158,31 @@
     html += '<span class="hit-ico" aria-hidden="true">✓</span><span id="score-hit-n">' + (r.landed || 0) + "</span>";
     html += '<span class="miss-ico" aria-hidden="true">✕</span><span id="score-miss-n">' + miss + "</span>";
     html += "</span></div>";
+    if (r.tier || r.xpGain || r.unlockedUnit) {
+      html += '<div class="reward-strip" id="reward-strip" role="status">';
+      if (r.tier) {
+        html += '<span class="stamp stamp-' + esc(r.tier) + '" id="reward-tier">' + esc(r.tier) + "</span>";
+      }
+      if (r.xpGain) {
+        html += '<span class="xp-gain" id="reward-xp">+' + esc(r.xpGain) + " XP</span>";
+      }
+      if (r.unlockedUnit) {
+        html += '<span class="unlock-toast" id="reward-unlock">Unit ' +
+          esc(r.unlockedUnit.id) + " open · " + esc(r.unlockedUnit.title) + "</span>";
+      }
+      html += "</div>";
+    }
     html += '<ul class="score-subs cat-board" id="score-subs">';
     html += catRow("score-timing", "♪", "Timing", r.timingStars, r.landed, r.need, "score-notes");
     html += catRow("stick-line", "⇄", "Sticking", r.stickStars, r.stickHit, r.stickNeed, "score-stick");
     html += catRow("dyn-line", "𝑓", "Dynamics", r.dynStars, r.dynHit, r.dynNeed, "score-dyn");
     html += "</ul>";
     if (seq.status === "next") {
-      html += '<button type="button" id="next" class="btn-primary" data-act="next">Next: ' +
-        esc(seq.nextTitle || "next lesson") + "</button>";
+      var nextLabel = r.unlockedUnit
+        ? ("Open Unit " + r.unlockedUnit.id + ": " + (seq.nextTitle || r.unlockedUnit.title))
+        : ("Next: " + (seq.nextTitle || "next lesson"));
+      html += '<button type="button" id="next" class="btn-primary' +
+        (r.unlockedUnit ? " is-unlock" : "") + '" data-act="next">' + esc(nextLabel) + "</button>";
     } else if (seq.status === "complete") {
       html += '<button type="button" id="next" data-act="patterns">Sequence complete</button>';
     }
@@ -224,7 +246,11 @@
       html += '<button type="button" class="unit-btn" data-act="unit" data-unit="' + unit.id +
         '" aria-expanded="' + (open ? "true" : "false") + '">' +
         "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>" +
-        "<small>" + (unlocked ? esc(unit.blurb) : "XP and streak gate") + "</small></button>";
+        "<small>" + (unlocked
+          ? esc(unit.blurb)
+          : esc(global.DrumJourney && global.DrumJourney.gateHint
+            ? global.DrumJourney.gateHint(unit.id)
+            : "Finish the unit before this")) + "</small></button>";
       if (open) {
         var items = (ctx.groups && ctx.groups.units && ctx.groups.units[unit.id]) || [];
         items.forEach(function (ex) {
@@ -290,6 +316,9 @@
     var pulseClass = "metro-pulse";
     if (s.pulseOn) pulseClass += " is-on";
     if (s.pulseAccent) pulseClass += " is-accent";
+    var path = global.DrumJourney && global.DrumJourney.pathMeta
+      ? global.DrumJourney.pathMeta(ex, s.band)
+      : null;
     var pill = "";
     var fsOn = isFullscreen();
     var tip = s.fsTip
@@ -302,6 +331,9 @@
       "</button>" +
       '<div class="chrome-title">' +
       '<h1 class="chart-title"><span>' + esc(ex.title) + "</span><span>" + esc(s.bpm || ex.bpm) + " BPM</span></h1>" +
+      (path && path.label
+        ? '<p class="path-crumb chrome-path" id="chrome-path">' + esc(path.label) + "</p>"
+        : "") +
       '<p id="bar-indicator" class="bar-indicator">' +
       '<span id="metro-pulse" class="' + pulseClass + '" aria-hidden="true"></span>' +
       '<span data-bar-text>' + esc(barText(s)) + "</span></p>" +
@@ -470,11 +502,18 @@
     html += "<h1>Snare Journey</h1>";
     html += '<p class="journey-stats" id="journey-stats">' +
       esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
-    html += '<p class="lede">Units 0 through 7. Bronze, silver, and gold marks stay on this phone.</p>';
+    html += '<p class="lede">Warm-ups, then Units 0–7 in order.</p>';
     if (rec && rec.exercise) {
+      var pathStep = global.DrumJourney && global.DrumJourney.pathMeta
+        ? global.DrumJourney.pathMeta(rec.exercise, band)
+        : null;
       html += '<div class="journey-next" id="journey-next">';
       html += "<p><strong>" + esc(rec.reason) + "</strong></p>";
-      html += "<p>Unit " + rec.unit.id + " · " + esc(rec.unit.title) + " · " + esc(rec.exercise.title) + "</p>";
+      html += "<p>Unit " + rec.unit.id + " · " + esc(rec.unit.title) +
+        (pathStep && pathStep.total
+          ? " · " + (pathStep.index + 1) + " of " + pathStep.total
+          : "") +
+        " · " + esc(rec.exercise.title) + "</p>";
       html += '<button type="button" class="btn-primary" data-act="pick-line" data-id="' +
         esc(rec.exercise.id) + '">Play next</button>';
       html += "</div>";
@@ -487,12 +526,18 @@
         : { total: 0, bronze: 0, silver: 0, gold: 0, done: 0 };
       var side = idx % 2 === 0 ? "is-left" : "is-right";
       var status = !unlocked ? "is-locked" : (tally.done >= tally.total && tally.total ? "is-done" : "is-open");
+      var gate = unlocked
+        ? (tally.done + " of " + tally.total + " · " + esc(unit.blurb))
+        : esc(global.DrumJourney && global.DrumJourney.gateHint
+          ? global.DrumJourney.gateHint(unit.id)
+          : "Finish the unit before this");
       html += '<li class="journey-node ' + side + " " + status + '">';
       html += '<span class="path-stem" aria-hidden="true"></span>';
-      html += '<button type="button" class="node-btn" data-act="unit-jump" data-unit="' + unit.id + '">';
+      html += '<button type="button" class="node-btn" data-act="unit-jump" data-unit="' + unit.id + '"' +
+        (unlocked ? "" : ' aria-disabled="true"') + ">";
       html += '<span class="node-badge">' + unit.id + "</span>";
       html += "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>";
-      html += "<small>" + (unlocked ? esc(unit.blurb) : "XP and streak gate") + "</small>";
+      html += "<small>" + gate + "</small>";
       html += '<span class="tier-row">';
       if (tally.gold) html += '<span class="stamp stamp-gold">' + tally.gold + " gold</span>";
       if (tally.silver) html += '<span class="stamp stamp-silver">' + tally.silver + " silver</span>";
@@ -919,7 +964,7 @@
       return;
     }
     el.hidden = false;
-    el.textContent = "Streak " + n;
+    el.textContent = "Hit streak " + n;
   }
 
   function flashPad(hand, vel, x, y) {
