@@ -59,7 +59,7 @@
     {
       id: "single-stroke",
       kind: "rudiment",
-      unit: 1,
+      unit: 2,
       title: "Single Stroke Roll",
       blurb: "Right, left, right, left. Even taps. Plays once unless you turn loop on.",
       audioText: "Right left right left. Keep the taps even.",
@@ -77,7 +77,7 @@
     {
       id: "single-stroke-four",
       kind: "rudiment",
-      unit: 1,
+      unit: 2,
       title: "Single Stroke Four",
       blurb: "Four singles that land. Right left right left, then the other side.",
       audioText: "Four singles, then land. Switch the lead.",
@@ -95,7 +95,7 @@
     {
       id: "single-stroke-seven",
       kind: "rudiment",
-      unit: 1,
+      unit: 2,
       title: "Single Stroke Seven",
       blurb: "Seven singles that land on the beat.",
       audioText: "Seven singles, then land.",
@@ -113,7 +113,7 @@
     {
       id: "double-stroke",
       kind: "rudiment",
-      unit: 2,
+      unit: 3,
       title: "Long Roll",
       blurb: "Two on the right, two on the left. The open double-stroke roll.",
       audioText: "Two right, two left. Bounce the second tap.",
@@ -131,7 +131,7 @@
     {
       id: "buzz-eights",
       kind: "rudiment",
-      unit: 2,
+      unit: 3,
       title: "Buzz Eights",
       blurb: "Press the stick into the head. Eight buzzing eights, then the other hand.",
       audioText: "Press and buzz. Eight on the right, eight on the left.",
@@ -149,7 +149,7 @@
     {
       id: "spool-press",
       kind: "rudiment",
-      unit: 2,
+      unit: 3,
       title: "S-P-OO-L Press",
       blurb: "Stick, press, open, open, loose. A press-roll drill on each hand.",
       audioText: "Stick, press, open, open, loose.",
@@ -167,7 +167,7 @@
     {
       id: "flam",
       kind: "rudiment",
-      unit: 3,
+      unit: 4,
       title: "Flam",
       blurb: "A tiny tap just before the main stroke.",
       audioText: "A little tap, then the main tap. Right, then left.",
@@ -185,7 +185,7 @@
     {
       id: "flam-accent",
       kind: "rudiment",
-      unit: 3,
+      unit: 4,
       title: "Flam Accent",
       blurb: "Flam, tap, tap. Then the other side.",
       audioText: "Flam, tap, tap. Switch sides.",
@@ -204,7 +204,7 @@
     {
       id: "flam-tap",
       kind: "rudiment",
-      unit: 3,
+      unit: 4,
       title: "Flam Tap",
       blurb: "Flam, then a tap with the same hand.",
       audioText: "Flam, tap. Same hand on the tap.",
@@ -224,7 +224,7 @@
     {
       id: "flamacue",
       kind: "rudiment",
-      unit: 3,
+      unit: 4,
       title: "Flamacue",
       blurb: "Flam, tap, tap, flam. The second tap is the accent.",
       audioText: "Flam, tap, accent, flam.",
@@ -242,7 +242,7 @@
     {
       id: "swiss-army",
       kind: "rudiment",
-      unit: 7,
+      unit: 8,
       family: "flam",
       title: "Swiss Army Triplet",
       blurb: "Capstone flam triplet. Flam, tap, tap — then the other side.",
@@ -263,7 +263,7 @@
     {
       id: "drag",
       kind: "rudiment",
-      unit: 4,
+      unit: 5,
       title: "Drag",
       blurb: "Two soft bounces, then the main stroke.",
       audioText: "Two soft bounces, then the main tap.",
@@ -281,7 +281,7 @@
     {
       id: "single-drag-tap",
       kind: "rudiment",
-      unit: 4,
+      unit: 5,
       title: "Single Drag Tap",
       blurb: "Drag, then a tap with the same hand.",
       audioText: "Drag, tap. Same hand on the tap.",
@@ -301,7 +301,7 @@
     {
       id: "double-drag-tap",
       kind: "rudiment",
-      unit: 4,
+      unit: 5,
       title: "Double Drag Tap",
       blurb: "Two drags, then a tap.",
       audioText: "Drag, drag, tap.",
@@ -319,7 +319,7 @@
     {
       id: "lesson-25",
       kind: "rudiment",
-      unit: 4,
+      unit: 5,
       family: "drag",
       title: "Drag Tap Tap",
       blurb: "Drag, tap, tap. A classic ruff lesson.",
@@ -362,7 +362,7 @@
     {
       id: "paradiddle",
       kind: "rudiment",
-      unit: 5,
+      unit: 6,
       title: "Paradiddle",
       blurb: "Right left right right, then the other side.",
       audioText: "Right left right right. Then left right left left.",
@@ -377,7 +377,7 @@
     {
       id: "double-paradiddle",
       kind: "rudiment",
-      unit: 5,
+      unit: 6,
       title: "Double Paradiddle",
       blurb: "Six taps in the pattern, then the diddle.",
       audioText: "Right left right left right right. Then the other side.",
@@ -396,7 +396,7 @@
     {
       id: "triple-paradiddle",
       kind: "rudiment",
-      unit: 5,
+      unit: 6,
       title: "Triple Paradiddle",
       blurb: "Eight singles, then a diddle. Then the other side.",
       audioText: "Right left right left right left right right.",
@@ -414,7 +414,7 @@
     {
       id: "inverted-paradiddle",
       kind: "rudiment",
-      unit: 5,
+      unit: 6,
       title: "Inverted Paradiddle",
       blurb: "The diddle leads. Right right left right, then the other side.",
       audioText: "Right right left right. Then left left right left.",
@@ -432,7 +432,7 @@
     {
       id: "paradiddle-diddle",
       kind: "rudiment",
-      unit: 5,
+      unit: 6,
       title: "Single Paradiddle-Diddle",
       blurb: "Para, diddle, diddle. Six notes that turn around.",
       audioText: "Right left right right left left.",
@@ -452,7 +452,7 @@
     {
       id: "five-stroke",
       kind: "rudiment",
-      unit: 6,
+      unit: 7,
       title: "Five Stroke",
       blurb: "Four bouncing taps and a landing.",
       audioText: "Four bouncing taps, then land.",
@@ -472,7 +472,7 @@
     {
       id: "seven-stroke",
       kind: "rudiment",
-      unit: 6,
+      unit: 7,
       title: "Seven Stroke Roll",
       blurb: "Six bounces and a landing.",
       audioText: "Six bouncing taps, then land.",
@@ -487,7 +487,7 @@
     {
       id: "roll-groove-check",
       kind: "rudiment",
-      unit: 6,
+      unit: 7,
       family: "roll",
       title: "Roll Groove Check",
       blurb: "Checkpoint · five-stroke into two and four.",
@@ -510,7 +510,7 @@
     {
       id: "nine-stroke",
       kind: "rudiment",
-      unit: 6,
+      unit: 7,
       title: "Nine Stroke Roll",
       blurb: "Eight bounces and a landing.",
       audioText: "Eight bouncing taps, then land.",
@@ -557,7 +557,7 @@
     {
       id: "thirteen-stroke",
       kind: "rudiment",
-      unit: 6,
+      unit: 7,
       title: "Thirteen Stroke Roll",
       blurb: "Twelve bounces and a landing.",
       audioText: "Twelve bouncing taps, then land.",
@@ -588,7 +588,7 @@
     {
       id: "seventeen-stroke",
       kind: "rudiment",
-      unit: 6,
+      unit: 7,
       title: "Seventeen Stroke Roll",
       blurb: "Sixteen bounces and a landing. The long measured roll.",
       audioText: "Sixteen bouncing taps, then land.",
@@ -603,7 +603,7 @@
     {
       id: "flam-paradiddle",
       kind: "rudiment",
-      unit: 7,
+      unit: 8,
       title: "Flam Paradiddle",
       blurb: "A flam on the first note of the paradiddle.",
       audioText: "Flam, left, right, right. Then the other side.",
@@ -621,7 +621,7 @@
     {
       id: "flam-paradiddle-diddle",
       kind: "rudiment",
-      unit: 7,
+      unit: 8,
       title: "Flam Paradiddle-Diddle",
       blurb: "A flam on a paradiddle-diddle.",
       audioText: "Flam, left, right right, left left.",
@@ -642,7 +642,7 @@
     {
       id: "drag-paradiddle",
       kind: "rudiment",
-      unit: 7,
+      unit: 8,
       title: "Single Drag Paradiddle",
       blurb: "A drag into a paradiddle.",
       audioText: "Drag, then the paradiddle.",
@@ -660,7 +660,7 @@
     {
       id: "double-drag-paradiddle",
       kind: "rudiment",
-      unit: 7,
+      unit: 8,
       title: "Double Drag Paradiddle",
       blurb: "Two drags, then the paradiddle.",
       audioText: "Drag, drag, then the paradiddle.",
@@ -681,7 +681,7 @@
     {
       id: "single-ratamacue",
       kind: "rudiment",
-      unit: 7,
+      unit: 8,
       title: "Single Ratamacue",
       blurb: "Drag, tap, tap, flam.",
       audioText: "Drag, tap, tap, flam.",
@@ -699,7 +699,7 @@
     {
       id: "double-ratamacue",
       kind: "rudiment",
-      unit: 7,
+      unit: 8,
       title: "Double Ratamacue",
       blurb: "Two drags, then tap, tap, flam.",
       audioText: "Drag, drag, tap, tap, flam.",
@@ -717,7 +717,7 @@
     {
       id: "triple-ratamacue",
       kind: "rudiment",
-      unit: 7,
+      unit: 8,
       title: "Triple Ratamacue",
       blurb: "Three drags, then tap, tap, flam.",
       audioText: "Drag, drag, drag, tap, tap, flam.",
@@ -737,7 +737,7 @@
     {
       id: "accent-grid",
       kind: "rudiment",
-      unit: 7,
+      unit: 8,
       title: "Sixteenth Accent Grid",
       blurb: "Accents walk across four sixteenths. Dynamics from pp to ff.",
       audioText: "Accent the first, then the second, then the third, then the fourth.",

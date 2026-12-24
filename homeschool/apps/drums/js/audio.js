@@ -360,7 +360,7 @@
     if (!c || muted()) return false;
     var beat = 60 / (Number(bpm) || 80);
     var t0 = c.currentTime + 0.08;
-    var span = Math.max(2, Number(bars) || 2) * 4;
+    var span = Math.max(1, Math.min(2, Number(bars) || 1)) * 4;
     scheduleGroove(t0, beat, span);
     (notes || []).forEach(function (n) {
       if (!n || n.rest || n.onset == null) return;
@@ -369,6 +369,10 @@
       playSnare(t0 + n.onset * beat, n.vel || n.dynamic || "mf", { exact: true });
     });
     return true;
+  }
+
+  function pendingCount() {
+    return nodes.length;
   }
 
   function playBuffer(buffer, when) {
@@ -508,7 +512,8 @@
     metroOn: function () { return metroOn; },
     startFreeMetro: startFreeMetro,
     stopFreeMetro: stopFreeMetro,
-    freeMetroOn: function () { return !!metroTimer; },
+    freeMetroOn: function () { return !!metroTimer || !!freeMetroLive; },
+    pendingCount: pendingCount,
     setMetroBpm: setMetroBpm,
     stopAll: stopAll,
     soundCount: function () { return soundCount; },

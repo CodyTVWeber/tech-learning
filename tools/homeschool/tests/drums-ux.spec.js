@@ -95,15 +95,18 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     await expect(page.locator("#score-tts")).toBeVisible();
     await expect(page.locator("#score-tts")).toContainText(/Score \d+ percent/);
     const details = await page.evaluate(() => {
+      const report = document.getElementById("report");
       const body = document.getElementById("details-body");
-      const cs = getComputedStyle(body);
+      const cs = getComputedStyle(report);
       return {
         overflow: cs.overflowY,
-        scrollable: body.scrollHeight > body.clientHeight + 1 || body.clientHeight > 0
+        scrollable: report.scrollHeight > report.clientHeight + 1 || body.clientHeight > 0,
+        open: document.getElementById("app").classList.contains("is-details-open")
       };
     });
     expect(["auto", "scroll", "overlay"]).toContain(details.overflow);
     expect(details.scrollable).toBe(true);
+    expect(details.open).toBe(true);
     await noHorizontalOverflow(page);
     expect(errors).toEqual([]);
   });

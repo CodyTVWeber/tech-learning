@@ -70,13 +70,15 @@
     unitOpen: 0,
     deferredPrompt: null,
     fsTip: "",
-    gateHint: ""
+    gateHint: "",
+    testOutUnit: null
   };
   var downs = new Set();
   var motionMag = 0;
   var motionHooked = false;
   var lastTapAt = 0;
   var lastTapPos = null;
+  var payoffTimer = 0;
   var DYN_NAME = {
     pp: "pianissimo",
     p: "piano",
@@ -227,6 +229,7 @@
 
   function stopQuiet() {
     cancelFrame();
+    clearPayoffTimer();
     stopIdleMetro();
     global.DrumAudio.stopAll();
     cancelSpeech();
@@ -684,9 +687,12 @@
       state.stampedThis = true;
     }
     if (global.DrumJourney) {
-      var applied = global.DrumJourney.applyRun(prog, state.exercise, summary, state.bpm);
+      var applied = global.DrumJourney.applyRun(prog, state.exercise, summary, state.bpm, {
+        testOutUnit: state.testOutUnit
+      });
       reward = applied && applied.reward ? applied.reward : null;
       if (reward) reward.path = global.DrumJourney.pathMeta(state.exercise, state.band);
+      if (reward && reward.placedUnlock) state.testOutUnit = null;
     }
     saveProgress(prog);
     return { prog: prog, reward: reward };
@@ -778,11 +784,23 @@
     };
   }
 
+  function clearPayoffTimer() {
+    if (payoffTimer) {
+      clearTimeout(payoffTimer);
+      payoffTimer = 0;
+    }
+  }
+
+  function silenceResultsAudio() {
+    clearPayoffTimer();
+    stopIdleMetro();
+    global.DrumAudio.stopAll();
+  }
+
   function finish() {
     if (state.phase !== "run") return;
     cancelFrame();
-    stopIdleMetro();
-    global.DrumAudio.stopAll();
+    silenceResultsAudio();
     var summary = global.DrumScore.summarize(state.notes, state.extraTaps, state.bestStreak);
     if (global.DrumJourney) summary.tier = global.DrumJourney.tierFor(summary, state.exercise, state.bpm);
     var mastery = writeMastery(summary);
@@ -792,10 +810,34 @@
     state.report = buildReport(summary, mastery && mastery.reward);
     if (mastery && mastery.reward && mastery.reward.payoff && global.DrumAudio.playPayoff) {
       try {
-        global.DrumAudio.playPayoff(state.notes, state.bpm, 2);
+        /* One-bar cue only — never leave a loop or metro on results. */
+        global.DrumAudio.playPayoff(state.notes, state.bpm, 1);
+        var beat = 60 / Math.max(40, Number(state.bpm) || 80);
+        var ms = Math.ceil((4 * beat + 0.35) * 1000);
+        clearPayoffTimer();
+        payoffTimer = setTimeout(function () {
+          payoffTimer = 0;
+          if (state.phase === "done") {
+            stopIdleMetro();
+            global.DrumAudio.stopAll();
+          }
+        }, ms);
       } catch (e) {}
     }
     paint();
+    hookResultsChrome();
+  }
+
+  function hookResultsChrome() {
+    var details = document.getElementById("report-details");
+    var app = document.getElementById("app");
+    if (!details || !app) return;
+    var sync = function () {
+      app.classList.toggle("is-details-open", !!details.open);
+      if (details.open) silenceResultsAudio();
+    };
+    sync();
+    details.addEventListener("toggle", sync);
   }
 
   function stopToReady() {
@@ -954,16 +996,10 @@
     return cadence + swipe;
   }
 
-  function velFromHeight(ny, boost) {
-    var t = 1 - Math.max(0, Math.min(1, ny));
-    var idx;
-    if (t < 1 / 6) idx = 0;
-    else if (t < 2 / 6) idx = 1;
-    else if (t < 3 / 6) idx = 2;
-    else if (t < 4 / 6) idx = 3;
-    else if (t < 5 / 6) idx = 4;
-    else idx = 5;
-    idx = Math.max(0, Math.min(5, idx + (boost || 0)));
+  function velFromHeight(ny) {
+    /* Top of pad = ff, bottom = pp. Equal sixths — no swipe/boost shift. */
+    var y = Math.max(0, Math.min(0.999999, Number(ny) || 0));
+    var idx = Math.min(5, Math.floor((1 - y) * 6));
     return DYN_LADDER[idx];
   }
 
@@ -1018,10 +1054,10 @@
     var cx = rect.left + rect.width / 2;
     var hand = forcedHand || pad.getAttribute("data-hand") || (clientX < cx ? "L" : "R");
     var ny = (clientY - rect.top) / Math.max(1, rect.height);
-    var vel = velFromHeight(ny, attackBoost(clientX, clientY));
+    var vel = velFromHeight(ny);
     vel = applyMotion(vel);
     if (DYN_LADDER.indexOf(vel) < 0) vel = "mf";
-    return { hand: hand, vel: vel, x: clientX, y: clientY };
+    return { hand: hand, vel: vel, x: clientX, y: clientY, ny: ny };
   }
 
   function onPad(now, hit) {
@@ -1066,8 +1102,10 @@
     app.className = "band-" + (state.band || "none");
     app.setAttribute("data-screen", state.screen);
     app.setAttribute("data-phase", state.phase);
+    app.classList.toggle("is-details-open", false);
     app.innerHTML = global.DrumUI.html(uiCtx());
     if (state.screen === "play") global.DrumUI.mountStaff(state);
+    if (state.phase === "done") hookResultsChrome();
     if (global.HsPwa && typeof global.HsPwa.fillSlots === "function") global.HsPwa.fillSlots();
   }
 
@@ -1110,6 +1148,7 @@
     if (!found) return;
     /* Set list and direct picks stay free practice. Journey nodes enforce gates. */
     stopQuiet();
+    state.testOutUnit = null;
     adoptExercise(found);
     state.screen = "play";
     state.phase = "ready";
@@ -1206,6 +1245,56 @@
     state.menuOpen = false;
     state.screen = "journey";
     state.phase = "ready";
+    state.gateHint = "";
+    paint();
+  }
+
+  function markIntroSeen() {
+    if (!global.DrumJourney) return;
+    var prog = loadProgress();
+    var journey = global.DrumJourney.read(prog);
+    if (journey.introSeen) return;
+    journey.introSeen = true;
+    global.DrumJourney.writeInto(prog, journey);
+    saveProgress(prog);
+  }
+
+  function startHowToPlay() {
+    markIntroSeen();
+    state.testOutUnit = null;
+    var howto = linesFor(state.band).filter(function (ex) { return ex.id === "how-to-hands"; })[0]
+      || (global.DrumJourney && global.DrumJourney.itemsForUnit
+        ? global.DrumJourney.itemsForUnit(0, state.band)[0]
+        : null);
+    if (howto) {
+      chooseLine(howto.id);
+      return;
+    }
+    jumpUnit(0);
+  }
+
+  function startTestOut(id) {
+    var unit = Number(id);
+    if (!isFinite(unit) || unit < 1) return;
+    if (!global.DrumJourney || !global.DrumJourney.unitHasContent(unit, state.band)) {
+      showGate("No lessons in this band for Unit " + unit);
+      return;
+    }
+    var challenge = global.DrumJourney.testOutChallenge
+      ? global.DrumJourney.testOutChallenge(unit, state.band)
+      : (global.DrumJourney.itemsForUnit(unit, state.band)[0] || null);
+    if (!challenge) {
+      showGate("No test-out chart for Unit " + unit);
+      return;
+    }
+    state.testOutUnit = unit;
+    state.gateHint = "";
+    stopQuiet();
+    adoptExercise(challenge);
+    state.screen = "play";
+    state.phase = "ready";
+    state.loopCount = 0;
+    state.menuOpen = false;
     paint();
   }
 
@@ -1221,6 +1310,7 @@
       showGate("No lessons in this band for Unit " + unit);
       return;
     }
+    state.testOutUnit = null;
     var pick = null;
     if (journey && global.DrumJourney.firstOpenInUnit) {
       pick = global.DrumJourney.firstOpenInUnit(unit, state.band, journey);
@@ -1446,6 +1536,9 @@
     else if (act === "fullscreen") toggleFullscreen();
     else if (act === "unit-jump") jumpUnit(btn.getAttribute("data-unit"));
     else if (act === "unit-gate") gateUnit(btn.getAttribute("data-unit"));
+    else if (act === "unit-testout") startTestOut(btn.getAttribute("data-unit"));
+    else if (act === "journey-howto") startHowToPlay();
+    else if (act === "journey-intro-dismiss") { markIntroSeen(); paint(); }
     else if (act === "install") promptInstall();
     else if (act === "unit") {
       var unit = Number(btn.getAttribute("data-unit"));
@@ -1995,7 +2088,17 @@
     sequence: function () { return state.sequence; },
     choose: function (id) { chooseLine(id); return state.exercise && state.exercise.id; },
     jumpUnit: function (id) { jumpUnit(id); return state.exercise && state.exercise.id; },
+    startTestOut: function (id) { startTestOut(id); return { id: state.exercise && state.exercise.id, testOutUnit: state.testOutUnit }; },
+    startHowToPlay: function () { startHowToPlay(); return state.exercise && state.exercise.id; },
+    markIntroSeen: function () { markIntroSeen(); },
+    silenceResults: function () { silenceResultsAudio(); },
+    velFromHeight: function (ny) { return velFromHeight(ny); },
+    hitAt: function (clientX, clientY, hand) { return hitFromPoint(clientX, clientY, hand); },
     freeMetro: function () { return global.DrumAudio.freeMetroOn ? global.DrumAudio.freeMetroOn() : false; },
+    audioBusy: function () {
+      return !!(global.DrumAudio.freeMetroOn && global.DrumAudio.freeMetroOn()) ||
+        !!(global.DrumAudio.pendingCount && global.DrumAudio.pendingCount() > 0);
+    },
     finishNow: function () {
       if (state.phase !== "run") state.phase = "run";
       finish();

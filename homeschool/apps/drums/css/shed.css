@@ -660,6 +660,7 @@ html[data-runner] #app .sheet > .audio-status {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   padding: 4px 8px 6px;
+  touch-action: pan-y;
 }
 
 #app .hit-line,
@@ -2080,11 +2081,8 @@ html[data-runner] #app .sheet > .audio-status {
 #app .report-details > summary::-webkit-details-marker { display: none; }
 
 #app .details-body {
-  max-height: min(28vh, 180px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+  max-height: none;
+  overflow: visible;
   padding: 0 0 6px;
 }
 
@@ -2148,18 +2146,25 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .pad-rail {
   position: absolute;
-  top: 8px;
-  bottom: 8px;
+  inset: 0;
   width: 1.45rem;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: stretch;
   align-items: center;
   list-style: none;
   pointer-events: none;
   z-index: 3;
+}
+
+#app .pad-rail .pad-mark {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 #app #pad-l .pad-rail { left: 5px; }
@@ -2200,17 +2205,62 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app[data-phase="done"] .report {
   flex: 1 1 auto;
+  min-height: 0;
   max-height: none;
+  overflow-y: auto;
 }
 
 #app[data-phase="done"] .staff-pane {
   overflow-y: auto;
+  min-height: 0;
+}
+
+#app[data-phase="done"].is-details-open .staff-view {
+  display: none;
+}
+
+#app[data-phase="done"].is-details-open .report {
+  flex: 1 1 auto;
+  max-height: none;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#app[data-phase="done"].is-details-open .report-details {
+  min-height: 0;
+}
+
+#app .journey-intro {
+  margin: 8px 0 12px;
+  padding: 12px 14px;
+  border-radius: var(--panel, 10px);
+  background: oklch(0.94 0.04 85);
+  box-shadow: 0 1px 0 oklch(0.55 0.06 70 / 0.25);
+}
+
+#app .journey-intro .lede {
+  margin: 6px 0 10px;
+}
+
+#app .testout-btn {
+  display: block;
+  width: calc(100% - 12px);
+  margin: 6px 6px 0;
+  min-height: var(--target);
+  font-size: 0.85rem;
+  background: transparent;
+  border: 1px solid oklch(0.55 0.06 70 / 0.45);
+  color: var(--ink-soft, #4a4034);
 }
 
 @media (max-height: 760px) {
   #app .report {
     max-height: min(36dvh, 260px);
     padding: 4px 8px 6px;
+  }
+  #app[data-phase="done"] .report,
+  #app[data-phase="done"].is-details-open .report {
+    max-height: none;
   }
   #app .score-line { font-size: 1.15rem; }
   #app .star-row { font-size: 1.15rem; }

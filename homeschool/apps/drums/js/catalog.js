@@ -53,11 +53,12 @@
   }
 
   function grouped(band) {
-    var groups = { line: [], rudiment: [], lesson: [], song: [], units: [[], [], [], [], [], [], [], []] };
+    var groups = { line: [], rudiment: [], lesson: [], song: [], units: [[], [], [], [], [], [], [], [], []] };
     forBand(band).forEach(function (ex) {
       var kind = ex.kind || "line";
       if (groups[kind]) groups[kind].push(ex);
       if (ex.unit != null && groups.units[ex.unit]) groups.units[ex.unit].push(ex);
+      if (ex.unitFinale != null && groups.units[ex.unitFinale]) groups.units[ex.unitFinale].push(ex);
     });
     return groups;
   }
@@ -66,7 +67,7 @@
     var beat = 0;
     if (KINDS.indexOf(ex.kind) === -1) throw new Error(ex.id + " kind");
     if (ex.bpm < 40 || ex.bpm > 200) throw new Error(ex.id + " bpm");
-    var needStick = ex.kind === "rudiment" || ex.unit === 0;
+    var needStick = ex.kind === "rudiment" || ex.unit === 0 || ex.unit === 1;
     ex.notes.forEach(function (note) {
       beat += note.beats;
       if (note.rest) return;
