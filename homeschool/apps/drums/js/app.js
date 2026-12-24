@@ -69,7 +69,8 @@
     canInstall: false,
     unitOpen: 0,
     deferredPrompt: null,
-    fsTip: ""
+    fsTip: "",
+    gateHint: ""
   };
   var downs = new Set();
   var motionMag = 0;
@@ -135,20 +136,31 @@
   }
 
   function loadProgress() {
+    var prog = {};
     try {
-      if (global.HS && typeof global.HS.readProgress === "function") return global.HS.readProgress("drums") || {};
-      return JSON.parse(localStorage.getItem("hs.progress.drums") || "{}");
+      if (global.HS && typeof global.HS.readProgress === "function") prog = global.HS.readProgress("drums") || {};
+      else prog = JSON.parse(localStorage.getItem("hs.progress.drums") || "{}");
     } catch (e) {
-      return {};
+      prog = {};
     }
+    if (global.DrumJourney && global.DrumJourney.sanitizeProg) global.DrumJourney.sanitizeProg(prog);
+    return prog;
   }
 
   function saveProgress(data) {
+    if (global.DrumJourney && global.DrumJourney.sanitizeProg) global.DrumJourney.sanitizeProg(data);
     if (global.HS && typeof global.HS.writeProgress === "function") global.HS.writeProgress("drums", data);
     else {
       data.updatedAt = new Date().toISOString();
       try { localStorage.setItem("hs.progress.drums", JSON.stringify(data)); } catch (e) {}
     }
+  }
+
+  function showGate(text) {
+    state.gateHint = text || "";
+    if (global.DrumUI && global.DrumUI.setLive) global.DrumUI.setLive(state.gateHint);
+    showFsTip(state.gateHint);
+    if (state.screen === "journey" || state.menuOpen) paint();
   }
 
   function savePractice() {
@@ -515,7 +527,7 @@
     var clicks = Math.round(region.beats);
     var b;
     for (b = 0; b < clicks; b++) global.DrumAudio.scheduleClick(startT + b * beat, "metro");
-    if (!state.importBuffer && state.exercise && state.exercise.backing === "rock") {
+    if (!state.importBuffer && grooveAllowed()) {
       global.DrumAudio.scheduleGroove(startT, beat, region.beats);
     }
   }
@@ -585,9 +597,16 @@
     var b;
     for (b = 0; b < clicks; b++) global.DrumAudio.scheduleClick(t0 + b * beat, "metro");
     if (state.importBuffer) global.DrumAudio.playBuffer(state.importBuffer, t0);
-    else if (state.exercise && state.exercise.backing === "rock") {
+    else if (grooveAllowed()) {
       global.DrumAudio.scheduleGroove(t0, beat, state.totalBeats);
     }
+  }
+
+  function grooveAllowed() {
+    if (state.exercise && state.exercise.backing === "rock") return true;
+    if (!global.DrumJourney) return false;
+    var j = global.DrumJourney.read(loadProgress());
+    return !!(j.rewards && Object.keys(j.rewards).length);
   }
 
   function beginPiece() {
@@ -682,20 +701,31 @@
         journey = global.DrumJourney.empty();
       }
     }
-    if (journey && exercise && exercise.unit != null && exercise.unit !== "" && global.DrumJourney.nextInUnit) {
+    var unit = global.DrumJourney && global.DrumJourney.lessonUnit
+      ? global.DrumJourney.lessonUnit(exercise)
+      : (exercise && exercise.unit != null && exercise.unit !== "" ? Number(exercise.unit) : null);
+    if (journey && unit != null && global.DrumJourney.nextInUnit) {
       var pathNext = global.DrumJourney.nextInUnit(exercise, state.band, journey);
       if (pathNext) {
-        return { status: "next", nextId: pathNext.id, nextTitle: pathNext.title };
+        var nextUnit = global.DrumJourney.lessonUnit
+          ? global.DrumJourney.lessonUnit(pathNext)
+          : (pathNext.unit != null ? Number(pathNext.unit) : null);
+        return {
+          status: "next",
+          nextId: pathNext.id,
+          nextTitle: pathNext.title,
+          nextUnit: nextUnit,
+          opensUnit: nextUnit != null && nextUnit !== unit ? nextUnit : null
+        };
       }
-      /* Stay on the unit path — do not jump to unrelated catalog lines. */
-      return { status: "complete" };
+      return { status: "finale", nextId: "", nextTitle: "Unit complete" };
     }
     var list = linesFor(state.band);
     var idx = list.findIndex(function (ex) { return exercise && ex.id === exercise.id; });
     if (idx < 0 || idx >= list.length - 1) {
       return { status: "complete", nextId: "", nextTitle: "" };
     }
-    return { status: "next", nextId: list[idx + 1].id, nextTitle: list[idx + 1].title };
+    return { status: "next", nextId: list[idx + 1].id, nextTitle: list[idx + 1].title, nextUnit: null, opensUnit: null };
   }
 
   function buildReport(summary, reward) {
@@ -705,6 +735,13 @@
       : (global.DrumJourney && global.DrumJourney.pathMeta
         ? global.DrumJourney.pathMeta(state.exercise, state.band)
         : null);
+    var failed = !summary.landed || summary.composite <= 0 || !((reward && reward.tier) || summary.tier);
+    var unlockUnit = reward && reward.unlockedUnit ? reward.unlockedUnit : null;
+    var opens = sequence.opensUnit;
+    if (unlockUnit && (opens == null || opens !== unlockUnit.id)) {
+      /* Prefer actual next lesson unit for CTA; keep unlock toast separate. */
+      opens = null;
+    }
     return {
       landedLine: global.DrumScore.landedLine(summary),
       stickLine: global.DrumScore.stickLine(summary),
@@ -729,9 +766,15 @@
       tip: global.DrumScore.tip(summary, state.exercise),
       tier: (reward && reward.tier) || summary.tier || "",
       xpGain: (reward && reward.xpGain) || 0,
-      unlockedUnit: reward && reward.unlockedUnit ? reward.unlockedUnit : null,
+      unlockedUnit: unlockUnit,
+      unlockedReward: reward && reward.unlockedReward ? reward.unlockedReward : "",
       pathLabel: path && path.label ? path.label : "",
-      stamped: !!state.stampedThis
+      stamped: !!state.stampedThis,
+      failed: failed,
+      opensUnit: opens,
+      goldBpm: global.DrumJourney && global.DrumJourney.goldBpm
+        ? global.DrumJourney.goldBpm(state.exercise)
+        : (state.exercise && (state.exercise.bpmTarget || state.exercise.bpm)) || state.bpm
     };
   }
 
@@ -747,6 +790,11 @@
     state.sequence = sequenceFor(state.exercise);
     state.endText = global.DrumScore.ttsSummary(summary, state.sequence);
     state.report = buildReport(summary, mastery && mastery.reward);
+    if (mastery && mastery.reward && mastery.reward.payoff && global.DrumAudio.playPayoff) {
+      try {
+        global.DrumAudio.playPayoff(state.notes, state.bpm, 2);
+      } catch (e) {}
+    }
     paint();
   }
 
@@ -1060,17 +1108,23 @@
   function chooseLine(id) {
     var found = linesFor(state.band).filter(function (ex) { return ex.id === id; })[0];
     if (!found) return;
+    /* Set list and direct picks stay free practice. Journey nodes enforce gates. */
     stopQuiet();
     adoptExercise(found);
     state.screen = "play";
     state.phase = "ready";
     state.loopCount = 0;
     state.menuOpen = false;
+    state.gateHint = "";
     paint();
   }
 
   function goNext() {
     var seq = state.sequence || sequenceFor(state.exercise);
+    if (seq && seq.status === "finale") {
+      openJourney();
+      return;
+    }
     if (!seq || seq.status !== "next" || !seq.nextId) {
       openPatterns();
       return;
@@ -1159,6 +1213,14 @@
     var unit = Number(id);
     if (!isFinite(unit) || unit < 0) return;
     var journey = global.DrumJourney ? global.DrumJourney.read(loadProgress()) : null;
+    if (journey && global.DrumJourney.unitUnlocked && !global.DrumJourney.unitUnlocked(journey, unit, state.band)) {
+      showGate(global.DrumJourney.gateHint(unit));
+      return;
+    }
+    if (journey && global.DrumJourney.unitHasContent && !global.DrumJourney.unitHasContent(unit, state.band)) {
+      showGate("No lessons in this band for Unit " + unit);
+      return;
+    }
     var pick = null;
     if (journey && global.DrumJourney.firstOpenInUnit) {
       pick = global.DrumJourney.firstOpenInUnit(unit, state.band, journey);
@@ -1174,6 +1236,12 @@
     state.unitOpen = unit;
     state.menuOpen = false;
     openPatterns();
+  }
+
+  function gateUnit(id) {
+    var unit = Number(id);
+    if (!isFinite(unit)) return;
+    showGate(global.DrumJourney ? global.DrumJourney.gateHint(unit) : "Finish the unit before this");
   }
 
   var fsTipTimer = 0;
@@ -1377,9 +1445,15 @@
     else if (act === "journey") openJourney();
     else if (act === "fullscreen") toggleFullscreen();
     else if (act === "unit-jump") jumpUnit(btn.getAttribute("data-unit"));
+    else if (act === "unit-gate") gateUnit(btn.getAttribute("data-unit"));
     else if (act === "install") promptInstall();
     else if (act === "unit") {
       var unit = Number(btn.getAttribute("data-unit"));
+      var j = global.DrumJourney ? global.DrumJourney.read(loadProgress()) : null;
+      if (j && global.DrumJourney.unitUnlocked && !global.DrumJourney.unitUnlocked(j, unit, state.band)) {
+        gateUnit(unit);
+        return;
+      }
       state.unitOpen = state.unitOpen === unit ? -1 : unit;
       state.menuOpen = true;
       paint();
@@ -1920,6 +1994,7 @@
     },
     sequence: function () { return state.sequence; },
     choose: function (id) { chooseLine(id); return state.exercise && state.exercise.id; },
+    jumpUnit: function (id) { jumpUnit(id); return state.exercise && state.exercise.id; },
     freeMetro: function () { return global.DrumAudio.freeMetroOn ? global.DrumAudio.freeMetroOn() : false; },
     finishNow: function () {
       if (state.phase !== "run") state.phase = "run";

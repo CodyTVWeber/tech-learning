@@ -355,6 +355,22 @@
     }
   }
 
+  function playPayoff(notes, bpm, bars) {
+    var c = unlockSync();
+    if (!c || muted()) return false;
+    var beat = 60 / (Number(bpm) || 80);
+    var t0 = c.currentTime + 0.08;
+    var span = Math.max(2, Number(bars) || 2) * 4;
+    scheduleGroove(t0, beat, span);
+    (notes || []).forEach(function (n) {
+      if (!n || n.rest || n.onset == null) return;
+      if (n.onset >= span) return;
+      if (n.judge !== "Perfect" && n.judge !== "Good") return;
+      playSnare(t0 + n.onset * beat, n.vel || n.dynamic || "mf", { exact: true });
+    });
+    return true;
+  }
+
   function playBuffer(buffer, when) {
     var c = unlockSync();
     if (!c || !buffer) return;
@@ -485,6 +501,7 @@
     scheduledSnares: function () { return scheduledSnares.slice(); },
     scheduleClick: scheduleClick,
     scheduleGroove: scheduleGroove,
+    playPayoff: playPayoff,
     playBuffer: playBuffer,
     decodeArrayBuffer: decodeArrayBuffer,
     setMetro: setMetro,

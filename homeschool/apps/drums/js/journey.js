@@ -2,24 +2,29 @@
   "use strict";
 
   var UNITS = [
-    { id: 0, title: "Grip and strokes", blurb: "Start here · grip, then four stroke types" },
-    { id: 1, title: "Single strokes", blurb: "Builds on grip · even hands, then speed" },
-    { id: 2, title: "Doubles and buzz", blurb: "Builds on singles · open doubles, then press" },
-    { id: 3, title: "Flams", blurb: "Builds on doubles · grace tap, then main stroke" },
-    { id: 4, title: "Drags and zones", blurb: "Builds on flams · ruffs, drags, stick zones" },
-    { id: 5, title: "Paradiddles", blurb: "Builds on drags · single through inverted" },
-    { id: 6, title: "Measured rolls", blurb: "Builds on diddles · five through seventeen" },
-    { id: 7, title: "Compound and mastery", blurb: "Capstone · flams on diddles, accent grids" }
+    { id: 0, title: "Grip and strokes", blurb: "Start here · grip, then four stroke types", finaleId: "bucks" },
+    { id: 1, title: "Single strokes", blurb: "Builds on grip · even hands, then speed", finaleId: "backbeat-door" },
+    { id: 2, title: "Doubles and buzz", blurb: "Builds on singles · open doubles, then press", finaleId: "ghost-hall" },
+    { id: 3, title: "Flams", blurb: "Builds on doubles · grace tap, then main stroke", finaleId: "four-bar-house" },
+    { id: 4, title: "Drags", blurb: "Builds on flams · ruffs and drags", finaleId: "soft-then-loud" },
+    { id: 5, title: "Paradiddles", blurb: "Builds on drags · single through inverted", finaleId: "stop-and-punch" },
+    { id: 6, title: "Measured rolls", blurb: "Builds on diddles · five through seventeen", finaleId: "two-then-four" },
+    { id: 7, title: "Compound and mastery", blurb: "Capstone · flams on diddles, accent grids", finaleId: null }
   ];
 
   var TIER_XP = { bronze: 10, silver: 25, gold: 50 };
   var TIER_RANK = { "": 0, bronze: 1, silver: 2, gold: 3 };
+  var PASS_RANK = 2; /* Silver+ counts toward unit unlock */
+  var REVIEW_GAPS = [1, 3, 7];
+  var VALID_TIERS = { bronze: 1, silver: 1, gold: 1 };
+
+  function pad2(n) {
+    return (n < 10 ? "0" : "") + n;
+  }
 
   function todayStamp() {
     var d = new Date();
-    var m = d.getUTCMonth() + 1;
-    var day = d.getUTCDate();
-    return d.getUTCFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
   }
 
   function empty() {
@@ -29,7 +34,10 @@
       lastDay: "",
       tiers: {},
       bestBpm: {},
-      dynBest: {}
+      dynBest: {},
+      playedAt: {},
+      rewards: {},
+      reviewDone: ""
     };
   }
 
@@ -43,27 +51,79 @@
     return out;
   }
 
+  function clampXp(n) {
+    n = Number(n);
+    if (!isFinite(n) || n < 0) return 0;
+    if (n > 100000) return 100000;
+    return Math.floor(n);
+  }
+
+  function clampStreak(n) {
+    n = Number(n);
+    if (!isFinite(n) || n < 0) return 0;
+    if (n > 3650) return 3650;
+    return Math.floor(n);
+  }
+
+  function cleanTiers(raw) {
+    var out = {};
+    var key;
+    var tier;
+    if (!raw || typeof raw !== "object") return out;
+    for (key in raw) {
+      if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
+      tier = String(raw[key] || "").toLowerCase();
+      if (VALID_TIERS[tier]) out[key] = tier;
+    }
+    return out;
+  }
+
+  function cleanDateMap(raw) {
+    var out = {};
+    var key;
+    var val;
+    if (!raw || typeof raw !== "object") return out;
+    for (key in raw) {
+      if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
+      val = String(raw[key] || "");
+      if (/^\d{4}-\d{2}-\d{2}$/.test(val)) out[key] = val;
+    }
+    return out;
+  }
+
   function read(prog) {
     var j = (prog && prog.journey) || {};
     return {
-      xp: Number(j.xp) || 0,
-      streak: Number(j.streak) || 0,
-      lastDay: String(j.lastDay || ""),
-      tiers: copyMap(j.tiers),
+      xp: clampXp(j.xp),
+      streak: clampStreak(j.streak),
+      lastDay: /^\d{4}-\d{2}-\d{2}$/.test(String(j.lastDay || "")) ? String(j.lastDay) : "",
+      tiers: cleanTiers(j.tiers),
       bestBpm: copyMap(j.bestBpm),
-      dynBest: copyMap(j.dynBest)
+      dynBest: copyMap(j.dynBest),
+      playedAt: cleanDateMap(j.playedAt),
+      rewards: copyMap(j.rewards),
+      reviewDone: /^\d{4}-\d{2}-\d{2}$/.test(String(j.reviewDone || "")) ? String(j.reviewDone) : ""
     };
   }
 
   function writeInto(prog, journey) {
     prog.journey = {
-      xp: journey.xp,
-      streak: journey.streak,
-      lastDay: journey.lastDay,
-      tiers: journey.tiers,
-      bestBpm: journey.bestBpm,
-      dynBest: journey.dynBest
+      xp: clampXp(journey.xp),
+      streak: clampStreak(journey.streak),
+      lastDay: journey.lastDay || "",
+      tiers: cleanTiers(journey.tiers),
+      bestBpm: copyMap(journey.bestBpm),
+      dynBest: copyMap(journey.dynBest),
+      playedAt: cleanDateMap(journey.playedAt),
+      rewards: copyMap(journey.rewards),
+      reviewDone: journey.reviewDone || ""
     };
+    return prog;
+  }
+
+  function sanitizeProg(prog) {
+    if (!prog || typeof prog !== "object") return {};
+    writeInto(prog, read(prog));
     return prog;
   }
 
@@ -73,8 +133,8 @@
     if (!journey.lastDay) {
       journey.streak = 1;
     } else {
-      var prev = new Date(journey.lastDay + "T00:00:00Z");
-      var now = new Date(today + "T00:00:00Z");
+      var prev = new Date(journey.lastDay + "T12:00:00");
+      var now = new Date(today + "T12:00:00");
       var diff = Math.round((now - prev) / 86400000);
       journey.streak = diff === 1 ? (journey.streak || 0) + 1 : 1;
     }
@@ -84,13 +144,18 @@
 
   function tierFor(summary, exercise, bpm) {
     if (!summary || !summary.need || summary.landed <= 0) return "";
-    var target = (exercise && (exercise.bpmTarget || exercise.bpm)) || 60;
-    var bpmOk = (Number(bpm) || 0) >= target * 0.9;
+    var start = Number(exercise && exercise.bpm) || 60;
+    var goldAt = Number(exercise && (exercise.bpmTarget || exercise.bpm)) || start;
+    var played = Number(bpm) || 0;
     var dynNeed = summary.dynNeed || 0;
     var dynOk = !dynNeed || summary.dynHit >= dynNeed * 0.6;
-    if (summary.hitRate >= 0.85 && bpmOk && dynOk) return "gold";
-    if (summary.hitRate >= 0.7 && bpmOk) return "silver";
+    if (summary.hitRate >= 0.85 && played >= goldAt * 0.9 && dynOk) return "gold";
+    if (summary.hitRate >= 0.7 && played >= start * 0.9) return "silver";
     return "bronze";
+  }
+
+  function goldBpm(exercise) {
+    return Number(exercise && (exercise.bpmTarget || exercise.bpm)) || 60;
   }
 
   function unitMeta(unitId) {
@@ -103,20 +168,64 @@
 
   function itemsForUnit(unit, band) {
     var list = global.DrumCatalog ? global.DrumCatalog.forBand(band) : [];
-    return list.filter(function (ex) {
-      return ex.unit === unit;
+    var core = [];
+    var finales = [];
+    list.forEach(function (ex) {
+      if (ex.optional || ex.track === "time" || ex.track === "demo") return;
+      if (ex.unitFinale === unit) finales.push(ex);
+      else if (ex.unit === unit) core.push(ex);
     });
+    return core.concat(finales);
+  }
+
+  function unitHasContent(unit, band) {
+    return itemsForUnit(unit, band).length > 0;
+  }
+
+  function unitsForBand(band) {
+    return UNITS.filter(function (unit) {
+      return unitHasContent(unit.id, band);
+    });
+  }
+
+  function priorContentUnit(unit, band) {
+    var u;
+    for (u = unit - 1; u >= 0; u--) {
+      if (unitHasContent(u, band)) return u;
+    }
+    return -1;
   }
 
   function warmUpItems(band) {
     var list = global.DrumCatalog ? global.DrumCatalog.forBand(band) : [];
     return list.filter(function (ex) {
-      return (ex.unit == null || ex.unit === "") && !ex.kind;
+      return (ex.unit == null || ex.unit === "") && !ex.kind && !ex.track;
+    });
+  }
+
+  function trackItems(band, track) {
+    var list = global.DrumCatalog ? global.DrumCatalog.forBand(band) : [];
+    return list.filter(function (ex) {
+      return ex.track === track;
     });
   }
 
   function pathMeta(exercise, band) {
     if (!exercise) return null;
+    if (exercise.unitFinale != null && exercise.unitFinale !== "") {
+      var fu = Number(exercise.unitFinale);
+      var fItems = itemsForUnit(fu, band);
+      var fi = fItems.findIndex(function (ex) { return ex.id === exercise.id; });
+      var fMeta = unitMeta(fu);
+      return {
+        kind: "finale",
+        unit: fu,
+        index: fi < 0 ? 0 : fi,
+        total: fItems.length,
+        title: fMeta ? fMeta.title : "Unit " + fu,
+        label: "Unit " + fu + " finale · " + (exercise.title || "Groove")
+      };
+    }
     if (exercise.unit != null && exercise.unit !== "") {
       var unit = Number(exercise.unit);
       var items = itemsForUnit(unit, band);
@@ -129,6 +238,28 @@
         total: items.length,
         title: meta ? meta.title : "Unit " + unit,
         label: "Unit " + unit + " · " + (idx < 0 ? 1 : idx + 1) + " of " + items.length
+      };
+    }
+    if (exercise.track === "time") {
+      var time = trackItems(band, "time");
+      var ti = time.findIndex(function (ex) { return ex.id === exercise.id; });
+      return {
+        kind: "time",
+        unit: null,
+        index: ti < 0 ? 0 : ti,
+        total: time.length,
+        title: "Table of Time",
+        label: "Table of Time · " + (ti < 0 ? 1 : ti + 1) + " of " + time.length
+      };
+    }
+    if (exercise.optional || exercise.track === "demo") {
+      return {
+        kind: "side",
+        unit: null,
+        index: 0,
+        total: 1,
+        title: "Side lesson",
+        label: "Side lesson"
       };
     }
     if (!exercise.kind) {
@@ -154,17 +285,22 @@
     return null;
   }
 
+  function lessonUnit(exercise) {
+    if (!exercise) return null;
+    if (exercise.unitFinale != null && exercise.unitFinale !== "") return Number(exercise.unitFinale);
+    if (exercise.unit != null && exercise.unit !== "") return Number(exercise.unit);
+    return null;
+  }
+
   function nextInUnit(exercise, band, journey) {
-    if (!exercise || exercise.unit == null || exercise.unit === "") return null;
-    var unit = Number(exercise.unit);
+    var unit = lessonUnit(exercise);
+    if (unit == null) return null;
     var items = itemsForUnit(unit, band);
     var i = items.findIndex(function (ex) { return ex.id === exercise.id; });
     if (i < 0) return null;
-    var j;
-    for (j = i + 1; j < items.length; j++) {
-      return items[j];
-    }
+    if (i + 1 < items.length) return items[i + 1];
     var nextUnit = unit + 1;
+    while (nextUnit < UNITS.length && !unitHasContent(nextUnit, band)) nextUnit += 1;
     if (nextUnit >= UNITS.length) return null;
     if (!unitUnlocked(journey, nextUnit, band)) return null;
     var nextItems = itemsForUnit(nextUnit, band);
@@ -177,7 +313,7 @@
     var tier;
     for (i = 0; i < items.length; i++) {
       tier = (journey.tiers && journey.tiers[items[i].id]) || "";
-      if (!tier) return items[i];
+      if (TIER_RANK[tier] < PASS_RANK) return items[i];
     }
     for (i = 0; i < items.length; i++) {
       tier = (journey.tiers && journey.tiers[items[i].id]) || "";
@@ -186,16 +322,61 @@
     return items[0] || null;
   }
 
+  function daysBetween(a, b) {
+    if (!a || !b) return 9999;
+    var prev = new Date(a + "T12:00:00");
+    var now = new Date(b + "T12:00:00");
+    return Math.round((now - prev) / 86400000);
+  }
+
+  function grooveCheck(journey, band) {
+    var today = todayStamp();
+    if (journey.reviewDone === today) return null;
+    var list = global.DrumCatalog ? global.DrumCatalog.forBand(band) : [];
+    var scored = list.filter(function (ex) {
+      var tier = (journey.tiers && journey.tiers[ex.id]) || "";
+      return TIER_RANK[tier] >= 1 && !ex.optional && ex.track !== "demo";
+    });
+    var due = [];
+    scored.forEach(function (ex) {
+      var last = (journey.playedAt && journey.playedAt[ex.id]) || "";
+      var age = daysBetween(last, today);
+      var hit = REVIEW_GAPS.some(function (g) { return age >= g; });
+      if (hit) due.push({ exercise: ex, age: age, tier: journey.tiers[ex.id] });
+    });
+    due.sort(function (a, b) { return b.age - a.age; });
+    if (due.length < 2) return null;
+    var picks = [];
+    var seen = {};
+    var i;
+    var family;
+    for (i = 0; i < due.length && picks.length < 3; i++) {
+      family = (due[i].exercise.family || due[i].exercise.kind || "x") + ":" + (due[i].exercise.unit || "");
+      if (seen[family] && picks.length) continue;
+      seen[family] = 1;
+      picks.push(due[i].exercise);
+    }
+    if (picks.length < 2) picks = due.slice(0, 3).map(function (d) { return d.exercise; });
+    if (picks.length < 2) return null;
+    return { reason: "Groove check", exercises: picks.slice(0, 3) };
+  }
+
+  function markReviewDone(journey) {
+    journey.reviewDone = todayStamp();
+    return journey;
+  }
+
   function applyRun(prog, exercise, summary, bpm) {
     var before = read(prog);
     var journey = read(prog);
-    bumpStreak(journey);
     var reward = {
       tier: "",
       prevTier: "",
       xpGain: 0,
       unlockedUnit: null,
-      path: pathMeta(exercise, prog && prog.band)
+      unlockedReward: null,
+      path: pathMeta(exercise, prog && prog.band),
+      payoff: false
     };
     if (!exercise || exercise.id === "import") {
       writeInto(prog, journey);
@@ -206,6 +387,11 @@
     var prev = journey.tiers[id] || "";
     reward.tier = next;
     reward.prevTier = prev;
+    if (next) {
+      bumpStreak(journey);
+      journey.playedAt[id] = todayStamp();
+      reward.payoff = true;
+    }
     if (TIER_RANK[next] > TIER_RANK[prev]) {
       reward.xpGain = (TIER_XP[next] || 0) - (TIER_XP[prev] || 0);
       journey.xp += reward.xpGain;
@@ -216,16 +402,23 @@
       journey.tiers[id] = next;
     }
     var playedBpm = Number(bpm) || 0;
-    journey.bestBpm[id] = Math.max(journey.bestBpm[id] || 0, playedBpm);
+    journey.bestBpm[id] = Math.max(Number(journey.bestBpm[id]) || 0, playedBpm);
     if (summary && summary.dynNeed) {
-      journey.dynBest[id] = Math.max(journey.dynBest[id] || 0, summary.dynHit);
+      journey.dynBest[id] = Math.max(Number(journey.dynBest[id]) || 0, summary.dynHit);
     }
-    if (exercise.unit != null && exercise.unit !== "") {
-      var u = Number(exercise.unit);
-      var wasLocked = !unitUnlocked(before, u + 1, prog && prog.band);
-      var nowOpen = unitUnlocked(journey, u + 1, prog && prog.band);
-      if (wasLocked && nowOpen && u + 1 < UNITS.length) {
-        reward.unlockedUnit = unitMeta(u + 1);
+    var u = lessonUnit(exercise);
+    if (u != null) {
+      var nextU = u + 1;
+      while (nextU < UNITS.length && !unitHasContent(nextU, prog && prog.band)) nextU += 1;
+      if (nextU < UNITS.length) {
+        var wasLocked = !unitUnlocked(before, nextU, prog && prog.band);
+        var nowOpen = unitUnlocked(journey, nextU, prog && prog.band);
+        if (wasLocked && nowOpen) {
+          reward.unlockedUnit = unitMeta(nextU);
+          journey.rewards = journey.rewards || {};
+          journey.rewards["unit-" + nextU] = "groove";
+          reward.unlockedReward = "Rock groove";
+        }
       }
     }
     writeInto(prog, journey);
@@ -234,21 +427,24 @@
 
   function unitComplete(journey, unit, band) {
     var items = itemsForUnit(unit, band);
-    if (!items.length) return true;
+    if (!items.length) return false;
     return items.every(function (ex) {
-      return TIER_RANK[journey.tiers[ex.id] || ""] >= 1;
+      return TIER_RANK[journey.tiers[ex.id] || ""] >= PASS_RANK;
     });
   }
 
   function unitUnlocked(journey, unit, band) {
     if (unit <= 0) return true;
-    if ((journey.xp || 0) >= unit * 40 && (journey.streak || 0) >= 1) return true;
-    return unitComplete(journey, unit - 1, band);
+    if (!unitHasContent(unit, band)) return false;
+    var prev = priorContentUnit(unit, band);
+    if (prev < 0) return true;
+    return unitComplete(journey, prev, band);
   }
 
   function gateHint(unit) {
     if (unit <= 0) return "Open";
-    return "Finish Unit " + (unit - 1) + ", or earn " + (unit * 40) + " XP with a day streak";
+    var prev = unit - 1;
+    return "Earn Silver+ on every lesson in Unit " + prev;
   }
 
   function statsLine(journey) {
@@ -257,10 +453,11 @@
 
   function unitTally(journey, unit, band) {
     var items = itemsForUnit(unit, band);
-    var t = { total: items.length, bronze: 0, silver: 0, gold: 0, done: 0 };
+    var t = { total: items.length, bronze: 0, silver: 0, gold: 0, done: 0, tried: 0 };
     items.forEach(function (ex) {
       var tier = (journey.tiers && journey.tiers[ex.id]) || "";
-      if (tier) t.done += 1;
+      if (TIER_RANK[tier] >= PASS_RANK) t.done += 1;
+      else if (tier) t.tried += 1;
       if (tier === "bronze") t.bronze += 1;
       if (tier === "silver") t.silver += 1;
       if (tier === "gold") t.gold += 1;
@@ -269,29 +466,41 @@
   }
 
   function nextRecommended(journey, band) {
+    var units = unitsForBand(band);
     var u;
     var i;
     var items;
     var ex;
     var tier;
-    for (u = 0; u < UNITS.length; u++) {
-      if (!unitUnlocked(journey, UNITS[u].id, band)) continue;
-      items = itemsForUnit(UNITS[u].id, band);
+    var review = grooveCheck(journey, band);
+    if (review && review.exercises && review.exercises[0]) {
+      var first = review.exercises[0];
+      var lu = lessonUnit(first);
+      return {
+        unit: lu != null ? unitMeta(lu) || UNITS[0] : UNITS[0],
+        exercise: first,
+        reason: "Groove check",
+        review: review
+      };
+    }
+    for (u = 0; u < units.length; u++) {
+      if (!unitUnlocked(journey, units[u].id, band)) continue;
+      items = itemsForUnit(units[u].id, band);
       for (i = 0; i < items.length; i++) {
         ex = items[i];
         tier = (journey.tiers && journey.tiers[ex.id]) || "";
-        if (!tier) {
-          return { unit: UNITS[u], exercise: ex, reason: "Next on the path" };
+        if (TIER_RANK[tier] < PASS_RANK) {
+          return { unit: units[u], exercise: ex, reason: "Next on the path" };
         }
       }
     }
-    for (u = 0; u < UNITS.length; u++) {
-      items = itemsForUnit(UNITS[u].id, band);
+    for (u = 0; u < units.length; u++) {
+      items = itemsForUnit(units[u].id, band);
       for (i = 0; i < items.length; i++) {
         ex = items[i];
         tier = (journey.tiers && journey.tiers[ex.id]) || "";
         if (tier !== "gold") {
-          return { unit: UNITS[u], exercise: ex, reason: "Polish this mark" };
+          return { unit: units[u], exercise: ex, reason: "Polish this mark" };
         }
       }
     }
@@ -302,24 +511,40 @@
     return null;
   }
 
+  function isJourneyLocked(exercise, band, journey) {
+    var u = lessonUnit(exercise);
+    if (u == null) return false;
+    return !unitUnlocked(journey, u, band);
+  }
+
   global.DrumJourney = {
     UNITS: UNITS,
     TIER_XP: TIER_XP,
+    PASS_RANK: PASS_RANK,
     empty: empty,
     read: read,
+    sanitizeProg: sanitizeProg,
     applyRun: applyRun,
     tierFor: tierFor,
+    goldBpm: goldBpm,
     unitUnlocked: unitUnlocked,
     unitComplete: unitComplete,
+    unitHasContent: unitHasContent,
+    unitsForBand: unitsForBand,
     itemsForUnit: itemsForUnit,
     warmUpItems: warmUpItems,
+    trackItems: trackItems,
     unitTally: unitTally,
     nextRecommended: nextRecommended,
     nextInUnit: nextInUnit,
     firstOpenInUnit: firstOpenInUnit,
     pathMeta: pathMeta,
+    lessonUnit: lessonUnit,
     gateHint: gateHint,
     statsLine: statsLine,
-    todayStamp: todayStamp
+    todayStamp: todayStamp,
+    grooveCheck: grooveCheck,
+    markReviewDone: markReviewDone,
+    isJourneyLocked: isJourneyLocked
   };
 })(window);
