@@ -1,0 +1,57 @@
+{
+  "app": {
+    "name": "Harbor Studio",
+    "id": "art"
+  },
+  "vibe": "Sunlit atelier \u2014 artist\u2019s harbor studio with linen ground, graphite frame, cadmium and ochre paints, cobalt water.",
+  "personality": "Patient studio teacher; real materials, no clipart stickers.",
+  "tokens": {
+    "palette": {
+      "linen": "#f3ead8",
+      "paper": "#f6efe2",
+      "graphite": "#2a2420",
+      "cadmium": "#c45a3a",
+      "ochre": "#c48a28",
+      "cobalt": "#2f5f8a",
+      "ink": "#2a2420"
+    },
+    "surfaces": {
+      "studio": "var(--linen)",
+      "paper": "var(--paper)"
+    },
+    "accent": "#c45a3a",
+    "typography": {
+      "body": "system-ui, sans-serif",
+      "label": "Georgia, serif"
+    },
+    "radius": {
+      "inner": 2,
+      "panel": 0
+    },
+    "elevation": {
+      "frame": "graphite frame on linen"
+    },
+    "motion": {
+      "fast": "150ms",
+      "base": "300ms"
+    },
+    "light": {
+      "ochre": "#c48a28"
+    }
+  },
+  "chrome": {
+    "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
+    "standalone": "Standalone may keep app header, band picker, and install affordances.",
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+  },
+  "avoid": [
+    "kid-friendly or kid-tested claims",
+    "grade labels (K, 1st, upper elementary)",
+    "duplicate mute or second header in the runner",
+    "CDN, analytics, webfonts, or runtime network calls",
+    "purple-on-white generic AI theme",
+    "bolted-on modal chrome that fights kit nav",
+    "emoji sticker soup",
+    "flat primary-school worksheet look"
+  ]
+}

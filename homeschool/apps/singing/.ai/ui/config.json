@@ -1,0 +1,56 @@
+{
+  "app": {
+    "name": "Choir Loft",
+    "id": "singing"
+  },
+  "vibe": "Choir loft / solfege studio \u2014 navy loft, maple pews, amber lamp, ivory score paper.",
+  "personality": "Warm choir director; clear pitch and rhythm without stage-glitter.",
+  "tokens": {
+    "palette": {
+      "navy": "#1a2438",
+      "maple": "#c48a4a",
+      "amber": "#e0a03a",
+      "ivory": "#f4efe4",
+      "ink": "#2a241c",
+      "loftFg": "#f3ead8"
+    },
+    "surfaces": {
+      "loft": "var(--navy)",
+      "score": "var(--ivory)"
+    },
+    "accent": "#e0a03a",
+    "typography": {
+      "display": "Palatino, Georgia, serif",
+      "body": "system-ui, sans-serif"
+    },
+    "radius": {
+      "inner": 10,
+      "panel": 26
+    },
+    "elevation": {
+      "loft": "navy loft with maple rail"
+    },
+    "motion": {
+      "fast": "150ms",
+      "base": "300ms"
+    },
+    "light": {
+      "amber": "#e0a03a"
+    }
+  },
+  "chrome": {
+    "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
+    "standalone": "Standalone may keep app header, band picker, and install affordances.",
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+  },
+  "avoid": [
+    "kid-friendly or kid-tested claims",
+    "grade labels (K, 1st, upper elementary)",
+    "duplicate mute or second header in the runner",
+    "CDN, analytics, webfonts, or runtime network calls",
+    "purple-on-white generic AI theme",
+    "bolted-on modal chrome that fights kit nav",
+    "karaoke neon",
+    "emoji-soup music chrome"
+  ]
+}

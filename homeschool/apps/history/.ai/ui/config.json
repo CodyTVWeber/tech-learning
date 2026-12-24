@@ -1,0 +1,54 @@
+{
+  "app": {
+    "name": "Time-Travel Train",
+    "id": "history"
+  },
+  "vibe": "Chronicle archive on a time-traveler\u2019s desk \u2014 parchment, indigo ink, brass, wax seals, railway of eras.",
+  "personality": "Archivist conductor; tickets and brass stamps, not a theme-park train.",
+  "tokens": {
+    "palette": {
+      "parchment": "#f2e4cc",
+      "desk": "#4a3426",
+      "indigo": "#243056",
+      "brass": "#b8893a",
+      "seal": "#8c2e32",
+      "ink": "#1c2438",
+      "cream": "#f3ead6"
+    },
+    "surfaces": {
+      "desk": "var(--desk)",
+      "page": "var(--parchment)"
+    },
+    "accent": "#b8893a",
+    "typography": {
+      "display": "Palatino, Georgia, serif",
+      "body": "system-ui, sans-serif"
+    },
+    "radius": 8,
+    "elevation": {
+      "desk": "walnut desk with parchment sheets"
+    },
+    "motion": {
+      "fast": "150ms",
+      "base": "300ms"
+    },
+    "light": {
+      "brass": "#b8893a"
+    }
+  },
+  "chrome": {
+    "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
+    "standalone": "Standalone may keep app header, band picker, and install affordances.",
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+  },
+  "avoid": [
+    "kid-friendly or kid-tested claims",
+    "grade labels (K, 1st, upper elementary)",
+    "duplicate mute or second header in the runner",
+    "CDN, analytics, webfonts, or runtime network calls",
+    "purple-on-white generic AI theme",
+    "bolted-on modal chrome that fights kit nav",
+    "Classical Conversations copyrighted recitation text",
+    "sky-stripe balloon atlas look"
+  ]
+}

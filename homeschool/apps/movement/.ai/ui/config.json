@@ -1,0 +1,56 @@
+{
+  "app": {
+    "name": "Circus Parade",
+    "id": "movement"
+  },
+  "vibe": "Circus parade on maple boards \u2014 linen chalk marks, forest green, amber spot, big rounded parade shapes.",
+  "personality": "Parade marshal: big clear motion cues, not chaotic carnival noise.",
+  "tokens": {
+    "palette": {
+      "maple": "#c4a06a",
+      "linen": "#f3ead6",
+      "forest": "#1f4a36",
+      "chalk": "#efe6d4",
+      "amber": "#d4783a",
+      "ink": "#2a2218"
+    },
+    "surfaces": {
+      "board": "var(--maple)",
+      "chalk": "var(--linen)"
+    },
+    "accent": "#d4783a",
+    "typography": {
+      "body": "system-ui, sans-serif",
+      "display": "Georgia, serif"
+    },
+    "radius": {
+      "inner": 8,
+      "panel": 24
+    },
+    "elevation": {
+      "parade": "maple board under linen chalk"
+    },
+    "motion": {
+      "fast": "150ms",
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+    },
+    "light": {
+      "amber": "#d4783a"
+    }
+  },
+  "chrome": {
+    "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
+    "standalone": "Standalone may keep app header, band picker, and install affordances.",
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+  },
+  "avoid": [
+    "kid-friendly or kid-tested claims",
+    "grade labels (K, 1st, upper elementary)",
+    "duplicate mute or second header in the runner",
+    "CDN, analytics, webfonts, or runtime network calls",
+    "purple-on-white generic AI theme",
+    "bolted-on modal chrome that fights kit nav",
+    "drum shed twin",
+    "scary carnival horror"
+  ]
+}

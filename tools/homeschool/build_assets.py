@@ -15,7 +15,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from png import parse_hex, write_png  # noqa: E402
 
 RUNTIME_EXT = {".html", ".css", ".js", ".json", ".png", ".webmanifest", ".svg", ".woff2"}
-SKIP_NAMES = {"INTEGRATION.md"}
+SKIP_NAMES = {
+    "INTEGRATION.md",
+    "package.json",
+    "package-lock.json",
+}
+# Agent-tooling trees from public-ai-sync (not part of the offline PWA).
+SKIP_DIRS = {
+    ".agents",
+    ".ai",
+    ".claude",
+    ".cursor",
+    ".public-ai",
+    "AI-setup",
+    "node_modules",
+    "repo",
+    "rules",
+    "scripts",
+    "shared",
+    "skills",
+    "understand",
+}
 # Shared PWA overlay lives in kit/; every standalone app must list and cache it.
 SHARED_PWA_FILES = ["../../kit/pwa-install.css", "../../kit/pwa-install.js"]
 
@@ -204,6 +224,8 @@ def validate_app(app_dir: Path) -> list[str]:
             continue
         rel = p.relative_to(app_dir).as_posix()
         if p.name in SKIP_NAMES:
+            continue
+        if any(part in SKIP_DIRS for part in p.relative_to(app_dir).parts):
             continue
         if p.suffix.lower() not in RUNTIME_EXT:
             continue

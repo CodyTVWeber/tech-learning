@@ -64,4 +64,4 @@ Apps call `HS.followMute(function (on) { ... })` once so their own engine stops 
 
 Subject agents write only `homeschool/apps/<id>/` and `homeschool/decks/<id>*`. Do not touch kit, learner folders, hub, or CI. See `CONTRIBUTING.md`.
 
-Repo-root Public-AI pack files (`package.json`, gitignored `.public-ai/` and `skills/` after `npm ci`) are agent tooling. This file still wins for the homeschool tree.
+Repo-root Public-AI pack files (`package.json`, gitignored `.public-ai/` and `skills/` after `npm ci`) are agent tooling. Each `apps/<id>/` also has its own `public-ai-sync` devDependency (`PUBLIC_AI_SYNC_SKIP_HOOKS=1 npm ci` in that folder); gitignored `.public-ai/` and skill links stay local to the app. This file still wins for the homeschool tree. Public-AI git hooks are not installed from app packages.

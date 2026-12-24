@@ -1,0 +1,57 @@
+{
+  "app": {
+    "name": "Treasure Voyage",
+    "id": "math"
+  },
+  "vibe": "Pirate treasure voyage chart table on deep harbor water \u2014 teak cabin, brass, rope, island chart. No skulls.",
+  "personality": "Steady first mate guiding a chart table, not a cartoon pirate party.",
+  "tokens": {
+    "palette": {
+      "abyss": "#041c24",
+      "harbor": "#0a3d48",
+      "lagoon": "#1a6a78",
+      "foam": "#e8f4f2",
+      "chart": "#f4ead4",
+      "brass": "#c9a227",
+      "teak": "#5c3317",
+      "ink": "#1c150c"
+    },
+    "surfaces": {
+      "water": "var(--abyss)",
+      "chart": "var(--chart)",
+      "cabin": "var(--teak)"
+    },
+    "accent": "#c9a227",
+    "typography": {
+      "chart": "Palatino, Georgia, serif",
+      "body": "system-ui, sans-serif"
+    },
+    "radius": 10,
+    "elevation": {
+      "cabin": "teak panels over abyss"
+    },
+    "motion": {
+      "fast": "150ms",
+      "base": "300ms"
+    },
+    "light": {
+      "brass": "#c9a227"
+    }
+  },
+  "chrome": {
+    "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
+    "standalone": "Standalone may keep app header, band picker, and install affordances.",
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+  },
+  "avoid": [
+    "kid-friendly or kid-tested claims",
+    "grade labels (K, 1st, upper elementary)",
+    "duplicate mute or second header in the runner",
+    "CDN, analytics, webfonts, or runtime network calls",
+    "purple-on-white generic AI theme",
+    "bolted-on modal chrome that fights kit nav",
+    "skulls",
+    "drum shed maple/steel",
+    "garden letterpress desk"
+  ]
+}

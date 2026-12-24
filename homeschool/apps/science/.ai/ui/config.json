@@ -1,0 +1,55 @@
+{
+  "app": {
+    "name": "Field Expedition",
+    "id": "science"
+  },
+  "vibe": "Naturalist\u2019s field expedition \u2014 herbarium notebook on a slate lab bench, olive canvas tape, verdigris lens, pressed-leaf stamps.",
+  "personality": "Field naturalist: observe, press, label \u2014 calm and precise.",
+  "tokens": {
+    "palette": {
+      "slate": "#3a4540",
+      "herb": "#f2eee4",
+      "canvas": "#5c6b3a",
+      "verdigris": "#3d8a78",
+      "chlorophyll": "#2d6b45",
+      "pin": "#8a4a32",
+      "ink": "#1e261f"
+    },
+    "surfaces": {
+      "bench": "var(--slate)",
+      "notebook": "var(--herb)"
+    },
+    "accent": "#3d8a78",
+    "typography": {
+      "body": "system-ui, sans-serif",
+      "notes": "Georgia, serif"
+    },
+    "radius": 10,
+    "elevation": {
+      "bench": "slate lab bench under herbarium page"
+    },
+    "motion": {
+      "fast": "150ms",
+      "base": "300ms"
+    },
+    "light": {
+      "lens": "#3d8a78"
+    }
+  },
+  "chrome": {
+    "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
+    "standalone": "Standalone may keep app header, band picker, and install affordances.",
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+  },
+  "avoid": [
+    "kid-friendly or kid-tested claims",
+    "grade labels (K, 1st, upper elementary)",
+    "duplicate mute or second header in the runner",
+    "CDN, analytics, webfonts, or runtime network calls",
+    "purple-on-white generic AI theme",
+    "bolted-on modal chrome that fights kit nav",
+    "drum shed maple/steel",
+    "treasure voyage abyss/brass",
+    "garden letterpress twin"
+  ]
+}
