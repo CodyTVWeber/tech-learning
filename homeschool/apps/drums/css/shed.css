@@ -1147,7 +1147,7 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .band-btn,
 #app .line-btn,
-#app .sheet > button {
+#app .sheet > button:not(.btn-primary):not(.btn-secondary):not(.history-link):not(.goal-card):not(.skill-card):not(.onboard-skip) {
   display: flex;
   width: 100%;
   align-items: center;
@@ -2092,7 +2092,10 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .btn-secondary {
   width: 100%;
+  max-width: 280px;
   margin-top: 6px;
+  margin-inline: auto;
+  align-self: center;
   background: transparent;
   color: var(--ink);
   box-shadow: 0 0 0 1px oklch(0.45 0.04 70 / 0.35);
@@ -2105,7 +2108,10 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .report #again {
   width: 100%;
+  max-width: 280px;
   margin-top: 6px;
+  margin-inline: auto;
+  align-self: center;
 }
 
 #app .celebrate {
@@ -2215,6 +2221,7 @@ html[data-runner] #app .sheet > .audio-status {
 #app .unit-gate {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
   margin-top: 8px;
 }
@@ -2222,6 +2229,9 @@ html[data-runner] #app .sheet > .audio-status {
 #app .unit-gate .btn-primary,
 #app .unit-gate .btn-secondary {
   width: 100%;
+  max-width: 280px;
+  margin-inline: auto;
+  align-self: center;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2402,9 +2412,23 @@ html[data-runner] #app .sheet > .audio-status {
   color: var(--ink);
 }
 
-#app .report #next {
+#app .report #next,
+#app .report #again,
+#app .report #pause-journey,
+#app .report > .btn-primary,
+#app .report > .btn-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  text-align: center;
   width: 100%;
+  max-width: 280px;
+  min-height: 48px;
   margin-top: 6px;
+  margin-inline: auto;
+  border-radius: 16px;
+  padding: 10px 20px;
 }
 
 #app .report #next.is-unlock {
@@ -2680,12 +2704,19 @@ html.is-results-scroll body {
 }
 
 #app .history-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
   width: 100%;
-  margin: 6px 0;
+  max-width: 260px;
+  margin: 6px auto;
+  text-align: center;
   background: transparent;
   color: var(--maple-deep);
   box-shadow: inset 0 0 0 1px oklch(0.55 0.08 70 / 0.35);
   font-weight: 700;
+  border-radius: 16px;
 }
 
 #app .history-stage .sheet {
@@ -2721,7 +2752,10 @@ html.is-results-scroll body {
 
 #app .hist-focus .btn-primary {
   width: 100%;
+  max-width: 280px;
   margin-top: 8px;
+  margin-inline: auto;
+  align-self: center;
 }
 
 #app .hist-empty {
@@ -2969,6 +3003,18 @@ html:has(#app[data-screen="history"]) body {
 }
 
 #app button.btn-primary,
+#app button.btn-secondary,
+#app .history-link,
+#app .goal-card,
+#app .skill-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 16px;
+}
+
+#app button.btn-primary,
 #app .node-btn,
 #app .goal-card,
 #app .skill-card {
@@ -3034,11 +3080,25 @@ html:has(#app[data-screen="history"]) body {
   flex-direction: column;
 }
 
+#app .sheet > .btn-primary,
+#app .sheet > .btn-secondary {
+  width: 100%;
+  max-width: 280px;
+  min-height: 48px;
+  margin-inline: auto;
+  margin-bottom: var(--space-2);
+  padding: 10px 20px;
+  align-self: center;
+}
+
 #app .onboard-stage .btn-primary {
   width: 100%;
-  min-height: 56px;
+  max-width: 280px;
+  min-height: 48px;
   margin-top: var(--space-4);
-  font-size: 1.12rem;
+  margin-inline: auto;
+  padding: 10px 22px;
+  font-size: 1.08rem;
   background: linear-gradient(180deg, #f0c86a, #d4a24a);
   color: var(--navy);
 }
@@ -3068,16 +3128,22 @@ html:has(#app[data-screen="history"]) body {
 #app .skill-row {
   display: grid;
   gap: var(--space-3);
+  width: 100%;
+  max-width: 280px;
+  margin-inline: auto;
 }
 
 #app .goal-card,
 #app .skill-card {
-  min-height: 72px;
+  min-height: 64px;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
+  padding: 12px 18px;
+  text-align: center;
   background: linear-gradient(180deg, #fff6df, #f0d7a0);
   color: var(--navy);
 }
@@ -3091,16 +3157,26 @@ html:has(#app[data-screen="history"]) body {
 #app .journey-lead {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--space-3);
   margin: 0 0 var(--space-3);
 }
 
 #app .journey-lead .history-link {
-  flex: 1 1 auto;
-  width: auto;
+  flex: 0 1 auto;
+  width: 100%;
+  max-width: 220px;
   margin: 0;
-  min-height: 56px;
+  min-height: 48px;
+}
+
+#app .journey-stage .btn-primary {
+  width: 100%;
+  max-width: 280px;
+  min-height: 48px;
+  margin-inline: auto;
+  margin-bottom: var(--space-3);
+  align-self: center;
 }
 
 #app .journey-mascot {

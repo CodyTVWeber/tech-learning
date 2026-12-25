@@ -34,6 +34,20 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator(".drum-buddy.is-wave")).toHaveAttribute("src", /assets\/mascot\/wave\.png/);
     await expect(page.locator("#onboard-skip")).toBeVisible();
     await expect(page.locator("#pad")).toHaveCount(0);
+    const continueBox = await page.locator("#onboard-next").boundingBox();
+    const sheetBox = await page.locator("#onboard").boundingBox();
+    expect(continueBox && sheetBox).toBeTruthy();
+    expect(continueBox.width).toBeLessThanOrEqual(280);
+    expect(continueBox.width).toBeGreaterThanOrEqual(200);
+    expect(continueBox.width).toBeLessThan(sheetBox.width - 24);
+    expect(continueBox.height).toBeGreaterThanOrEqual(44);
+    const continueStyle = await page.locator("#onboard-next").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { align: s.textAlign, justify: s.justifyContent, radius: s.borderRadius };
+    });
+    expect(continueStyle.align).toBe("center");
+    expect(continueStyle.justify).toBe("center");
+    expect(parseFloat(continueStyle.radius)).toBeGreaterThanOrEqual(14);
     await page.locator("#onboard-next").click();
     await expect(page.locator(".goal-card")).toHaveCount(3);
     await page.locator('.goal-card[data-goal="5"]').click();
@@ -89,6 +103,8 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     const pastBox = await page.locator("#journey-history").boundingBox();
     const unitBox = await page.locator(".journey-unit[data-unit='0'] .unit-banner").boundingBox();
     expect(mascotBox && pastBox && unitBox).toBeTruthy();
+    expect(pastBox.width).toBeLessThanOrEqual(220);
+    expect(pastBox.height).toBeGreaterThanOrEqual(44);
     expect(mascotBox.x).toBeGreaterThanOrEqual(pastBox.x + pastBox.width - 1);
     expect(mascotBox.y + mascotBox.height).toBeLessThanOrEqual(unitBox.y + 1);
     await expect(page.locator(".journey-node.is-locked").first()).toBeVisible();
