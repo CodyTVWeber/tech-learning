@@ -6,7 +6,7 @@ Journey map beds and lesson headers use still transparent PNGs in `assets/lesson
 | --- | --- | --- |
 | `images/*.png` | Generated for this app | Original to this repo |
 | `assets/lessons/{sounds,blends,books,cvc,helpers,digraphs,silent-e,teams,vocab,r-controlled,multisyllable,timer,comprehend}.png` | Original per-plot map bed art (512×512 transparent PNG) | Original to this repo |
-| `assets/mascot/{sit,wave,cheer,celebrate,encourage}.png` | Original Great Horned Owl poses for this app (512×512 transparent PNG) | Original to this repo |
+| `assets/mascot/{sit,wave,cheer,celebrate,encourage,lantern,quill,stack-books,perched-listening,bookmark,scroll}.png` | Original Great Horned Owl poses for this app (512×512 transparent PNG) | Original to this repo |
 | `assets/mascot/guests/hedgehog/{sit,cheer,celebrate}.png` | Supporting Hedgehog companion on word-plot units | Original to this repo |
 | `assets/mascot/guests/raven/{sit,cheer,celebrate}.png` | Supporting Raven companion on Books and bench | Original to this repo |
 

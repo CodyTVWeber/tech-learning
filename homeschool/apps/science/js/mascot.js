@@ -1,9 +1,26 @@
 (function (global) {
   "use strict";
 
-  var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  var CORE_POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  /* Lead-only topical poses (Otter). Guests never claim these files. */
+  var EXTRA_POSES = [
+    "field-journal",
+    "specimen-jar",
+    "binoculars",
+    "collecting-shell",
+    "measuring-beaker",
+    "satchel-rock"
+  ];
+  var POSES = CORE_POSES.concat(EXTRA_POSES);
   var GUEST_POSES = ["sit", "cheer", "celebrate"];
-  var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit" };
+  var ALIAS = {
+    fanfare: "celebrate",
+    idle: "sit",
+    journey: "satchel-rock",
+    journal: "field-journal",
+    beaker: "measuring-beaker",
+    shell: "collecting-shell"
+  };
 
   /* Optional per-unit/topic guests. Art: assets/mascot/guests/<id>/{sit,cheer,celebrate}.png */
   var GUESTS = {
@@ -32,6 +49,33 @@
       label: "Electric eel guest",
       topics: "electricity / circuits"
     }
+  };
+
+  /* Distinct lead poses by Field Expedition unit id. */
+  var UNIT_POSE = {
+    0: "satchel-rock",
+    1: "collecting-shell",
+    2: "specimen-jar",
+    3: "measuring-beaker",
+    4: "wave",
+    5: "sit",
+    6: "field-journal",
+    7: "cheer",
+    8: "binoculars",
+    9: "field-journal"
+  };
+
+  var SCREEN_POSE = {
+    onboard0: "satchel-rock",
+    onboard1: "specimen-jar",
+    onboard2: "binoculars",
+    map: "field-journal",
+    mapIntro: "wave",
+    history: "collecting-shell",
+    historyFocus: "encourage",
+    clear: "cheer",
+    clearUnit: "celebrate",
+    clearRetry: "encourage"
   };
 
   function resolvePose(pose) {
@@ -110,6 +154,21 @@
     return guestRelPath(guest, pose);
   }
 
+  function poseForUnit(unitId) {
+    var id = Number(unitId);
+    if (Object.prototype.hasOwnProperty.call(UNIT_POSE, id)) return UNIT_POSE[id];
+    if (Object.prototype.hasOwnProperty.call(UNIT_POSE, String(unitId))) {
+      return UNIT_POSE[String(unitId)];
+    }
+    return "sit";
+  }
+
+  function poseForScreen(screen) {
+    screen = String(screen || "");
+    if (SCREEN_POSE[screen]) return SCREEN_POSE[screen];
+    return "sit";
+  }
+
   /* When a guest PNG is missing, swap back to the Otter pose for this wrap. */
   function fallback(img) {
     var wrap;
@@ -141,7 +200,7 @@
     opts = attrsFromOpts(opts);
     guest = resolveGuest(opts.guest);
     gPose = guest ? guestPose(pose) : null;
-    /* Guests only ship sit/cheer/celebrate; wave/encourage stay Otter. */
+    /* Guests only ship sit/cheer/celebrate; wave/encourage/extras stay Otter. */
     if (guest && gPose) {
       cls = "science-buddy science-guest is-guest is-" + gPose +
         (extraClass ? " " + extraClass : "");
@@ -175,14 +234,20 @@
 
   global.ScienceMascot = {
     POSES: POSES,
+    CORE_POSES: CORE_POSES,
+    EXTRA_POSES: EXTRA_POSES,
     GUEST_POSES: GUEST_POSES,
     GUESTS: GUESTS,
+    UNIT_POSE: UNIT_POSE,
+    SCREEN_POSE: SCREEN_POSE,
     resolvePose: resolvePose,
     guestPose: guestPose,
     resolveGuest: resolveGuest,
     poseSrc: poseSrc,
     guestSrc: guestSrc,
     guestPath: guestPath,
+    poseForUnit: poseForUnit,
+    poseForScreen: poseForScreen,
     fallback: fallback,
     svg: art,
     art: art,

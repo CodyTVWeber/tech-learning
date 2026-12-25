@@ -12,13 +12,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("reading onboarding, winding journey, and owl poses", () => {
-  test("first visit shows skippable onboarding with waving owl", async ({ page }) => {
+  test("first visit shows skippable onboarding with lantern owl", async ({ page }) => {
     const errors = [];
     onErrors(page, errors);
     await page.goto(BASE + "apps/reading/index.html?band=toddler", { waitUntil: "load" });
     await expect(page.locator("#onboard")).toBeVisible();
-    await expect(page.locator(".owl-buddy.is-wave")).toBeVisible();
-    await expect(page.locator(".owl-buddy.is-wave")).toHaveAttribute("src", /assets\/mascot\/wave\.png/);
+    await expect(page.locator(".owl-buddy.is-lantern")).toBeVisible();
+    await expect(page.locator(".owl-buddy.is-lantern")).toHaveAttribute("src", /assets\/mascot\/lantern\.png/);
     await expect(page.locator("#onboard-skip")).toBeVisible();
     await expect(page.locator(".garden-sound")).toHaveCount(0);
     const continueBtn = page.locator("#onboard-next");
@@ -39,7 +39,7 @@ test.describe("reading onboarding, winding journey, and owl poses", () => {
     expect(errors).toEqual([]);
   });
 
-  test("returning visit lands on winding Journey with sit owl", async ({ page }) => {
+  test("returning visit lands on winding Journey with stack-books owl", async ({ page }) => {
     await page.addInitScript(seedOnboarded());
     await page.goto(BASE + "apps/reading/index.html?band=early", { waitUntil: "load" });
     await expect(page.locator("#journey")).toBeVisible();
@@ -50,7 +50,7 @@ test.describe("reading onboarding, winding journey, and owl poses", () => {
     await expect(page.locator(".journey-hud #streak-flame")).toBeVisible();
     await expect(page.locator("#journey-history")).toBeVisible();
     await expect(page.locator(".journey-mascot .owl-buddy")).toBeVisible();
-    await expect(page.locator(".journey-mascot .owl-buddy")).toHaveAttribute("src", /assets\/mascot\/sit\.png/);
+    await expect(page.locator(".journey-mascot .owl-buddy")).toHaveAttribute("src", /assets\/mascot\/stack-books\.png/);
     await expect(page.locator(".journey-node.is-active .start-pill, .journey-node.is-open .node-btn").first()).toBeVisible();
   });
 

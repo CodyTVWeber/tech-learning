@@ -294,8 +294,13 @@ test("honeybee and nautilus guests are listed with pose fallback", async ({ page
       expect(fs.existsSync(root + "homeschool/apps/math/" + rel)).toBe(true);
     }
   }
+  for (const pose of ["abacus", "compass", "measuring", "juggling-gems", "spyglass", "charting"]) {
+    const rel = "assets/mascot/" + pose + ".png";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(root + "homeschool/apps/math/" + rel)).toBe(true);
+  }
   const sw = fs.readFileSync(root + "homeschool/apps/math/sw.js", "utf8");
-  expect(sw).toMatch(/hs-math-v19/);
+  expect(sw).toMatch(/hs-math-v20/);
   for (const island of [
     "bond",
     "count",

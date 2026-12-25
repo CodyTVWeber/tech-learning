@@ -1,9 +1,25 @@
 (function (global) {
   "use strict";
 
-  var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  var CORE_POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  /* Lead-only topical poses (Great Horned Owl). Guests never claim these files. */
+  var EXTRA_POSES = [
+    "lantern",
+    "quill",
+    "stack-books",
+    "perched-listening",
+    "bookmark",
+    "scroll"
+  ];
+  var POSES = CORE_POSES.concat(EXTRA_POSES);
   var GUEST_POSES = ["sit", "cheer", "celebrate"];
-  var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit" };
+  var ALIAS = {
+    fanfare: "celebrate",
+    idle: "sit",
+    journey: "lantern",
+    books: "stack-books",
+    listen: "perched-listening"
+  };
 
   /* Optional per-unit guests. Art: assets/mascot/guests/<id>/{sit,cheer,celebrate}.png */
   var GUESTS = {
@@ -32,6 +48,44 @@
       multisyllable: true,
       vocab: true
     }
+  };
+
+  /* Distinct lead poses by bed / unit so the path rarely reuses one look. */
+  var BED_POSE = {
+    sounds: "perched-listening",
+    cvc: "quill",
+    helpers: "bookmark",
+    blends: "quill",
+    digraphs: "bookmark",
+    "silent-e": "quill",
+    teams: "bookmark",
+    "r-controlled": "quill",
+    multisyllable: "bookmark",
+    vocab: "quill",
+    books: "stack-books",
+    timer: "scroll",
+    comprehend: "scroll"
+  };
+
+  var UNIT_POSE = {
+    "Sound beds": "perched-listening",
+    "Word plots": "quill",
+    "Garden path": "lantern",
+    "Books and bench": "stack-books"
+  };
+
+  var SCREEN_POSE = {
+    onboard0: "lantern",
+    onboard1: "bookmark",
+    onboard2: "scroll",
+    map: "stack-books",
+    mapIntro: "perched-listening",
+    gate: "encourage",
+    history: "quill",
+    historyEmpty: "encourage",
+    clear: "cheer",
+    clearUnit: "celebrate",
+    clearRetry: "encourage"
   };
 
   function resolvePose(pose) {
@@ -124,6 +178,24 @@
     return "";
   }
 
+  function poseForBed(bed) {
+    var id = !bed ? "" : typeof bed === "string" ? bed : bed.id;
+    if (id && BED_POSE[id]) return BED_POSE[id];
+    return "lantern";
+  }
+
+  function poseForUnit(unit) {
+    var title = !unit ? "" : typeof unit === "string" ? unit : unit.title;
+    if (title && UNIT_POSE[title]) return UNIT_POSE[title];
+    return "lantern";
+  }
+
+  function poseForScreen(screen) {
+    screen = String(screen || "");
+    if (SCREEN_POSE[screen]) return SCREEN_POSE[screen];
+    return "sit";
+  }
+
   /* When a guest PNG is missing, swap back to the Great Horned Owl pose for this wrap. */
   function fallback(img) {
     var wrap;
@@ -155,7 +227,7 @@
     opts = attrsFromOpts(opts);
     guest = resolveGuest(opts.guest);
     gPose = guest ? guestPose(pose) : null;
-    /* Guests only ship sit/cheer/celebrate; wave/encourage stay Great Horned Owl. */
+    /* Guests only ship sit/cheer/celebrate; wave/encourage/extras stay Great Horned Owl. */
     if (guest && gPose) {
       cls =
         "owl-buddy reading-guest is-guest is-" +
@@ -211,9 +283,14 @@
 
   global.ReadingMascot = {
     POSES: POSES,
+    CORE_POSES: CORE_POSES,
+    EXTRA_POSES: EXTRA_POSES,
     GUEST_POSES: GUEST_POSES,
     GUESTS: GUESTS,
     GUEST_BEDS: GUEST_BEDS,
+    BED_POSE: BED_POSE,
+    UNIT_POSE: UNIT_POSE,
+    SCREEN_POSE: SCREEN_POSE,
     resolvePose: resolvePose,
     guestPose: guestPose,
     resolveGuest: resolveGuest,
@@ -221,6 +298,9 @@
     guestSrc: guestSrc,
     guestForBed: guestForBed,
     guestForUnit: guestForUnit,
+    poseForBed: poseForBed,
+    poseForUnit: poseForUnit,
+    poseForScreen: poseForScreen,
     fallback: fallback,
     art: art,
     wrap: wrap
