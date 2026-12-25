@@ -1157,7 +1157,7 @@ img.singing-guest {
   display: block;
   height: 100%;
   width: 100%;
-  border-radius: inherit;
+  border-radius: 0;
   background: linear-gradient(90deg, var(--maple), var(--amber));
   transform: scaleX(var(--fill-scale, 0));
   transform-origin: left center;

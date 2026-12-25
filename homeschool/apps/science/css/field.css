@@ -1773,7 +1773,6 @@ body.is-practice .mascot-retry .science-buddy {
   .science-buddy,
   .mascot-wrap,
   .start-pill,
-  .path-meter-fill,
   .lesson-art,
   .node-art,
   .card-art,
@@ -1784,6 +1783,11 @@ body.is-practice .mascot-retry .science-buddy {
     animation: none !important;
     transition: none !important;
     transform: none !important;
+  }
+  /* Keep scaleX(--fill-scale); transform:none would force a 100% full bar. */
+  .path-meter-fill {
+    animation: none !important;
+    transition: none !important;
   }
 }
 html[data-runner="1"] .baby-mode #main img.hero-plate,
