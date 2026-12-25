@@ -174,7 +174,7 @@
         html += '<div class="celebrate-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
           esc(r.unitProgress.total) + '" aria-valuenow="' + esc(r.unitProgress.done) +
           '" aria-label="Unit progress">';
-        html += '<span class="celebrate-meter-fill is-full" style="--fill:100%"></span>';
+        html += '<span class="celebrate-meter-fill is-full" style="--fill-scale:1"></span>';
         html += '<span class="celebrate-meter-label">' + esc(r.unitProgress.done) + " of " +
           esc(r.unitProgress.total) + " Silver+</span>";
         html += "</div>";
@@ -188,8 +188,8 @@
         html += '<div class="celebrate-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
           esc(r.unitProgress.total) + '" aria-valuenow="' + esc(r.unitProgress.done) +
           '" aria-label="Unit progress">';
-        html += '<span class="celebrate-meter-fill" style="--fill:' +
-          esc(r.unitProgress.pct) + '%"></span>';
+        html += '<span class="celebrate-meter-fill" style="--fill-scale:' +
+          esc((Number(r.unitProgress.pct) || 0) / 100) + '"></span>';
         html += '<span class="celebrate-meter-label">' + esc(r.unitProgress.done) + " of " +
           esc(r.unitProgress.total) + " Silver+</span>";
         html += "</div>";
@@ -644,9 +644,13 @@
       html += '<div class="path-meter" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
         esc(pathProg.total) + '" aria-valuenow="' + esc(pathProg.done) +
         '" aria-label="Snare Journey progress">';
-      html += '<span class="path-meter-fill" style="--fill:' + esc(pathProg.pct) + '%"></span>';
-      html += '<span class="path-meter-label">' + esc(pathProg.done) + " of " +
-        esc(pathProg.total) + " Silver+ · " + esc(pathProg.pct) + "%</span>";
+      html += '<span class="path-meter-fill" style="--fill-scale:' +
+        esc((Number(pathProg.pct) || 0) / 100) + '"></span>';
+      html += '<span class="path-meter-label">' +
+        (pathProg.endowed
+          ? ("Head start credited · " + esc(pathProg.done) + " of " + esc(pathProg.total) + " · try the pads")
+          : (esc(pathProg.done) + " of " + esc(pathProg.total) + " Silver+ · " + esc(pathProg.pct) + "%")) +
+        "</span>";
       html += "</div>";
     }
     if (!journey.introSeen) {
@@ -719,8 +723,14 @@
       var status = !unlocked ? "is-locked" : (done ? "is-done" : "is-open");
       if (unlocked && !done && activeUnitId === unit.id) status += " is-active";
       var pct = tally.total ? Math.round((tally.done / tally.total) * 100) : 0;
+      /* Endowed Progress on Unit 0 before the first Silver+. */
+      if (unit.id === 0 && unlocked && tally.done === 0 && tally.total) {
+        pct = Math.max(pct, 34);
+      }
       var gate = unlocked
-        ? (tally.done + " of " + tally.total + " Silver+ · " + esc(unit.blurb))
+        ? ((unit.id === 0 && tally.done === 0
+          ? "Start credited · "
+          : (tally.done + " of " + tally.total + " Silver+ · ")) + esc(unit.blurb))
         : esc(global.DrumJourney && global.DrumJourney.gateHint
           ? global.DrumJourney.gateHint(unit.id)
           : "Finish the unit before this");
@@ -743,7 +753,8 @@
         html += '<span class="node-progress" role="progressbar" aria-valuemin="0" aria-valuemax="' +
           tally.total + '" aria-valuenow="' + tally.done + '" aria-label="Unit ' + unit.id +
           ' progress">';
-        html += '<span class="node-progress-fill" style="--fill:' + pct + '%"></span>';
+        html += '<span class="node-progress-fill" style="--fill-scale:' +
+          (pct / 100) + '"></span>';
         html += "</span>";
       }
       html += '<span class="tier-row">';

@@ -637,10 +637,17 @@
       done += tally.done;
       total += tally.total;
     }
+    /* Endowed Progress: credit one free stamp before the first Silver+. */
+    var endowed = 0;
+    if (done === 0 && total > 0) {
+      endowed = 1;
+      done = 1;
+    }
     return {
       done: done,
       total: total,
-      pct: total ? Math.round((done / total) * 100) : 0
+      pct: total ? Math.round((done / total) * 100) : 0,
+      endowed: endowed
     };
   }
 

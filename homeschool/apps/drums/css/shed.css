@@ -112,11 +112,14 @@ html[data-runner] #app .app-bar { display: none; }
 #app .skip {
   position: absolute;
   left: 8px;
-  top: -48px;
+  top: -56px;
   z-index: 3;
   background: var(--worklight);
   color: var(--ink);
-  padding: 8px 12px;
+  padding: 12px 14px;
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
 }
 #app .skip:focus { top: 8px; }
 
@@ -227,7 +230,7 @@ html[data-runner] #app .app-bar { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   #app button {
-    transition: transform var(--fast) var(--ease), filter var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+    transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease);
   }
 }
 
@@ -1623,29 +1626,27 @@ html[data-runner] #app .sheet > .audio-status {
 #app .node-progress-fill {
   display: block;
   height: 100%;
-  width: var(--fill, 0%);
+  width: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--maple), var(--worklight, #d4a24a));
+  transform: scaleX(var(--fill-scale, 0));
   transform-origin: left center;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #app .node-progress-fill {
-    animation: path-fill var(--base) var(--ease) both;
+  #app .node-progress-fill,
+  #app .path-meter-fill,
+  #app .celebrate-meter-fill {
+    transition: transform var(--base) var(--ease);
   }
   #app .journey-node.is-active .node-badge {
     animation: active-pulse 0.9s var(--ease) 2;
   }
 }
 
-@keyframes path-fill {
-  from { width: 0; }
-  to { width: var(--fill, 0%); }
-}
-
 @keyframes active-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 oklch(0.72 0.12 85 / 0.0); }
-  50% { box-shadow: 0 0 0 6px oklch(0.72 0.12 85 / 0.28); }
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.92; }
 }
 
 #app .journey-node.is-locked .node-badge {
@@ -1850,18 +1851,15 @@ html[data-runner] #app .sheet > .audio-status {
 #app .path-meter-fill {
   display: block;
   height: 10px;
-  width: var(--fill, 0%);
+  width: 100%;
   max-width: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--maple), var(--worklight, #d4a24a));
   box-shadow: inset 0 0 0 1px oklch(0.45 0.08 70 / 0.2);
+  transform: scaleX(var(--fill-scale, 0));
+  transform-origin: left center;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  #app .path-meter-fill {
-    animation: path-fill var(--base) var(--ease) both;
-  }
-}
 
 #app .path-meter-label {
   font-size: 0.78rem;
@@ -2148,14 +2146,15 @@ html[data-runner] #app .sheet > .audio-status {
 #app .celebrate-meter-fill {
   display: block;
   height: 100%;
-  width: var(--fill, 0%);
+  width: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--maple), var(--perfect));
+  transform: scaleX(var(--fill-scale, 0));
+  transform-origin: left center;
 }
 
 #app .celebrate-meter-fill.is-full {
-  width: 100%;
-  --fill: 100%;
+  --fill-scale: 1;
 }
 
 #app .celebrate-meter-label {
@@ -2214,10 +2213,6 @@ html[data-runner] #app .sheet > .audio-status {
   #app .report[data-lesson-pass="1"] .celebrate-burst,
   #app .report[data-unit-complete="1"] .celebrate-burst {
     animation: burst-glow 0.9s var(--ease) both;
-  }
-  #app .report[data-lesson-pass="1"] .celebrate-meter-fill,
-  #app .report[data-unit-complete="1"] .celebrate-meter-fill {
-    animation: path-fill 0.85s var(--ease) both;
   }
   #app .report[data-unit-complete="1"] .celebrate-ribbon {
     animation: ribbon-sweep 1s var(--ease) both;
@@ -2283,8 +2278,8 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 @keyframes tier-glow {
-  from { filter: brightness(1.25); }
-  to { filter: none; }
+  from { transform: scale(0.94); opacity: 0.55; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 #app .report-head {
