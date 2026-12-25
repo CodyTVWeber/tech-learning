@@ -3,8 +3,8 @@
     "name": "Time-Travel Train",
     "id": "history"
   },
-  "vibe": "Lovable and enjoyable FIRST, then dressed as a chronicle archive on a time-traveler’s desk — parchment, indigo ink, brass, wax seals, scenic railway of eras. Duolingo-level delight with a transparent Badger mascot, winding S-curve map trail, compact map-HUD, and expressive still poses.",
-  "personality": "Warm playful Badger archive buddy. Charm and scenic journey lead; parchment desk styling follows. Icon-first stops, short titles, calm quiz screens while playing.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed as a chronicle archive on a time-traveler’s desk — parchment, indigo ink, brass, wax seals, scenic railway of eras. Duolingo-level delight with a transparent Elephant lead mascot, Badger as a supporting guest on early digs, winding S-curve map trail, compact map-HUD, and expressive still poses.",
+  "personality": "Warm playful Elephant archive guide with a Badger companion on digging/chronology stops. Charm and scenic journey lead; parchment desk styling follows. Icon-first stops, short titles, calm quiz screens while playing.",
   "tokens": {
     "palette": {
       "parchment": "#f2e4cc",
@@ -41,7 +41,7 @@
       "base": "300ms",
       "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
       "reduced": "honor prefers-reduced-motion",
-      "mascot": "static PNG poses only — never CSS bounce/wobble/float the Badger image"
+      "mascot": "static PNG poses only — never CSS bounce/wobble/float Elephant or Badger guest images"
     },
     "light": {
       "brass": "#b8893a"
@@ -52,8 +52,8 @@
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
     "targets": "Tap targets at least 56px (CTAs ≥44px ok when constrained); relative same-origin assets only; no CDN webfonts.",
-    "play": "Active quiz/timeline screens stay uncluttered — Badger stays off. Journey home is the scenic winding map with compact top HUD.",
-    "priority": "Warmth, charm, playful Badger, and Duolingo-level scenic map delight outrank a stiff archive look. Keep parchment/brass as the dressing, never as a damper."
+    "play": "Active quiz/timeline screens stay uncluttered — Elephant and Badger stay off. Journey home is the scenic winding map with compact top HUD. Elephant is the default guide; Badger guests early digs and mid-trail milestones.",
+    "priority": "Warmth, charm, playful Elephant (with Badger guest), and Duolingo-level scenic map delight outrank a stiff archive look. Keep parchment/brass as the dressing, never as a damper."
   },
   "avoid": [
     "kid-friendly or kid-tested claims",

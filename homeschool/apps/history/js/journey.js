@@ -6,7 +6,7 @@
     {
       id: 0,
       title: "All aboard",
-      blurb: "Meet the Badger · claim your first ticket",
+      blurb: "Meet the Elephant · claim your first ticket",
       landmark: "depot",
       stations: ["aboard"]
     },

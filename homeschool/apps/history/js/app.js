@@ -123,11 +123,23 @@
     return !!(state.band && state.band !== "baby");
   }
 
-  function mascotWrap(pose, extra) {
+  function mascotWrap(pose, extra, guest) {
     if (window.HSHistoryMascot && typeof HSHistoryMascot.wrap === "function") {
-      return HSHistoryMascot.wrap(pose, extra);
+      return HSHistoryMascot.wrap(pose, extra, guest || null);
     }
     return "";
+  }
+
+  function guestForUnit(unitId) {
+    if (window.HSHistoryMascot && typeof HSHistoryMascot.guestForUnit === "function") {
+      return HSHistoryMascot.guestForUnit(unitId);
+    }
+    return null;
+  }
+
+  function guestForStation(stationId) {
+    var unitId = unitIdForStation(stationId);
+    return unitId == null ? null : guestForUnit(unitId);
   }
 
   function loadJourney() {
@@ -615,8 +627,8 @@
     if (step <= 0) {
       body =
         mascotWrap("wave", "mascot-hero") +
-        '<p class="onboard-kicker">Hi, I’m the archive Badger</p>' +
-        '<p class="lede">Ride the era trail, punch tickets, and collect brass stamps.</p>' +
+        '<p class="onboard-kicker">Hi, I’m the archive Elephant</p>' +
+        '<p class="lede">Ride the era trail, punch tickets, and collect brass stamps. Watch for Badger on early digs.</p>' +
         '<button type="button" class="brass-btn touch" id="onboard-next" data-act="onboard-next">Continue</button>';
     } else if (step === 1) {
       body =
@@ -670,8 +682,10 @@
         var cls = "journey-node " + side + " is-" + info.state + (finale ? " is-finale" : "");
         var act = info.state === "locked" ? "lesson-gate" : (item.synthetic ? "aboard" : "pick-station");
         var perch = "";
+        var perchGuest = guestForUnit(unit.id);
         if (idx % 4 === 1 || idx % 4 === 2) {
-          perch = '<div class="bend-mascot" aria-hidden="true">' + mascotWrap(info.done ? "sit" : "wave") + "</div>";
+          perch = '<div class="bend-mascot" aria-hidden="true">' +
+            mascotWrap(info.done ? "sit" : "wave", "", perchGuest) + "</div>";
         }
         return (
           '<li class="' + cls + '" data-state="' + info.state + '" data-id="' + esc(item.id) + '" data-unit="' + unit.id + '">' +
@@ -803,11 +817,14 @@
         if (u.id === info.unitFinished) unit = u;
       });
     }
+    var guest = null;
+    if (unitDone && info.unitFinished != null) guest = guestForUnit(info.unitFinished);
+    else if (info.stationId) guest = guestForStation(info.stationId);
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main clear-stage">' +
           '<section class="sheet celebrate" id="lesson-clear">' +
-            mascotWrap(pose, "mascot-hero") +
+            mascotWrap(pose, "mascot-hero", guest) +
             "<h1>" + title + "</h1>" +
             "<p>" + esc(info.title || "Stamp earned") +
               (unit ? " · " + esc(unit.title) : "") + "</p>" +
@@ -822,13 +839,14 @@
 
   function retryView() {
     var info = state.retryInfo || {};
+    var guest = info.stationId ? guestForStation(info.stationId) : null;
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main retry-stage">' +
           '<section class="sheet" id="retry-card">' +
-            mascotWrap("encourage", "mascot-hero") +
+            mascotWrap("encourage", "mascot-hero", guest) +
             "<h1>Try that ticket again</h1>" +
-            "<p>" + esc(info.text || "The Badger thinks another pass will punch the ticket.") + "</p>" +
+            "<p>" + esc(info.text || "The Elephant thinks another pass will punch the ticket.") + "</p>" +
             '<button type="button" class="brass-btn touch" data-act="' + esc(info.act || "quiz") + '">Try again</button>' +
             '<button type="button" class="brass-btn secondary touch" data-act="hub">Back to the map</button>' +
           "</section>" +

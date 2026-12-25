@@ -6,7 +6,7 @@ Documentary-style pictures generated for this app (station, tickets, stamp album
 
 ## Mascot
 
-Transparent Badger archive-buddy poses (`sit`, `wave`, `cheer`, `celebrate`, `encourage`) drawn for this app as still PNGs. Pose files swap; the images are not CSS-animated. No learner photos.
+Transparent Elephant archive-guide poses (`sit`, `wave`, `cheer`, `celebrate`, `encourage`) drawn for this app as still PNGs. Supporting Badger companion poses live under `assets/mascot/guests/badger/`. Pose and guest files swap; the images are not CSS-animated. No learner photos.
 
 ## Text
 

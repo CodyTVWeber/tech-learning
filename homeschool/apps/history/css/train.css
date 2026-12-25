@@ -1151,7 +1151,7 @@ html[data-runner] .fold > summary {
   }
 }
 
-/* --- Duolingo-style Journey, Badger mascot, onboarding, map HUD --- */
+/* --- Duolingo-style Journey, Elephant mascot + Badger guest, onboarding, map HUD --- */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1167,7 +1167,7 @@ html[data-runner] .fold > summary {
   margin: 8px 0;
 }
 
-.badger-buddy {
+.history-buddy {
   display: block;
   width: 132px;
   height: 132px;
@@ -1178,7 +1178,7 @@ html[data-runner] .fold > summary {
   transform: none !important;
 }
 
-.mascot-hero .badger-buddy {
+.mascot-hero .history-buddy {
   width: 168px;
   height: 168px;
 }
@@ -1334,7 +1334,7 @@ html[data-runner] .fold > summary {
   pointer-events: none;
 }
 
-.journey-mascot .badger-buddy {
+.journey-mascot .history-buddy {
   width: 96px;
   height: 96px;
 }
@@ -1523,7 +1523,7 @@ html[data-runner] .fold > summary {
 .journey-node.is-right .bend-mascot { left: 8%; }
 .journey-node.is-mid .bend-mascot { right: 4%; }
 
-.bend-mascot .badger-buddy {
+.bend-mascot .history-buddy {
   width: 64px;
   height: 64px;
 }
@@ -1561,7 +1561,7 @@ html[data-runner] .fold > summary {
 .hist-meta { color: var(--ink-soft); font-size: 0.82rem; }
 
 .quiz-card .mascot-wrap,
-.quiz-card .badger-buddy,
+.quiz-card .history-buddy,
 .timeline-row .mascot-wrap {
   display: none !important;
 }

@@ -121,8 +121,9 @@ test("standalone history shows a band picker, then the desk on a phone", async (
 
   await page.locator('[data-band="early"]').click();
   await expect(page.locator("#onboard")).toBeVisible();
-  await expect(page.locator(".badger-buddy.is-wave")).toBeVisible();
-  await expect(page.locator(".badger-buddy.is-wave")).toHaveAttribute("src", /assets\/mascot\/wave\.png/);
+  await expect(page.locator(".history-buddy.is-wave.is-elephant")).toBeVisible();
+  await expect(page.locator(".history-buddy.is-wave.is-elephant")).toHaveAttribute("src", /assets\/mascot\/wave\.png/);
+  await expect(page.locator(".history-buddy.is-wave.is-elephant")).toHaveAttribute("alt", /Elephant/i);
   await skipOnboardIfPresent(page);
   await expect(page.locator("#journey")).toBeVisible();
   await expect(page.locator(".journey-path")).toBeVisible();
@@ -140,8 +141,10 @@ test("standalone history shows a band picker, then the desk on a phone", async (
   await minTarget(page, "#journey-history");
   await noClip(page, ".station-stop");
   await noHorizontalOverflow(page);
-  const mascotAnim = await page.locator(".badger-buddy").first().evaluate((el) => getComputedStyle(el).animationName);
+  const mascotAnim = await page.locator(".history-buddy").first().evaluate((el) => getComputedStyle(el).animationName);
   expect(mascotAnim === "none" || mascotAnim === "").toBeTruthy();
+  await expect(page.locator('.bend-mascot .history-buddy.is-badger').first()).toBeVisible();
+  await expect(page.locator('.bend-mascot .history-buddy.is-badger').first()).toHaveAttribute("src", /assets\/mascot\/guests\/badger\//);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/history-r3-mobile.png" });
   await page.screenshot({ path: "/opt/cursor/artifacts/history-mobile-390x844.png", fullPage: true });
@@ -158,7 +161,8 @@ test("desktop desk keeps the railway on screen", async ({ page }) => {
   await expect(page.locator(".journey-path")).toBeVisible();
   await expect(page.locator(".unit-wind").first()).toBeVisible();
   await expect(page.locator(".station-stop").first()).toBeVisible();
-  await expect(page.locator(".journey-mascot .badger-buddy")).toBeVisible();
+  await expect(page.locator(".journey-mascot .history-buddy.is-elephant")).toBeVisible();
+  await expect(page.locator(".journey-mascot .history-buddy.is-elephant")).toHaveAttribute("src", /assets\/mascot\/(?:sit|wave)\.png/);
   const cols = await page.locator(".photo-row").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
   await minTarget(page, ".topbar-tools .icon-btn");
@@ -227,7 +231,7 @@ test("query params open a week station and the presidents car", async ({ page })
   await skipOnboardIfPresent(page);
   await page.locator("details.fold[data-fold='cars']").locator("summary").click();
   await page.getByRole("button", { name: "Presidents car" }).click();
-  await expect(page.locator(".badger-buddy")).toHaveCount(0);
+  await expect(page.locator(".history-buddy")).toHaveCount(0);
   await expect(page.locator("#main")).toContainText(/of 47/);
   await expect(page.locator("#main")).toContainText(/president number|What number was/);
   await expect(page.locator(".choice")).toHaveCount(3);
