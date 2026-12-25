@@ -1724,7 +1724,7 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   }
 }
 
-/* --- Lovable Journey map, Octopus lead + Beaver guest (static poses), tactile CTAs --- */
+/* --- Lovable Journey map, Octopus lead + guest companions (static poses), tactile CTAs --- */
 .voyage {
   --radius: 14px;
   --radius-cta: 16px;

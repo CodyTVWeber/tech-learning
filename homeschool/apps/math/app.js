@@ -63,7 +63,7 @@
     const d = new Date();
     return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
   }
-  /* Octopus is the lead guide; Beaver is an optional guest companion. */
+  /* Octopus is the lead guide; Beaver, Honeybee, and Nautilus are optional guests. */
   function buddy(pose, extra, character) {
     if (window.MathMascot && MathMascot.wrap) return MathMascot.wrap(pose, extra, character);
     return "";

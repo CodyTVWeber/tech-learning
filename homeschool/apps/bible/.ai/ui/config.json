@@ -3,8 +3,8 @@
     "name": "Shepherd\u2019s Hillside",
     "id": "bible"
   },
-  "vibe": "Lovable and enjoyable FIRST, then dressed as an illuminated scripture desk on a shepherd\u2019s hillside \u2014 ivory vellum, cedar and olive wood, gold leaf, lantern light. Duolingo-level delight with a transparent Golden Lion mascot, winding scenic map path, chunky tactile buttons, and expressive celebrations. Hillside warmth never goes stiff, muted, or overly serious.",
-  "personality": "Warm playful Golden Lion hillside buddy. Charm, cheer, and delight lead; illuminated-desk styling follows. Icon-first journey map, short titles, quiet study screens while playing.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed as an illuminated scripture desk on a shepherd\u2019s hillside \u2014 ivory vellum, cedar and olive wood, gold leaf, lantern light. Duolingo-level delight with a transparent Golden Lion mascot (Lamb, Donkey, and Dove guests on fitting units), winding scenic map path, chunky tactile buttons, and expressive celebrations. Hillside warmth never goes stiff, muted, or overly serious.",
+  "personality": "Warm playful Golden Lion hillside buddy with Lamb on memory pasture, Donkey on story path, and Dove on heart qualities. Charm, cheer, and delight lead; illuminated-desk styling follows. Icon-first journey map, short titles, quiet study screens while playing.",
   "tokens": {
     "palette": {
       "vellum": "#f4ead6",
@@ -49,7 +49,7 @@
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
     "targets": "Tap targets at least 56px for primary nav; action buttons at least 44px; relative same-origin assets only; no CDN webfonts.",
-    "play": "Active study and quiz screens stay uncluttered; mascot stays off those screens. Journey is the scenic winding home map with a compact HUD. Hamburger keeps free-practice paths, history, and band change.",
+    "play": "Active study and quiz screens stay uncluttered; Golden Lion and guest companions stay off those screens. Journey is the scenic winding home map with a compact HUD. Hamburger keeps free-practice paths, history, and band change.",
     "priority": "Warmth, charm, playful Golden Lion, and Duolingo-level delight outrank a stiff or muted desk look. Keep the hillside vibe as the dressing, never as a damper."
   },
   "avoid": [
