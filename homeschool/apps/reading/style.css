@@ -1776,6 +1776,13 @@ html[data-runner] .book {
   height: 72px;
 }
 
+.mascot-wrap,
+.journey-mascot,
+.owl-perch {
+  animation: none !important;
+  transition: none !important;
+}
+
 .mascot-wrap {
   display: flex;
   justify-content: center;
@@ -1792,7 +1799,8 @@ html[data-runner] .book {
   object-position: center bottom;
   background: transparent;
   animation: none !important;
-  transform: none;
+  transition: none !important;
+  transform: none !important;
 }
 
 .mascot-wrap,
@@ -1803,6 +1811,8 @@ html[data-runner] .book {
 .owl-buddy.is-celebrate,
 .owl-buddy.is-encourage {
   animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 .mascot-hero .owl-buddy,

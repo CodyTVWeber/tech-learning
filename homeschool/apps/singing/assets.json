@@ -5,6 +5,7 @@
     "index.html",
     "../../kit/pwa-install.css",
     "../../kit/pwa-install.js",
+    "manifest.webmanifest",
     "css/loft.css",
     "js/data.js",
     "js/mascot.js",
@@ -34,6 +35,11 @@
     "assets/mascot/wave.png",
     "assets/mascot/cheer.png",
     "assets/mascot/celebrate.png",
-    "assets/mascot/encourage.png"
+    "assets/mascot/encourage.png",
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "icons/maskable-192.png",
+    "icons/maskable-512.png",
+    "icons/apple-touch-icon.png"
   ]
 }

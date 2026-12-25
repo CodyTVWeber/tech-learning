@@ -1160,6 +1160,13 @@ html[data-runner] .fold > summary {
   clip: rect(0 0 0 0);
 }
 
+.mascot-wrap,
+.journey-mascot,
+.bend-mascot {
+  animation: none !important;
+  transition: none !important;
+}
+
 .mascot-wrap {
   display: flex;
   justify-content: center;
@@ -1175,6 +1182,7 @@ html[data-runner] .fold > summary {
   object-position: center bottom;
   background: transparent;
   animation: none !important;
+  transition: none !important;
   transform: none !important;
 }
 

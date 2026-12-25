@@ -4,12 +4,13 @@
   "shortTitle": "Movement",
   "theme": "circus parade",
   "subject": "movement",
-  "version": 8,
-  "cache": "hs-movement-v12",
+  "version": "9",
+  "cache": "hs-movement-v13",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
     "../../kit/pwa-install.js",
+    "manifest.webmanifest",
     "styles.css",
     "content.js",
     "audio.js",
@@ -89,6 +90,11 @@
     "images/poses/box-step.svg",
     "images/poses/shoulder-rolls.svg",
     "images/poses/ankle-circles.svg",
-    "images/poses/count-in.svg"
+    "images/poses/count-in.svg",
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "icons/maskable-192.png",
+    "icons/maskable-512.png",
+    "icons/apple-touch-icon.png"
   ]
 }
