@@ -3,52 +3,83 @@
     "name": "Time-Travel Train",
     "id": "history"
   },
-  "vibe": "Chronicle archive on a time-traveler\u2019s desk \u2014 parchment, indigo ink, brass, wax seals, railway of eras.",
-  "personality": "Archivist conductor; tickets and brass stamps, not a theme-park train.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed as a chronicle archive on a time-traveler’s desk — parchment, indigo ink, brass, wax seals, scenic railway of eras. Duolingo-level delight with a transparent Elephant lead mascot, Badger as a supporting guest on early digs, winding S-curve map trail, compact map-HUD, and expressive still poses.",
+  "personality": "Warm playful Elephant archive guide with a Badger companion on digging/chronology stops. Charm and scenic journey lead; parchment desk styling follows. Icon-first stops, short titles, calm quiz screens while playing.",
   "tokens": {
     "palette": {
       "parchment": "#f2e4cc",
       "desk": "#4a3426",
       "indigo": "#243056",
+      "indigoDeep": "#1a2240",
       "brass": "#b8893a",
+      "brassLit": "#d4a85a",
       "seal": "#8c2e32",
       "ink": "#1c2438",
-      "cream": "#f3ead6"
+      "cream": "#f3ead6",
+      "page": "#f6ead4"
     },
     "surfaces": {
       "desk": "var(--desk)",
-      "page": "var(--parchment)"
+      "page": "var(--parchment)",
+      "path": "var(--cream)"
     },
     "accent": "#b8893a",
     "typography": {
       "display": "Palatino, Georgia, serif",
       "body": "system-ui, sans-serif"
     },
-    "radius": 8,
+    "radius": {
+      "inner": 14,
+      "panel": 16,
+      "node": 999
+    },
     "elevation": {
-      "desk": "walnut desk with parchment sheets"
+      "desk": "walnut desk with parchment sheets; chunky brass pressables on cream path stones"
     },
     "motion": {
       "fast": "150ms",
-      "base": "300ms"
+      "base": "300ms",
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "reduced": "honor prefers-reduced-motion",
+      "mascot": "static PNG poses only — never CSS bounce/wobble/float Elephant or Badger guest images"
     },
     "light": {
       "brass": "#b8893a"
-    }
+    },
+    "priority": "Lovable and enjoyable FIRST, then chronicle-archive colors and styling"
   },
   "chrome": {
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
-    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+    "targets": "Tap targets at least 56px (CTAs ≥44px ok when constrained); relative same-origin assets only; no CDN webfonts.",
+    "play": "Active quiz/timeline screens stay uncluttered — Elephant and Badger stay off. Journey home is the scenic winding map with compact top HUD. Elephant is the default guide; Badger guests early digs and mid-trail milestones.",
+    "priority": "Warmth, charm, playful Elephant (with Badger guest), and Duolingo-level scenic map delight outrank a stiff archive look. Keep parchment/brass as the dressing, never as a damper."
   },
   "avoid": [
     "kid-friendly or kid-tested claims",
     "grade labels (K, 1st, upper elementary)",
     "duplicate mute or second header in the runner",
     "CDN, analytics, webfonts, or runtime network calls",
+    "Duolingo green or owl IP",
     "purple-on-white generic AI theme",
     "bolted-on modal chrome that fights kit nav",
     "Classical Conversations copyrighted recitation text",
-    "sky-stripe balloon atlas look"
+    "sky-stripe balloon atlas look",
+    "CSS bouncing/wobbling/floating animations on mascot PNG images",
+    "mascot chrome covering active quiz or timeline play",
+    "text-heavy stacked menus instead of the scenic winding map",
+    "full-width boxy edge-to-edge CTA slabs",
+    "stiff or overly serious archive chrome that dampens warmth, charm, or delight",
+    "letting desk styling outrank lovable, enjoyable play"
+  ],
+  "critics": [
+    "era",
+    "anti-ai-slop",
+    "lovability",
+    "motion",
+    "journey-progress",
+    "peak-end",
+    "audio-craft",
+    "progressive-learning"
   ]
 }

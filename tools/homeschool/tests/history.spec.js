@@ -47,6 +47,15 @@ async function minTarget(page, selector) {
   return box;
 }
 
+async function skipOnboardIfPresent(page) {
+  await page.locator("#onboard-skip, #journey, .picture-ticket, .hot, .fact-card").first().waitFor({ timeout: 15000 });
+  const skip = page.locator("#onboard-skip");
+  if (await skip.isVisible()) {
+    await skip.click();
+    await expect(page.locator("#journey")).toBeVisible();
+  }
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     try {
@@ -111,9 +120,17 @@ test("standalone history shows a band picker, then the desk on a phone", async (
   await noHorizontalOverflow(page);
 
   await page.locator('[data-band="early"]').click();
-  await expect(page.locator("h1.board-title")).toContainText("Railway of American eras");
+  await expect(page.locator("#onboard")).toBeVisible();
+  await expect(page.locator(".history-buddy.is-wave.is-elephant")).toBeVisible();
+  await expect(page.locator(".history-buddy.is-wave.is-elephant")).toHaveAttribute("src", /assets\/mascot\/wave\.png/);
+  await expect(page.locator(".history-buddy.is-wave.is-elephant")).toHaveAttribute("alt", /Elephant/i);
+  await skipOnboardIfPresent(page);
+  await expect(page.locator("#journey")).toBeVisible();
+  await expect(page.locator(".journey-path")).toBeVisible();
+  await expect(page.locator("#map-hud")).toBeVisible();
+  await expect(page.locator("#journey-history")).toBeVisible();
+  await expect(page.locator(".station-stop").first()).toBeVisible();
   await expect(page.locator(".station-stop .sign").first()).toBeVisible();
-  await expect(page.locator(".hero svg")).toBeVisible();
   await expect(page.locator(".untested-banner")).toBeHidden();
   await expect(page.locator("#desk-menu-btn")).toBeVisible();
   await expect(page.locator("#desk-menu")).toBeHidden();
@@ -121,10 +138,13 @@ test("standalone history shows a band picker, then the desk on a phone", async (
   await expect(page.getByText("More cars")).toBeVisible();
   await minTarget(page, ".station-stop");
   await minTarget(page, "#desk-menu-btn");
-  const sign = await page.locator(".station-stop .sign").first().boundingBox();
-  expect(sign.height).toBeGreaterThanOrEqual(56);
-  await noClip(page, ".station-stop .sign");
+  await minTarget(page, "#journey-history");
+  await noClip(page, ".station-stop");
   await noHorizontalOverflow(page);
+  const mascotAnim = await page.locator(".history-buddy").first().evaluate((el) => getComputedStyle(el).animationName);
+  expect(mascotAnim === "none" || mascotAnim === "").toBeTruthy();
+  await expect(page.locator('.bend-mascot .history-buddy.is-badger').first()).toBeVisible();
+  await expect(page.locator('.bend-mascot .history-buddy.is-badger').first()).toHaveAttribute("src", /assets\/mascot\/guests\/badger\//);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/history-r3-mobile.png" });
   await page.screenshot({ path: "/opt/cursor/artifacts/history-mobile-390x844.png", fullPage: true });
@@ -136,9 +156,13 @@ test("desktop desk keeps the railway on screen", async ({ page }) => {
   onErrors(page, errors);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(BASE + "apps/history/index.html?band=early", { waitUntil: "load" });
-  await expect(page.locator(".track-wrap")).toBeVisible();
+  await skipOnboardIfPresent(page);
+  await expect(page.locator("#journey")).toBeVisible();
+  await expect(page.locator(".journey-path")).toBeVisible();
+  await expect(page.locator(".unit-wind").first()).toBeVisible();
   await expect(page.locator(".station-stop").first()).toBeVisible();
-  await expect(page.locator(".hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
+  await expect(page.locator(".journey-mascot .history-buddy.is-elephant")).toBeVisible();
+  await expect(page.locator(".journey-mascot .history-buddy.is-elephant")).toHaveAttribute("src", /assets\/mascot\/(?:sit|wave)\.png/);
   const cols = await page.locator(".photo-row").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
   await minTarget(page, ".topbar-tools .icon-btn");
@@ -147,50 +171,27 @@ test("desktop desk keeps the railway on screen", async ({ page }) => {
   await expect(page.locator(".enamel")).toHaveCount(0);
   await expect(page.locator(".untested-banner")).toBeHidden();
   const deskCraft = await page.evaluate(() => {
-    const cap = document.querySelector(".hero figcaption");
     const btn = document.querySelector(".topbar-tools .icon-btn");
     const brass = document.querySelector(".brass-btn");
-    const sign = document.querySelector(".station-stop .sign");
-    const wrap = document.querySelector(".track-wrap");
-    const svg = document.querySelector(".hero svg");
-    const csCap = cap ? getComputedStyle(cap) : null;
+    const node = document.querySelector(".journey-node .node-badge");
     const csBtn = btn ? getComputedStyle(btn) : null;
     const csBrass = brass ? getComputedStyle(brass) : null;
-    const csSign = sign ? getComputedStyle(sign) : null;
-    const fade = wrap ? getComputedStyle(wrap, "::after") : null;
+    const csNode = node ? getComputedStyle(node) : null;
     return {
-      capPos: csCap && csCap.position,
-      capPad: csCap && parseFloat(csCap.paddingLeft),
-      capFont: csCap && csCap.fontFamily,
-      capStyle: csCap && csCap.fontStyle,
       btnImage: csBtn && csBtn.backgroundImage,
       btnBg: csBtn && csBtn.backgroundColor,
       brassImage: csBrass && csBrass.backgroundImage,
-      brassShadow: csBrass && csBrass.boxShadow,
-      signShadow: csSign && csSign.boxShadow,
-      fadeWidth: fade ? parseFloat(fade.width) : 0,
-      fadeImage: fade ? fade.backgroundImage : "",
-      fadeEvents: fade ? fade.pointerEvents : "",
-      filters: svg ? svg.querySelectorAll("filter").length : 0,
-      shadows: svg ? svg.querySelectorAll("feDropShadow").length : 0,
+      brassRadius: csBrass && parseFloat(csBrass.borderRadius),
+      brassWidth: brass ? brass.getBoundingClientRect().width : 0,
+      nodeRadius: csNode && csNode.borderRadius,
     };
   });
-  expect(deskCraft.capPos).toBe("static");
-  expect(deskCraft.capPad).toBeGreaterThanOrEqual(16);
-  expect(deskCraft.capFont).toMatch(/Palatino|Iowan|Book Antiqua|Georgia/i);
-  expect(deskCraft.capStyle).toBe("italic");
   expect(deskCraft.btnImage).toBe("none");
   expect(deskCraft.btnBg).toMatch(/rgba?\(0, 0, 0, 0\)|transparent/);
   expect(deskCraft.brassImage).toBe("none");
-  expect(deskCraft.brassShadow).toBe("none");
-  expect(String(deskCraft.signShadow)).not.toMatch(/2[0-9]px|3[0-9]px|40px/);
-  expect(deskCraft.fadeWidth).toBeGreaterThanOrEqual(56);
-  expect(deskCraft.fadeImage).toMatch(/gradient/i);
-  expect(deskCraft.fadeEvents).toBe("none");
-  expect(deskCraft.filters).toBeGreaterThanOrEqual(1);
-  expect(deskCraft.shadows).toBeGreaterThanOrEqual(1);
-  await expect(page.locator(".track-end")).toHaveCount(1);
-  await noClip(page, ".hero figcaption");
+  expect(deskCraft.brassRadius).toBeGreaterThanOrEqual(14);
+  expect(deskCraft.brassWidth).toBeLessThanOrEqual(280);
+  expect(String(deskCraft.nodeRadius)).toMatch(/50%|999/);
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/history-r3-desktop.png" });
@@ -207,8 +208,10 @@ test("runner hides the desk chrome and kit mute reports quiet", async ({ page })
   await expect(page.locator("header.topbar")).toBeHidden();
   await expect(page.locator(".untested-banner")).toBeHidden();
   await expect(page.locator(".hs-banner")).toContainText(/Untested, awaiting parent test/);
+  await skipOnboardIfPresent(page);
+  await expect(page.locator("#journey")).toBeVisible();
   await expect(page.locator(".station-stop .sign").first()).toBeVisible();
-  await expect(page.locator(".hero")).toBeHidden();
+  await expect(page.locator(".hero")).toHaveCount(0);
   await noHorizontalOverflow(page);
   await clickKitMuteExpectQuiet(page);
   expect(errors).toEqual([]);
@@ -225,8 +228,10 @@ test("query params open a week station and the presidents car", async ({ page })
   await noHorizontalOverflow(page);
 
   await page.goto(BASE + "apps/history/index.html?band=upper", { waitUntil: "load" });
+  await skipOnboardIfPresent(page);
   await page.locator("details.fold[data-fold='cars']").locator("summary").click();
   await page.getByRole("button", { name: "Presidents car" }).click();
+  await expect(page.locator(".history-buddy")).toHaveCount(0);
   await expect(page.locator("#main")).toContainText(/of 47/);
   await expect(page.locator("#main")).toContainText(/president number|What number was/);
   await expect(page.locator(".choice")).toHaveCount(3);
@@ -239,6 +244,7 @@ test("390 hamburger folds desk tools without clipping or horizontal scroll", asy
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/history/index.html?band=early", { waitUntil: "load" });
+  await skipOnboardIfPresent(page);
 
   const menuBtn = page.locator("#desk-menu-btn");
   const menu = page.locator("#desk-menu");

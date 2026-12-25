@@ -3,7 +3,7 @@
   "title": "Time-Travel Train",
   "shortTitle": "History",
   "theme": "time-travel train \u00b7 chronicle archive desk",
-  "version": "6",
+  "version": "12",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -14,6 +14,8 @@
     "js/content-stations.js",
     "js/content-quizzes.js",
     "js/content-extra.js",
+    "js/journey.js",
+    "js/mascot.js",
     "js/app.js",
     "sw.js",
     "assets.json",
@@ -24,6 +26,16 @@
     "images/wheels-steam.jpg",
     "images/lantern.jpg",
     "images/sailing-ship.jpg",
-    "images/civic-hall.jpg"
+    "images/civic-hall.jpg",
+    "assets/mascot/sit.png",
+    "assets/mascot/wave.png",
+    "assets/mascot/cheer.png",
+    "assets/mascot/celebrate.png",
+    "assets/mascot/encourage.png",
+    "assets/mascot/guests/badger/sit.png",
+    "assets/mascot/guests/badger/wave.png",
+    "assets/mascot/guests/badger/cheer.png",
+    "assets/mascot/guests/badger/celebrate.png",
+    "assets/mascot/guests/badger/encourage.png"
   ]
 }

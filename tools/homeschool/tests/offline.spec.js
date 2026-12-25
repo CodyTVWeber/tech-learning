@@ -216,9 +216,12 @@ test("geography pin drop lands on its state seat", async ({ page }) => {
 
 test("history and geography fit a 412px screen and keep 56px controls", async ({ page }) => {
   await page.goto(BASE + "Bella/play.html?app=history&band=early", { waitUntil: "load" });
-  await expect(page.locator(".station-stop .sign").first()).toBeVisible();
-  const sign = await page.locator(".station-stop .sign").first().boundingBox();
-  expect(sign.height).toBeGreaterThanOrEqual(56);
+  await page.locator("#onboard-skip, .station-stop").first().waitFor({ timeout: 15000 });
+  if (await page.locator("#onboard-skip").isVisible()) await page.locator("#onboard-skip").click();
+  await expect(page.locator(".station-stop").first()).toBeVisible();
+  const stop = await page.locator(".station-stop").first().boundingBox();
+  expect(stop.height).toBeGreaterThanOrEqual(56);
+  expect(stop.width).toBeGreaterThanOrEqual(56);
   await fitsViewport(page);
 
   await page.goto(BASE + "apps/history/?band=early", { waitUntil: "load" });
@@ -270,6 +273,8 @@ test("upper geography drills all 50 capitals and history presidents use the full
   await page.locator(".choice").first().click();
 
   await page.goto(BASE + "Joey/play.html?app=history&band=upper", { waitUntil: "load" });
+  await page.locator("#onboard-skip, #journey").first().waitFor({ timeout: 15000 });
+  if (await page.locator("#onboard-skip").isVisible()) await page.locator("#onboard-skip").click();
   await page.getByRole("button", { name: "Presidents car" }).click();
   await expect(page.locator("#main")).toContainText(/of 47/);
   await expect(page.locator("#main")).toContainText(/president number|What number was/);
