@@ -20,9 +20,9 @@
       '<ellipse class="buddy-eye buddy-eye-r" cx="96" cy="74" rx="7" ry="8" fill="#1b2a4a"/>' +
       '<circle cx="66" cy="72" r="2.2" fill="#fbf6ea"/>' +
       '<circle cx="98" cy="72" r="2.2" fill="#fbf6ea"/>' +
-      '<path class="buddy-mouth" d="M68 90 Q80 100 92 90" fill="none" stroke="#7a4318" stroke-width="3" stroke-linecap="round"/>' +
-      '<ellipse cx="54" cy="86" rx="6" ry="3.5" fill="#e8a090" opacity="0.7"/>' +
-      '<ellipse cx="106" cy="86" rx="6" ry="3.5" fill="#e8a090" opacity="0.7"/>' +
+      '<path class="buddy-mouth" d="M66 88 Q80 104 94 88" fill="none" stroke="#7a4318" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<ellipse cx="54" cy="86" rx="7" ry="4" fill="#f0a090" opacity="0.85"/>' +
+      '<ellipse cx="106" cy="86" rx="7" ry="4" fill="#f0a090" opacity="0.85"/>' +
       "</g>" +
       '<g class="buddy-arm buddy-arm-l">' +
       '<path d="M40 96 Q18 88 22 62" fill="none" stroke="#b57438" stroke-width="7" stroke-linecap="round"/>' +
