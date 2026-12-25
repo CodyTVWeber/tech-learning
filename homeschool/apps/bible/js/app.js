@@ -178,7 +178,8 @@
       pose: pose || "cheer",
       unit: !!opts.unit,
       progress: opts.progress || null,
-      guest: opts.guest || ""
+      guest: opts.guest || "",
+      lessonId: opts.lessonId || ""
     };
     const el = $("#celebrate");
     if (!el) return;
@@ -189,6 +190,12 @@
     const host = el.querySelector(".celebrate-mascot");
     /* Guests cheer/celebrate with the unit; retry encourage stays Golden Lion. */
     if (host) host.innerHTML = mascot(pose || "cheer", "", guestOpts(opts.retry ? "" : opts.guest));
+    const artHost = $("#celebrate-art");
+    if (artHost) {
+      const art = (!opts.retry && opts.lessonId) ? lessonArtImg(opts.lessonId, "lesson-clear-png", 96) : "";
+      artHost.innerHTML = art ? `<div class="lesson-clear-art">${art}</div>` : "";
+      artHost.hidden = !art;
+    }
     const meter = $("#celebrate-meter");
     const fill = $("#celebrate-meter-fill");
     const label = $("#celebrate-meter-label");
@@ -235,7 +242,12 @@
         result.unitFinished.title,
         "Savor it — then continue or pause.",
         "celebrate",
-        { unit: true, progress: progress, guest: guestForUnit(result.unitFinished.id) }
+        {
+          unit: true,
+          progress: progress,
+          guest: guestForUnit(result.unitFinished.id),
+          lessonId: item && item.id
+        }
       );
       return result;
     }
@@ -251,7 +263,8 @@
     }
     celebrateFlash("Lesson clear", sub, result.tier === "gold" ? "cheer" : "cheer", {
       progress: progress,
-      guest: guestForItem(item)
+      guest: guestForItem(item),
+      lessonId: item && item.id
     });
     return result;
   }
@@ -432,26 +445,64 @@
     </div>`;
   }
 
-  function nodeIcon(item, done, locked) {
-    if (locked) {
-      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="14" width="16" height="12" rx="2" fill="#8a8478"/><path d="M11 14 V11 a5 5 0 0 1 10 0 v3" fill="none" stroke="#5c584e" stroke-width="2.4"/></svg>';
+  /* Per-lesson transparent PNGs on the map and lesson headers. Still — no float/wobble. */
+  const LESSON_ART = {
+    "welcome-fold": 1,
+    "mem-gen1-1": 1, "mem-num6-24": 1, "mem-ps23-1": 1, "mem-ps100-1": 1,
+    "mem-gen1-3": 1, "mem-ps23-2": 1, "mem-ps56-3": 1, "mem-ex20-12": 1,
+    "mem-ps19-1": 1, "mem-gen1-27": 1, "mem-deut6-5": 1, "mem-josh1-9": 1,
+    "mem-1sam16-7": 1,
+    "story-creation": 1, "story-birth": 1, "story-lost-sheep": 1, "story-noah": 1,
+    "story-exodus": 1, "story-david-goliath": 1, "story-jonah": 1, "story-storm": 1,
+    "story-abraham": 1, "story-joseph": 1, "story-moses": 1, "story-joshua": 1,
+    "story-samuel": 1, "story-fall": 1, "story-isaac": 1, "story-jacob": 1,
+    "book-genesis": 1, "book-psalms": 1, "book-matthew": 1, "book-exodus": 1,
+    "book-leviticus": 1, "book-numbers": 1, "book-deuteronomy": 1, "book-quiz": 1,
+    "book-proverbs": 1, "book-mark": 1, "book-john": 1, "book-1-samuel": 1,
+    "book-1-chronicles": 1, "book-esther": 1, "book-2-kings": 1, "book-isaiah": 1,
+    "book-nahum": 1, "book-romans": 1, "book-titus": 1,
+    "qual-love": 1, "qual-joy": 1, "qual-peace": 1, "qual-kindness": 1,
+    "qual-gratitude": 1, "qual-obedience": 1, "qual-patience": 1, "qual-goodness": 1,
+    "qual-gentleness": 1, "qual-courage": 1, "qual-faith": 1
+  };
+
+  function lessonArtSrc(id) {
+    if (!id || !LESSON_ART[String(id)]) return "";
+    return url("assets/lessons/" + encodeURIComponent(String(id)) + ".png");
+  }
+
+  function lessonArtImg(id, extraClass, size) {
+    const src = lessonArtSrc(id);
+    if (!src) return "";
+    const dim = size || 72;
+    return `<img class="lesson-art${extraClass ? " " + extraClass : ""}" src="${src}" alt="" width="${dim}" height="${dim}" decoding="async" draggable="false">`;
+  }
+
+  function nodeCheckMark() {
+    return `<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+
+  function nodeLockMark() {
+    return `<svg class="node-lock" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="8" y="14" width="16" height="12" rx="2" fill="#8a8478"/><path d="M11 14 V11 a5 5 0 0 1 10 0 v3" fill="none" stroke="#5c584e" stroke-width="2.4"/></svg>`;
+  }
+
+  function nodeBadgeHtml(item, done, locked) {
+    const state = locked ? "locked" : (done ? "done" : "open");
+    const art = lessonArtImg(item && item.id, "node-art", 56);
+    if (!art) {
+      if (state === "locked") return `<span class="node-badge is-locked">${nodeLockMark()}</span>`;
+      return `<span class="node-badge">${state === "done" ? nodeCheckMark() : "·"}</span>`;
     }
-    if (item.unitFinale || item.kind === "bookquiz") {
-      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 6 h12 v6 a6 6 0 0 1 -12 0 z" fill="#c4a056"/><rect x="14" y="18" width="4" height="5" fill="#4a3424"/><rect x="10" y="23" width="12" height="3" rx="1" fill="#3f4a32"/></svg>';
-    }
-    if (done) {
-      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10" fill="#c4a056"/><path d="M11 16 l3 3 7-7" fill="none" stroke="#2a2318" stroke-width="2.4" stroke-linecap="round"/></svg>';
-    }
-    if (item.kind === "memory") {
-      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="6" width="18" height="20" rx="2" fill="#f7f0e2" stroke="#c4a056" stroke-width="1.5"/><path d="M11 12 h10 M11 16 h8 M11 20 h9" stroke="#4a3424" stroke-width="1.4"/></svg>';
-    }
-    if (item.kind === "stories") {
-      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24 Q16 8 26 24" fill="none" stroke="#c4a056" stroke-width="2.4"/><circle cx="22" cy="12" r="3" fill="#e6c07a"/></svg>';
-    }
-    if (item.kind === "character") {
-      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 6 l2 6 h6 l-5 4 2 6 -5-4 -5 4 2-6 -5-4 h6 z" fill="#c4a056"/></svg>';
-    }
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="20" rx="9" ry="6" fill="#f7f0e2"/><circle cx="16" cy="14" r="5" fill="#4a3424"/></svg>';
+    return `<span class="node-badge${state === "locked" ? " is-locked" : ""}${state === "done" ? " is-done" : ""}${item && item.unitFinale ? " is-finale" : ""}">${art}${state === "done" ? nodeCheckMark() : ""}${state === "locked" ? `<span class="node-lock-chip" aria-hidden="true">${nodeLockMark()}</span>` : ""}</span>`;
+  }
+
+  function lessonHeadHtml(lessonId, kicker, titleHtml, leadHtml) {
+    const art = lessonArtImg(lessonId, "lesson-head-art", 96);
+    return `<div class="lesson-head">${art}<div>${kicker ? `<p class="kicker folio-index">${kicker}</p>` : ""}${titleHtml || ""}${leadHtml || ""}</div></div>`;
+  }
+
+  function bookLessonId(name) {
+    return "book-" + String(name || "").toLowerCase().replace(/\s+/g, "-");
   }
 
   function openItem(item) {
@@ -463,7 +514,7 @@
         BibleJourney.writeInto(p, j);
         BibleJourney.markCleared(p, item);
       });
-      celebrateFlash("Welcome to the fold", "The hillside is ready.", "wave");
+      celebrateFlash("Welcome to the fold", "The hillside is ready.", "wave", { lessonId: "welcome-fold" });
       go("journey");
       return;
     }
@@ -593,7 +644,7 @@
           ${idx === 0 ? `<div class="journey-mascot perch">${mascot("encourage")}</div>` : ""}
           <button type="button" class="node-btn is-review" data-act="pick-node" data-id="${esc(item.id)}" data-unit="${item.unitId}" aria-label="Review ${esc(item.title)}">
             <span class="start-pill">REVIEW</span>
-            <span class="node-badge">${nodeIcon(item, true, false)}</span>
+            ${nodeBadgeHtml(item, true, false)}
             <span class="node-title">${esc(item.title)}</span>
           </button>
         </li>`;
@@ -628,7 +679,7 @@
           ${perch}
           <button type="button" class="node-btn" data-act="${locked ? "lesson-gate" : "pick-node"}" data-id="${esc(item.id)}" data-unit="${unit.id}" aria-label="${esc(item.title)}${locked ? ". Locked" : ""}">
             ${active ? '<span class="start-pill">START</span>' : ""}
-            <span class="node-badge">${nodeIcon(item, done, locked)}</span>
+            ${nodeBadgeHtml(item, done, locked)}
             <span class="node-title">${esc(item.title)}</span>
             <span class="node-state visually-hidden">${locked ? "Locked" : (done ? "Completed" : "In progress")}</span>
           </button>
@@ -810,7 +861,11 @@
     const choices = baby ? [] : distractors(word, list, p);
     appEl.innerHTML = studyShell(`
       <section class="panel">
-        <p class="kicker folio-index">Memory pasture · ${memCursor + 1} of ${list.length}</p>
+        ${lessonHeadHtml(
+          "mem-" + v.id,
+          `Memory pasture · ${memCursor + 1} of ${list.length}`,
+          `<h2>${esc(v.ref)}</h2>`
+        )}
         ${folioRule()}
         ${fold("settings", "Translation", `<div class="toggle">
           <button type="button" class="${p.translation === "kjv" ? "on" : ""}" data-tr="kjv">KJV</button>
@@ -841,9 +896,11 @@
     const rows = list.map((s, i) => {
       const done = p.done.stories[s.id];
       const n = b === "baby" || b === "toddler" || b === "preschool" ? i + 1 : s.order;
+      const chip = lessonArtImg("story-" + s.id, "lesson-chip", 40);
       return `<button class="row ${done ? "done" : ""} touchy" type="button" data-story="${s.id}">
-        <span><span class="num">${n}</span> ${s.title}</span>
-        <span class="tiny">${s.ref}</span>
+        ${chip}
+        <span class="row-copy"><span><span class="num">${n}</span> ${s.title}</span>
+        <span class="tiny">${s.ref}</span></span>
       </button>`;
     }).join("");
     appEl.innerHTML = studyShell(`
@@ -870,11 +927,14 @@
     const n = (b === "baby" || b === "toddler" || b === "preschool") && at >= 0 ? at + 1 : s.order;
     appEl.innerHTML = studyShell(`
       <section class="panel">
-        <p class="kicker">Story ${n}</p>
+        ${lessonHeadHtml(
+          "story-" + s.id,
+          `Story ${n}`,
+          `<h2>${esc(s.title)}</h2>`,
+          `<p class="ref">${esc(s.ref)}</p>`
+        )}
         ${folioRule()}
         <img class="story-art" src="${img(s.img)}" alt="">
-        <h2>${s.title}</h2>
-        <p class="ref">${s.ref}</p>
         <p class="lead">${s.text}</p>
         ${v ? verseCard("", t) : ""}
         <div class="grid">
@@ -921,12 +981,14 @@
       (groups[k] = groups[k] || []).push(bk);
     });
     const blocks = Object.keys(groups).map((g) => {
-      const items = groups[g].map((bk) =>
-        `<button class="row ${p.done.books[bk.name] ? "done" : ""} touchy" type="button" data-book="${bk.name}">
-          <span><span class="num">${bk.n}</span> ${bk.name}</span>
-          <span class="tiny">${bk.testament}</span>
-        </button>`
-      ).join("");
+      const items = groups[g].map((bk) => {
+        const chip = lessonArtImg(bookLessonId(bk.name), "lesson-chip", 40);
+        return `<button class="row ${p.done.books[bk.name] ? "done" : ""} touchy" type="button" data-book="${bk.name}">
+          ${chip}
+          <span class="row-copy"><span><span class="num">${bk.n}</span> ${bk.name}</span>
+          <span class="tiny">${bk.testament}</span></span>
+        </button>`;
+      }).join("");
       return `<p class="kicker">${g}</p><div class="list">${items}</div>`;
     }).join("");
     appEl.innerHTML = studyShell(`
@@ -965,9 +1027,12 @@
     }
     appEl.innerHTML = studyShell(`
       <section class="panel">
-        <p class="kicker">${bk.testament} · ${bk.group} · book ${bk.n}</p>
-        <h2>${bk.name}</h2>
-        <p class="lead">${bk.blurb}</p>
+        ${lessonHeadHtml(
+          bookLessonId(bk.name),
+          `${esc(bk.testament)} · ${esc(bk.group)} · book ${bk.n}`,
+          `<h2>${esc(bk.name)}</h2>`,
+          `<p class="lead">${esc(bk.blurb)}</p>`
+        )}
         <div class="grid">
           <button class="btn olive touchy" type="button" data-speak="${encodeURIComponent(bk.name + ". " + bk.blurb)}">Hear</button>
           <button class="btn-secondary" type="button" data-go="books">All books</button>
@@ -992,8 +1057,11 @@
     }
     appEl.innerHTML = studyShell(`
       <section class="panel">
-        <p class="kicker">Book fold</p>
-        <h2>After ${prev.name} comes…</h2>
+        ${lessonHeadHtml(
+          "book-quiz",
+          "Book fold",
+          `<h2>After ${esc(prev.name)} comes…</h2>`
+        )}
         <div class="grid">
           ${opts.map((o) => `<button class="choice touchy" type="button" data-nextbook="${o.name}" data-right="${right.name}">${o.name}</button>`).join("")}
         </div>
@@ -1005,11 +1073,13 @@
   function character() {
     const list = qualitiesFor(band());
     const p = prog();
-    const rows = list.map((q) =>
-      `<button class="row ${p.done.character[q.id] ? "done" : ""} touchy" type="button" data-qual="${q.id}">
-        <span>${q.name}</span><span class="tiny">${p.done.character[q.id] ? "stamped" : "walk this"}</span>
-      </button>`
-    ).join("");
+    const rows = list.map((q) => {
+      const chip = lessonArtImg("qual-" + q.id, "lesson-chip", 40);
+      return `<button class="row ${p.done.character[q.id] ? "done" : ""} touchy" type="button" data-qual="${q.id}">
+        ${chip}
+        <span class="row-copy"><span>${q.name}</span><span class="tiny">${p.done.character[q.id] ? "stamped" : "walk this"}</span></span>
+      </button>`;
+    }).join("");
     appEl.innerHTML = studyShell(`
       <section class="panel">
         <p class="kicker">Heart of the hillside</p>
@@ -1035,11 +1105,14 @@
     }
     appEl.innerHTML = studyShell(`
       <section class="panel">
-        <p class="kicker">A quality of the heart</p>
+        ${lessonHeadHtml(
+          "qual-" + q.id,
+          "A quality of the heart",
+          `<h2>${esc(q.name)}</h2>`,
+          `<p class="lead">${esc(q.note)}</p>`
+        )}
         ${folioRule()}
         <img class="story-art" src="${img("olives")}" alt="Olive trees on a stone terrace">
-        <h2>${q.name}</h2>
-        <p class="lead">${q.note}</p>
         ${v ? verseCard(v.ref, textOf(v, p)) : ""}
         <p class="tiny">Which quality is this note describing?</p>
         <div class="grid">
