@@ -131,6 +131,76 @@
     return { guest: guest };
   }
 
+  /* Per-lesson transparent PNGs on the map and lesson headers. Still — no float/wobble. */
+  function lessonArtSrc(id) {
+    if (!id) return "";
+    return asset("assets/lessons/" + encodeURIComponent(String(id)) + ".png");
+  }
+
+  function lessonArtImg(id, extraClass, size) {
+    const src = lessonArtSrc(id);
+    if (!src) return "";
+    const dim = size || 72;
+    return (
+      '<img class="lesson-art' + (extraClass ? " " + extraClass : "") +
+      '" src="' + src + '" alt="" width="' + dim + '" height="' + dim +
+      '" decoding="async" draggable="false">'
+    );
+  }
+
+  function nodeCheckMark() {
+    return (
+      '<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      "</svg>"
+    );
+  }
+
+  function nodeBadgeHtml(item, locked, done) {
+    const art = lessonArtImg(item && item.id, "node-art", 56);
+    if (!art) {
+      return '<span class="node-badge">' + (locked ? "·" : (done ? "✓" : "·")) + "</span>";
+    }
+    return (
+      '<span class="node-badge' + (locked ? " is-locked" : "") + (done ? " is-done" : "") + '">' +
+        art +
+        (done ? nodeCheckMark() : "") +
+      "</span>"
+    );
+  }
+
+  function lessonHead(lessonId, kicker, titleHtml) {
+    return (
+      '<div class="lesson-head">' +
+        lessonArtImg(lessonId, "lesson-head-art", 96) +
+        "<div>" +
+          (kicker ? "<p class='kicker'>" + kicker + "</p>" : "") +
+          (titleHtml || "") +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  function lessonIdFor(act, id) {
+    if (!id) return "";
+    if (act === "habitat") return "hab-" + id;
+    if (act === "exp") return "lab-" + id;
+    if (act === "speak-now") return "sense-" + id;
+    if (act === "machine") return "mach-" + id;
+    if (act === "weather") return "wx-" + id;
+    if (act === "sort") return "sort-" + id;
+    if (act === "match") return "match-" + id;
+    if (act === "trail") return "trail-" + id;
+    if (act === "nav") {
+      if (id === "habitats") return "trail-start";
+      if (id === "tin") return "tin";
+      if (id === "magnify" || id === "lens") return "lens";
+      if (id === "creation") return "lookout";
+      if (id === "journal") return "journal";
+    }
+    return String(id);
+  }
+
   function journeyOf() {
     const p = progress();
     return Journey ? Journey.read(p) : { xp: 0, streak: 0, done: {}, onboarded: false, dailyGoal: 5 };
@@ -192,10 +262,14 @@
       ? ("Unit " + reward.unitFinished.id + " · " + reward.unitFinished.title)
       : (kind === "retry" ? "Try this stop again" : "Lesson clear");
     const kicker = unitDone ? "Unit complete" : (kind === "retry" ? "Keep looking" : "Nice walk");
+    const clearArt = (kind !== "retry" && item && item.id)
+      ? ('<div class="lesson-clear-art">' + lessonArtImg(item.id, "lesson-clear-png", 96) + "</div>")
+      : "";
     box.innerHTML =
       '<div class="celebrate ' + (unitDone ? "celebrate-unit" : (kind === "retry" ? "celebrate-retry" : "celebrate-lesson")) +
       '" id="' + (unitDone ? "celebrate-unit" : (kind === "retry" ? "celebrate-retry" : "celebrate-lesson")) + '" role="status">' +
       mascotHtml(pose, "", guestOpts(guest)) +
+      clearArt +
       '<p class="celebrate-kicker">' + kicker + "</p>" +
       "<h2 class=\"celebrate-title\">" + title + "</h2>" +
       (reward && reward.xpGain ? '<p class="xp-gain">+' + reward.xpGain + " XP</p>" : "") +
@@ -294,8 +368,11 @@
     const copy = '<span class="card-copy"><span class="tag">' + (opts.tag || "") + "</span>" +
       "<h3>" + opts.title + "</h3>" +
       "<p>" + (opts.blurb || "") + "</p></span>";
+    const art = opts.lessonId
+      ? lessonArtImg(opts.lessonId, "card-art", 96)
+      : img(opts.img, opts.alt || opts.title);
     return '<button class="card' + got + feat + '" data-act="' + opts.act + '" data-id="' + opts.id + '">' +
-      img(opts.img, opts.alt || opts.title) + copy + "</button>";
+      art + copy + "</button>";
   }
 
   function renderPicker() {
@@ -471,7 +548,6 @@
         html += '<li class="journey-node ' + side + " is-" + stateName + '" data-state="' + stateName +
           '" data-id="' + item.id + '" data-unit="' + unit.id + '"' +
           (nodeGuest ? ' data-guest="' + nodeGuest + '"' : "") + ">";
-        html += '<span class="landmark landmark-' + (unit.landmark || "flag") + '" aria-hidden="true"></span>';
         if (perch) {
           html += '<div class="path-perch ' + side + '" aria-hidden="true">' +
             mascotHtml(perchPose, "mascot-perch", guestOpts(perchGuest)) + "</div>";
@@ -480,7 +556,7 @@
           '" data-id="' + item.id + '" data-unit="' + unit.id + '" aria-label="' + item.title +
           (locked ? ". Locked" : "") + '">';
         if (active) html += '<span class="start-pill">START</span>';
-        html += '<span class="node-badge">' + (locked ? "·" : (done ? "✓" : "★")) + "</span>";
+        html += nodeBadgeHtml(item, locked, done);
         html += '<span class="node-title">' + item.title + "</span>";
         html += '<span class="node-state sr-only">' + (locked ? "Locked" : (done ? "Completed" : "In progress")) + "</span>";
         html += "</button></li>";
@@ -520,7 +596,8 @@
       html += '<ol class="hist-list" id="hist-list">';
       hist.recent.slice(0, 20).forEach(function (run) {
         html += '<li class="hist-row"><button type="button" class="hist-btn" data-act="journey-open" data-id="' + run.id + '">';
-        html += "<strong>" + run.title + "</strong> · " + run.score + "% · " + run.day;
+        html += lessonArtImg(run.id, "hist-art", 40);
+        html += '<span class="hist-copy"><strong>' + run.title + "</strong> · " + run.score + "% · " + run.day + "</span>";
         html += "</button></li>";
       });
       html += "</ol>";
@@ -592,11 +669,15 @@
   }
 
   function renderHabitats() {
+    paintSectionArt("habitats", "trail-start");
     const list = D.habitats.filter(function (h) { return D.inBand(h, state.band); });
     $("#habitat-grid").innerHTML = list.map(function (h) {
       const p = progress();
       const got = h.finds.some(function (f) { return p.specimens.indexOf(f) !== -1; });
-      return cardButton({ act: "habitat", id: h.id, img: h.img, title: h.name, blurb: h.blurb, tag: "habitat", got: got, alt: h.name });
+      return cardButton({
+        act: "habitat", id: h.id, img: h.img, lessonId: lessonIdFor("habitat", h.id),
+        title: h.name, blurb: h.blurb, tag: "habitat", got: got, alt: h.name
+      });
     }).join("");
     show("habitats");
   }
@@ -606,8 +687,7 @@
     if (!h) return;
     state.habitatId = id;
     $("#habitat-detail").innerHTML =
-      "<p class='kicker'>Habitat plate</p><h2>" + h.name + "</h2>" +
-      img(h.img, h.name, "hero-plate") +
+      lessonHead(lessonIdFor("habitat", id), "Habitat plate", "<h2>" + h.name + "</h2>") +
       "<p class='lede'>" + h.blurb + " " + h.read + "</p>" +
       "<div class='row'><button class='ink' data-act='magnify-src' data-id='" + h.img + "'>Hand lens</button>" +
       "<button class='moss' data-act='speak-text' data-text=\"" + encodeURIComponent(h.read) + "\">Read aloud</button></div>" +
@@ -622,9 +702,23 @@
     say(h.read);
   }
 
+  function paintSectionArt(viewId, lessonId) {
+    const view = $("#view-" + viewId);
+    if (!view) return;
+    let host = view.querySelector(".section-lesson-art");
+    if (!host) {
+      host = document.createElement("div");
+      host.className = "section-lesson-art";
+      host.setAttribute("aria-hidden", "true");
+      view.insertBefore(host, view.firstChild);
+    }
+    host.innerHTML = lessonArtImg(lessonId, "section-art", 72);
+  }
+
   function renderTin() {
     const have = progress().specimens;
     const list = D.specimens.filter(function (s) { return D.inBand(s, state.band); });
+    paintSectionArt("tin", "tin");
     $("#tin-grid").innerHTML = list.map(function (s) {
       const got = have.indexOf(s.id) !== -1;
       return cardButton({ act: "specimen", id: s.id, img: s.img, title: s.name, blurb: got ? s.latin : "Not yet stamped", tag: s.kind, got: got, alt: s.name });
@@ -653,6 +747,7 @@
 
   function renderMagnify(src) {
     state.magSrc = src || state.magSrc;
+    paintSectionArt("magnify", "lens");
     const pic = $("#mag-pic");
     pic.src = asset(state.magSrc);
     pic.alt = "Plate under a hand lens";
@@ -691,10 +786,15 @@
   }
 
   function renderLab() {
+    paintSectionArt("lab", "lab-leaf-lens");
     const list = D.experiments.filter(function (e) { return D.inBand(e, state.band); });
     const done = progress().experiments;
     $("#lab-grid").innerHTML = list.map(function (e) {
-      return cardButton({ act: "exp", id: e.id, img: e.img, title: e.title, blurb: e.need, tag: done.indexOf(e.id) !== -1 ? "logged" : "lab", got: done.indexOf(e.id) !== -1, alt: e.title });
+      return cardButton({
+        act: "exp", id: e.id, img: e.img, lessonId: lessonIdFor("exp", e.id),
+        title: e.title, blurb: e.need, tag: done.indexOf(e.id) !== -1 ? "logged" : "lab",
+        got: done.indexOf(e.id) !== -1, alt: e.title
+      });
     }).join("");
     show("lab");
   }
@@ -705,8 +805,7 @@
     state.expId = id;
     const done = progress().experiments.indexOf(id) !== -1;
     $("#exp-detail").innerHTML =
-      "<p class='kicker'>Lab tent</p><h2>" + e.title + "</h2>" +
-      img(e.img, e.title, "hero-plate") +
+      lessonHead(lessonIdFor("exp", id), "Lab tent", "<h2>" + e.title + "</h2>") +
       "<div class='safety'><strong>Safety.</strong> " + e.safety + "</div>" +
       "<p><strong>Gather:</strong> " + e.need + "</p>" +
       "<ol class='exp-steps'>" + e.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ol>" +
@@ -722,13 +821,19 @@
   function renderBody() {
     const senses = D.senses.filter(function (s) { return D.inBand(s, state.band); });
     $("#body-senses").innerHTML = senses.map(function (s) {
-      return cardButton({ act: "speak-now", id: s.id, img: s.img, title: s.name, blurb: s.organ, tag: "sense", alt: s.name });
+      return cardButton({
+        act: "speak-now", id: s.id, img: s.img, lessonId: lessonIdFor("speak-now", s.id),
+        title: s.name, blurb: s.organ, tag: "sense", alt: s.name
+      });
     }).join("");
     const topics = D.topics.filter(function (t) { return D.inBand(t, state.band) && t.marker <= 12; });
     $("#body-systems").innerHTML = topics.length
       ? topics.map(function (t) {
         const got = !!progress().trails[t.id];
-        return cardButton({ act: "trail", id: t.id, img: t.img, title: t.title, blurb: markerLine(t), tag: "body trail", got: got, alt: t.title });
+        return cardButton({
+          act: "trail", id: t.id, img: t.img, lessonId: lessonIdFor("trail", t.id),
+          title: t.title, blurb: markerLine(t), tag: "body trail", got: got, alt: t.title
+        });
       }).join("")
       : "<p>Body system trails open on Ridge and Summit Lab.</p>";
     show("body");
@@ -737,7 +842,10 @@
   function renderMachines() {
     const list = D.machines.filter(function (m) { return D.inBand(m, state.band); });
     $("#machine-grid").innerHTML = list.map(function (m) {
-      return cardButton({ act: "machine", id: m.id, img: m.img, title: m.name, blurb: m.fact, tag: "machine", alt: m.name });
+      return cardButton({
+        act: "machine", id: m.id, img: m.img, lessonId: lessonIdFor("machine", m.id),
+        title: m.name, blurb: m.fact, tag: "machine", alt: m.name
+      });
     }).join("");
     show("machines");
   }
@@ -746,8 +854,7 @@
     const m = D.machines.filter(function (x) { return x.id === id; })[0];
     if (!m) return;
     $("#machine-detail").innerHTML =
-      "<p class='kicker'>Machine shed</p><h2>" + m.name + "</h2>" +
-      img(m.img, m.name, "hero-plate") +
+      lessonHead(lessonIdFor("machine", id), "Machine shed", "<h2>" + m.name + "</h2>") +
       "<p>" + m.fact + "</p><p><em>" + m.body + "</em></p>" +
       "<div class='row'><button class='stamp' data-act='stamp-id' data-id='machine-" + m.id + "'>Stamp this machine</button>" +
       "<button class='moss' data-act='speak-text' data-text=\"" + encodeURIComponent(m.fact + " " + m.body) + "\">Read aloud</button></div>";
@@ -758,7 +865,10 @@
   function renderWeather() {
     const list = D.weather.filter(function (w) { return D.inBand(w, state.band); });
     $("#weather-grid").innerHTML = list.map(function (w) {
-      return cardButton({ act: "weather", id: w.id, img: w.img, title: w.name, blurb: w.fact, tag: "sky", alt: w.name });
+      return cardButton({
+        act: "weather", id: w.id, img: w.img, lessonId: lessonIdFor("weather", w.id),
+        title: w.name, blurb: w.fact, tag: "sky", alt: w.name
+      });
     }).join("");
     show("weather");
   }
@@ -767,8 +877,7 @@
     const w = D.weather.filter(function (x) { return x.id === id; })[0];
     if (!w) return;
     $("#weather-detail").innerHTML =
-      "<p class='kicker'>Weather hill</p><h2>" + w.name + "</h2>" +
-      img(w.img, w.name, "hero-plate") +
+      lessonHead(lessonIdFor("weather", id), "Weather hill", "<h2>" + w.name + "</h2>") +
       "<p>" + w.fact + "</p>" +
       "<div class='row'><button class='stamp' data-act='stamp-id' data-id='weather-" + w.id + "'>Stamp sky note</button>" +
       "<button class='moss' data-act='speak-text' data-text=\"" + encodeURIComponent(w.fact) + "\">Read aloud</button></div>";
@@ -779,19 +888,23 @@
   }
 
   function renderCreation() {
+    paintSectionArt("creation", "lookout");
     const notes = D.topics.filter(function (t) { return D.inBand(t, state.band) && t.marker >= 20; });
     const verses = D.scripture.map(function (s) {
       return "<blockquote><p>" + s.text + "</p><footer>" + s.ref + "</footer></blockquote>";
     }).join("");
     $("#creation-verses").innerHTML = verses;
     $("#creation-grid").innerHTML = [
-      cardButton({ act: "magnify-src", id: "images/creation/heavens.svg", img: "images/creation/heavens.svg", title: "The heavens", blurb: "Psalm 19:1", tag: "lookout", alt: "Night sky" }),
-      cardButton({ act: "magnify-src", id: "images/creation/kinds.svg", img: "images/creation/kinds.svg", title: "After their kind", blurb: "Beast, fish, bird", tag: "lookout", alt: "Kinds" }),
-      cardButton({ act: "magnify-src", id: "images/creation/fossil.svg", img: "images/creation/fossil.svg", title: "Records in stone", blurb: "Fossils and layers", tag: "lookout", alt: "Fossil plate" }),
-      cardButton({ act: "magnify-src", id: "images/creation/eye.svg", img: "images/creation/eye.svg", title: "The eye", blurb: "Parts fitted for seeing", tag: "lookout", alt: "Eye" })
+      cardButton({ act: "magnify-src", id: "images/creation/heavens.svg", img: "images/creation/heavens.svg", lessonId: "trail-heavens", title: "The heavens", blurb: "Psalm 19:1", tag: "lookout", alt: "Night sky" }),
+      cardButton({ act: "magnify-src", id: "images/creation/kinds.svg", img: "images/creation/kinds.svg", lessonId: "lookout", title: "After their kind", blurb: "Beast, fish, bird", tag: "lookout", alt: "Kinds" }),
+      cardButton({ act: "magnify-src", id: "images/creation/fossil.svg", img: "images/creation/fossil.svg", lessonId: "trail-records", title: "Records in stone", blurb: "Fossils and layers", tag: "lookout", alt: "Fossil plate" }),
+      cardButton({ act: "magnify-src", id: "images/creation/eye.svg", img: "images/creation/eye.svg", lessonId: "trail-design", title: "The eye", blurb: "Parts fitted for seeing", tag: "lookout", alt: "Eye" })
     ].join("") + notes.map(function (t) {
       const got = !!progress().trails[t.id];
-      return cardButton({ act: "trail", id: t.id, img: t.img, title: t.title, blurb: markerLine(t), tag: "creation trail", got: got, alt: t.title });
+      return cardButton({
+        act: "trail", id: t.id, img: t.img, lessonId: lessonIdFor("trail", t.id),
+        title: t.title, blurb: markerLine(t), tag: "creation trail", got: got, alt: t.title
+      });
     }).join("");
     show("creation");
   }
@@ -800,7 +913,10 @@
     const list = D.topics.filter(function (t) { return D.inBand(t, state.band); });
     $("#trail-grid").innerHTML = list.map(function (t) {
       const got = !!progress().trails[t.id];
-      return cardButton({ act: "trail", id: t.id, img: t.img, title: t.title, blurb: markerLine(t), tag: "topic", got: got, alt: t.title });
+      return cardButton({
+        act: "trail", id: t.id, img: t.img, lessonId: lessonIdFor("trail", t.id),
+        title: t.title, blurb: markerLine(t), tag: "topic", got: got, alt: t.title
+      });
     }).join("");
     $("#trail-note").textContent = "Topic titles only. Original field notes and quizzes — not class recitation wording.";
     show("trails");
@@ -814,8 +930,7 @@
     state.quizRight = 0;
     $("#trail-detail").innerHTML =
       "<div id='trail-brief'>" +
-      "<p class='kicker'>" + markerLine(t) + "</p><h2>" + t.title + "</h2>" +
-      img(t.img, t.title, "hero-plate") +
+      lessonHead(lessonIdFor("trail", id), markerLine(t), "<h2>" + t.title + "</h2>") +
       "<p class='lede'>" + t.notes + "</p>" +
       "<div class='row'><button class='moss' data-act='speak-text' data-text=\"" + encodeURIComponent(t.notes) + "\">Read notes</button>" +
       "<button class='ink' data-act='quiz-start' data-id='" + t.id + "'>Walk the quiz trail</button></div>" +
@@ -918,9 +1033,14 @@
       const act = (s.id.indexOf("match:") === 0) ? "match" : "sort";
       const id = s.id.replace("match:", "");
       if (s.img) {
-        return cardButton({ act: act, id: id, img: s.img, title: s.title, blurb: s.prompt || "Pairs", tag: act, alt: s.title });
+        return cardButton({
+          act: act, id: id, img: s.img, lessonId: lessonIdFor(act, id),
+          title: s.title, blurb: s.prompt || "Pairs", tag: act, alt: s.title
+        });
       }
-      return '<button class="card" data-act="' + act + '" data-id="' + id + '"><h3>' + s.title + "</h3></button>";
+      return '<button class="card" data-act="' + act + '" data-id="' + id + '">' +
+        lessonArtImg(lessonIdFor(act, id), "card-art", 96) +
+        "<h3>" + s.title + "</h3></button>";
     }).join("");
     show("sorts");
   }
@@ -931,7 +1051,8 @@
     state.sortId = id;
     state.placed = {};
     $("#sort-detail").innerHTML =
-      "<p class='kicker'>Sort table</p><h2>" + s.title + "</h2><p>" + s.prompt + "</p>" +
+      lessonHead(lessonIdFor("sort", id), "Sort table", "<h2>" + s.title + "</h2>") +
+      "<p>" + s.prompt + "</p>" +
       "<div id='sort-pool'></div><div class='sort-bins' id='sort-bins'></div>" +
       "<div class='row'><button class='stamp' data-act='sort-check'>Check the table</button></div>";
     $("#sort-bins").innerHTML = s.bins.map(function (b) {
@@ -960,7 +1081,7 @@
     const right = m.pairs.map(function (p, i) { return { t: p.r, i: i, side: "r" }; });
     right.sort(function () { return Math.random() - 0.5; });
     $("#sort-detail").innerHTML =
-      "<p class='kicker'>Match</p><h2>" + m.title + "</h2>" +
+      lessonHead(lessonIdFor("match", id), "Match", "<h2>" + m.title + "</h2>") +
       "<div class='row' id='match-left'></div><div class='row' id='match-right'></div>";
     $("#match-left").innerHTML = left.map(function (x) {
       const src = m.pairs[x.i].lImg;
@@ -978,6 +1099,7 @@
   }
 
   function renderJournal() {
+    paintSectionArt("journal", "journal");
     const prompts = D.journalPrompts.filter(function (p) { return D.inBand(p, state.band); });
     const notes = progress().journal || [];
     $("#journal-prompts").innerHTML = prompts.map(function (p) {
