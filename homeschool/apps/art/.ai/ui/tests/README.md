@@ -9,4 +9,4 @@ node .public-ai/skills/ui-config/scripts/check-ui-config.mjs --path . --require
 
 Playwright (repo): `cd tools/homeschool && npx playwright test tests/art.spec.js`
 
-Mascot rule: Kingfisher PNGs are static pose swaps only — no CSS bounce/wobble/float on `img.kingfisher`.
+Mascot rule: Chameleon (lead) and Belted Kingfisher (guest) PNGs are static pose swaps only — no CSS bounce/wobble/float on `.studio-buddy` / `.chameleon` / `.kingfisher`.

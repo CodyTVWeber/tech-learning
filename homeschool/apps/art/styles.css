@@ -1109,7 +1109,7 @@ button.btn-secondary,
   justify-content: center;
 }
 
-/* --- Kingfisher mascot: static PNG poses only (no bounce/wobble/float) --- */
+/* --- Studio buddies (Chameleon lead + Kingfisher guest): static PNG poses only --- */
 .mascot-wrap {
   display: flex;
   justify-content: center;
@@ -1117,7 +1117,9 @@ button.btn-secondary,
   margin: var(--space-2) 0;
 }
 
-.kingfisher {
+.studio-buddy,
+.kingfisher,
+.chameleon {
   flex: none;
   display: block;
   width: 132px;
@@ -1125,14 +1127,26 @@ button.btn-secondary,
   object-fit: contain;
   object-position: center bottom;
   background: transparent;
-  /* Explicit: never animate mascot images */
+  /* Explicit: never animate mascot / guest images */
   animation: none !important;
   transform: none !important;
 }
 
-.mascot-hero .kingfisher {
+.mascot-hero .studio-buddy,
+.mascot-hero .kingfisher,
+.mascot-hero .chameleon {
   width: 196px;
   height: 196px;
+}
+
+.studio-guest {
+  width: 108px;
+  height: 108px;
+}
+
+.mascot-hero .studio-guest {
+  width: 168px;
+  height: 168px;
 }
 
 body[data-studio="canvas"] .mascot-wrap,
@@ -1263,7 +1277,9 @@ body[data-studio="testout"] {
   margin: 8px 0 4px;
 }
 
-.history-mascot .kingfisher {
+.history-mascot .studio-buddy,
+.history-mascot .kingfisher,
+.history-mascot .chameleon {
   width: 160px;
   height: 160px;
 }
@@ -1279,7 +1295,9 @@ body[data-studio="testout"] {
   pointer-events: none;
 }
 
-.journey-mascot-perch .kingfisher {
+.journey-mascot-perch .studio-buddy,
+.journey-mascot-perch .kingfisher,
+.journey-mascot-perch .chameleon {
   width: 96px;
   height: 96px;
 }
@@ -1417,9 +1435,16 @@ body[data-studio="testout"] {
   pointer-events: none;
 }
 
-.journey-perch .kingfisher {
+.journey-perch .studio-buddy,
+.journey-perch .kingfisher,
+.journey-perch .chameleon {
   width: 72px;
   height: 72px;
+}
+
+.journey-perch.is-guest .studio-buddy {
+  width: 88px;
+  height: 88px;
 }
 
 .journey-node .node-btn {
@@ -1607,9 +1632,15 @@ body[data-studio="testout"] {
   50% { transform: translateX(-50%) translateY(-3px); }
 }
 
-/* Mascot images stay still even when other motion is allowed */
+/* Mascot / guest images stay still even when other motion is allowed */
+.studio-buddy,
+.chameleon,
 .kingfisher,
+.mascot-wrap .studio-buddy,
+.mascot-wrap .chameleon,
 .mascot-wrap .kingfisher,
+img.studio-buddy,
+img.chameleon,
 img.kingfisher {
   animation: none !important;
   transform: none !important;

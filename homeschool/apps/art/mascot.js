@@ -3,6 +3,18 @@
 
   var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
   var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit" };
+  var LEAD = {
+    id: "chameleon",
+    label: "Chameleon studio guide",
+    dir: "assets/mascot/"
+  };
+  var GUESTS = {
+    kingfisher: {
+      id: "kingfisher",
+      label: "Belted Kingfisher companion",
+      dir: "assets/mascot/guests/kingfisher/"
+    }
+  };
 
   function resolvePose(pose) {
     pose = String(pose || "sit");
@@ -16,29 +28,58 @@
     return new URL("./", global.location.href).href;
   }
 
-  function poseSrc(pose) {
-    return new URL("assets/mascot/" + resolvePose(pose) + ".png", assetBase()).href;
+  function guestMeta(guestId) {
+    if (!guestId) return null;
+    return GUESTS[String(guestId)] || null;
   }
 
-  /* Static PNG poses only — callers swap pose; CSS must not animate these images. */
-  function art(pose, extraClass) {
-    pose = resolvePose(pose);
-    var cls = "kingfisher is-" + pose + (extraClass ? " " + extraClass : "");
-    return '<img class="' + cls + '" src="' + poseSrc(pose) +
-      '" width="132" height="132" alt="Kingfisher studio buddy" decoding="async">';
+  function poseSrc(pose, guestId) {
+    var meta = guestMeta(guestId) || LEAD;
+    return new URL(meta.dir + resolvePose(pose) + ".png", assetBase()).href;
   }
 
-  function wrap(pose, extraClass) {
+  /* Static PNG poses only — callers swap pose/guest; CSS must not animate these images. */
+  function art(pose, extraClass, guestId) {
     pose = resolvePose(pose);
-    return '<div class="mascot-wrap is-' + pose + (extraClass ? " " + extraClass : "") +
-      '" data-pose="' + pose + '">' + art(pose, extraClass) + "</div>";
+    var meta = guestMeta(guestId);
+    var isGuest = !!meta;
+    var who = meta || LEAD;
+    var cls = "studio-buddy is-" + pose +
+      (isGuest ? " studio-guest is-guest-" + who.id : " is-lead") +
+      (extraClass ? " " + extraClass : "");
+    /* Keep .kingfisher as a legacy alias so older selectors still find a buddy image. */
+    if (!isGuest) cls += " chameleon";
+    else cls += " kingfisher";
+    return '<img class="' + cls + '" src="' + poseSrc(pose, guestId) +
+      '" width="132" height="132" alt="' + who.label + '" decoding="async"' +
+      ' data-mascot="' + who.id + '" data-pose="' + pose + '">';
+  }
+
+  function wrap(pose, extraClass, guestId) {
+    pose = resolvePose(pose);
+    var meta = guestMeta(guestId);
+    var who = meta || LEAD;
+    var cls = "mascot-wrap is-" + pose +
+      (meta ? " is-guest is-guest-" + who.id : " is-lead") +
+      (extraClass ? " " + extraClass : "");
+    return '<div class="' + cls + '" data-pose="' + pose + '" data-mascot="' + who.id + '">' +
+      art(pose, extraClass, guestId) + "</div>";
+  }
+
+  function guestOrLead(pose, extraClass, guestId) {
+    if (guestMeta(guestId)) return wrap(pose, extraClass, guestId);
+    return wrap(pose, extraClass);
   }
 
   global.ArtMascot = {
     POSES: POSES,
+    LEAD: LEAD,
+    GUESTS: GUESTS,
     resolvePose: resolvePose,
+    guestMeta: guestMeta,
     poseSrc: poseSrc,
     art: art,
-    wrap: wrap
+    wrap: wrap,
+    guestOrLead: guestOrLead
   };
 })(window);

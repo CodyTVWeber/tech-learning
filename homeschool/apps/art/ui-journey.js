@@ -9,9 +9,16 @@
       .replace(/"/g, "&quot;");
   }
 
-  function mascotWrap(pose, extra) {
-    if (global.ArtMascot && global.ArtMascot.wrap) return global.ArtMascot.wrap(pose, extra);
+  function mascotWrap(pose, extra, guestId) {
+    if (global.ArtMascot && global.ArtMascot.guestOrLead) {
+      return global.ArtMascot.guestOrLead(pose, extra, guestId);
+    }
+    if (global.ArtMascot && global.ArtMascot.wrap) return global.ArtMascot.wrap(pose, extra, guestId);
     return "";
+  }
+
+  function unitGuest(unit) {
+    return unit && unit.guest ? unit.guest : "";
   }
 
   function lockIcon() {
@@ -138,7 +145,7 @@
     if (step <= 0) {
       html += mascotWrap("wave", "mascot-hero");
       html += '<p class="onboard-kicker">Welcome to Harbor Studio</p>';
-      html += '<p class="lede center">Look, mix, then draw it on paper. The kingfisher will perch along your map.</p>';
+      html += '<p class="lede center">Look, mix, then draw it on paper. The chameleon guides the map; a kingfisher may visit nature stops.</p>';
       html += '<button type="button" class="btn-action btn-primary" id="onboard-next" data-act="onboard-next">Continue</button>';
     } else if (step === 1) {
       html += mascotWrap("sit");
@@ -192,7 +199,10 @@
       var unlocked = global.ArtJourney.unitUnlocked(prog, unit.id, band);
       var tally = global.ArtJourney.unitTally(prog, unit.id, band);
       var items = global.ArtJourney.itemsForUnit(unit.id, band);
-      html += '<section class="journey-unit map-zone' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '">';
+      var guest = unitGuest(unit);
+      html += '<section class="journey-unit map-zone' + (unlocked ? "" : " is-locked") +
+        (guest ? " has-guest" : "") + '" data-unit="' + unit.id +
+        (guest ? '" data-guest="' + esc(guest) : "") + '">';
       html += '<header class="unit-banner unit-tone-' + (unit.tone % 4) + '">';
       html += '<span class="unit-num">' + unit.id + "</span>";
       html += "<div><strong>" + esc(unit.title) + "</strong>";
@@ -218,9 +228,15 @@
         html += '<span class="node-badge">' + icon + "</span>";
         html += '<span class="node-title">' + esc(ex.title) + "</span>";
         html += "</button></li>";
-        /* Perch mascot near mid bends */
-        if (!locked && idx === 1 && items.length > 2) {
-          html += '<li class="journey-perch" aria-hidden="true">' + mascotWrap("sit", "bend-perch") + "</li>";
+        /* Guest kingfisher on fitting mid-trail bends; chameleon elsewhere */
+        if (!locked && (idx === 1 || (guest && items.length === 1 && unlocked))) {
+          if (guest && (idx === 1 || items.length === 1)) {
+            html += '<li class="journey-perch is-guest" aria-hidden="true">' +
+              mascotWrap("sit", "bend-perch", guest) + "</li>";
+          } else if (idx === 1 && items.length > 2) {
+            html += '<li class="journey-perch" aria-hidden="true">' +
+              mascotWrap("sit", "bend-perch") + "</li>";
+          }
         }
       });
       html += "</ol></section>";
@@ -264,9 +280,10 @@
   function celebrateHTML(opts) {
     opts = opts || {};
     var pose = opts.pose || (opts.unitComplete ? "celebrate" : "cheer");
+    var guest = opts.guest || "";
     var html = '<div class="stage celebrate-stage"><div class="sheet celebrate' +
       (opts.unitComplete ? " celebrate-unit" : "") + '" id="celebrate">';
-    html += mascotWrap(pose, "mascot-hero");
+    html += mascotWrap(pose, "mascot-hero", guest);
     html += '<p class="celebrate-kicker">' + esc(opts.kicker || (opts.unitComplete ? "Unit complete" : "Lesson clear")) + "</p>";
     html += '<h1 class="celebrate-title">' + esc(opts.title || "Beautiful work") + "</h1>";
     if (opts.lede) html += '<p class="celebrate-lede">' + esc(opts.lede) + "</p>";
@@ -281,7 +298,7 @@
   function retryHTML(opts) {
     opts = opts || {};
     var html = '<div class="stage celebrate-stage"><div class="sheet" id="retry">';
-    html += mascotWrap("encourage", "mascot-hero");
+    html += mascotWrap("encourage", "mascot-hero", opts.guest || "");
     html += '<p class="celebrate-kicker">Try again</p>';
     html += '<h1 class="celebrate-title">' + esc(opts.title || "Keep the brush moving") + "</h1>";
     html += '<p class="celebrate-lede">' + esc(opts.lede || "Another pass will lock it in.") + "</p>";
@@ -293,8 +310,9 @@
   }
 
   function testOutHTML(unit) {
+    var guest = unitGuest(unit);
     var html = '<div class="stage celebrate-stage"><div class="sheet" id="testout">';
-    html += mascotWrap("wave", "mascot-hero");
+    html += mascotWrap(guest ? "encourage" : "wave", "mascot-hero", guest);
     html += '<p class="celebrate-kicker">Test out</p>';
     html += '<h1 class="celebrate-title">' + esc(unit && unit.title ? unit.title : "This zone") + "</h1>";
     html += '<p class="celebrate-lede">Skip ahead if this harbor stop is already familiar. You can still revisit any open node.</p>';

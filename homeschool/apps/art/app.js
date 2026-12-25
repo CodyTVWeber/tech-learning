@@ -155,6 +155,7 @@
         kicker: "Unit complete",
         title: unitMeta.title,
         lede: unitMeta.blurb || "This harbor zone is clear.",
+        guest: unitMeta.guest || "",
         showHistory: true
       });
     } else if (opts.celebrate && nodeId) {
@@ -162,7 +163,10 @@
         pose: "cheer",
         kicker: "Lesson clear",
         title: opts.title || opts.msg || "Well painted",
-        lede: "The kingfisher cheers from the pier.",
+        lede: (unitMeta && unitMeta.guest)
+          ? "The kingfisher cheers from the pier."
+          : "The chameleon cheers from the studio.",
+        guest: (unitMeta && unitMeta.guest) || "",
         showHistory: true
       });
     }
