@@ -3,8 +3,8 @@
     "name": "Treasure Voyage",
     "id": "math"
   },
-  "vibe": "Lovable and enjoyable FIRST, then dressed as a pirate treasure voyage chart on deep harbor water — teak cabin, brass, rope, island chart, Red Fox buddy. No skulls. Duolingo-level delight with a scenic winding map, compact HUD, and expressive still mascot poses.",
-  "personality": "Warm playful Red Fox first mate on the chart table. Charm and cheer lead; harbor brass/teak styling follows. Icon-first path, short titles, uncluttered drills.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed as a pirate treasure voyage chart on deep harbor water — teak cabin, brass, rope, island chart, Beaver buddy. No skulls. Duolingo-level delight with a scenic winding map, compact HUD, and expressive still mascot poses.",
+  "personality": "Warm playful Beaver first mate on the chart table. Charm and cheer lead; harbor brass/teak styling follows. Icon-first path, short titles, uncluttered drills.",
   "tokens": {
     "palette": {
       "abyss": "#041c24",
@@ -51,7 +51,7 @@
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
     "targets": "Tap targets at least 56px for kit/chrome; primary CTAs at least 44px; relative same-origin assets only; no CDN webfonts.",
-    "play": "Active drill screens stay uncluttered — Red Fox mascot stays off play/cabin practice. Journey map is the scenic home path with compact HUD.",
+    "play": "Active drill screens stay uncluttered — Beaver mascot stays off play/cabin practice. Journey map is the scenic home path with compact HUD.",
     "priority": "Warmth, charm, playful mascot, and Duolingo-level delight outrank a stiff chart-table look. Keep the voyage vibe as the dressing, never as a damper."
   },
   "avoid": [

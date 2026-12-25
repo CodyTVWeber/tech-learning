@@ -63,7 +63,7 @@
     const d = new Date();
     return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
   }
-  function fox(pose, extra) {
+  function beaver(pose, extra) {
     if (window.MathMascot && MathMascot.wrap) return MathMascot.wrap(pose, extra);
     return "";
   }
@@ -1157,13 +1157,13 @@
       let body = "";
       if (step <= 0) {
         body =
-          fox("wave", "mascot-hero") +
+          beaver("wave", "mascot-hero") +
           '<p class="onboard-kicker">Ahoy</p>' +
-          "<p class=\"lede\">Your Red Fox first mate charts the islands. Stow chests. Build the streak.</p>" +
+          "<p class=\"lede\">Your Beaver first mate charts the islands. Stow chests. Build the streak.</p>" +
           '<button type="button" class="btn-primary" id="onboard-next">Continue</button>';
       } else if (step === 1) {
         body =
-          fox("sit", "mascot-hero") +
+          beaver("sit", "mascot-hero") +
           '<p class="onboard-kicker">Course</p>' +
           "<p class=\"lede\">" +
           esc(BAND_LABEL[band]) +
@@ -1173,7 +1173,7 @@
           '<button type="button" class="btn-primary" id="onboard-next">See the chart</button>';
       } else {
         body =
-          fox("wave", "mascot-hero") +
+          beaver("wave", "mascot-hero") +
           '<p class="onboard-kicker">Ready</p>' +
           "<p class=\"lede\">Follow the winding trail. Silver chests open the next island.</p>" +
           '<button type="button" class="btn-primary" id="onboard-next">Cast off</button>';
@@ -1203,7 +1203,7 @@
           }
         };
       }
-      speak(step <= 0 ? "Ahoy. Your first mate is ready." : "Ready when you are.");
+      speak(step <= 0 ? "Ahoy. Your Beaver first mate is ready." : "Ready when you are.");
     }
 
     function renderMap() {
@@ -1241,7 +1241,7 @@
           '" data-state="' +
           state +
           '">' +
-          (perch ? '<div class="trail-perch" aria-hidden="true">' + fox("sit", "mascot-perch") + "</div>" : "") +
+          (perch ? '<div class="trail-perch" aria-hidden="true">' + beaver("sit", "mascot-perch") + "</div>" : "") +
           '<span class="map-landmark-slot" aria-hidden="true">' +
           landmarkSvg(landmarks[idx % landmarks.length]) +
           "</span>" +
@@ -1305,7 +1305,7 @@
           "</div>" +
           '<div class="journey-lead">' +
           '<div class="journey-mascot">' +
-          fox(journey.introSeen ? "sit" : "wave") +
+          beaver(journey.introSeen ? "sit" : "wave") +
           "</div>" +
           '<button type="button" class="voyage-hear" id="math-hear-map">Hear the chart</button>' +
           "</div>" +
@@ -1425,7 +1425,7 @@
       const isl = gateIsland || data.islands[1];
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-gate">' +
-          fox("encourage") +
+          beaver("encourage") +
           '<p class="celebrate-kicker">Locked island</p>' +
           "<h2>" +
           esc(isl.label) +
@@ -1449,7 +1449,7 @@
       const isl = gateIsland || data.islands[1];
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-testout">' +
-          fox("wave") +
+          beaver("wave") +
           '<p class="celebrate-kicker">Test out</p>' +
           "<h2>" +
           esc(isl.label) +
@@ -1507,7 +1507,7 @@
       }
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-history">' +
-          fox(empty ? "encourage" : "sit") +
+          beaver(empty ? "encourage" : "sit") +
           "<h2>Past results</h2>" +
           '<p class="lede">Chests stowed and test-outs on this course.</p>' +
           list +
@@ -1529,7 +1529,7 @@
       const path = pathProgress();
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-unit-complete">' +
-          fox("celebrate", "mascot-hero") +
+          beaver("celebrate", "mascot-hero") +
           '<p class="celebrate-kicker">Unit complete</p>' +
           "<h2>" +
           esc(BAND_LABEL[band]) +
@@ -2544,7 +2544,7 @@
       const member = CREW[island.crew];
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-reward">' +
-          fox("cheer", "mascot-hero") +
+          beaver("cheer", "mascot-hero") +
           '<p class="celebrate-kicker">Lesson clear</p>' +
           "<h2>Chest stowed</h2>" +
           "<p>" +
@@ -2597,7 +2597,7 @@
       '<div class="voyage-picker">' +
       (window.VoyageArt ? VoyageArt.ship("voyage-hero-art") : "") +
       '<div class="voyage-mast-copy">' +
-      fox("wave", "mascot-hero") +
+      beaver("wave", "mascot-hero") +
       (window.VoyageArt ? VoyageArt.compass("voyage-compass") : "") +
       '<p class="voyage-kicker">Island chart</p>' +
       "<h1>Treasure Voyage</h1>" +

@@ -1,6 +1,6 @@
 # Math — Treasure Voyage
 
-Theme: pirate treasure voyage (deep water, rope, brass, island chart, crew, chests) with a lovable-first Duolingo-style scenic Journey map and Red Fox mascot poses. No skulls. Band via `HS.getBand` (`?band=` then `hs.band`); standalone shows a picker if both are unset. Progress: `HS.progressKey('math')` (`hs.progress.<folder>.math`). Art is original SVG/CSS in `art.js` (coins, islands, ship, crew, compass) plus static mascot PNGs in `assets/mascot/`. Placeholder PNGs stay in `images.json` for the later picture wave. Visual identity is harbor water + brass/teak chart path — not the drum shed and not the garden.
+Theme: pirate treasure voyage (deep water, rope, brass, island chart, crew, chests) with a lovable-first Duolingo-style scenic Journey map and Beaver mascot poses. No skulls. Band via `HS.getBand` (`?band=` then `hs.band`); standalone shows a picker if both are unset. Progress: `HS.progressKey('math')` (`hs.progress.<folder>.math`). Art is original SVG/CSS in `art.js` (coins, islands, ship, crew, compass) plus static mascot PNGs in `assets/mascot/`. Placeholder PNGs stay in `images.json` for the later picture wave. Visual identity is harbor water + brass/teak chart path — not the drum shed and not the garden.
 
 ## Bands
 

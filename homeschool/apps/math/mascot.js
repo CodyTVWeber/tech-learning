@@ -23,13 +23,13 @@
   /* Static PNG poses only — no CSS bounce/wobble/float on the image. */
   function art(pose, extraClass) {
     pose = resolvePose(pose);
-    var cls = "fox-buddy is-" + pose + (extraClass ? " " + extraClass : "");
+    var cls = "beaver-buddy is-" + pose + (extraClass ? " " + extraClass : "");
     return (
       '<img class="' +
       cls +
       '" src="' +
       poseSrc(pose) +
-      '" width="160" height="160" alt="Red Fox voyage buddy" decoding="async">'
+      '" width="160" height="160" alt="Beaver voyage buddy" decoding="async">'
     );
   }
 
