@@ -1217,6 +1217,26 @@ html[data-runner] .fold > summary {
   background: linear-gradient(90deg, var(--brass), var(--seal));
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .path-meter-fill {
+    transition: transform var(--fast) var(--ease);
+  }
+
+  .goal-card:active,
+  .skill-card:active,
+  .node-btn:active,
+  .history-link:active,
+  .testout-btn:active {
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .path-meter-fill {
+    transition: none;
+  }
+}
+
 .path-meter-label {
   position: absolute;
   inset: 0;
