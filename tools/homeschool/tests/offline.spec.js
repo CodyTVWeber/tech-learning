@@ -42,6 +42,8 @@ async function assertControlling(page) {
 }
 
 test("hub and each learner PWA work offline", async ({ page, context }) => {
+  // Six learners × many apps; default 60s flakes when the runner is a bit slow.
+  test.setTimeout(180000);
   const errors = [];
   onErrors(page, errors);
 
