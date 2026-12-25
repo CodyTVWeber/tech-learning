@@ -73,7 +73,8 @@
     gateHint: "",
     gateUnit: null,
     testOutUnit: null,
-    onboardStep: 0
+    onboardStep: 0,
+    historyLessonId: ""
   };
   var downs = new Set();
   var motionMag = 0;
@@ -1269,7 +1270,18 @@
 
   function uiCtx() {
     var prog = loadProgress();
-    var history = global.DrumHistory ? global.DrumHistory.read(prog) : { recent: [], best: {} };
+    var historyAll = global.DrumHistory ? global.DrumHistory.read(prog) : { recent: [], best: {} };
+    var historyLessonId = state.historyLessonId || "";
+    var history = historyAll;
+    var focus = null;
+    if (historyLessonId && global.DrumHistory && global.DrumHistory.forLesson) {
+      history = global.DrumHistory.forLesson(historyAll, historyLessonId);
+      focus = global.DrumHistory.focusForLesson
+        ? global.DrumHistory.focusForLesson(historyAll, historyLessonId)
+        : (global.DrumHistory.focus ? global.DrumHistory.focus(history) : null);
+    } else if (global.DrumHistory && global.DrumHistory.focus) {
+      focus = global.DrumHistory.focus(historyAll);
+    }
     var journey = global.DrumJourney ? global.DrumJourney.read(prog) : { xp: 0, streak: 0, tiers: {} };
     var passNote = null;
     if (global.DrumJourney && global.DrumJourney.passStatus && state.exercise) {
@@ -1283,9 +1295,8 @@
       mastery: prog.mastery || {},
       journey: journey,
       history: history,
-      focus: global.DrumHistory && global.DrumHistory.focus
-        ? global.DrumHistory.focus(history)
-        : null,
+      historyAll: historyAll,
+      focus: focus,
       passNote: passNote,
       muted: global.DrumAudio.muted(),
       bandLabels: BAND_LABEL
@@ -1337,6 +1348,7 @@
   function backToPlay() {
     stopQuiet();
     if (state.exercise) prepare();
+    state.historyLessonId = "";
     state.screen = "play";
     state.phase = "ready";
     paint();
@@ -1356,6 +1368,7 @@
     stopQuiet();
     state.testOutUnit = null;
     adoptExercise(found);
+    state.historyLessonId = "";
     state.screen = "play";
     state.phase = "ready";
     state.loopCount = 0;
@@ -1449,6 +1462,7 @@
     stopQuiet();
     if (state.exercise) prepare();
     state.menuOpen = false;
+    state.historyLessonId = "";
     state.screen = "journey";
     state.phase = "ready";
     state.gateHint = "";
@@ -1456,14 +1470,21 @@
     paint();
   }
 
-  function openHistory() {
+  function openHistory(lessonId) {
     stopQuiet();
     if (state.exercise) prepare();
     state.menuOpen = false;
+    state.historyLessonId = lessonId ? String(lessonId) : "";
     state.screen = "history";
     state.phase = "ready";
     state.gateHint = "";
     paint();
+  }
+
+  function openLessonHistory() {
+    var id = state.exercise && state.exercise.id;
+    if (!id || id === "import") return;
+    openHistory(id);
   }
 
   function markIntroSeen() {
@@ -1751,6 +1772,7 @@
     else if (act === "menu-close") toggleMenu(false);
     else if (act === "journey") openJourney();
     else if (act === "history") openHistory();
+    else if (act === "lesson-history") openLessonHistory();
     else if (act === "hear-example") {
       if (state.phase === "demo") stopToReady();
       else beginExample();
@@ -2332,7 +2354,9 @@
       return state.screen;
     },
     skipOnboard: function () { skipOnboard(); return state.screen; },
-    openHistory: function () { openHistory(); return state.screen; },
+    openHistory: function (lessonId) { openHistory(lessonId); return state.screen; },
+    openLessonHistory: function () { openLessonHistory(); return state.screen; },
+    historyLessonId: function () { return state.historyLessonId || ""; },
     history: function () {
       return global.DrumHistory ? global.DrumHistory.read(loadProgress()) : { recent: [], best: {} };
     },
