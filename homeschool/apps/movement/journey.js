@@ -1,14 +1,15 @@
 (function (global) {
   "use strict";
 
-  /* Parade units — scenic map zones. Activities filter by band at runtime. */
+  /* Parade units — scenic map zones. Activities filter by band at runtime.
+     guest: optional MovementMascot guest id under assets/mascot/guests/ (Cheetah if missing). */
   var UNITS = [
-    { id: 0, title: "Warm-up ring", blurb: "Watch, bounce, settle in", landmark: "flag", acts: ["peek", "rhymes"] },
-    { id: 1, title: "Parade trail", blurb: "March and freeze", landmark: "sign", acts: ["parade", "freeze"] },
-    { id: 2, title: "Count call", blurb: "Steps and ringmaster", landmark: "flag", acts: ["count", "ringmaster"] },
-    { id: 3, title: "Style tracks", blurb: "Ballet, tap, street", landmark: "sign", acts: ["ballet", "tap", "street"] },
-    { id: 4, title: "Lead the show", blurb: "Build, practice, words", landmark: "flag", acts: ["builder", "practice", "glossary"] },
-    { id: 5, title: "Ribbon board", blurb: "Stamps and ribbons", landmark: "sign", acts: ["collection"] }
+    { id: 0, title: "Warm-up ring", blurb: "Watch, bounce, settle in", landmark: "flag", acts: ["peek", "rhymes"], guest: "" },
+    { id: 1, title: "Parade trail", blurb: "March and freeze", landmark: "sign", acts: ["parade", "freeze"], guest: "mountain-goat" },
+    { id: 2, title: "Count call", blurb: "Steps and ringmaster", landmark: "flag", acts: ["count", "ringmaster"], guest: "" },
+    { id: 3, title: "Style tracks", blurb: "Ballet, tap, street", landmark: "sign", acts: ["ballet", "tap", "street"], guest: "mountain-goat" },
+    { id: 4, title: "Lead the show", blurb: "Build, practice, words", landmark: "flag", acts: ["builder", "practice", "glossary"], guest: "mountain-goat" },
+    { id: 5, title: "Ribbon board", blurb: "Stamps and ribbons", landmark: "sign", acts: ["collection"], guest: "" }
   ];
 
   var DONE_PREFIX = {
@@ -113,6 +114,17 @@
     });
   }
 
+  function guestForUnit(unitId) {
+    var meta = UNITS.find(function (u) { return u.id === unitId; });
+    return (meta && meta.guest) || "";
+  }
+
+  function guestForItem(item) {
+    if (!item) return "";
+    if (item.guest) return item.guest;
+    return guestForUnit(item.unit) || "";
+  }
+
   function itemsForUnit(unitId, band) {
     var unit = UNITS.find(function (u) { return u.id === unitId; });
     if (!unit) return [];
@@ -124,6 +136,7 @@
         id: act,
         title: a ? a.title : act,
         unit: unitId,
+        guest: unit.guest || "",
         open: { act: "go", id: act }
       };
     });
@@ -307,6 +320,8 @@
     testOutChallenge: testOutChallenge,
     markDone: markDone,
     statsLine: statsLine,
-    findNode: findNode
+    findNode: findNode,
+    guestForUnit: guestForUnit,
+    guestForItem: guestForItem
   };
 })(window);

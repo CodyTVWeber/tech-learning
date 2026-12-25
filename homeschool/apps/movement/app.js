@@ -73,9 +73,14 @@
     return Journey ? Journey.read(state.progress) : { xp: 0, streak: 0, onboarded: true, introSeen: true, dailyGoal: 5, history: [] };
   }
 
-  function mascotHtml(pose, extra) {
+  function guestOpts(guest) {
+    if (!guest) return undefined;
+    return { guest: guest };
+  }
+
+  function mascotHtml(pose, extra, opts) {
     if (!Mascot) return "";
-    return Mascot.wrap(pose, extra || "");
+    return Mascot.wrap(pose, extra || "", opts);
   }
 
   function actIdFromDoneKey(key) {
@@ -384,7 +389,7 @@
         '<div class="picker-mascot">' + mascotHtml("wave", "mascot-hero") + "</div>" +
         '<p class="kicker">Circus Parade</p>' +
         "<h1>Who is marching?</h1>" +
-        '<p class="lede">Pick a band. Mountain Goat will walk the map with you. Nothing here is a grade.</p>' +
+        '<p class="lede">Pick a band. Cheetah will walk the map with you. Nothing here is a grade.</p>' +
         '<div class="band-pick">' + buttons + "</div>" +
       "</article>"
     );
@@ -431,8 +436,8 @@
     if (step <= 0) {
       body =
         mascotHtml("wave", "mascot-hero") +
-        '<p class="onboard-kicker">Hi, I\'m Mountain Goat</p>' +
-        '<p class="lede">Your parade buddy. We march the scenic trail, earn ribbons, and celebrate.</p>' +
+        '<p class="onboard-kicker">Hi, I\'m Cheetah</p>' +
+        '<p class="lede">Your parade guide. We march the scenic trail, earn ribbons, and celebrate. Mountain Goat joins on balance and strength stops.</p>' +
         '<button type="button" class="btn-primary" id="onboard-next">Continue</button>';
     } else if (step === 1) {
       body =
@@ -481,7 +486,7 @@
     document.querySelectorAll("[data-skill]").forEach(function (btn) {
       btn.onclick = function () { finishOnboard(btn.getAttribute("data-skill")); };
     });
-    speak("Circus Parade. Hi from Mountain Goat.");
+    speak("Circus Parade. Hi from Cheetah.");
   }
 
   function windSvg(count) {
@@ -558,12 +563,18 @@
       const unlocked = Journey.unitUnlocked(journey, unit.id, state.band, state.progress);
       const tally = Journey.unitTally(journey, unit.id, state.band, state.progress);
       const items = Journey.itemsForUnit(unit.id, state.band);
-      html += '<section class="journey-unit' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '">';
+      const unitGuest = (Journey.guestForUnit && Journey.guestForUnit(unit.id)) || unit.guest || "";
+      html += '<section class="journey-unit' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '"' +
+        (unitGuest ? ' data-guest="' + unitGuest + '"' : "") + ">";
       html += '<header class="unit-banner unit-tone-' + (unit.id % 4) + ' map-zone">';
       html += '<span class="unit-num">' + unit.id + "</span>";
       html += "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>";
       html += '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>";
       html += "</header>";
+      if (unitGuest) {
+        html += '<div class="unit-guest" aria-hidden="true">' +
+          mascotHtml("sit", "mascot-guest", guestOpts(unitGuest)) + "</div>";
+      }
       html += windSvg(items.length);
       html += '<ol class="unit-nodes">';
       items.forEach(function (item, idx) {
@@ -573,11 +584,16 @@
         const stateName = locked ? "locked" : (done ? "completed" : (active ? "active" : "open"));
         const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
         const perch = idx === 1 || (items.length >= 3 && idx === items.length - 1);
+        /* Guest on open/done; locked encourage stays Cheetah. */
         const perchPose = done ? "cheer" : (unlocked ? "sit" : "encourage");
-        html += '<li class="journey-node ' + side + " is-" + stateName + '" data-state="' + stateName + '">';
+        const nodeGuest = (Journey.guestForItem && Journey.guestForItem(item)) || item.guest || unitGuest || "";
+        const perchGuest = perchPose === "encourage" ? "" : nodeGuest;
+        html += '<li class="journey-node ' + side + " is-" + stateName + '" data-state="' + stateName + '"' +
+          (nodeGuest ? ' data-guest="' + nodeGuest + '"' : "") + ">";
         html += '<span class="landmark landmark-' + (unit.landmark || "flag") + '" aria-hidden="true"></span>';
         if (perch) {
-          html += '<div class="path-perch ' + side + '" aria-hidden="true">' + mascotHtml(perchPose, "mascot-perch") + "</div>";
+          html += '<div class="path-perch ' + side + '" aria-hidden="true">' +
+            mascotHtml(perchPose, "mascot-perch", guestOpts(perchGuest)) + "</div>";
         }
         html += '<button type="button" class="node-btn" data-go="' + (locked ? "" : item.id) + '" data-unit="' + unit.id + '"' +
           (locked ? ' data-gate="1"' : "") + ' aria-label="' + esc(item.title) + (locked ? ". Locked" : "") + '">';
@@ -666,9 +682,18 @@
     const kicker = kind === "unit" ? "Unit complete" : (kind === "retry" ? "Keep going" : "Lesson clear");
     const title = kind === "unit"
       ? "The unit trail is clear!"
-      : (kind === "retry" ? "Try that stop again with Mountain Goat." : "Nice marching!");
+      : (kind === "retry" ? "Try that stop again with Cheetah." : "Nice marching!");
+    /* Guests cheer/celebrate with the unit; retry encourage stays Cheetah. */
+    let guest = "";
+    if (kind !== "retry" && Journey) {
+      const item = pending.actId ? Journey.findNode(pending.actId, state.band) : null;
+      if (item && Journey.guestForItem) guest = Journey.guestForItem(item) || "";
+      if (!guest && kind === "unit" && pending.reward && pending.reward.unitId != null && Journey.guestForUnit) {
+        guest = Journey.guestForUnit(pending.reward.unitId) || "";
+      }
+    }
     let html = '<div class="celebrate panel" role="status">';
-    html += mascotHtml(pose, "mascot-hero");
+    html += mascotHtml(pose, "mascot-hero", guestOpts(guest));
     html += '<p class="celebrate-kicker">' + kicker + "</p>";
     html += "<h1>" + esc(title) + "</h1>";
     if (pending.title) html += '<p class="lede">' + esc(pending.title) + "</p>";
@@ -685,10 +710,11 @@
   function renderTestOut() {
     const unit = state.gateUnit != null ? state.gateUnit : 1;
     const item = Journey ? Journey.testOutChallenge(unit, state.band) : null;
+    const unitGuest = Journey && Journey.guestForUnit ? Journey.guestForUnit(unit) : "";
     let html = '<div class="celebrate celebrate-testout panel" role="status">';
-    html += mascotHtml("wave", "mascot-hero");
+    html += mascotHtml("wave", "mascot-hero", guestOpts(unitGuest));
     html += '<p class="celebrate-kicker">Test out</p>';
-    html += "<h1>Show Mountain Goat you know Unit " + unit + "</h1>";
+    html += "<h1>Show Cheetah you know Unit " + unit + "</h1>";
     html += '<p class="lede">Finish this stop to open the trail.</p>';
     html += mascotHtml("encourage");
     if (item) {

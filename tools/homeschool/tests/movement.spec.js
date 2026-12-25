@@ -80,7 +80,7 @@ async function cueSize(page) {
 }
 
 async function expectMascotStill(page) {
-  const style = await page.locator(".goat-buddy").first().evaluate((el) => {
+  const style = await page.locator(".cheetah-buddy").first().evaluate((el) => {
     const s = getComputedStyle(el);
     return { animation: s.animationName, transform: s.transform };
   });
@@ -97,13 +97,13 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("standalone movement shows band picker, then scenic Mountain Goat map", async ({ page }) => {
+test("standalone movement shows band picker, then scenic Cheetah map", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/movement/index.html", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Who is marching?");
-  await expect(page.locator(".goat-buddy").first()).toBeVisible();
+  await expect(page.locator(".cheetah-buddy").first()).toBeVisible();
   await expectMascotStill(page);
   expect(await page.locator("header.mast .untested-banner").count()).toBe(1);
   await expect(page.locator("#home-btn-top .ctrl-label")).toHaveText(/Map/i);
@@ -130,7 +130,7 @@ test("standalone movement shows band picker, then scenic Mountain Goat map", asy
   await expect(page.locator("#journey-history")).toBeVisible();
   await expect(page.locator(".unit-banner").first()).toBeVisible();
   await expect(page.locator(".journey-path")).toBeVisible();
-  await expect(page.locator(".goat-buddy").first()).toBeVisible();
+  await expect(page.locator(".cheetah-buddy").first()).toBeVisible();
   await expectMascotStill(page);
   await minTarget(page, ".node-btn");
   await minTarget(page, "#home-btn-top");
@@ -199,7 +199,7 @@ test("URL band and hash open the named drill without mascot on play", async ({ p
   await expect(page.locator("html")).toHaveAttribute("data-band", "preschool");
   await expect(page.locator("h1")).toContainText("Freeze Band");
   await expect(page.locator("#start")).toBeVisible();
-  await expect(page.locator(".goat-buddy")).toHaveCount(0);
+  await expect(page.locator(".cheetah-buddy")).toHaveCount(0);
   await minTarget(page, "#start");
   await noHorizontalOverflow(page);
 
@@ -207,7 +207,7 @@ test("URL band and hash open the named drill without mascot on play", async ({ p
   await expect(page.locator("h1")).toContainText("Step Counter");
   await expect(page.locator("#num")).toHaveText("0");
   expect(await cueSize(page)).toMatchObject({ tabular: true });
-  await expect(page.locator(".goat-buddy")).toHaveCount(0);
+  await expect(page.locator(".cheetah-buddy")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -232,7 +232,7 @@ test("follow-the-leader cues stay readable; mascot stays off drill", async ({ pa
   await page.goto(BASE + "apps/movement/index.html?band=toddler#parade", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Join the Parade");
   await expect(page.locator(".cue-name")).toContainText("Tap start");
-  await expect(page.locator(".goat-buddy")).toHaveCount(0);
+  await expect(page.locator(".cheetah-buddy")).toHaveCount(0);
   const ready = await cueSize(page);
   expect(ready.fontSize).toBeGreaterThanOrEqual(40);
   await minTarget(page, "#go-btn");
@@ -264,7 +264,7 @@ test("practice timer uses tabular numbers and a 44px+ start control", async ({ p
   await page.goto(BASE + "apps/movement/index.html?band=early#practice", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Practice Tent");
   await expect(page.locator("#clock")).toHaveText(/5:00|10:00|\d:\d\d/);
-  await expect(page.locator(".goat-buddy")).toHaveCount(0);
+  await expect(page.locator(".cheetah-buddy")).toHaveCount(0);
   const clock = await page.locator("#clock").evaluate((el) => {
     const style = getComputedStyle(el);
     return {
@@ -354,7 +354,7 @@ test("progress writes a privacy-safe movement key with journey", async ({ page }
   expect(errors).toEqual([]);
 });
 
-test("History shows Mountain Goat sit or encourage pose", async ({ page }) => {
+test("History shows Cheetah sit or encourage pose", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -383,7 +383,7 @@ test("History shows Mountain Goat sit or encourage pose", async ({ page }) => {
   await expect(page.locator(".map-hud")).toBeVisible();
   await page.locator("#journey-history").click();
   await expect(page.locator("h1")).toContainText("Past results");
-  await expect(page.locator(".goat-buddy").first()).toBeVisible();
+  await expect(page.locator(".cheetah-buddy").first()).toBeVisible();
   await expectMascotStill(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/movement-history.png", fullPage: false });

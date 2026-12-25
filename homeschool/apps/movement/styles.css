@@ -1229,7 +1229,7 @@ html[data-runner] .practice-clock { top: 8px; }
   .panel { box-shadow: none; }
 }
 
-/* —— Scenic Mountain Goat journey (lovable-first) —— */
+/* —— Scenic Cheetah journey (lovable-first; Mountain Goat guest) —— */
 :root {
   --btn-w: 280px;
 }
@@ -1244,6 +1244,7 @@ html[data-runner] .practice-clock { top: 8px; }
   margin: var(--space-2) 0;
 }
 
+.cheetah-buddy,
 .goat-buddy {
   flex: none;
   display: block;
@@ -1256,17 +1257,31 @@ html[data-runner] .practice-clock { top: 8px; }
   transform: none !important;
 }
 
+.mascot-hero .cheetah-buddy,
+.mascot-wrap.mascot-hero .cheetah-buddy,
 .mascot-hero .goat-buddy,
 .mascot-wrap.mascot-hero .goat-buddy {
   width: 196px;
   height: 196px;
 }
 
+.mascot-perch .cheetah-buddy,
+.mascot-wrap.mascot-perch .cheetah-buddy,
+.mascot-guest .cheetah-buddy,
 .mascot-perch .goat-buddy,
 .mascot-wrap.mascot-perch .goat-buddy {
   width: 64px;
   height: 72px;
 }
+
+.unit-guest {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 8px 0;
+  pointer-events: none;
+}
+
+.unit-guest .mascot-wrap { width: auto; margin: 0; }
 
 .gym.is-practice .mascot-wrap:not(.mascot-retry),
 .gym.is-practice .journey-mascot,
@@ -1414,6 +1429,7 @@ html[data-runner] .practice-clock { top: 8px; }
 }
 
 .journey-mascot .mascot-wrap { width: auto; margin: 0; }
+.journey-mascot .cheetah-buddy,
 .journey-mascot .goat-buddy { width: 108px; height: 108px; }
 
 .journey-path-wrap {
@@ -1767,6 +1783,7 @@ html[data-runner] .practice-clock { top: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cheetah-buddy,
   .goat-buddy,
   .mascot-wrap,
   .start-pill,
