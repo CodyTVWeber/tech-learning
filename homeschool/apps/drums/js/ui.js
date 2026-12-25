@@ -464,7 +464,7 @@
           : "Hear example once. Hearing it means two Silver-plus passes to lock the lesson.") + '">' +
         (s.phase === "demo" ? "Stop example" : "Hear example") + "</button>";
     }
-    var chart = blurb + hear +
+    var chart = blurb +
       '<div class="live-strip" id="live-strip">' +
       '<div id="live-hud" class="live-hud"' + (liveHidden ? " hidden" : "") + ' role="status">' +
       '<p id="live-timing" class="live-chip live-timing" data-state="' + esc((s.liveTiming || "").toLowerCase()) + '">' +
@@ -486,7 +486,10 @@
       '<div class="staff-stack" id="staff-stack">' +
       '<div id="staff-host"></div>' +
       '<aside id="next-preview" class="staff-preview" aria-label="Next page preview">' +
+      '<div class="sheet-foot" id="sheet-foot">' +
       '<p class="preview-label" id="preview-label">Next page</p>' +
+      hear +
+      "</div>" +
       '<div id="preview-host"></div></aside></div></div>';
     var pane = s.phase === "done" ? reportBlock(s) + chart : chart + reportBlock(s);
     return '<div class="stage play-stage"' + kind + ">" +

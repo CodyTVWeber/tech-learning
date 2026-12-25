@@ -42,7 +42,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("drums hear example and two-pass mastery", () => {
-  test("Hear example is a quiet lesson-screen control, not beside Start or in the menu", async ({ page }) => {
+  test("Hear example is a quiet footer-corner control, not above the staff or beside Start", async ({ page }) => {
     const errors = [];
     onErrors(page, errors);
     await openPlay(page, "upper");
@@ -54,30 +54,43 @@ test.describe("drums hear example and two-pass mastery", () => {
     await expect(hear).toBeVisible();
     await expect(hear).toHaveText(/Hear example/);
     await expect(hear).toHaveClass(/hear-example-quiet/);
+    await expect(page.locator("#sheet-foot #hear-example")).toHaveCount(1);
+    await expect(page.locator("#preview-label")).toBeVisible();
 
     const placement = await page.evaluate(() => {
       const btn = document.getElementById("hear-example");
       const start = document.getElementById("start");
       const chrome = document.querySelector(".play-chrome");
-      const pane = document.querySelector(".staff-pane");
+      const foot = document.getElementById("sheet-foot");
+      const blurb = document.querySelector(".staff-pane .blurb");
+      const staffHost = document.getElementById("staff-host");
       const drawer = document.getElementById("menu-drawer");
       const startParent = start && start.parentElement;
       const besideStart = !!(startParent && startParent.contains(btn) && chrome && chrome.contains(btn));
+      const br = btn.getBoundingClientRect();
+      const staffTop = staffHost ? staffHost.getBoundingClientRect().top : 0;
+      const blurbBottom = blurb ? blurb.getBoundingClientRect().bottom : 0;
       return {
         besideStart,
         inChrome: !!(chrome && chrome.contains(btn)),
         inMenu: !!(drawer && drawer.contains(btn)),
         menuExampleFold: !!document.getElementById("menu-example"),
-        inLessonPane: !!(pane && pane.contains(btn)),
-        quiet: btn && btn.classList.contains("hear-example-quiet")
+        inSheetFoot: !!(foot && foot.contains(btn)),
+        quiet: btn && btn.classList.contains("hear-example-quiet"),
+        /* No dedicated band above the staff: button sits below the staff area. */
+        belowStaff: br.top >= staffTop - 2,
+        /* Staff starts tightly under the tip — no Hear-example row between. */
+        gapTipToStaff: Math.round(staffTop - blurbBottom)
       };
     });
     expect(placement.besideStart).toBe(false);
     expect(placement.inChrome).toBe(false);
     expect(placement.inMenu).toBe(false);
     expect(placement.menuExampleFold).toBe(false);
-    expect(placement.inLessonPane).toBe(true);
+    expect(placement.inSheetFoot).toBe(true);
     expect(placement.quiet).toBe(true);
+    expect(placement.belowStaff).toBe(true);
+    expect(placement.gapTipToStaff).toBeLessThan(80);
 
     await page.locator("#menu").click();
     await expect(page.locator("#menu-drawer")).toBeVisible();
