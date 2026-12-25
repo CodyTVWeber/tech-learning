@@ -191,12 +191,15 @@
     if (topic.guest) return String(topic.guest);
     id = String(topic.id || "");
     m = topic.marker;
+    /* chemistry / reactions → bombardier-beetle */
     if (id === "matter" || id === "acid-base" || id.indexOf("element") === 0 || id === "atomic-number" || id === "atom-parts") {
       return "bombardier-beetle";
     }
     if (typeof m === "number" && m >= 13 && m <= 19) return "bombardier-beetle";
+    /* light / energy → firefly */
     if (id === "heavens") return "firefly";
-    if (id === "selection" || id === "design") return "cuttlefish";
+    /* biology / camouflage / oceans → cuttlefish */
+    if (id === "selection" || id === "design" || id === "evolution-relies") return "cuttlefish";
     return "";
   }
 

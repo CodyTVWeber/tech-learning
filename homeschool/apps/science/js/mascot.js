@@ -2,37 +2,33 @@
   "use strict";
 
   var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  var GUEST_POSES = ["sit", "cheer", "celebrate"];
   var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit" };
 
-  /* Optional per-unit/topic guests. PNGs live under assets/mascot/guests/. */
+  /* Optional per-unit/topic guests. Art: assets/mascot/guests/<id>/{sit,cheer,celebrate}.png */
   var GUESTS = {
     "bombardier-beetle": {
       id: "bombardier-beetle",
-      file: "bombardier-beetle.png",
       label: "Bombardier beetle guest",
       topics: "chemistry / reactions"
     },
     firefly: {
       id: "firefly",
-      file: "firefly.png",
       label: "Firefly guest",
       topics: "light / energy / bioluminescence"
     },
     cuttlefish: {
       id: "cuttlefish",
-      file: "cuttlefish.png",
       label: "Cuttlefish guest",
       topics: "optics / adaptation / marine"
     },
     "pistol-shrimp": {
       id: "pistol-shrimp",
-      file: "pistol-shrimp.png",
       label: "Pistol shrimp guest",
       topics: "fluid physics / sound / pressure"
     },
     "electric-eel": {
       id: "electric-eel",
-      file: "electric-eel.png",
       label: "Electric eel guest",
       topics: "electricity / circuits"
     }
@@ -42,6 +38,11 @@
     pose = String(pose || "sit");
     if (ALIAS[pose]) pose = ALIAS[pose];
     return POSES.indexOf(pose) >= 0 ? pose : "sit";
+  }
+
+  function guestPose(pose) {
+    pose = resolvePose(pose);
+    return GUEST_POSES.indexOf(pose) >= 0 ? pose : null;
   }
 
   function assetBase() {
@@ -59,17 +60,14 @@
 
   function resolveGuest(raw) {
     var key;
-    var file;
     var id;
+    var parts;
     if (raw == null) return null;
     if (typeof raw === "object") {
       if (raw.id && GUESTS[raw.id]) return GUESTS[raw.id];
-      if (raw.file) {
-        file = String(raw.file).replace(/^.*\//, "");
-        id = file.replace(/\.png$/i, "");
-        return GUESTS[id] || {
-          id: id,
-          file: /\.png$/i.test(file) ? file : file + ".png",
+      if (raw.id) {
+        return {
+          id: String(raw.id),
           label: raw.label || "Science guest",
           topics: raw.topics || ""
         };
@@ -79,24 +77,37 @@
     key = String(raw).trim();
     if (!key) return null;
     if (GUESTS[key]) return GUESTS[key];
-    file = key.replace(/^.*\//, "");
-    if (!file) return null;
-    if (!/\.png$/i.test(file)) file = file + ".png";
-    id = file.replace(/\.png$/i, "");
+    /* Accept guests/<id>/sit.png or <id>/sit.png or bare <id>. */
+    parts = key.replace(/\\/g, "/").split("/");
+    id = parts[parts.length - 1] || "";
+    if (/\.png$/i.test(id)) {
+      if (GUEST_POSES.indexOf(id.replace(/\.png$/i, "")) >= 0 && parts.length >= 2) {
+        id = parts[parts.length - 2];
+      } else {
+        id = id.replace(/\.png$/i, "");
+      }
+    }
     if (GUESTS[id]) return GUESTS[id];
-    return { id: id, file: file, label: "Science guest", topics: "" };
+    if (!id) return null;
+    return { id: id, label: "Science guest", topics: "" };
   }
 
-  function guestSrc(guest) {
+  function guestRelPath(guest, pose) {
     var g = resolveGuest(guest);
+    var gPose;
     if (!g) return "";
-    return new URL("assets/mascot/guests/" + g.file, assetBase()).href;
+    gPose = guestPose(pose) || "sit";
+    return "assets/mascot/guests/" + g.id + "/" + gPose + ".png";
   }
 
-  function guestPath(guest) {
-    var g = resolveGuest(guest);
-    if (!g) return "";
-    return "assets/mascot/guests/" + g.file;
+  function guestSrc(guest, pose) {
+    var rel = guestRelPath(guest, pose);
+    if (!rel) return "";
+    return new URL(rel, assetBase()).href;
+  }
+
+  function guestPath(guest, pose) {
+    return guestRelPath(guest, pose);
   }
 
   /* When a guest PNG is missing, swap back to the Otter pose for this wrap. */
@@ -124,16 +135,20 @@
   /* Swap pose/guest files or this helper to change art; callers keep using wrap(). */
   function art(pose, extraClass, opts) {
     var guest;
+    var gPose;
     var cls;
     pose = resolvePose(pose);
     opts = attrsFromOpts(opts);
     guest = resolveGuest(opts.guest);
-    if (guest) {
-      cls = "science-buddy science-guest is-guest" + (extraClass ? " " + extraClass : "");
-      return '<img class="' + cls + '" src="' + guestSrc(guest) +
+    gPose = guest ? guestPose(pose) : null;
+    /* Guests only ship sit/cheer/celebrate; wave/encourage stay Otter. */
+    if (guest && gPose) {
+      cls = "science-buddy science-guest is-guest is-" + gPose +
+        (extraClass ? " " + extraClass : "");
+      return '<img class="' + cls + '" src="' + guestSrc(guest, gPose) +
         '" width="132" height="148" alt="' + guest.label +
         '" decoding="async" data-guest="' + guest.id +
-        '" data-pose="' + pose +
+        '" data-pose="' + gPose +
         '" onerror="window.ScienceMascot&&ScienceMascot.fallback(this)">';
     }
     cls = "science-buddy is-" + pose + (extraClass ? " " + extraClass : "");
@@ -143,21 +158,27 @@
 
   function wrap(pose, extraClass, opts) {
     var guest;
+    var gPose;
+    var useGuest;
     pose = resolvePose(pose);
     opts = attrsFromOpts(opts);
     guest = resolveGuest(opts.guest);
-    return '<div class="mascot-wrap is-' + pose +
-      (guest ? " is-guest" : "") +
+    gPose = guest ? guestPose(pose) : null;
+    useGuest = !!(guest && gPose);
+    return '<div class="mascot-wrap is-' + (useGuest ? gPose : pose) +
+      (useGuest ? " is-guest" : "") +
       (extraClass ? " " + extraClass : "") +
-      '" data-pose="' + pose + '"' +
-      (guest ? ' data-guest="' + guest.id + '"' : "") +
+      '" data-pose="' + (useGuest ? gPose : pose) + '"' +
+      (useGuest ? ' data-guest="' + guest.id + '"' : "") +
       ">" + art(pose, extraClass, opts) + "</div>";
   }
 
   global.ScienceMascot = {
     POSES: POSES,
+    GUEST_POSES: GUEST_POSES,
     GUESTS: GUESTS,
     resolvePose: resolvePose,
+    guestPose: guestPose,
     resolveGuest: resolveGuest,
     poseSrc: poseSrc,
     guestSrc: guestSrc,

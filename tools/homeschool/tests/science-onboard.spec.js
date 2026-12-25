@@ -116,13 +116,22 @@ test.describe("science onboarding, winding journey, and celebrations", () => {
       "pistol-shrimp"
     ]);
     expect(await page.evaluate(() => window.ScienceMascot.guestPath("cuttlefish"))).toBe(
-      "assets/mascot/guests/cuttlefish.png"
+      "assets/mascot/guests/cuttlefish/sit.png"
+    );
+    expect(await page.evaluate(() => window.ScienceMascot.guestPath("firefly", "cheer"))).toBe(
+      "assets/mascot/guests/firefly/cheer.png"
     );
     const markup = await page.evaluate(() =>
       window.ScienceMascot.wrap("sit", "mascot-guest", { guest: "bombardier-beetle" })
     );
-    expect(markup).toMatch(/assets\/mascot\/guests\/bombardier-beetle\.png/);
+    expect(markup).toMatch(/assets\/mascot\/guests\/bombardier-beetle\/sit\.png/);
     expect(markup).toMatch(/ScienceMascot\.fallback/);
+    /* wave/encourage stay Otter even when a guest id is passed. */
+    const waveMarkup = await page.evaluate(() =>
+      window.ScienceMascot.wrap("wave", "", { guest: "cuttlefish" })
+    );
+    expect(waveMarkup).toMatch(/assets\/mascot\/wave\.png/);
+    expect(waveMarkup).not.toMatch(/science-guest/);
     expect(await page.evaluate(() => window.ScienceJourney.guestForUnit(1))).toBe("cuttlefish");
     expect(await page.evaluate(() => window.ScienceJourney.guestForUnit(3))).toBe("bombardier-beetle");
     expect(await page.evaluate(() => window.ScienceJourney.guestForUnit(4))).toBe("electric-eel");
@@ -134,7 +143,7 @@ test.describe("science onboarding, winding journey, and celebrations", () => {
       "cuttlefish"
     );
     const guestImg = page.locator('.journey-unit[data-unit="1"] .unit-guest .science-buddy').first();
-    await expect(guestImg).toHaveAttribute("src", /assets\/mascot\/guests\/cuttlefish\.png/);
+    await expect(guestImg).toHaveAttribute("src", /assets\/mascot\/guests\/cuttlefish\/sit\.png/);
     await expect(guestImg).toHaveAttribute("data-guest", "cuttlefish");
     const still = await guestImg.evaluate((el) => ({
       anim: getComputedStyle(el).animationName,
@@ -144,8 +153,8 @@ test.describe("science onboarding, winding journey, and celebrations", () => {
     expect(still.transform === "none" || still.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
     const fallen = await page.evaluate(() => new Promise((resolve) => {
       const host = document.createElement("div");
-      host.innerHTML = window.ScienceMascot.wrap("wave", "test-fallback", {
-        guest: { id: "not-ready", file: "not-ready-yet.png", label: "Missing guest" }
+      host.innerHTML = window.ScienceMascot.wrap("cheer", "test-fallback", {
+        guest: { id: "not-ready", label: "Missing guest" }
       });
       document.body.appendChild(host);
       const img = host.querySelector("img");
@@ -158,7 +167,7 @@ test.describe("science onboarding, winding journey, and celebrations", () => {
       };
       tick();
     }));
-    expect(fallen.src).toMatch(/assets\/mascot\/wave\.png/);
+    expect(fallen.src).toMatch(/assets\/mascot\/cheer\.png/);
     expect(fallen.alt).toBe("Otter field buddy");
     expect(fallen.guest).toBeNull();
   });

@@ -180,6 +180,14 @@
     }
     const unitDone = reward && reward.unitFinished;
     const pose = unitDone ? "celebrate" : (kind === "retry" ? "encourage" : "cheer");
+    /* Guests cheer/celebrate with the unit; retry encourage stays Otter. */
+    let guest = "";
+    if (kind !== "retry") {
+      if (item && Journey && Journey.guestForItem) guest = Journey.guestForItem(item) || "";
+      if (!guest && unitDone && reward.unitFinished && Journey && Journey.guestForUnit) {
+        guest = Journey.guestForUnit(reward.unitFinished.id) || "";
+      }
+    }
     const title = unitDone
       ? ("Unit " + reward.unitFinished.id + " · " + reward.unitFinished.title)
       : (kind === "retry" ? "Try this stop again" : "Lesson clear");
@@ -187,7 +195,7 @@
     box.innerHTML =
       '<div class="celebrate ' + (unitDone ? "celebrate-unit" : (kind === "retry" ? "celebrate-retry" : "celebrate-lesson")) +
       '" id="' + (unitDone ? "celebrate-unit" : (kind === "retry" ? "celebrate-retry" : "celebrate-lesson")) + '" role="status">' +
-      mascotHtml(pose) +
+      mascotHtml(pose, "", guestOpts(guest)) +
       '<p class="celebrate-kicker">' + kicker + "</p>" +
       "<h2 class=\"celebrate-title\">" + title + "</h2>" +
       (reward && reward.xpGain ? '<p class="xp-gain">+' + reward.xpGain + " XP</p>" : "") +
@@ -456,15 +464,17 @@
         const stateName = locked ? "locked" : (done ? "completed" : (active ? "active" : "open"));
         const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
         const perch = idx === 1 || (items.length >= 3 && idx === items.length - 1);
+        /* Guest sit/cheer on open/done; locked encourage stays Otter. */
         const perchPose = done ? "cheer" : (unlocked ? "sit" : "encourage");
         const nodeGuest = (Journey.guestForItem && Journey.guestForItem(item)) || item.guest || unitGuest || "";
+        const perchGuest = perchPose === "encourage" ? "" : nodeGuest;
         html += '<li class="journey-node ' + side + " is-" + stateName + '" data-state="' + stateName +
           '" data-id="' + item.id + '" data-unit="' + unit.id + '"' +
           (nodeGuest ? ' data-guest="' + nodeGuest + '"' : "") + ">";
         html += '<span class="landmark landmark-' + (unit.landmark || "flag") + '" aria-hidden="true"></span>';
         if (perch) {
           html += '<div class="path-perch ' + side + '" aria-hidden="true">' +
-            mascotHtml(perchPose, "mascot-perch", guestOpts(nodeGuest)) + "</div>";
+            mascotHtml(perchPose, "mascot-perch", guestOpts(perchGuest)) + "</div>";
         }
         html += '<button type="button" class="node-btn" data-act="' + (locked ? "lesson-gate" : "journey-open") +
           '" data-id="' + item.id + '" data-unit="' + unit.id + '" aria-label="' + item.title +
