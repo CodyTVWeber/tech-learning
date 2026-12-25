@@ -9,6 +9,7 @@
     upper: "Passages, story order, and the whole hillside."
   };
   const KEY_BAND = "hs.band";
+
   function progressKey() {
     if (window.HS && typeof HS.progressKey === "function") return HS.progressKey("bible");
     return "hs.progress.standalone.bible";
@@ -17,20 +18,26 @@
   const $ = (sel, el) => (el || document).querySelector(sel);
   const appEl = $("#app");
 
+  let memCursor = 0;
+  let storyQuizAt = 1;
+  let onboardStep = 0;
+  let gateHint = "";
+  let gateUnit = null;
+  let clearFlash = null;
+  let menuOpen = false;
+
   function params() {
     return new URLSearchParams(location.search);
   }
   function hashScreen() {
-    const h = (location.hash || "#home").replace("#", "");
-    return h || "home";
+    const h = (location.hash || "#journey").replace("#", "");
+    return h || "journey";
   }
   function go(screen) {
-    const target = String(screen || "home");
-    if (hashScreen() === target) {
-      render();
-    } else {
-      location.hash = target;
-    }
+    const target = String(screen || "journey");
+    menuOpen = false;
+    if (hashScreen() === target) render();
+    else location.hash = target;
     window.scrollTo(0, 0);
   }
 
@@ -54,13 +61,24 @@
     p.lanterns = p.lanterns || 0;
     p.stars = p.stars || 0;
     p.done = p.done || { memory: {}, stories: {}, books: {}, character: {} };
+    p.done.memory = p.done.memory || {};
+    p.done.stories = p.done.stories || {};
+    p.done.books = p.done.books || {};
+    p.done.character = p.done.character || {};
     p.translation = p.translation === "web" ? "web" : "kjv";
+    p._band = band() || "early";
+    if (!p.journey && window.BibleJourney) {
+      BibleJourney.writeInto(p, BibleJourney.empty());
+    }
     return p;
   }
   function setProg(mut) {
     const p = prog();
     mut(p);
     saveProg(p);
+  }
+  function journeyOf(p) {
+    return window.BibleJourney ? BibleJourney.read(p || prog()) : { xp: 0, streak: 0, onboarded: false };
   }
 
   function band() {
@@ -89,17 +107,18 @@
     return BIBLE.stories.filter((s) => okFor(s, b)).sort((a, c) => a.order - c.order);
   }
   function booksFor(b) {
-    if (b === "baby") return BIBLE.books.filter((x) => ["Genesis", "Matthew", "Psalms"].includes(x.name));
-    if (b === "toddler") return BIBLE.books.filter((x) => x.n <= 5 || ["Matthew", "Mark", "Luke", "John", "Psalms", "Proverbs"].includes(x.name));
-    if (b === "preschool") return BIBLE.books.filter((x) => x.n <= 5 || ["Matthew", "Mark", "Luke", "John", "Acts", "Psalms", "Proverbs"].includes(x.name));
+    const all = BIBLE.books;
+    if (b === "baby") return all.filter((x) => ["Genesis", "Matthew", "Psalms"].includes(x.name));
+    if (b === "toddler") return all.filter((x) => x.n <= 5 || ["Matthew", "Mark", "Luke", "John", "Psalms", "Proverbs"].includes(x.name));
+    if (b === "preschool") return all.filter((x) => x.n <= 5 || ["Matthew", "Mark", "Luke", "John", "Acts", "Psalms", "Proverbs"].includes(x.name));
     if (b === "early") {
-      return BIBLE.books.filter((x) =>
+      return all.filter((x) =>
         (x.testament === "OT" && (x.group === "Law" || x.group === "History")) ||
         x.group === "Gospels" ||
         ["Psalms", "Proverbs", "Acts"].includes(x.name)
       );
     }
-    return BIBLE.books;
+    return all;
   }
   function qualitiesFor(b) {
     return BIBLE.qualities.filter((q) => okFor(q, b));
@@ -108,7 +127,7 @@
     return BIBLE.verses.find((v) => v.id === id);
   }
   function url(path) {
-    if (window.HS && window.HS.url) return window.HS.url(path);
+    if (window.HS && window.HS.url) return HS.url(path);
     const base = document.documentElement.dataset.appBase || document.baseURI;
     return new URL(path, base).href;
   }
@@ -118,149 +137,154 @@
   function textOf(v, p) {
     return (p.translation === "web" ? v.web : v.kjv) || v.kjv;
   }
-  function deskHero() {
-    return `<div class="desk-hero" aria-hidden="true">
-      <svg viewBox="0 0 720 176" preserveAspectRatio="xMidYMid meet" focusable="false">
-        <defs>
-          <linearGradient id="desk-wood" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#5c4630"/>
-            <stop offset="1" stop-color="#322318"/>
-          </linearGradient>
-          <linearGradient id="desk-page" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#f7f0e2"/>
-            <stop offset="1" stop-color="#e8d9bc"/>
-          </linearGradient>
-          <radialGradient id="desk-lamp" cx="50%" cy="0%" r="72%">
-            <stop offset="0" stop-color="#e6c07a" stop-opacity="0.48"/>
-            <stop offset="1" stop-color="#322318" stop-opacity="0"/>
-          </radialGradient>
-          <linearGradient id="desk-gold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#ead08a"/>
-            <stop offset="1" stop-color="#8a6a32"/>
-          </linearGradient>
-        </defs>
-        <rect width="720" height="176" fill="url(#desk-wood)"/>
-        <rect width="720" height="176" fill="url(#desk-lamp)"/>
-        <g fill="none" stroke="#2c2116" stroke-width="1.2" opacity="0.22">
-          <path d="M0 42 Q180 52 360 40 T720 46"/>
-          <path d="M0 92 Q220 102 430 88 T720 96"/>
-          <path d="M0 142 Q160 132 400 146 T720 138"/>
-        </g>
-        <g>
-          <rect x="96" y="26" width="528" height="132" rx="10" fill="#3f4a32"/>
-          <rect x="108" y="36" width="244" height="112" rx="4" fill="url(#desk-page)"/>
-          <rect x="368" y="36" width="244" height="112" rx="4" fill="url(#desk-page)"/>
-          <rect x="346" y="32" width="28" height="120" rx="2" fill="#8a6a32"/>
-          <rect x="118" y="46" width="224" height="92" rx="2" fill="none" stroke="url(#desk-gold)" stroke-width="1.4"/>
-          <rect x="378" y="46" width="224" height="92" rx="2" fill="none" stroke="url(#desk-gold)" stroke-width="1.4"/>
-          <g fill="#3f4a32">
-            <path d="M132 118 C136 94 138 74 146 52" fill="none" stroke="#3f4a32" stroke-width="1.55" stroke-linecap="round"/>
-            <ellipse cx="138" cy="64" rx="7.2" ry="3.1" transform="rotate(-48 138 64)"/>
-            <ellipse cx="152" cy="60" rx="7.6" ry="3.2" transform="rotate(44 152 60)" fill="#536142"/>
-            <ellipse cx="136" cy="82" rx="8" ry="3.3" transform="rotate(-42 136 82)"/>
-            <ellipse cx="154" cy="78" rx="7.2" ry="3" transform="rotate(38 154 78)" fill="#4a5840"/>
-            <ellipse cx="140" cy="100" rx="6.8" ry="2.9" transform="rotate(-36 140 100)" fill="#536142"/>
-            <ellipse cx="151" cy="96" rx="6.4" ry="2.7" transform="rotate(32 151 96)"/>
-          </g>
-          <ellipse cx="146" cy="72" rx="2.3" ry="3.1" fill="#4a3424"/>
-          <ellipse cx="144" cy="90" rx="2.1" ry="2.9" fill="#322318"/>
-          <path d="M168 58 h148 M168 74 h136 M168 90 h142 M168 106 h108" stroke="#4a4034" stroke-width="1.25" opacity="0.42"/>
-          <circle cx="490" cy="86" r="22" fill="none" stroke="#c4a056" stroke-width="3"/>
-          <path d="M490 70 v32 M474 86 h32" stroke="#c4a056" stroke-width="2"/>
-          <path d="M400 70 h80 M400 86 h70 M400 102 h76" stroke="#4a4034" stroke-width="1.3" opacity="0.45"/>
-        </g>
-        <g transform="translate(648 78)">
-          <ellipse cx="0" cy="52" rx="26" ry="7" fill="#2c2116" opacity="0.35"/>
-          <path d="M-14 22 h28 l4 26 h-36 z" fill="#c4a056"/>
-          <ellipse cx="0" cy="22" rx="14" ry="5" fill="#ead08a"/>
-          <path d="M0 8 Q-5 -6 0 -16 Q5 -6 0 8" fill="#e6c07a"/>
-        </g>
-      </svg>
-    </div>`;
+  function esc(text) {
+    return String(text == null ? "" : text).replace(/[&<>"]/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+
+  function mascot(pose, extra) {
+    if (window.BibleMascot && BibleMascot.wrap) return BibleMascot.wrap(pose, extra);
+    return "";
+  }
+
+  function celebrateFlash(title, sub, pose) {
+    clearFlash = { title: title, sub: sub || "", pose: pose || "cheer" };
+    const el = $("#celebrate");
+    if (!el) return;
+    $("#celebrate-title").textContent = title;
+    $("#celebrate-sub").textContent = sub || "";
+    const host = el.querySelector(".celebrate-mascot");
+    if (host) host.innerHTML = mascot(pose || "cheer");
+    el.classList.add("show");
+    const ms = reduceMotion() ? 500 : 1800;
+    setTimeout(() => el.classList.remove("show"), ms);
+  }
+
+  function recordClear(item, rewardKind) {
+    setProg((p) => {
+      const result = BibleJourney ? BibleJourney.markCleared(p, item) : { xpGain: 0 };
+      if (window.BibleHistory && item) {
+        BibleHistory.push(p, {
+          id: item.id,
+          title: item.title,
+          kind: item.kind,
+          xp: result.xpGain || 0
+        });
+      }
+      p._lastClear = result;
+    });
+    const p = prog();
+    const result = p._lastClear || {};
+    if (rewardKind === "sheep") {
+      celebrateFlash("Lesson clear", result.xpGain ? ("+" + result.xpGain + " XP · a sheep came home") : "A sheep came home.", "cheer");
+    } else if (rewardKind === "lantern") {
+      celebrateFlash("Lesson clear", result.xpGain ? ("+" + result.xpGain + " XP · a lantern is lit") : "A lantern is lit.", "cheer");
+    } else if (rewardKind === "star") {
+      celebrateFlash("Lesson clear", result.xpGain ? ("+" + result.xpGain + " XP · a star hangs") : "A star over the fold.", "cheer");
+    }
+    if (result.unitFinished) {
+      setTimeout(() => {
+        celebrateFlash("Unit complete", result.unitFinished.title, "celebrate");
+      }, reduceMotion() ? 200 : 900);
+    }
+    return result;
   }
 
   function gatherSheep(id) {
     setProg((p) => {
       if (!p.sheep.includes(id)) p.sheep.push(id);
+      p.done.memory[id] = true;
     });
     HillSFX.bleat();
     HillSFX.chime();
-    celebrate("A sheep came home.", "The hillside is glad.");
+    const item = { id: "mem-" + id, title: (verseById(id) || {}).ref || id, kind: "memory", contentId: id, unitId: 1 };
+    recordClear(item, "sheep");
   }
-  function addLantern() {
-    setProg((p) => { p.lanterns += 1; });
+  function addLantern(storyId) {
+    setProg((p) => {
+      p.lanterns += 1;
+      if (storyId) p.done.stories[storyId] = true;
+    });
     HillSFX.lantern();
-    celebrate("A lantern is lit.", "Thy word is a lamp.");
+    const item = storyId
+      ? { id: "story-" + storyId, title: (BIBLE.stories.find((s) => s.id === storyId) || {}).title || storyId, kind: "stories", contentId: storyId, unitId: 2 }
+      : { id: "story-quiz-" + storyQuizAt, title: "Story quiz", kind: "stories", contentId: "quiz", unitId: 2 };
+    recordClear(item, "lantern");
   }
-  function addStar() {
-    setProg((p) => { p.stars += 1; });
+  function addStar(bookOrQual, kind) {
+    setProg((p) => {
+      p.stars += 1;
+      if (kind === "book" && bookOrQual) p.done.books[bookOrQual] = true;
+      if (kind === "character" && bookOrQual) p.done.character[bookOrQual] = true;
+    });
     HillSFX.star();
-    celebrate("A star over the fold.", "The heavens declare.");
-  }
-  function celebrate(title, sub) {
-    const el = $("#celebrate");
-    $("#celebrate-title").textContent = title;
-    $("#celebrate-sub").textContent = sub;
-    el.classList.add("show");
-    const ms = reduceMotion() ? 400 : 1600;
-    setTimeout(() => el.classList.remove("show"), ms);
-  }
-
-  function sheepSvg(n) {
-    const p = prog();
-    const count = Math.min(p.sheep.length, n || 12);
-    let html = '<div class="flock" aria-label="gathered sheep">';
-    for (let i = 0; i < count; i++) {
-      html += '<div class="sheep" title="gathered sheep"><span class="wool"></span><span class="head"></span><span class="leg a"></span><span class="leg b"></span></div>';
+    let item;
+    if (kind === "character") {
+      item = { id: "qual-" + bookOrQual, title: (BIBLE.qualities.find((q) => q.id === bookOrQual) || {}).name || bookOrQual, kind: "character", contentId: bookOrQual, unitId: 4 };
+    } else {
+      item = {
+        id: "book-" + String(bookOrQual || "fold").toLowerCase().replace(/\s+/g, "-"),
+        title: bookOrQual || "Book fold",
+        kind: "books",
+        contentId: bookOrQual,
+        unitId: 3
+      };
     }
-    if (!count) html += '<p class="tiny">No sheep yet. Memorize a verse and they will wander in.</p>';
-    html += "</div>";
-    return html;
-  }
-  function rewards() {
-    const p = prog();
-    const stars = Array.from({ length: Math.min(p.stars, 12) }, () => '<span class="star" title="star"></span>').join("");
-    const lamps = Array.from({ length: Math.min(p.lanterns, 8) }, () => '<span class="lamp" title="lantern"></span>').join("");
-    return `<div class="stars">${lamps}${stars}</div>
-      <p class="tiny counts">${p.sheep.length} sheep · ${p.lanterns} lanterns · ${p.stars} stars</p>`;
+    recordClear(item, "star");
   }
 
-  function dockOn(id, screen) {
-    if (id === "home") return screen === "home";
-    if (id === "memory") return screen === "memory";
-    if (id === "stories") return screen === "stories" || screen === "storyquiz" || screen.startsWith("story/");
-    if (id === "books") return screen === "books" || screen === "bookquiz" || screen.startsWith("book/");
-    if (id === "character") return screen === "character" || screen.startsWith("qual/");
-    return screen === id;
+  function setMenu(open) {
+    menuOpen = !!open;
+    const drawer = $("#hill-menu");
+    const backdrop = $(".menu-backdrop");
+    if (!drawer) return;
+    drawer.hidden = !open;
+    if (backdrop) backdrop.hidden = !open;
+    document.querySelectorAll(".menu-btn").forEach((b) => {
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.body.classList.toggle("menu-open", !!open);
   }
 
-  function dockBtn(id, label, screen, extra) {
-    const on = dockOn(id, screen);
-    const extraClass = extra ? " dock-extra" : "";
-    return `<button type="button" data-go="${id}" class="${on ? "on" : ""}${extraClass}" ${on ? 'aria-current="page"' : ""}>${label}</button>`;
-  }
-
-  function menuBtn(where) {
-    return `<button type="button" class="menu-btn menu-btn-${where}" data-act="menu" aria-label="Menu" aria-expanded="false" aria-controls="hill-menu">
+  function menuBtn() {
+    return `<button type="button" class="menu-btn" data-act="menu" aria-label="Menu" aria-expanded="${menuOpen ? "true" : "false"}" aria-controls="hill-menu">
       <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
     </button>`;
   }
 
   function menuPanel(screen) {
-    return `<div class="menu-backdrop" data-act="closemenu" hidden></div>
-      <nav id="hill-menu" class="menu-drawer" hidden role="dialog" aria-modal="true" aria-label="Hillside menu">
+    const b = band();
+    const label = (BIBLE.bands.find((x) => x.id === b) || {}).label || "";
+    return `<div class="menu-backdrop" data-act="closemenu" ${menuOpen ? "" : "hidden"}></div>
+      <nav id="hill-menu" class="menu-drawer" ${menuOpen ? "" : "hidden"} role="dialog" aria-modal="true" aria-label="Hillside menu">
         <div class="menu-head">
           <p>Hillside paths</p>
-          <button type="button" class="btn" data-act="closemenu" aria-label="Close menu">Close</button>
+          <button type="button" class="btn action-btn" data-act="closemenu" aria-label="Close menu">Close</button>
         </div>
         <div data-hs-pwa-slot class="hs-pwa-slot"></div>
-        ${dockBtn("home", "Fold", screen)}
-        ${dockBtn("memory", "Memory", screen)}
-        ${dockBtn("stories", "Stories", screen)}
-        ${dockBtn("books", "Books", screen)}
-        ${dockBtn("character", "Heart", screen)}
-        <button type="button" data-act="reband">Change path</button>
+        <button type="button" data-go="journey" class="${screen === "journey" ? "on" : ""}">Journey map</button>
+        <button type="button" data-go="memory">Memory pasture</button>
+        <button type="button" data-go="stories">Stories</button>
+        <button type="button" data-go="books">Books</button>
+        <button type="button" data-go="character">Heart</button>
+        <button type="button" data-go="history">Past results</button>
+        <button type="button" data-act="reband">Change path${label ? " · " + esc(label) : ""}</button>
       </nav>`;
+  }
+
+  function mapHud(p, j) {
+    const path = BibleJourney ? BibleJourney.pathProgress(j, band(), p) : { done: 0, total: 1, pct: 0 };
+    return `<div class="map-hud" role="group" aria-label="Journey status">
+      <span class="streak-chip" aria-label="Day streak ${esc(j.streak || 0)}"><span class="streak-mark" aria-hidden="true"></span>${esc(j.streak || 0)}</span>
+      <span class="xp-chip">XP ${esc(j.xp || 0)}</span>
+      <div class="hud-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${esc(path.total)}" aria-valuenow="${esc(path.done)}" aria-label="Path progress ${esc(path.pct)} percent">
+        <span class="hud-progress-fill" style="--fill-scale:${esc((path.pct || 0) / 100)}"></span>
+        <span class="hud-progress-label">${esc(path.done)}/${esc(path.total)}</span>
+      </div>
+      <button type="button" class="hud-history" data-go="history" aria-label="Past results and trophies" title="Past results">
+        <svg class="hud-trophy" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0V3z" fill="#4a3424"/><path d="M5 5H3a3 3 0 0 0 3 5M19 5h2a3 3 0 0 1-3 5" fill="none" stroke="#4a3424" stroke-width="1.8"/><rect x="10.5" y="13" width="3" height="4" fill="#4a3424"/><rect x="7" y="17" width="10" height="2.5" rx="1" fill="#4a3424"/></svg>
+      </button>
+    </div>`;
   }
 
   function fold(kind, title, inner) {
@@ -279,46 +303,127 @@
     return `<figure class="verse-card">${cite}<p class="verse"${attr}>${body}</p></figure>`;
   }
 
-  function setMenu(open) {
-    const drawer = $("#hill-menu");
-    const backdrop = $(".menu-backdrop");
-    if (!drawer) return;
-    drawer.hidden = !open;
-    if (backdrop) backdrop.hidden = !open;
-    document.querySelectorAll(".menu-btn").forEach((b) => {
-      b.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    document.body.classList.toggle("menu-open", !!open);
-    if (open) {
-      const close = drawer.querySelector("[data-act='closemenu']");
-      if (close) close.focus();
-    }
+  function studyShell(inner) {
+    const screen = hashScreen();
+    return `<div class="app study-app">
+      <header class="mast study-mast">
+        <button type="button" class="home-back action-btn" data-go="journey" aria-label="Back to journey">Map</button>
+        <div class="mast-copy">
+          <p class="kicker">Shepherd’s Hillside</p>
+          <h1 class="visually-hidden">Shepherd’s Hillside</h1>
+        </div>
+        ${menuBtn()}
+      </header>
+      <main id="stage" class="study-stage">${menuBtn()}${inner}<p class="colophon">Untested, awaiting parent test.</p></main>
+      ${menuPanel(screen)}
+    </div>`;
   }
 
-  function shell(inner) {
-    const b = band();
-    const label = BIBLE.bands.find((x) => x.id === b).label;
-    const screen = hashScreen();
-    const hero = screen === "home" ? deskHero() : "";
-    return `${hero}
-      <header class="mast">
-        <div class="mast-copy">
-          <p class="kicker">Illuminated scripture desk</p>
-          <h1>Shepherd’s Hillside</h1>
-        </div>
-        ${menuBtn("mast")}
-        <button class="band-chip touchy" type="button" data-act="reband">${label}</button>
-      </header>
-      <main id="stage">${inner}<p class="colophon">Untested, awaiting parent test.</p></main>
-      <nav class="dock" aria-label="Hillside paths">
-        ${dockBtn("home", "Fold", screen)}
-        ${dockBtn("memory", "Memory", screen)}
-        ${dockBtn("stories", "Stories", screen, true)}
-        ${dockBtn("books", "Books", screen, true)}
-        ${dockBtn("character", "Heart", screen, true)}
-        ${menuBtn("dock")}
-      </nav>
-      ${menuPanel(screen)}`;
+  function sheepSvg() {
+    const p = prog();
+    const count = Math.min(p.sheep.length, 12);
+    let html = '<div class="flock" aria-label="gathered sheep">';
+    for (let i = 0; i < count; i++) {
+      html += '<div class="sheep" title="gathered sheep"><span class="wool"></span><span class="head"></span><span class="leg a"></span><span class="leg b"></span></div>';
+    }
+    if (!count) html += '<p class="tiny">No sheep yet. Memorize a verse and they will wander in.</p>';
+    html += "</div>";
+    return html;
+  }
+
+  function windSvg(count) {
+    const n = Math.max(1, Number(count) || 1);
+    const h = 28 + n * 108;
+    const pts = [];
+    let i;
+    for (i = 0; i < n; i++) {
+      const side = i % 4;
+      const x = side === 0 ? 72 : (side === 2 ? 228 : 150);
+      const y = 46 + i * 108;
+      pts.push([x, y]);
+    }
+    let d = "M " + pts[0][0] + " " + pts[0][1];
+    for (i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1];
+      const cur = pts[i];
+      const cy = (prev[1] + cur[1]) / 2;
+      d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
+    }
+    return '<svg class="unit-wind" viewBox="0 0 300 ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/></svg>';
+  }
+
+  function mapLandmarks() {
+    return `<div class="map-landmarks" aria-hidden="true">
+      <svg class="landmark landmark-hills" viewBox="0 0 360 120" preserveAspectRatio="none">
+        <path d="M0 90 Q40 40 90 70 T180 50 T270 75 T360 40 V120 H0 Z" fill="#3f4a32" opacity="0.35"/>
+        <path d="M0 100 Q60 55 120 85 T240 60 T360 90 V120 H0 Z" fill="#4a3424" opacity="0.28"/>
+      </svg>
+      <svg class="signpost sign-a" viewBox="0 0 24 24" width="18" height="18"><path d="M12 2l2.2 6.8H21l-5.4 4 2.1 6.7L12 15.8 6.3 19.5l2.1-6.7L3 8.8h6.8z" fill="#8a6a32"/></svg>
+      <svg class="signpost sign-b" viewBox="0 0 24 24" width="18" height="18"><path d="M6 3v18M6 4h10l-2 3 2 3H6" fill="none" stroke="#8a6a32" stroke-width="2"/><circle cx="6" cy="21" r="1.5" fill="#8a6a32"/></svg>
+      <span class="map-flag flag-a"></span>
+      <span class="map-flag flag-b"></span>
+    </div>`;
+  }
+
+  function nodeIcon(item, done, locked) {
+    if (locked) {
+      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="14" width="16" height="12" rx="2" fill="#8a8478"/><path d="M11 14 V11 a5 5 0 0 1 10 0 v3" fill="none" stroke="#5c584e" stroke-width="2.4"/></svg>';
+    }
+    if (item.unitFinale || item.kind === "bookquiz") {
+      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 6 h12 v6 a6 6 0 0 1 -12 0 z" fill="#c4a056"/><rect x="14" y="18" width="4" height="5" fill="#4a3424"/><rect x="10" y="23" width="12" height="3" rx="1" fill="#3f4a32"/></svg>';
+    }
+    if (done) {
+      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10" fill="#c4a056"/><path d="M11 16 l3 3 7-7" fill="none" stroke="#2a2318" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    }
+    if (item.kind === "memory") {
+      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="6" width="18" height="20" rx="2" fill="#f7f0e2" stroke="#c4a056" stroke-width="1.5"/><path d="M11 12 h10 M11 16 h8 M11 20 h9" stroke="#4a3424" stroke-width="1.4"/></svg>';
+    }
+    if (item.kind === "stories") {
+      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24 Q16 8 26 24" fill="none" stroke="#c4a056" stroke-width="2.4"/><circle cx="22" cy="12" r="3" fill="#e6c07a"/></svg>';
+    }
+    if (item.kind === "character") {
+      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 6 l2 6 h6 l-5 4 2 6 -5-4 -5 4 2-6 -5-4 h6 z" fill="#c4a056"/></svg>';
+    }
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="20" rx="9" ry="6" fill="#f7f0e2"/><circle cx="16" cy="14" r="5" fill="#4a3424"/></svg>';
+  }
+
+  function openItem(item) {
+    if (!item) return go("journey");
+    if (item.kind === "welcome") {
+      setProg((p) => {
+        const j = BibleJourney.read(p);
+        j.introSeen = true;
+        BibleJourney.writeInto(p, j);
+        BibleJourney.markCleared(p, item);
+      });
+      celebrateFlash("Welcome to the fold", "The hillside is ready.", "wave");
+      go("journey");
+      return;
+    }
+    if (item.kind === "memory") {
+      const list = versesFor(band());
+      const idx = list.findIndex((v) => v.id === item.contentId);
+      memCursor = idx >= 0 ? idx : 0;
+      go("memory");
+      return;
+    }
+    if (item.kind === "stories") {
+      go("story/" + item.contentId);
+      return;
+    }
+    if (item.kind === "books") {
+      go("book/" + encodeURIComponent(item.contentId));
+      return;
+    }
+    if (item.kind === "bookquiz") {
+      go("bookquiz");
+      return;
+    }
+    if (item.kind === "character") {
+      go("qual/" + item.contentId);
+      return;
+    }
+    go("journey");
   }
 
   function picker() {
@@ -326,38 +431,194 @@
       `<button type="button" data-band="${b.id}" class="path path-${b.id}${b.id === "upper" ? " summit" : ""}"><strong>${b.label}</strong><span>${BAND_BLURB[b.id]}</span></button>`
     ).join("");
     appEl.innerHTML = `<div class="app pick">
-      ${deskHero()}
-      <main id="stage">
-      <div class="panel">
-        <p class="kicker">Choose a path</p>
-        <h2>How high is this climb?</h2>
-        ${folioRule()}
-        <p class="lead">Paths use stage names, not marks. You can change this later.</p>
-        <div class="picker">${buttons}</div>
-        <p class="colophon">Untested, awaiting parent test.</p>
-      </div>
+      <main id="stage" class="onboard-stage">
+        <div class="panel journey-sheet">
+          ${mascot("wave", "mascot-hero")}
+          <p class="kicker">Choose a path</p>
+          <h2>How high is this climb?</h2>
+          ${folioRule()}
+          <p class="lead">Paths use stage names, not marks. You can change this later.</p>
+          <div class="picker">${buttons}</div>
+          <p class="colophon">Untested, awaiting parent test.</p>
+        </div>
       </main>
     </div>`;
   }
 
-  function home() {
-    const p = prog();
-    appEl.innerHTML = `<div class="app">${shell(`
-      <section class="panel">
-        <p class="kicker">The fold</p>
-        <h2>Come, gather the sheep</h2>
-        ${folioRule()}
-        <p class="lead">Walk the hillside. Hide a verse. A sheep comes home. Finish a story and a lantern glows. Finish a book fold or a heart quality and a star hangs over the ridge.</p>
-        <div class="grid paths">
-          <button class="tile touchy" type="button" data-go="memory"><span class="ico">Pasture</span><strong>Scripture memory</strong></button>
-          <button class="tile touchy" type="button" data-go="stories"><span class="ico">Path</span><strong>Stories in order</strong></button>
-          <button class="tile touchy" type="button" data-go="books"><span class="ico">Fold names</span><strong>Books of the Bible</strong></button>
-          <button class="tile touchy" type="button" data-go="character"><span class="ico">Heart</span><strong>Character qualities</strong></button>
+  function onboard() {
+    const step = onboardStep;
+    let body = "";
+    if (step <= 0) {
+      body = `${mascot("wave", "mascot-hero")}
+        <p class="onboard-kicker">Hi</p>
+        <p class="lead">Walk the hillside with the Golden Lion. Hide a verse. Gather sheep. Light lanterns.</p>
+        <button type="button" class="btn-primary" data-act="onboard-next">Continue</button>`;
+    } else if (step === 1) {
+      body = `${mascot("sit")}
+        <p class="onboard-kicker">Daily goal</p>
+        <div class="goal-row" role="group" aria-label="Daily goal">
+          <button type="button" class="goal-card" data-act="onboard-goal" data-goal="3"><strong>3</strong><small>min</small></button>
+          <button type="button" class="goal-card" data-act="onboard-goal" data-goal="5"><strong>5</strong><small>min</small></button>
+          <button type="button" class="goal-card" data-act="onboard-goal" data-goal="10"><strong>10</strong><small>min</small></button>
+        </div>`;
+    } else {
+      body = `${mascot("wave")}
+        <p class="onboard-kicker">Ready?</p>
+        <p class="lead">Start on the scenic map. The lion waits at the bends.</p>
+        <button type="button" class="btn-primary" data-act="onboard-done">Open the map</button>`;
+    }
+    appEl.innerHTML = `<div class="app">
+      <main id="stage" class="onboard-stage">
+        <div class="sheet journey-sheet" id="onboard">
+          <button type="button" class="onboard-skip" data-act="onboard-skip">Skip</button>
+          ${body}
+          <p class="colophon">Untested, awaiting parent test.</p>
         </div>
-        ${fold("extras", "Flock and lanterns", sheepSvg() + rewards())}
-        ${fold("settings", "Desk notes", `<p class="kicker">${BIBLE.translationNote}</p><p class="tiny">Now using ${p.translation.toUpperCase()}. Switch inside Memory. Nothing leaves this device. No names are stored.</p>`)}
-      </section>
-    `)}</div>`;
+      </main>
+      ${menuPanel("onboard")}
+    </div>`;
+  }
+
+  function finishOnboard(goal) {
+    setProg((p) => {
+      const j = BibleJourney.read(p);
+      j.onboarded = true;
+      j.introSeen = true;
+      if (goal) j.dailyGoal = Number(goal) || 5;
+      BibleJourney.writeInto(p, j);
+    });
+    go("journey");
+  }
+
+  function journeyView() {
+    const p = prog();
+    const j = journeyOf(p);
+    if (!j.onboarded) {
+      onboard();
+      return;
+    }
+    const b = band();
+    const units = BibleJourney.unitsForBand(b);
+    const rec = BibleJourney.nextRecommended(j, b, p);
+    const activeId = rec && rec.item ? rec.item.id : "";
+    let unitsHtml = "";
+    units.forEach((unit) => {
+      const unlocked = BibleJourney.unitUnlocked(j, unit.id, b, p);
+      const tally = BibleJourney.unitTally(j, unit.id, b, p);
+      const items = BibleJourney.itemsForUnit(unit.id, b);
+      unitsHtml += `<section class="journey-unit${unlocked ? "" : " is-locked"}" data-unit="${unit.id}">
+        <header class="unit-banner unit-tone-${unit.tone != null ? unit.tone : (unit.id % 4)}">
+          <span class="unit-num">${unit.id}</span>
+          <strong>${esc(unit.title)}</strong>
+          <span class="unit-tally">${tally.done}/${tally.total}</span>
+        </header>
+        ${windSvg(items.length)}
+        <ol class="unit-nodes">`;
+      items.forEach((item, idx) => {
+        const done = BibleJourney.isCleared(j, item, p);
+        const locked = !unlocked;
+        const active = !locked && !done && item.id === activeId;
+        const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
+        const state = locked ? "locked" : (done ? "done" : (active ? "active" : "open"));
+        const perch = (idx === 1 || idx === items.length - 1) && !locked
+          ? `<div class="journey-mascot perch">${mascot(done ? "cheer" : "sit")}</div>`
+          : "";
+        unitsHtml += `<li class="journey-node ${side} is-${state}${item.unitFinale ? " is-finale" : ""}" data-state="${state}" data-id="${esc(item.id)}">
+          ${perch}
+          <button type="button" class="node-btn" data-act="${locked ? "lesson-gate" : "pick-node"}" data-id="${esc(item.id)}" data-unit="${unit.id}" aria-label="${esc(item.title)}${locked ? ". Locked" : ""}">
+            ${active ? '<span class="start-pill">START</span>' : ""}
+            <span class="node-badge">${nodeIcon(item, done, locked)}</span>
+            <span class="node-title">${esc(item.title)}</span>
+            <span class="node-state visually-hidden">${locked ? "Locked" : (done ? "Completed" : "In progress")}</span>
+          </button>
+        </li>`;
+      });
+      unitsHtml += "</ol></section>";
+    });
+
+    const gate = gateHint
+      ? `<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">
+          <p class="gate-hint" id="gate-hint" role="status">${esc(gateHint)}</p>
+          ${mascot("encourage")}
+          ${gateUnit != null ? `<button type="button" class="testout-btn btn-secondary" data-act="unit-testout" data-unit="${esc(gateUnit)}">Test out</button>` : ""}
+          <button type="button" class="btn-secondary" data-act="clear-gate">Back to the path</button>
+        </div>`
+      : "";
+
+    appEl.innerHTML = `<div class="app journey-app">
+      <header class="mast map-mast">
+        ${menuBtn()}
+        <div class="mast-copy">
+          <p class="kicker">Shepherd’s Hillside</p>
+          <h1>Journey</h1>
+        </div>
+        <button type="button" class="band-chip touchy" data-act="reband">${esc((BIBLE.bands.find((x) => x.id === b) || {}).label || b)}</button>
+      </header>
+      ${mapHud(p, j)}
+      <main id="stage" class="journey-stage">
+        <div class="journey-sheet sheet" id="journey">
+          ${menuBtn()}
+          ${mapLandmarks()}
+          <div class="journey-lead">
+            <button type="button" class="history-link" data-go="history">Past results</button>
+            <div class="journey-mascot">${mascot(j.introSeen ? "sit" : "wave")}</div>
+          </div>
+          <h2 class="visually-hidden">Come, gather the sheep</h2>
+          <p class="lead journey-lede">Walk the winding path. Hide a verse. A sheep comes home.</p>
+          ${gate}
+          <div class="journey-path-wrap">
+            <div class="journey-path" id="journey-path">${unitsHtml}</div>
+          </div>
+          ${fold("extras", "Flock and lanterns", sheepSvg() + `<p class="tiny counts">${p.sheep.length} sheep · ${p.lanterns} lanterns · ${p.stars} stars</p>`)}
+          <p class="colophon">Untested, awaiting parent test.</p>
+        </div>
+      </main>
+      ${menuPanel("journey")}
+    </div>`;
+    gateHint = "";
+    gateUnit = null;
+  }
+
+  function historyView() {
+    const p = prog();
+    const hist = BibleHistory ? BibleHistory.read(p) : { recent: [] };
+    const focus = BibleHistory ? BibleHistory.focus(hist) : null;
+    const pose = hist.recent && hist.recent.length ? "sit" : "encourage";
+    let rows = "";
+    if (!hist.recent.length) {
+      rows = '<p class="hist-empty" id="hist-empty">Walk a lesson to start building your history.</p>';
+    } else {
+      rows = '<ol class="hist-list" id="hist-list">';
+      hist.recent.slice(0, 20).forEach((run) => {
+        rows += `<li class="hist-row">
+          <button type="button" class="hist-btn" data-act="history-jump" data-id="${esc(run.id)}" data-kind="${esc(run.kind)}">
+            <span class="hist-top"><strong>${esc(run.title)}</strong><span class="hist-score">+${esc(run.xp || 0)} XP</span></span>
+            <span class="hist-meta">${esc(run.day)} · ${esc(run.kind)}</span>
+          </button>
+        </li>`;
+      });
+      rows += "</ol>";
+    }
+    appEl.innerHTML = `<div class="app">
+      <main id="stage" class="history-stage">
+        <div class="sheet journey-sheet" id="history">
+          <button type="button" class="btn-secondary" data-go="journey">Back to map</button>
+          ${mascot(pose)}
+          <h1>Past results</h1>
+          <p class="lede">See how you did and jump back onto the path.</p>
+          ${focus && focus.run ? `<div class="hist-focus" role="status">
+            <p class="celebrate-kicker">What to work on</p>
+            <h2 class="hist-focus-title">${esc(focus.run.title)}</h2>
+            <p class="hist-focus-reason">${esc(focus.reason)}</p>
+            <button type="button" class="btn-primary" data-act="history-jump" data-id="${esc(focus.run.id)}" data-kind="${esc(focus.run.kind)}">Practice again</button>
+          </div>` : ""}
+          <h2 class="hist-list-title">Recent steps</h2>
+          ${rows}
+          <p class="colophon">Untested, awaiting parent test.</p>
+        </div>
+      </main>
+      ${menuPanel("history")}
+    </div>`;
   }
 
   function escapeRe(word) {
@@ -422,7 +683,6 @@
     return choices;
   }
 
-  let memCursor = 0;
   function memory() {
     const b = band();
     const p = prog();
@@ -441,13 +701,13 @@
         ? `<span class="first-letters">${first}</span>`
         : blanked(t, word));
     const choices = baby ? [] : distractors(word, list, p);
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = studyShell(`
       <section class="panel">
         <p class="kicker folio-index">Memory pasture · ${memCursor + 1} of ${list.length}</p>
         ${folioRule()}
         ${fold("settings", "Translation", `<div class="toggle">
-          <button type="button" class="${p.translation==="kjv"?"on":""}" data-tr="kjv">KJV</button>
-          <button type="button" class="${p.translation==="web"?"on":""}" data-tr="web">WEB</button>
+          <button type="button" class="${p.translation === "kjv" ? "on" : ""}" data-tr="kjv">KJV</button>
+          <button type="button" class="${p.translation === "web" ? "on" : ""}" data-tr="web">WEB</button>
         </div>`)}
         <img class="story-art" src="${img(v.img)}" alt="">
         ${verseCard(v.ref, verseHtml, "verse-full")}
@@ -464,7 +724,7 @@
           <button class="btn primary touchy" type="button" data-mem="1">Next pasture</button>
         </div>
       </section>
-    `)}</div>`;
+    `);
     if (baby) HillSFX.speak(v.ref + ". " + t);
   }
 
@@ -480,16 +740,16 @@
         <span class="tiny">${s.ref}</span>
       </button>`;
     }).join("");
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = studyShell(`
       <section class="panel">
         <p class="kicker">The path of stories</p>
         <h2>From the first light to the Lamb</h2>
         ${folioRule()}
         <p class="lead">Walk them in order. Original tellings; each one leans on public-domain Scripture.</p>
         <div class="list">${rows}</div>
-        ${b === "early" || b === "primary" || b === "upper" ? `<p style="margin-top:12px"><button class="btn primary wide touchy" type="button" data-act="storyquiz">What happened next?</button></p>` : ""}
+        ${b === "early" || b === "primary" || b === "upper" ? `<p style="margin-top:12px"><button class="btn-primary" type="button" data-act="storyquiz">What happened next?</button></p>` : ""}
       </section>
-    `)}</div>`;
+    `);
   }
 
   function storyView(id) {
@@ -502,7 +762,7 @@
     const list = storiesFor(b);
     const at = list.findIndex((x) => x.id === s.id);
     const n = (b === "baby" || b === "toddler" || b === "preschool") && at >= 0 ? at + 1 : s.order;
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = studyShell(`
       <section class="panel">
         <p class="kicker">Story ${n}</p>
         ${folioRule()}
@@ -514,13 +774,12 @@
         <div class="grid">
           <button class="btn olive touchy" type="button" data-speak="${encodeURIComponent(s.title + ". " + s.text + (t ? " " + s.ref + ". " + t : ""))}">Hear</button>
           <button class="btn lantern touchy" type="button" data-storydone="${s.id}">I walked this path</button>
-          <button class="btn wide touchy" type="button" data-go="stories">Back to the path</button>
+          <button class="btn-secondary" type="button" data-go="stories">Back to the path</button>
         </div>
       </section>
-    `)}</div>`;
+    `);
   }
 
-  let storyQuizAt = 1;
   function storyQuiz() {
     const list = storiesFor(band());
     if (list.length < 3) return stories();
@@ -534,16 +793,16 @@
       const j = Math.floor(Math.random() * (i + 1));
       [opts[i], opts[j]] = [opts[j], opts[i]];
     }
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = studyShell(`
       <section class="panel">
         <p class="kicker">What happened next?</p>
         <h2>After “${prev.title}”</h2>
         <div class="list">
           ${opts.map((o) => `<button class="choice touchy" type="button" data-nextstory="${o.id}" data-right="${right.id}">${o.title}</button>`).join("")}
         </div>
-        <p style="margin-top:10px"><button class="btn touchy" type="button" data-go="stories">Back</button></p>
+        <p style="margin-top:10px"><button class="btn-secondary" type="button" data-go="stories">Back</button></p>
       </section>
-    `)}</div>`;
+    `);
   }
 
   function books() {
@@ -564,16 +823,16 @@
       ).join("");
       return `<p class="kicker">${g}</p><div class="list">${items}</div>`;
     }).join("");
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = studyShell(`
       <section class="panel">
         <p class="kicker">The names of the fold</p>
         <h2>Books of the Bible</h2>
         ${folioRule()}
         <p class="lead">${list.length === 66 ? "Sixty-six books, in order." : list.length + " books for this path, in order."} Tap a name, then name the next book.</p>
-        <p><button class="btn primary wide touchy" type="button" data-act="bookquiz">What comes next?</button></p>
+        <p><button class="btn-primary" type="button" data-act="bookquiz">What comes next?</button></p>
         ${blocks}
       </section>
-    `)}</div>`;
+    `);
   }
 
   function bookView(name) {
@@ -598,18 +857,18 @@
     } else {
       quiz = `<button class="btn lantern wide touchy" type="button" data-bookdone="${bk.name}">This is the last book on this path</button>`;
     }
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = studyShell(`
       <section class="panel">
         <p class="kicker">${bk.testament} · ${bk.group} · book ${bk.n}</p>
         <h2>${bk.name}</h2>
         <p class="lead">${bk.blurb}</p>
         <div class="grid">
           <button class="btn olive touchy" type="button" data-speak="${encodeURIComponent(bk.name + ". " + bk.blurb)}">Hear</button>
-          <button class="btn wide touchy" type="button" data-go="books">All books</button>
+          <button class="btn-secondary" type="button" data-go="books">All books</button>
         </div>
         ${quiz}
       </section>
-    `)}</div>`;
+    `);
   }
 
   function bookQuiz() {
@@ -625,16 +884,16 @@
       const j = Math.floor(Math.random() * (x + 1));
       [opts[x], opts[j]] = [opts[j], opts[x]];
     }
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = studyShell(`
       <section class="panel">
         <p class="kicker">Book fold</p>
         <h2>After ${prev.name} comes…</h2>
         <div class="grid">
           ${opts.map((o) => `<button class="choice touchy" type="button" data-nextbook="${o.name}" data-right="${right.name}">${o.name}</button>`).join("")}
         </div>
-        <p style="margin-top:10px"><button class="btn touchy" type="button" data-go="books">Back</button></p>
+        <p style="margin-top:10px"><button class="btn-secondary" type="button" data-go="books">Back</button></p>
       </section>
-    `)}</div>`;
+    `);
   }
 
   function character() {
@@ -645,7 +904,7 @@
         <span>${q.name}</span><span class="tiny">${p.done.character[q.id] ? "stamped" : "walk this"}</span>
       </button>`
     ).join("");
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = studyShell(`
       <section class="panel">
         <p class="kicker">Heart of the hillside</p>
         <h2>Character qualities</h2>
@@ -653,7 +912,7 @@
         <p class="lead">Fruit of the Spirit and other good paths, each tied to a public-domain verse. Original notes — not a copied chart.</p>
         <div class="list">${rows}</div>
       </section>
-    `)}</div>`;
+    `);
   }
 
   function qualView(id) {
@@ -668,7 +927,7 @@
       const j = Math.floor(Math.random() * (i + 1));
       [opts[i], opts[j]] = [opts[j], opts[i]];
     }
-    appEl.innerHTML = `<div class="app">${shell(`
+    appEl.innerHTML = studyShell(`
       <section class="panel">
         <p class="kicker">A quality of the heart</p>
         ${folioRule()}
@@ -681,9 +940,21 @@
           ${opts.map((o) => `<button class="choice touchy" type="button" data-qualpick="${o.id}" data-right="${q.id}">${o.name}</button>`).join("")}
         </div>
         <p style="margin-top:10px"><button class="btn olive touchy" type="button" data-speak="${encodeURIComponent(q.name + ". " + q.note + (v ? " " + v.ref + ". " + textOf(v, p) : ""))}">Hear</button>
-        <button class="btn touchy" type="button" data-go="character">All qualities</button></p>
+        <button class="btn-secondary" type="button" data-go="character">All qualities</button></p>
       </section>
-    `)}</div>`;
+    `);
+  }
+
+  function findItemById(id) {
+    const b = band();
+    const units = BibleJourney.unitsForBand(b);
+    for (let u = 0; u < units.length; u++) {
+      const items = BibleJourney.itemsForUnit(units[u].id, b);
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].id === id) return items[i];
+      }
+    }
+    return null;
   }
 
   function render() {
@@ -695,6 +966,10 @@
     }
     document.body.className = "band-" + b;
     const screen = hashScreen();
+    if (screen === "home") return go("journey");
+    if (screen === "onboard") return onboard();
+    if (screen === "history") return historyView();
+    if (screen === "journey") return journeyView();
     if (screen.startsWith("story/")) return storyView(screen.slice(6));
     if (screen.startsWith("book/")) return bookView(decodeURIComponent(screen.slice(5)));
     if (screen.startsWith("qual/")) return qualView(screen.slice(5));
@@ -704,7 +979,7 @@
     if (screen === "books") return books();
     if (screen === "bookquiz") return bookQuiz();
     if (screen === "character") return character();
-    home();
+    journeyView();
   }
 
   document.body.addEventListener("click", (e) => {
@@ -712,7 +987,8 @@
     if (!t) return;
     if (t.dataset.band) {
       setBand(t.dataset.band);
-      go("home");
+      onboardStep = 0;
+      go("journey");
       return;
     }
     if (t.dataset.go) { go(t.dataset.go); return; }
@@ -721,16 +997,67 @@
       setMenu(drawer ? drawer.hidden : true);
       return;
     }
-    if (t.dataset.act === "closemenu") {
-      setMenu(false);
-      return;
-    }
+    if (t.dataset.act === "closemenu") { setMenu(false); return; }
     if (t.dataset.act === "reband") {
       localStorage.removeItem(KEY_BAND);
       const url = new URL(location.href);
       url.searchParams.delete("band");
       history.replaceState({}, "", url);
       picker();
+      return;
+    }
+    if (t.dataset.act === "onboard-next") {
+      onboardStep = Math.min(2, onboardStep + 1);
+      onboard();
+      return;
+    }
+    if (t.dataset.act === "onboard-goal") {
+      onboardStep = 2;
+      setProg((p) => {
+        const j = BibleJourney.read(p);
+        j.dailyGoal = Number(t.dataset.goal) || 5;
+        BibleJourney.writeInto(p, j);
+      });
+      onboard();
+      return;
+    }
+    if (t.dataset.act === "onboard-done" || t.dataset.act === "onboard-skip") {
+      finishOnboard();
+      return;
+    }
+    if (t.dataset.act === "pick-node") {
+      openItem(findItemById(t.dataset.id));
+      return;
+    }
+    if (t.dataset.act === "lesson-gate") {
+      gateHint = "Clear half of the earlier unit (or Test out) to open this stretch of the path.";
+      gateUnit = Number(t.dataset.unit);
+      go("journey");
+      return;
+    }
+    if (t.dataset.act === "clear-gate") {
+      gateHint = "";
+      gateUnit = null;
+      render();
+      return;
+    }
+    if (t.dataset.act === "unit-testout") {
+      const unitId = Number(t.dataset.unit);
+      setProg((p) => { BibleJourney.placeOut(p, unitId); });
+      gateHint = "";
+      gateUnit = null;
+      celebrateFlash("Path opened", "Test-out unlock — walk on.", "wave");
+      go("journey");
+      return;
+    }
+    if (t.dataset.act === "history-jump") {
+      const item = findItemById(t.dataset.id);
+      if (item) openItem(item);
+      else if (t.dataset.kind === "memory") go("memory");
+      else if (t.dataset.kind === "stories") go("stories");
+      else if (t.dataset.kind === "books" || t.dataset.kind === "bookquiz") go("books");
+      else if (t.dataset.kind === "character") go("character");
+      else go("journey");
       return;
     }
     if (t.dataset.act === "storyquiz") { go("storyquiz"); return; }
@@ -746,8 +1073,7 @@
       return;
     }
     if (t.dataset.reveal) {
-      const b = band();
-      const v = versesFor(b)[memCursor];
+      const v = versesFor(band())[memCursor];
       const p = prog();
       const el = $("#verse-full");
       if (el) el.textContent = textOf(v, p);
@@ -760,7 +1086,6 @@
       return;
     }
     if (t.dataset.sheep) {
-      setProg((p) => { p.done.memory[t.dataset.sheep] = true; });
       gatherSheep(t.dataset.sheep);
       return;
     }
@@ -769,18 +1094,17 @@
       if (t.dataset.pick.toLowerCase() === right.toLowerCase()) {
         t.classList.add("right");
         const v = versesFor(band())[memCursor];
-        setProg((p) => { p.done.memory[v.id] = true; });
         gatherSheep(v.id);
       } else {
         t.classList.add("wrong");
         HillSFX.miss();
+        celebrateFlash("Try again", "The lion is cheering you on.", "encourage");
       }
       return;
     }
     if (t.dataset.story) { go("story/" + t.dataset.story); return; }
     if (t.dataset.storydone) {
-      setProg((p) => { p.done.stories[t.dataset.storydone] = true; });
-      addLantern();
+      addLantern(t.dataset.storydone);
       return;
     }
     if (t.dataset.nextstory) {
@@ -792,25 +1116,25 @@
       } else {
         t.classList.add("wrong");
         HillSFX.miss();
+        celebrateFlash("Try again", "Walk the story path once more.", "encourage");
       }
       return;
     }
     if (t.dataset.book) { go("book/" + encodeURIComponent(t.dataset.book)); return; }
     if (t.dataset.bookdone) {
-      setProg((p) => { p.done.books[t.dataset.bookdone] = true; });
-      addStar();
+      addStar(t.dataset.bookdone, "book");
       return;
     }
     if (t.dataset.nextbook) {
       if (t.dataset.nextbook === t.dataset.right) {
         t.classList.add("right");
         const stamped = t.dataset.stampbook || t.dataset.nextbook;
-        setProg((p) => { p.done.books[stamped] = true; });
-        addStar();
+        addStar(stamped, "book");
         if (!t.dataset.stampbook) setTimeout(bookQuiz, reduceMotion() ? 200 : 700);
       } else {
         t.classList.add("wrong");
         HillSFX.miss();
+        celebrateFlash("Try again", "Name the next book when you are ready.", "encourage");
       }
       return;
     }
@@ -818,11 +1142,11 @@
     if (t.dataset.qualpick) {
       if (t.dataset.qualpick === t.dataset.right) {
         t.classList.add("right");
-        setProg((p) => { p.done.character[t.dataset.right] = true; });
-        addStar();
+        addStar(t.dataset.right, "character");
       } else {
         t.classList.add("wrong");
         HillSFX.miss();
+        celebrateFlash("Try again", "The heart path is still open.", "encourage");
       }
     }
   });
@@ -831,6 +1155,14 @@
     if (e.key === "Escape") setMenu(false);
   });
   window.addEventListener("hashchange", render);
+
+  if (window.HS && typeof HS.followMute === "function") {
+    HS.followMute(function (on) {
+      document.documentElement.dataset.appQuiet = on ? "1" : "0";
+      if (window.HillSFX && HillSFX.setMuted) HillSFX.setMuted(on);
+    });
+  }
+
   if (document.documentElement.dataset.runner !== "1" && "serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }

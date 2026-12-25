@@ -1,6 +1,7 @@
 {
   "id": "bible",
   "title": "Shepherd’s Hillside",
+  "version": "8",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -8,6 +9,9 @@
     "css/hillside.css",
     "js/data.js",
     "js/sfx.js",
+    "js/mascot.js",
+    "js/journey.js",
+    "js/history.js",
     "js/app.js",
     "sw.js",
     "assets.json",
@@ -25,6 +29,11 @@
     "img/bible-stars.jpg",
     "img/bible-waters.jpg",
     "img/bible-olives.jpg",
-    "img/bible-wheat.jpg"
+    "img/bible-wheat.jpg",
+    "assets/mascot/sit.png",
+    "assets/mascot/wave.png",
+    "assets/mascot/cheer.png",
+    "assets/mascot/celebrate.png",
+    "assets/mascot/encourage.png"
   ]
 }
