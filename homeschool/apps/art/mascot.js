@@ -8,7 +8,8 @@
   var LEAD = {
     id: "chameleon",
     label: "Chameleon studio guide",
-    dir: "assets/mascot/"
+    dir: "assets/mascot/",
+    fullPoses: true
   };
   var GUESTS = {
     kingfisher: {
@@ -16,6 +17,12 @@
       label: "Belted Kingfisher companion",
       dir: "assets/mascot/guests/kingfisher/",
       fullPoses: true
+    },
+    bowerbird: {
+      id: "bowerbird",
+      label: "Bowerbird companion",
+      dir: "assets/mascot/guests/bowerbird/",
+      fullPoses: false
     },
     peacock: {
       id: "peacock",
@@ -31,6 +38,12 @@
     return POSES.indexOf(pose) >= 0 ? pose : "sit";
   }
 
+  function assetBase() {
+    var marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    return new URL("./", global.location.href).href;
+  }
+
   function guestMeta(guestId) {
     if (!guestId) return null;
     return GUESTS[String(guestId)] || null;
@@ -43,19 +56,16 @@
     return GUEST_POSES.indexOf(pose) >= 0;
   }
 
-  function assetBase() {
-    var marked = document.documentElement.dataset.appBase;
-    if (marked) return marked;
-    return new URL("./", global.location.href).href;
+  function resolveWho(guestId, pose) {
+    var meta = guestMeta(guestId);
+    if (!meta) return LEAD;
+    if (pose == null || guestHasPose(meta, pose)) return meta;
+    return LEAD;
   }
 
   function poseSrc(pose, guestId) {
-    pose = resolvePose(pose);
-    var meta = guestMeta(guestId);
-    if (meta && guestHasPose(meta, pose)) {
-      return new URL(meta.dir + pose + ".png", assetBase()).href;
-    }
-    return new URL(LEAD.dir + pose + ".png", assetBase()).href;
+    var who = resolveWho(guestId, pose);
+    return new URL(who.dir + resolvePose(pose) + ".png", assetBase()).href;
   }
 
   /* When a limited guest PNG is missing, swap back to the Chameleon pose. */
@@ -71,56 +81,51 @@
     );
     img.src = poseSrc(pose);
     img.alt = LEAD.label;
-    img.classList.remove("studio-guest", "is-guest", "kingfisher", "peacock");
-    img.classList.add("chameleon", "is-" + pose, "is-lead");
+    img.className = "studio-buddy is-" + pose + " is-lead chameleon";
     img.setAttribute("data-mascot", LEAD.id);
+    img.setAttribute("data-pose", pose);
     img.removeAttribute("data-guest");
     if (wrap) {
-      wrap.classList.remove("is-guest", "is-guest-kingfisher", "is-guest-peacock");
-      wrap.classList.add("is-lead");
+      wrap.classList.remove("is-guest", "is-guest-kingfisher", "is-guest-bowerbird", "is-guest-peacock");
+      wrap.classList.add("is-lead", "is-" + pose);
       wrap.setAttribute("data-mascot", LEAD.id);
+      wrap.setAttribute("data-pose", pose);
     }
   }
 
   /* Static PNG poses only — callers swap pose/guest; CSS must not animate these images. */
   function art(pose, extraClass, guestId) {
     pose = resolvePose(pose);
-    var meta = guestMeta(guestId);
-    var useGuest = !!(meta && guestHasPose(meta, pose));
-    var who = useGuest ? meta : LEAD;
+    var who = resolveWho(guestId, pose);
+    var isGuest = who !== LEAD;
     var cls = "studio-buddy is-" + pose +
-      (useGuest ? " studio-guest is-guest is-guest-" + who.id : " is-lead") +
+      (isGuest ? " studio-guest is-guest is-guest-" + who.id : " is-lead") +
+      " " + who.id +
       (extraClass ? " " + extraClass : "");
-    /* Keep .kingfisher / .chameleon as legacy aliases for older selectors. */
-    if (!useGuest) cls += " chameleon";
-    else cls += " " + who.id;
-    return '<img class="' + cls + '" src="' + poseSrc(pose, useGuest ? who.id : null) +
+    /* Keep .kingfisher as a legacy alias so older selectors still find the kingfisher buddy. */
+    if (who.id === "kingfisher" && cls.indexOf(" kingfisher") < 0) cls += " kingfisher";
+    if (!isGuest && cls.indexOf(" chameleon") < 0) cls += " chameleon";
+    return '<img class="' + cls + '" src="' + poseSrc(pose, guestId) +
       '" width="132" height="132" alt="' + who.label + '" decoding="async"' +
       ' data-mascot="' + who.id + '" data-pose="' + pose + '"' +
-      (useGuest
-        ? ' data-guest="' + who.id +
-          '" onerror="window.ArtMascot&&ArtMascot.fallback(this)"'
-        : "") +
+      (isGuest ? ' data-guest="' + who.id + '" onerror="window.ArtMascot&&ArtMascot.fallback(this)"' : "") +
       ">";
   }
 
   function wrap(pose, extraClass, guestId) {
     pose = resolvePose(pose);
-    var meta = guestMeta(guestId);
-    var useGuest = !!(meta && guestHasPose(meta, pose));
-    var who = useGuest ? meta : LEAD;
+    var who = resolveWho(guestId, pose);
+    var isGuest = who !== LEAD;
     var cls = "mascot-wrap is-" + pose +
-      (useGuest ? " is-guest is-guest-" + who.id : " is-lead") +
+      (isGuest ? " is-guest is-guest-" + who.id : " is-lead") +
       (extraClass ? " " + extraClass : "");
     return '<div class="' + cls + '" data-pose="' + pose + '" data-mascot="' + who.id + '"' +
-      (useGuest ? ' data-guest="' + who.id + '"' : "") + ">" +
-      art(pose, extraClass, useGuest ? who.id : null) + "</div>";
+      (isGuest ? ' data-guest="' + who.id + '"' : "") + ">" +
+      art(pose, extraClass, guestId) + "</div>";
   }
 
   function guestOrLead(pose, extraClass, guestId) {
-    if (guestMeta(guestId) && guestHasPose(guestMeta(guestId), pose)) {
-      return wrap(pose, extraClass, guestId);
-    }
+    if (guestMeta(guestId)) return wrap(pose, extraClass, guestId);
     return wrap(pose, extraClass);
   }
 

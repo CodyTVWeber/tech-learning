@@ -1,4 +1,4 @@
-var CACHE = "hs-geography-v15";
+var CACHE = "hs-geography-v16";
 var ASSETS = [
   "./",
   "../../kit/pwa-install.css",
@@ -53,7 +53,16 @@ var ASSETS = [
   "./assets/mascot/wave.png",
   "./assets/mascot/cheer.png",
   "./assets/mascot/celebrate.png",
-  "./assets/mascot/encourage.png"
+  "./assets/mascot/encourage.png",
+  "./assets/mascot/guests/sea-turtle/sit.png",
+  "./assets/mascot/guests/sea-turtle/cheer.png",
+  "./assets/mascot/guests/sea-turtle/celebrate.png",
+  "./assets/mascot/guests/monarch-butterfly/sit.png",
+  "./assets/mascot/guests/monarch-butterfly/cheer.png",
+  "./assets/mascot/guests/monarch-butterfly/celebrate.png",
+  "./assets/mascot/guests/camel/sit.png",
+  "./assets/mascot/guests/camel/cheer.png",
+  "./assets/mascot/guests/camel/celebrate.png"
 ];
 
 self.addEventListener("install", function (event) {

@@ -185,9 +185,19 @@
     );
   }
 
-  function mascotHtml(pose, extraClass) {
+  function guestOpts(guest) {
+    if (!guest) return undefined;
+    return { guest: guest };
+  }
+
+  function guestForUnit(unit) {
+    if (!unit) return "";
+    return unit.guest || "";
+  }
+
+  function mascotHtml(pose, extraClass, guest) {
     if (window.GeoMascot && typeof GeoMascot.wrap === "function") {
-      return GeoMascot.wrap(pose, extraClass);
+      return GeoMascot.wrap(pose, extraClass, guestOpts(guest));
     }
     return "";
   }
@@ -476,8 +486,11 @@
           "</button>"
         );
       }).join("");
+      var unitGuest = guestForUnit(u);
       return (
-        '<section class="journey-unit map-zone' + (unlocked ? "" : " is-locked") + '" data-unit="' + u.id + '">' +
+        '<section class="journey-unit map-zone' + (unlocked ? "" : " is-locked") +
+          (unitGuest ? " has-guest" : "") + '" data-unit="' + u.id + '"' +
+          (unitGuest ? ' data-guest="' + esc(unitGuest) + '"' : "") + ">" +
           '<header class="unit-banner unit-tone-' + (u.tone || 0) + '">' +
             "<strong>" + esc(u.title) + "</strong>" +
             '<span class="unit-blurb">' + esc(u.blurb || "") + "</span>" +
@@ -487,6 +500,11 @@
           (!unlocked
             ? '<button type="button" class="brass-btn secondary touch testout-btn" data-act="testout" data-unit="' +
               u.id + '">Test out</button>'
+            : "") +
+          (unitGuest && unlocked
+            ? '<div class="unit-guest-perch" aria-hidden="true">' +
+              mascotHtml("sit", "unit-perch", unitGuest) +
+              "</div>"
             : "") +
           nodes +
         "</section>"
@@ -540,11 +558,15 @@
   function clearView() {
     var fl = flightById(state.clearFlightId || state.flightId);
     var title = fl ? fl.title : "this flight";
+    var clearUnit = window.GeoJourney && GeoJourney.unitForFlight
+      ? GeoJourney.unitForFlight(state.clearFlightId || state.flightId, state.band)
+      : null;
+    var clearGuest = guestForUnit(clearUnit);
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main clear-screen">' +
           '<section class="basket-panel celebrate-panel">' +
-            mascotHtml("cheer", "mascot-hero") +
+            mascotHtml("cheer", "mascot-hero", clearGuest) +
             (fl ? '<div class="lesson-clear-art">' + lessonArtImg(fl.id, "lesson-clear-png", 96) + "</div>" : "") +
             "<h1>Lesson clear</h1>" +
             "<p>Stamp earned for " + esc(title) + ".</p>" +
@@ -557,11 +579,12 @@
 
   function unitDoneView() {
     var unit = state.pendingUnit || {};
+    var unitGuest = guestForUnit(unit);
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main clear-screen">' +
           '<section class="basket-panel celebrate-panel">' +
-            mascotHtml("celebrate", "mascot-hero") +
+            mascotHtml("celebrate", "mascot-hero", unitGuest) +
             "<h1>Unit complete</h1>" +
             "<p>" + esc(unit.title || "This map zone") + " is stamped. The next stretch of trail is open.</p>" +
             '<div class="actions">' +
