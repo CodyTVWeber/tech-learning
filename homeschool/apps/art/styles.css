@@ -1109,7 +1109,7 @@ button.btn-secondary,
   justify-content: center;
 }
 
-/* --- Studio buddies (Chameleon lead + Kingfisher guest): static PNG poses only --- */
+/* --- Studio buddies (Chameleon lead + Kingfisher/Bowerbird guests): static PNG poses only --- */
 .mascot-wrap,
 .journey-mascot,
 .journey-mascot-perch,
@@ -1127,6 +1127,7 @@ button.btn-secondary,
 
 .studio-buddy,
 .kingfisher,
+.bowerbird,
 .chameleon {
   flex: none;
   display: block;
@@ -1143,6 +1144,7 @@ button.btn-secondary,
 
 .mascot-hero .studio-buddy,
 .mascot-hero .kingfisher,
+.mascot-hero .bowerbird,
 .mascot-hero .chameleon {
   width: 196px;
   height: 196px;
@@ -1645,12 +1647,15 @@ body[data-studio="testout"] {
 .studio-buddy,
 .chameleon,
 .kingfisher,
+.bowerbird,
 .mascot-wrap .studio-buddy,
 .mascot-wrap .chameleon,
 .mascot-wrap .kingfisher,
+.mascot-wrap .bowerbird,
 img.studio-buddy,
 img.chameleon,
-img.kingfisher {
+img.kingfisher,
+img.bowerbird {
   animation: none !important;
   transform: none !important;
 }

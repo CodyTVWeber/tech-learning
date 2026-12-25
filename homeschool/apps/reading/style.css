@@ -1791,7 +1791,8 @@ html[data-runner] .book {
   background: transparent;
 }
 
-.owl-buddy {
+.owl-buddy,
+.reading-guest {
   display: block;
   width: 132px;
   height: 132px;
@@ -1805,11 +1806,15 @@ html[data-runner] .book {
 
 .mascot-wrap,
 .mascot-wrap .owl-buddy,
+.mascot-wrap .reading-guest,
 .owl-buddy.is-sit,
 .owl-buddy.is-wave,
 .owl-buddy.is-cheer,
 .owl-buddy.is-celebrate,
-.owl-buddy.is-encourage {
+.owl-buddy.is-encourage,
+.reading-guest.is-sit,
+.reading-guest.is-cheer,
+.reading-guest.is-celebrate {
   animation: none !important;
   transition: none !important;
   transform: none !important;
@@ -2077,14 +2082,19 @@ html[data-runner] .book {
 
 .garden-drill .mascot-wrap,
 .garden-drill .owl-buddy,
+.garden-drill .reading-guest,
 .book .mascot-wrap,
 .book .owl-buddy,
+.book .reading-guest,
 #reading-root.garden-drill .mascot-wrap,
 #reading-root.garden-drill .owl-buddy,
+#reading-root.garden-drill .reading-guest,
 #reading-root.book .mascot-wrap,
 #reading-root.book .owl-buddy,
+#reading-root.book .reading-guest,
 #reading-root[data-screen="drill"] .mascot-wrap,
 #reading-root[data-screen="drill"] .owl-buddy,
+#reading-root[data-screen="drill"] .reading-guest,
 .garden:has(.garden-flowers) .mascot-wrap,
 .garden:has(.garden-flowers) .owl-buddy,
 .garden:has(.garden-seeds) .mascot-wrap,

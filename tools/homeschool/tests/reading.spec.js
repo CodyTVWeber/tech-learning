@@ -222,7 +222,10 @@ test("assets list the five owl mascot poses and cache bump", async ({ page }) =>
   for (const pose of ["sit", "wave", "cheer", "celebrate", "encourage"]) {
     expect(assets.files).toContain("assets/mascot/" + pose + ".png");
   }
+  for (const pose of ["sit", "cheer", "celebrate"]) {
+    expect(assets.files).toContain("assets/mascot/guests/hedgehog/" + pose + ".png");
+  }
   expect(assets.files).toContain("mascot.js");
   expect(assets.files).toContain("journey.js");
-  expect(sw).toMatch(/hs-reading-v13/);
+  expect(sw).toMatch(/hs-reading-v14/);
 });
