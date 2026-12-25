@@ -40,8 +40,44 @@
       rewards: {},
       reviewDone: "",
       introSeen: false,
-      placed: 0
+      placed: 0,
+      exampleHeard: {},
+      passNeed: {},
+      passCount: {}
     };
+  }
+
+  function cleanIdKey(key) {
+    key = String(key || "");
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(key)) return "";
+    return key;
+  }
+
+  function cleanFlagMap(raw) {
+    var out = {};
+    var key;
+    if (!raw || typeof raw !== "object") return out;
+    for (key in raw) {
+      if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
+      if (!cleanIdKey(key)) continue;
+      if (raw[key]) out[key] = true;
+    }
+    return out;
+  }
+
+  function cleanCountMap(raw, max) {
+    var out = {};
+    var key;
+    var n;
+    if (!raw || typeof raw !== "object") return out;
+    for (key in raw) {
+      if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
+      if (!cleanIdKey(key)) continue;
+      n = Number(raw[key]);
+      if (!isFinite(n) || n < 0) continue;
+      out[key] = Math.min(max, Math.floor(n));
+    }
+    return out;
   }
 
   function copyMap(obj) {
@@ -114,7 +150,10 @@
       rewards: copyMap(j.rewards),
       reviewDone: /^\d{4}-\d{2}-\d{2}$/.test(String(j.reviewDone || "")) ? String(j.reviewDone) : "",
       introSeen: !!j.introSeen,
-      placed: clampPlaced(j.placed)
+      placed: clampPlaced(j.placed),
+      exampleHeard: cleanFlagMap(j.exampleHeard),
+      passNeed: cleanCountMap(j.passNeed, 2),
+      passCount: cleanCountMap(j.passCount, 2)
     };
   }
 
@@ -130,9 +169,47 @@
       rewards: copyMap(journey.rewards),
       reviewDone: journey.reviewDone || "",
       introSeen: !!journey.introSeen,
-      placed: clampPlaced(journey.placed)
+      placed: clampPlaced(journey.placed),
+      exampleHeard: cleanFlagMap(journey.exampleHeard),
+      passNeed: cleanCountMap(journey.passNeed, 2),
+      passCount: cleanCountMap(journey.passCount, 2)
     };
     return prog;
+  }
+
+  function markExampleHeard(prog, exercise) {
+    if (!prog || !exercise || exercise.id === "import") return null;
+    var journey = read(prog);
+    var id = exercise.id;
+    if (TIER_RANK[journey.tiers[id] || ""] >= PASS_RANK) {
+      writeInto(prog, journey);
+      return passStatus(journey, id);
+    }
+    journey.exampleHeard = journey.exampleHeard || {};
+    journey.passNeed = journey.passNeed || {};
+    journey.passCount = journey.passCount || {};
+    journey.exampleHeard[id] = true;
+    journey.passNeed[id] = 2;
+    if (journey.passCount[id] == null) journey.passCount[id] = 0;
+    writeInto(prog, journey);
+    return passStatus(journey, id);
+  }
+
+  function passStatus(journey, id) {
+    if (!journey || !id) return null;
+    if (TIER_RANK[(journey.tiers && journey.tiers[id]) || ""] >= PASS_RANK) return null;
+    var need = Number(journey.passNeed && journey.passNeed[id]) || 0;
+    if (need < 2) return null;
+    var have = Number(journey.passCount && journey.passCount[id]) || 0;
+    return {
+      id: id,
+      need: 2,
+      have: have,
+      heard: !!(journey.exampleHeard && journey.exampleHeard[id]),
+      label: have <= 0
+        ? "Heard example · 2 passes needed"
+        : (have + " of 2 done — one more to lock it in")
+    };
   }
 
   function sanitizeProg(prog) {
@@ -393,7 +470,9 @@
       unitFinished: null,
       path: pathMeta(exercise, prog && prog.band),
       payoff: false,
-      placedUnlock: false
+      placedUnlock: false,
+      deferred: false,
+      passProgress: null
     };
     if (!exercise || exercise.id === "import") {
       writeInto(prog, journey);
@@ -405,12 +484,40 @@
     var prev = journey.tiers[id] || "";
     reward.tier = next;
     reward.prevTier = prev;
+    var needTwo = Number(journey.passNeed && journey.passNeed[id]) >= 2 &&
+      TIER_RANK[prev] < PASS_RANK;
     if (next) {
       bumpStreak(journey);
       journey.playedAt[id] = todayStamp();
       reward.payoff = true;
     }
-    if (TIER_RANK[next] > TIER_RANK[prev]) {
+    if (needTwo && TIER_RANK[next] >= PASS_RANK) {
+      journey.passCount = journey.passCount || {};
+      journey.passCount[id] = (Number(journey.passCount[id]) || 0) + 1;
+      reward.passProgress = {
+        need: 2,
+        have: journey.passCount[id],
+        label: journey.passCount[id] < 2
+          ? (journey.passCount[id] + " of 2 done — one more to lock it in")
+          : "2 of 2 locked in"
+      };
+      if (journey.passCount[id] < 2) {
+        reward.deferred = true;
+        /* Show the earned tier on Results, but hold progression until pass 2. */
+      } else {
+        if (TIER_RANK[next] > TIER_RANK[prev]) {
+          reward.xpGain = (TIER_XP[next] || 0) - (TIER_XP[prev] || 0);
+          journey.xp += reward.xpGain;
+          journey.tiers[id] = next;
+        } else if (!prev && next) {
+          reward.xpGain = TIER_XP[next] || 0;
+          journey.xp += reward.xpGain;
+          journey.tiers[id] = next;
+        }
+        delete journey.passNeed[id];
+        delete journey.passCount[id];
+      }
+    } else if (TIER_RANK[next] > TIER_RANK[prev]) {
       reward.xpGain = (TIER_XP[next] || 0) - (TIER_XP[prev] || 0);
       journey.xp += reward.xpGain;
       journey.tiers[id] = next;
@@ -594,6 +701,8 @@
     writeInto: writeInto,
     sanitizeProg: sanitizeProg,
     applyRun: applyRun,
+    markExampleHeard: markExampleHeard,
+    passStatus: passStatus,
     tierFor: tierFor,
     goldBpm: goldBpm,
     unitUnlocked: unitUnlocked,
