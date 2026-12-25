@@ -279,7 +279,7 @@ html[data-math-band="toddler"] .voyage button {
   margin: 0;
 }
 
-.voyage-hero-art {
+.voyage-hero-art:not(img) {
   position: relative;
   display: block;
   width: 100%;
@@ -297,6 +297,39 @@ html[data-math-band="toddler"] .voyage button {
   height: 100%;
   object-fit: cover;
   object-position: 0% 68%;
+}
+
+img.voyage-hero-art.lesson-island,
+img.lesson-island.voyage-hero-art,
+img.lesson-head-art,
+img.lesson-island.lesson-head-art {
+  position: relative;
+  display: block;
+  width: 96px;
+  height: 96px;
+  min-height: 0;
+  margin: 0;
+  overflow: visible;
+  background: transparent;
+  object-fit: contain;
+  object-position: center;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  pointer-events: none;
+  user-select: none;
+}
+
+.lesson-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: var(--space-3);
+}
+
+.lesson-head > div {
+  flex: 1;
+  min-width: 0;
 }
 
 .voyage-schooner .voyage-schooner-draw {
@@ -532,21 +565,33 @@ html[data-math-band="toddler"] .voyage button {
   padding: 0 2px 2px;
 }
 
-.voyage-island-pic {
-  width: 100%;
-  height: 120px;
-  flex: 0 0 120px;
+.voyage-island-pic,
+img.voyage-island-pic,
+img.voyage-isle.voyage-island-pic {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
   position: relative;
-  overflow: hidden;
-  border-radius: calc(var(--radius) - 4px);
-  background: var(--lagoon);
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
+  /* Still island PNGs — never float/wobble/bounce */
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  pointer-events: none;
+  user-select: none;
 }
 
 .voyage-isle.voyage-island-pic,
 .voyage-island-btn .voyage-island-pic {
-  width: 100%;
-  height: 120px;
-  flex: 0 0 120px;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  margin: 0;
 }
 
 .voyage-island-pic svg,
@@ -556,12 +601,26 @@ html[data-math-band="toddler"] .voyage button {
   height: 120px;
 }
 
-.voyage-isle {
+.voyage-isle:not(img) {
   position: relative;
   width: 100%;
   height: 120px;
   background: var(--lagoon);
 }
+
+img.voyage-isle.lesson-island,
+img.lesson-island {
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  pointer-events: none;
+  user-select: none;
+}
+
 
 .voyage-island-label {
   font-size: 1.02rem;
@@ -1606,7 +1665,7 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   .voyage-menu-drawer .hs-pwa-slot {
     display: contents;
   }
-  .voyage-hero-art {
+  .voyage-hero-art:not(img) {
     height: min(38dvh, 320px);
     min-height: 200px;
   }
@@ -2065,6 +2124,7 @@ html[data-runner] .voyage-picker .voyage-hero-art {
 }
 
 .voyage-map-home .voyage-island-btn .node-badge {
+  position: relative;
   width: 56px;
   height: 56px;
   display: grid;
@@ -2075,6 +2135,34 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   width: 52px;
   height: 52px;
   margin: 0;
+}
+
+.voyage-map-home .node-badge .node-check,
+.voyage-map-home .node-badge .node-lock {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 50%;
+  box-shadow: 0 1px 0 var(--teak);
+  pointer-events: none;
+}
+
+.voyage-map-home .node-badge .node-check {
+  background: var(--ok, #2f6b45);
+  color: var(--foam, #f4ead4);
+}
+
+.voyage-map-home .node-badge .node-lock {
+  background: var(--teak, #5c3317);
+  color: var(--foam, #f4ead4);
+}
+
+.voyage-map-home .node-badge.is-locked .voyage-island-pic {
+  opacity: 0.45;
+  filter: grayscale(0.35);
 }
 
 .voyage-map-home .voyage-island-btn .node-title {
