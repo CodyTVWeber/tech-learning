@@ -72,7 +72,7 @@ test("standalone reading shows a band picker, then the Journey map on a phone", 
   await page.goto(BASE + "apps/reading/index.html", { waitUntil: "load" });
   await assertPickerCraft(page);
   await expect(page.locator("[data-band]").first()).toBeVisible();
-  await noHorizontalOverflow(page);
+  await noHorizontalOverflow(page, expect);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/reading-r3-picker-390x844.png", fullPage: true });
 
@@ -88,20 +88,20 @@ test("standalone reading shows a band picker, then the Journey map on a phone", 
   await expect(page.locator(".journey-path")).toBeVisible();
   await expect(page.locator(".journey-hud")).toBeVisible();
   await expect(page.locator(".owl-buddy")).toBeVisible();
-  await minTarget(page, "#go-sounds");
+  await minTarget(page, expect, "#go-sounds");
   await expect(page.locator("#garden-menu")).toBeVisible();
   await expect(page.locator("#garden-menu-drawer")).toBeHidden();
-  await minTarget(page, "#garden-menu");
+  await minTarget(page, expect, "#garden-menu");
   await page.locator("#garden-menu").click();
   await expect(page.locator("#garden-menu-drawer")).toBeVisible();
   await expect(page.locator("#garden-menu")).toHaveAttribute("aria-expanded", "true");
-  await minTarget(page, "#mute-btn");
-  await minTarget(page, "#switch-plot");
+  await minTarget(page, expect, "#mute-btn");
+  await minTarget(page, expect, "#switch-plot");
   await page.locator("#garden-menu").click();
   await expect(page.locator("#garden-menu-drawer")).toBeHidden();
   const sounds = await page.locator("#go-sounds").boundingBox();
   expect(sounds.height).toBeGreaterThanOrEqual(64);
-  await noHorizontalOverflow(page);
+  await noHorizontalOverflow(page, expect);
   await page.screenshot({ path: "/opt/cursor/artifacts/reading-r3-mobile.png", fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -116,9 +116,9 @@ test("Sound beds keep 56px targets and hide letters until a match", async ({ pag
   await expect(page.locator(".garden-sound").first()).toBeVisible();
   await expect(page.locator(".owl-buddy")).toHaveCount(0);
   await expect(page.locator(".garden-flowers .garden-letter").first()).toBeHidden();
-  await minTarget(page, ".garden-sound");
-  await minTarget(page, "#hear");
-  await minTarget(page, "#back-home");
+  await minTarget(page, expect, ".garden-sound");
+  await minTarget(page, expect, "#hear");
+  await minTarget(page, expect, "#back-home");
   const tilePaint = await page.locator(".garden-flowers > button").first().evaluate((el) => {
     const bg = getComputedStyle(el).backgroundColor;
     const fg = getComputedStyle(el).color;
@@ -134,7 +134,7 @@ test("Sound beds keep 56px targets and hide letters until a match", async ({ pag
   });
   expect(tilePaint.bgLum, "phonics tile face should stay cream, not a dark slab " + tilePaint.bg).toBeGreaterThan(0.78);
   expect(tilePaint.fgLum, "phonics tile ink should stay dark " + tilePaint.fg).toBeLessThan(0.35);
-  await noHorizontalOverflow(page);
+  await noHorizontalOverflow(page, expect);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/reading-mobile-sounds-390x844.png", fullPage: true });
   expect(errors).toEqual([]);
@@ -148,7 +148,7 @@ test("desktop Journey map stays on screen with HUD and trail", async ({ page }) 
   await assertPickerCraft(page);
   const pickerCols = await page.locator(".garden-picker").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(pickerCols.split(" ").length).toBeGreaterThanOrEqual(2);
-  await noHorizontalOverflow(page);
+  await noHorizontalOverflow(page, expect);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/reading-r3-picker-1280x800.png", fullPage: true });
 
@@ -162,7 +162,7 @@ test("desktop Journey map stays on screen with HUD and trail", async ({ page }) 
   await expect(page.locator("#garden-menu")).toHaveCount(0);
   await expect(page.locator("#mute-btn")).toBeVisible();
   await expect(page.locator(".owl-buddy").first()).toBeVisible();
-  await noHorizontalOverflow(page);
+  await noHorizontalOverflow(page, expect);
   await page.screenshot({ path: "/opt/cursor/artifacts/reading-r3-desktop.png", fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -181,13 +181,13 @@ test("phone hamburger toggles secondary chrome with no horizontal scroll", async
   await expect(page.getByRole("dialog", { name: "Garden menu" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#garden-menu-drawer")).toBeHidden();
-  await noHorizontalOverflow(page);
+  await noHorizontalOverflow(page, expect);
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(BASE + "apps/reading/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator("#garden-menu")).toHaveCount(0);
   await expect(page.locator("#mute-btn")).toBeVisible();
-  await noHorizontalOverflow(page);
+  await noHorizontalOverflow(page, expect);
   expect(errors).toEqual([]);
 });
 
@@ -202,18 +202,23 @@ test("runner hides the desk mute and kit mute reports quiet", async ({ page }) =
   await expect(page.locator(".untested-banner")).toBeHidden();
   await expect(page.locator(".hs-banner")).toContainText(/Untested, awaiting parent test/);
   await expect(page.locator("h1")).toBeVisible();
-  await noHorizontalOverflow(page);
+  await noHorizontalOverflow(page, expect);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/reading-mobile-runner-390x844.png", fullPage: true });
   await clickKitMuteExpectQuiet(page);
   expect(errors).toEqual([]);
 });
 
-test("assets list the five owl mascot poses and cache bump", async () => {
-  const assets = JSON.parse(
-    fs.readFileSync(new URL("../../../homeschool/apps/reading/assets.json", import.meta.url), "utf8")
-  );
-  const sw = fs.readFileSync(new URL("../../../homeschool/apps/reading/sw.js", import.meta.url), "utf8");
+test("assets list the five owl mascot poses and cache bump", async ({ page }) => {
+  await page.goto(BASE + "apps/reading/index.html", { waitUntil: "load" });
+  const assets = await page.evaluate(async () => {
+    const res = await fetch(new URL("./assets.json", location.href));
+    return res.json();
+  });
+  const sw = await page.evaluate(async () => {
+    const res = await fetch(new URL("./sw.js", location.href));
+    return res.text();
+  });
   for (const pose of ["sit", "wave", "cheer", "celebrate", "encourage"]) {
     expect(assets.files).toContain("assets/mascot/" + pose + ".png");
   }

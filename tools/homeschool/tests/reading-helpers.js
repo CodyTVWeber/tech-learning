@@ -29,8 +29,7 @@ export function onErrors(page, bucket) {
   });
 }
 
-export async function noHorizontalOverflow(page) {
-  const { expect } = await import("@playwright/test");
+export async function noHorizontalOverflow(page, expect) {
   const box = await page.evaluate(() => {
     const root = document.documentElement;
     const body = document.body;
@@ -48,8 +47,7 @@ export async function noHorizontalOverflow(page) {
   expect(box.inner, "scrollWidth " + box.sw + " innerWidth " + box.iw).toBe(true);
 }
 
-export async function minTarget(page, selector) {
-  const { expect } = await import("@playwright/test");
+export async function minTarget(page, expect, selector) {
   const loc = page.locator(selector).first();
   await expect(loc, selector).toBeVisible();
   const box = await loc.boundingBox();
