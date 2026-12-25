@@ -3,8 +3,8 @@
     "name": "Field Expedition",
     "id": "science"
   },
-  "vibe": "Naturalist\u2019s field expedition \u2014 herbarium notebook on a slate lab bench, olive canvas tape, verdigris lens, pressed-leaf stamps.",
-  "personality": "Field naturalist: observe, press, label \u2014 calm and precise.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed as a naturalist's field expedition. Duolingo-level delight with a transparent Otter field buddy, winding scenic trail map, chunky tactile buttons, and warm celebrations. Slate, herb, canvas, verdigris, chlorophyll, pin, and ink never go stiff, muted, or overly serious.",
+  "personality": "Warm playful Otter field buddy. Charm, cheer, and delight lead; herbarium notebook styling follows. Icon-first trail, short titles, calm plates while observing.",
   "tokens": {
     "palette": {
       "slate": "#3a4540",
@@ -17,39 +17,66 @@
     },
     "surfaces": {
       "bench": "var(--slate)",
-      "notebook": "var(--herb)"
+      "notebook": "var(--herb)",
+      "path": "var(--herb)",
+      "meadow": "var(--canvas)"
     },
     "accent": "#3d8a78",
     "typography": {
       "body": "system-ui, sans-serif",
       "notes": "Georgia, serif"
     },
-    "radius": 10,
+    "radius": {
+      "inner": 14,
+      "panel": 16,
+      "node": 999
+    },
     "elevation": {
-      "bench": "slate lab bench under herbarium page"
+      "bench": "chunky 3D lip on verdigris/canvas pressables; herb stepping stones on a scenic field map"
     },
     "motion": {
       "fast": "150ms",
-      "base": "300ms"
+      "base": "300ms",
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "reduced": "honor prefers-reduced-motion; mascot PNGs stay still"
     },
     "light": {
       "lens": "#3d8a78"
-    }
+    },
+    "priority": "Lovable and enjoyable FIRST, then field-expedition colors and styling"
   },
   "chrome": {
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
-    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts.",
+    "play": "Live plates, quizzes, sorts, and labs stay crisp; mascot stays off active practice screens. Journey is the winding scenic home map. Hamburger keeps Journey, history, field posts, and settings.",
+    "priority": "Warmth, charm, playful Otter, and Duolingo-level delight outrank a stiff or muted herbarium look. Keep the field vibe as the dressing, never as a damper."
   },
   "avoid": [
     "kid-friendly or kid-tested claims",
     "grade labels (K, 1st, upper elementary)",
     "duplicate mute or second header in the runner",
     "CDN, analytics, webfonts, or runtime network calls",
+    "Duolingo green or owl IP",
     "purple-on-white generic AI theme",
     "bolted-on modal chrome that fights kit nav",
     "drum shed maple/steel",
     "treasure voyage abyss/brass",
-    "garden letterpress twin"
+    "garden letterpress twin",
+    "mascot or celebration chrome covering live plates, quizzes, or labs",
+    "text-heavy unit lists instead of the winding scenic trail",
+    "CSS bounce, wobble, float, or idle animation on mascot images",
+    "stiff, muted, or overly serious field chrome that dampens warmth, charm, or delight",
+    "letting herbarium styling outrank lovable, enjoyable play"
+  ],
+  "critics": [
+    "era",
+    "anti-ai-slop",
+    "lovability",
+    "motion",
+    "journey-progress",
+    "peak-end",
+    "audio-craft",
+    "progressive-learning"
   ]
 }

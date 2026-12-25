@@ -34,7 +34,7 @@ async function noChromeClip(page) {
     const w = window.innerWidth;
     const off = [];
     const nodes = document.querySelectorAll(
-      ".field-chrome, .field-chrome > *, .tabs-home, .menu-toggle, header.mast h1, #camp-grid .card"
+      ".field-chrome, .field-chrome > *, .tabs-home, .menu-toggle, header.mast h1, .map-hud, .journey-node .node-btn"
     );
     nodes.forEach((el) => {
       const style = getComputedStyle(el);
@@ -73,6 +73,27 @@ async function openFieldMenu(page) {
   }
 }
 
+async function seedOnboarded(page) {
+  await page.addInitScript(() => {
+    try {
+      const keys = [
+        "hs.progress.standalone.science",
+        "hs.progress.science",
+        "hs.progress.Theo.science",
+        "hs.progress.Piper.science"
+      ];
+      keys.forEach((key) => {
+        const raw = localStorage.getItem(key);
+        const prog = raw ? JSON.parse(raw) : {};
+        prog.journey = Object.assign({
+          xp: 0, streak: 0, done: {}, onboarded: true, introSeen: true, dailyGoal: 5
+        }, prog.journey || {}, { onboarded: true });
+        localStorage.setItem(key, JSON.stringify(prog));
+      });
+    } catch (e) {}
+  });
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     try {
@@ -82,7 +103,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("standalone science shows a band picker, then the herbarium on a phone", async ({ page }) => {
+test("standalone science shows a band picker, then Otter onboard on a phone", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -90,46 +111,27 @@ test("standalone science shows a band picker, then the herbarium on a phone", as
   await expect(page.locator("h1")).toContainText("Field Expedition");
   await expect(page.locator(".untested-banner")).toBeHidden();
   await expect(page.locator("footer.colophon")).toContainText(/Untested, awaiting parent test/);
-  await expect(page.locator(".kicker").first()).toContainText(/Herbarium bench|Choose a trail/);
+  await expect(page.locator(".kicker").first()).toContainText(/Otter field buddy|Choose a trail/);
   await expect(page.locator("[data-act='choose-band']").first()).toBeVisible();
   await noHorizontalOverflow(page);
 
   await page.locator('[data-act="choose-band"][data-id="toddler"]').click();
-  await expect(page.locator("#camp-grid .card").first()).toBeVisible();
-  await expect(page.locator(".field-hero")).toBeVisible();
+  await expect(page.locator("#onboard")).toBeVisible();
+  await expect(page.locator(".science-buddy.is-wave")).toBeVisible();
   await expect(page.locator("#btn-menu")).toBeVisible();
-  await expect(page.locator(".tabs-home button", { hasText: "Map" })).toHaveCount(1);
-  await expect(page.locator(".tabs")).toBeHidden();
-  await expect(page.locator("header.mast button", { hasText: "Map" })).toHaveCount(0);
-  await minTarget(page, "#camp-grid .card");
-  await minTarget(page, ".tabs-home button");
   await minTarget(page, "#btn-menu");
-  const trail = await page.locator("#camp-grid .card").first().boundingBox();
-  expect(trail.height).toBeGreaterThanOrEqual(64);
-  const hero = await page.locator(".field-hero").boundingBox();
-  expect(hero.height, "mobile hero ~70px").toBeGreaterThanOrEqual(56);
-  expect(hero.height, "mobile hero ~70px").toBeLessThanOrEqual(80);
-  const main = await page.locator("#main").boundingBox();
-  expect(main.y, "field content starts high in the fold").toBeLessThan(220);
-  const chrome = await page.locator(".field-chrome").boundingBox();
-  expect(chrome.height, "chrome is one compact row").toBeLessThan(72);
-  await expect(page.locator("#camp-grid .card.featured")).toHaveCount(1);
-  const featured = await page.locator("#camp-grid .card.featured").boundingBox();
-  const sibling = await page.locator("#camp-grid .card:not(.featured)").first().boundingBox();
-  expect(featured.width).toBeGreaterThan(sibling.width + 20);
+  await minTarget(page, "#onboard-next");
   await noHorizontalOverflow(page);
   await noChromeClip(page);
-  await expect(page.locator(".field-hero img")).toHaveAttribute("src", /banner\.svg/);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/science-mobile-camp-390x844.png", fullPage: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/science-r2-mobile.png" });
-  await page.screenshot({ path: "/opt/cursor/artifacts/science-r3-mobile.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/science-mobile-onboard-390x844.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
 test("390 hamburger folds Habitats through Trail and does not scroll sideways", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
+  await seedOnboarded(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/science/index.html?band=toddler", { waitUntil: "load" });
 
@@ -138,7 +140,7 @@ test("390 hamburger folds Habitats through Trail and does not scroll sideways", 
   await expect(menu).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("#field-menu")).toBeHidden();
   await expect(page.locator(".tabs-home button", { hasText: "Map" })).toBeVisible();
-  await expect(page.locator("#camp-satchel > summary")).toBeVisible();
+  await expect(page.locator("#journey")).toBeVisible();
   await minTarget(page, "#btn-menu");
   await noHorizontalOverflow(page);
   await noChromeClip(page);
@@ -156,6 +158,7 @@ test("390 hamburger folds Habitats through Trail and does not scroll sideways", 
   await expect(page.locator("#view-habitats.on")).toBeVisible();
   await expect(page.locator("#field-menu")).toBeHidden();
   await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#view-habitats .science-buddy")).toHaveCount(0);
   await noHorizontalOverflow(page);
   await noChromeClip(page);
   expect(errors).toEqual([]);
@@ -164,6 +167,7 @@ test("390 hamburger folds Habitats through Trail and does not scroll sideways", 
 test("habitats keep 56px targets and the tin stays on screen", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
+  await seedOnboarded(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/science/index.html?band=toddler", { waitUntil: "load" });
   await openFieldMenu(page);
@@ -174,42 +178,42 @@ test("habitats keep 56px targets and the tin stays on screen", async ({ page }) 
   await page.locator("#habitat-grid .card").first().click();
   await expect(page.locator("#habitat-detail h2")).toBeVisible();
   await minTarget(page, "#habitat-detail button");
+  await expect(page.locator("#view-habitat .science-buddy")).toHaveCount(0);
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/science-mobile-habitat-390x844.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
-test("desktop map uses two columns and row 2 peeks above the fold", async ({ page }) => {
+test("desktop journey map shows winding units and Otter", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
+  await seedOnboarded(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(BASE + "apps/science/index.html?band=early", { waitUntil: "load" });
-  await expect(page.locator("#camp-grid")).toBeVisible();
-  await expect(page.locator(".field-hero")).toBeVisible();
+  await expect(page.locator("#journey")).toBeVisible();
   await expect(page.locator(".untested-banner")).toBeHidden();
   await expect(page.locator("#btn-menu")).toBeHidden();
   await expect(page.locator("#field-menu")).toBeVisible();
-  await expect(page.locator("#camp-grid .card.featured")).toHaveCount(1);
-  const cols = await page.locator("#camp-grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
-  expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
-  const featured = await page.locator("#camp-grid .card.featured").boundingBox();
-  expect(featured.height, "featured trail is compact on desktop").toBeLessThan(160);
-  const row2 = await page.locator("#camp-grid .card:not(.featured)").first().boundingBox();
-  expect(row2.y, "row 2 trail cards peek above the fold").toBeLessThan(760);
-  expect(row2.y + 36).toBeLessThan(800);
+  await expect(page.locator(".journey-path")).toBeVisible();
+  await expect(page.locator(".journey-unit").first()).toBeVisible();
+  await expect(page.locator(".map-hud")).toBeVisible();
+  await expect(page.locator(".journey-mascot .science-buddy")).toBeVisible();
+  await expect(page.locator(".journey-mascot .science-buddy")).toHaveAttribute("src", /assets\/mascot\/sit\.png/);
+  await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
+  const mascotAnim = await page.locator(".science-buddy").first().evaluate((el) => getComputedStyle(el).animationName);
+  expect(mascotAnim === "none" || mascotAnim === "").toBe(true);
   await noHorizontalOverflow(page);
   await noChromeClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/science-desktop-camp-1280x800.png", fullPage: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/science-r2-desktop.png" });
-  await page.screenshot({ path: "/opt/cursor/artifacts/science-r3-desktop.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/science-desktop-journey-1280x800.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
 test("runner hides the mast and kit mute reports quiet", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
+  await seedOnboarded(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "Theo/play.html?app=science&band=primary", { waitUntil: "load" });
   await expect(page.locator("html")).toHaveAttribute("data-runner", "1");
@@ -219,13 +223,28 @@ test("runner hides the mast and kit mute reports quiet", async ({ page }) => {
   await expect(page.locator("#btn-menu")).toBeVisible();
   await expect(page.locator(".tabs-home")).toBeVisible();
   await expect(page.locator(".tabs")).toBeHidden();
-  await expect(page.locator("#view-camp.on h2")).toContainText("Naturalist's map");
-  await expect(page.locator(".field-hero")).toBeVisible();
-  const hero = await page.locator(".field-hero").boundingBox();
-  expect(hero.height).toBeLessThanOrEqual(80);
+  await expect(page.locator("#view-journey.on")).toBeVisible();
+  await expect(page.locator("#journey")).toBeVisible();
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/science-mobile-runner-390x844.png", fullPage: true });
   await clickKitMuteExpectQuiet(page);
+  expect(errors).toEqual([]);
+});
+
+test("locked units show a gate hint and test-out with Otter", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await seedOnboarded(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/science/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator("#journey")).toBeVisible();
+  await page.locator(".journey-node.is-locked .node-btn").first().click();
+  await expect(page.locator("#gate-hint")).toBeVisible();
+  await expect(page.locator("#gate-hint")).toContainText(/Unit /);
+  await expect(page.locator(".testout-btn")).toBeVisible();
+  await page.locator(".testout-btn").click();
+  await expect(page.locator("#celebrate-testout")).toBeVisible();
+  await expect(page.locator("#celebrate-testout .science-buddy.is-wave")).toBeVisible();
   expect(errors).toEqual([]);
 });

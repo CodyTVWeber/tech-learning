@@ -15,6 +15,8 @@
       trails: {},
       journal: [],
       babyPlates: [],
+      journey: null,
+      history: null,
       updated: Date.now(),
       updatedAt: new Date().toISOString()
     };
@@ -25,7 +27,10 @@
       const raw = localStorage.getItem(progressKey());
       if (!raw) return empty();
       const data = JSON.parse(raw);
-      return Object.assign(empty(), data);
+      const merged = Object.assign(empty(), data);
+      if (w.ScienceJourney && w.ScienceJourney.sanitizeProg) w.ScienceJourney.sanitizeProg(merged);
+      if (w.ScienceHistory && w.ScienceHistory.sanitizeProg) w.ScienceHistory.sanitizeProg(merged);
+      return merged;
     } catch (e) {
       return empty();
     }
@@ -78,6 +83,14 @@
       if (kind === "baby") addUnique(p.babyPlates, id);
       if (kind === "trail") p.trails[id] = { done: true, at: Date.now() };
       p.stars += stars || 1;
+      write(p);
+      return p;
+    },
+    saveJourney: function (mutator) {
+      const p = read();
+      if (typeof mutator === "function") mutator(p);
+      if (w.ScienceJourney && w.ScienceJourney.sanitizeProg) w.ScienceJourney.sanitizeProg(p);
+      if (w.ScienceHistory && w.ScienceHistory.sanitizeProg) w.ScienceHistory.sanitizeProg(p);
       write(p);
       return p;
     },
