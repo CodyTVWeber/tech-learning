@@ -97,21 +97,31 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator(".journey-path")).toBeVisible();
     await expect(page.locator(".journey-unit").first()).toBeVisible();
     await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
+    await expect(page.locator(".map-hud")).toBeVisible();
+    await expect(page.locator("#journey-history")).toBeVisible();
+    await expect(page.locator("#path-meter")).toBeVisible();
+    await expect(page.locator(".unit-wind .trail-road").first()).toBeVisible();
+    await expect(page.locator(".map-link .trail-road").first()).toBeVisible();
+    await expect(page.locator(".map-scenery .map-sign").first()).toBeVisible();
+    await expect(page.locator(".map-buddy").first()).toBeVisible();
+    await expect(page.locator(".map-buddy.is-checkpoint").first()).toBeVisible();
+    await expect(page.locator(".map-hud .path-meter-short")).toHaveText(/\d+\/\d+/);
     await expect(page.locator(".journey-mascot .drum-buddy")).toBeVisible();
     await expect(page.locator(".journey-mascot .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/sit\.png/);
     const mascotBox = await page.locator(".journey-mascot").boundingBox();
     const pastBox = await page.locator("#journey-history").boundingBox();
     const unitBox = await page.locator(".journey-unit[data-unit='0'] .unit-banner").boundingBox();
-    expect(mascotBox && pastBox && unitBox).toBeTruthy();
-    expect(pastBox.width).toBeLessThanOrEqual(220);
+    const hudBox = await page.locator(".map-hud").boundingBox();
+    expect(mascotBox && pastBox && unitBox && hudBox).toBeTruthy();
     expect(pastBox.height).toBeGreaterThanOrEqual(44);
-    expect(mascotBox.x).toBeGreaterThanOrEqual(pastBox.x + pastBox.width - 1);
-    expect(mascotBox.y + mascotBox.height).toBeLessThanOrEqual(unitBox.y + 1);
+    expect(hudBox.height).toBeLessThan(120);
+    expect(mascotBox.y).toBeGreaterThanOrEqual(unitBox.y - 4);
     await expect(page.locator(".journey-node.is-locked").first()).toBeVisible();
     await page.locator(".journey-node.is-locked .node-btn").first().click();
     await expect(page.locator("#gate-hint")).toBeVisible();
     await expect(page.locator("#gate-hint")).toContainText(/Silver\+/);
     await expect(page.locator(".testout-btn").first()).toBeVisible();
+    await expect(page.locator("#gate-pop .drum-buddy")).toBeVisible();
   });
 
   test("active play stays uncluttered and lesson pass cheers", async ({ page }) => {

@@ -502,9 +502,13 @@
       "</div>" +
       '<div id="preview-host"></div></aside></div></div>';
     var pane = s.phase === "done" ? reportBlock(s) + chart : chart + reportBlock(s);
+    var testBuddy = (s.testOutUnit != null && s.phase !== "run" && s.phase !== "demo" && s.phase !== "done")
+      ? mascotWrap("wave", "mascot-testout")
+      : "";
     return '<div class="stage play-stage"' + kind + ">" +
       playChrome(ctx) +
       menuDrawer(ctx) +
+      testBuddy +
       '<section class="staff-pane" aria-label="Snare chart">' +
       pane +
       "</section>" +
@@ -728,7 +732,7 @@
     return { state: "open", tier: tier, done: false };
   }
 
-  function windSvg(count) {
+  function windSvg(count, unitId) {
     var n = Math.max(1, Number(count) || 1);
     var h = 28 + n * 108;
     var pts = [];
@@ -746,15 +750,40 @@
       y = 46 + i * 108;
       pts.push([x, y]);
     }
-    d = "M " + pts[0][0] + " " + pts[0][1];
+    d = "M 150 0 C 150 18, " + pts[0][0] + " 22, " + pts[0][0] + " " + pts[0][1];
     for (i = 1; i < pts.length; i++) {
       prev = pts[i - 1];
       cur = pts[i];
       cy = (prev[1] + cur[1]) / 2;
       d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
     }
+    var last = pts[pts.length - 1];
+    d += " C " + last[0] + " " + (last[1] + 28) + ", 150 " + (h - 18) + ", 150 " + h;
     return '<svg class="unit-wind" viewBox="0 0 300 ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
-      '<path d="' + d + '"/></svg>';
+      '<path class="trail-bed" d="' + d + '"/>' +
+      '<path class="trail-road" d="' + d + '"/>' +
+      '<path class="trail-dash" d="' + d + '"/></svg>';
+  }
+
+  function trailLink() {
+    return '<svg class="map-link" viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path class="trail-bed" d="M 150 0 C 176 12, 124 24, 150 36"/>' +
+      '<path class="trail-road" d="M 150 0 C 176 12, 124 24, 150 36"/>' +
+      '<path class="trail-dash" d="M 150 0 C 176 12, 124 24, 150 36"/></svg>';
+  }
+
+  function mapScenery(count, unitId) {
+    var n = Math.max(1, Number(count) || 1);
+    var html = '<div class="map-scenery" aria-hidden="true">';
+    html += '<span class="map-hill"></span><span class="map-hill is-far"></span>';
+    if (n >= 2) html += '<span class="map-sign' + ((Number(unitId) || 0) % 2 ? " is-right" : "") + '"></span>';
+    if (n >= 3) html += '<span class="map-flag' + ((Number(unitId) || 0) % 2 ? "" : " is-right") + '"></span>';
+    html += "</div>";
+    return html;
+  }
+
+  function mapBuddy(pose, extra) {
+    return '<div class="map-buddy' + (extra ? " " + extra : "") + '">' + mascotWrap(pose) + "</div>";
   }
 
   function firstOpenLessonId(journey, band) {
@@ -800,34 +829,39 @@
         activeId = firstOpenLessonId(journey, band) || activeId;
       }
     }
+    var activeUnit = rec && rec.unit && rec.unit.id != null ? rec.unit.id : 0;
     var html = '<div class="stage journey-stage"><div class="sheet" id="journey">';
     html += homeChrome(ctx, "Snare Journey");
-    html += '<div class="journey-hud">';
+    html += '<div class="journey-hud map-hud">';
     html += '<span class="streak-flame" id="streak-flame" aria-label="Day streak ' + esc(journey.streak || 0) + '">🔥 ' +
       esc(journey.streak || 0) + "</span>";
     html += '<span class="xp-chip" id="xp-chip">XP ' + esc(journey.xp || 0) + "</span>";
-    html += '<span class="goal-chip" id="goal-chip" title="Daily goal">' + esc(journey.dailyGoal || 5) + " min</span>";
-    html += "</div>";
-    html += '<p class="journey-stats sr-only" id="journey-stats">' +
-      esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
     if (pathProg.total) {
       var meterLabel = pathProg.endowed
         ? ("Head start credited · " + pathProg.done + " of " + pathProg.total)
         : (pathProg.done + " of " + pathProg.total + " Silver+ · " + pathProg.pct + "%");
-      html += topMeter(pathProg.done, pathProg.total, pathProg.pct, meterLabel);
+      html += '<div class="path-meter top-meter map-progress" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+        esc(pathProg.total) + '" aria-valuenow="' + esc(pathProg.done) + '" aria-label="' + esc(meterLabel) + '">' +
+        '<span class="path-meter-fill" style="--fill-scale:' + esc((Number(pathProg.pct) || 0) / 100) + '"></span>' +
+        '<span class="path-meter-shine" aria-hidden="true"></span>' +
+        '<span class="path-meter-short" aria-hidden="true">' + esc(pathProg.done) + "/" + esc(pathProg.total) + "</span>" +
+        '<span class="path-meter-label sr-only">' + esc(meterLabel) + "</span></div>";
     }
+    html += '<button type="button" class="history-link map-history" id="journey-history" data-act="history" aria-label="Past results">' +
+      trophyIcon() + '<span>History</span></button>';
+    html += "</div>";
+    html += '<p class="journey-stats sr-only" id="journey-stats">' +
+      esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
     if (!journey.introSeen) {
       html += '<div class="journey-intro" id="journey-intro">';
+      html += mascotWrap("wave", "mascot-inline");
       html += '<button type="button" class="btn-primary" id="journey-howto" data-act="journey-howto">Try the pads</button>';
       html += "</div>";
     }
     html += '<div class="journey-path-wrap">';
-    html += '<div class="journey-lead">';
-    html += '<button type="button" class="history-link" id="journey-history" data-act="history">Past results</button>';
-    html += '<div class="journey-mascot">' + mascotWrap(journey.introSeen ? "sit" : "wave") + "</div>";
-    html += "</div>";
     if (ctx.state.gateHint) {
       html += '<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">';
+      html += mascotWrap(ctx.state.gateUnit != null ? "wave" : "encourage", "mascot-inline");
       html += '<p class="gate-hint" id="gate-hint" role="status">' + esc(ctx.state.gateHint) + "</p>";
       if (ctx.state.gateUnit != null) {
         html += '<button type="button" class="testout-btn" data-act="unit-testout" data-unit="' +
@@ -837,6 +871,7 @@
     }
     if (rec && rec.review && rec.review.exercises && rec.review.exercises.length) {
       html += '<div class="groove-check" id="groove-check">';
+      html += mascotWrap("sit", "mascot-inline");
       html += '<p class="unit-banner-kicker">Groove Check</p>';
       rec.review.exercises.forEach(function (ex, i) {
         html += '<button type="button" class="journey-node is-review node-btn" data-act="pick-line" data-id="' +
@@ -848,7 +883,7 @@
       html += '<p class="review-teaser sr-only" id="review-teaser">Groove checks return past lessons after a day away (1 · 3 · 7).</p>';
     }
     html += '<div class="journey-path" id="journey-path">';
-    units.forEach(function (unit) {
+    units.forEach(function (unit, unitIdx) {
       var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, band);
       var tally = global.DrumJourney && global.DrumJourney.unitTally
         ? global.DrumJourney.unitTally(journey, unit.id, band)
@@ -856,13 +891,24 @@
       var items = (global.DrumJourney && global.DrumJourney.itemsForUnit)
         ? global.DrumJourney.itemsForUnit(unit.id, band)
         : [];
-      html += '<section class="journey-unit' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '">';
+      var perch = unit.id === activeUnit;
+      var checkpoint = !perch && (unit.id % 2 === 1 || tally.done === tally.total && tally.total);
+      html += '<section class="journey-unit map-zone unit-tone-' + (unit.id % 4) +
+        (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '">';
       html += '<header class="unit-banner unit-tone-' + (unit.id % 4) + '">';
+      html += '<span class="unit-post" aria-hidden="true"></span>';
       html += '<span class="unit-num">' + unit.id + "</span>";
       html += "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>";
       html += '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>";
       html += "</header>";
-      html += windSvg(items.length);
+      html += windSvg(items.length, unit.id);
+      html += mapScenery(items.length, unit.id);
+      if (perch) {
+        html += '<div class="journey-mascot map-buddy is-perch">' +
+          mascotWrap(journey.introSeen ? "sit" : "wave") + "</div>";
+      } else if (checkpoint) {
+        html += mapBuddy(unlocked ? "sit" : "encourage", "is-checkpoint");
+      }
       html += '<ol class="unit-nodes">';
       items.forEach(function (ex, idx) {
         var info = lessonNodeState(ex, journey, band, activeId);
@@ -886,6 +932,7 @@
         html += "</button></li>";
       });
       html += "</ol></section>";
+      if (unitIdx < units.length - 1) html += trailLink();
     });
     html += "</div></div></div></div>";
     return html;
@@ -936,6 +983,7 @@
     var focus = ctx.focus;
     var html = '<div class="stage history-stage"><div class="sheet" id="history">';
     html += '<button type="button" id="back" data-act="back">Back to the drum</button>';
+    html += mascotWrap(focus && focus.run ? "encourage" : "sit", "mascot-inline");
     html += "<h1>Past results</h1>";
     html += '<p class="lede">See how you did, what needs work, and jump back into practice.</p>';
     if (focus && focus.run) {

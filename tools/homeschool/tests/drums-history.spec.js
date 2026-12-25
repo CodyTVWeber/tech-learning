@@ -146,6 +146,7 @@ test.describe("drums past results history", () => {
     await page.locator("#menu").click();
     await page.locator("#history-menu").click();
     await expect(page.locator("#history")).toBeVisible();
+    await expect(page.locator("#history .drum-buddy")).toBeVisible();
     await expect(page.locator("#hist-focus")).toBeVisible();
 
     await page.evaluate(() => window.__drums.openJourney());

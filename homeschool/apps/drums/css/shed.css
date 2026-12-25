@@ -1536,14 +1536,7 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 #app .journey-path::before {
-  content: "";
-  position: absolute;
-  left: 27px;
-  top: 12px;
-  bottom: 12px;
-  width: 4px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, oklch(0.55 0.04 70 / 0.35), oklch(0.42 0.03 70 / 0.25));
+  content: none;
 }
 
 #app .journey-node {
@@ -2620,14 +2613,21 @@ html.is-results-scroll body {
 }
 
 #app .testout-btn {
-  display: block;
-  width: calc(100% - 12px);
-  margin: 6px 6px 0;
-  min-height: var(--target);
-  font-size: 0.85rem;
-  background: transparent;
-  border: 1px solid oklch(0.55 0.06 70 / 0.45);
-  color: var(--ink-soft, #4a4034);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 280px;
+  margin: 8px auto 0;
+  min-height: 48px;
+  padding: 10px 20px;
+  border-radius: 16px;
+  text-align: center;
+  font-size: 0.95rem;
+  background: linear-gradient(180deg, #fff6df, #f0d7a0);
+  border: 0;
+  color: var(--navy);
+  box-shadow: 0 4px 0 var(--wood);
 }
 
 @media (max-height: 760px) {
@@ -3154,20 +3154,65 @@ html:has(#app[data-screen="history"]) body {
   position: relative;
 }
 
-#app .journey-lead {
+#app .journey-hud.map-hud {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-3);
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 6px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fff6df, #f0d7a0);
+  box-shadow: 0 3px 0 var(--wood);
 }
 
-#app .journey-lead .history-link {
-  flex: 0 1 auto;
-  width: 100%;
-  max-width: 220px;
+#app .map-hud .streak-flame,
+#app .map-hud .xp-chip,
+#app .map-hud .goal-chip {
+  flex: none;
+  min-height: 36px;
+  padding: 4px 7px;
+  font-size: 0.78rem;
+}
+
+#app .map-hud .path-meter.map-progress {
+  flex: 1 1 auto;
+  min-width: 52px;
   margin: 0;
-  min-height: 48px;
+  padding: 6px 8px 5px;
+  gap: 3px;
+  border-radius: 12px;
+}
+
+#app .map-hud .path-meter-short {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+#app .map-hud .path-meter-fill {
+  height: 7px;
+}
+
+#app .map-history {
+  flex: none;
+  width: auto;
+  max-width: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 8px;
+  gap: 3px;
+  font-size: 0.78rem;
+}
+
+#app .map-history .node-ico {
+  width: 18px;
+  height: 18px;
 }
 
 #app .journey-stage .btn-primary {
@@ -3179,61 +3224,232 @@ html:has(#app[data-screen="history"]) body {
   align-self: center;
 }
 
-#app .journey-mascot {
-  position: static;
-  flex: none;
-  width: 108px;
-  margin: 0;
-  pointer-events: none;
+#app .journey-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
 }
 
-#app .journey-mascot .mascot-wrap {
+#app .mascot-inline .drum-buddy,
+#app .mascot-inline.mascot-wrap .drum-buddy {
+  width: 72px;
+  height: 80px;
+}
+
+#app .journey-mascot,
+#app .map-buddy {
+  position: absolute;
+  width: 72px;
+  margin: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+#app .journey-mascot.is-perch {
+  right: 2%;
+  top: 62px;
+}
+
+#app .map-buddy.is-checkpoint {
+  right: 1%;
+  top: auto;
+  bottom: 18px;
+}
+
+#app .map-scenery {
+  position: absolute;
+  inset: 52px 0 8px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#app .map-hill {
+  position: absolute;
+  left: 2%;
+  bottom: 10px;
+  width: 96px;
+  height: 28px;
+  border-radius: 50%;
+  background: oklch(0.76 0.08 85 / 0.42);
+}
+
+#app .map-hill.is-far {
+  left: auto;
+  right: 6%;
+  top: 10px;
+  bottom: auto;
+  width: 78px;
+  height: 20px;
+  background: oklch(0.7 0.07 70 / 0.28);
+}
+
+#app .map-sign,
+#app .map-flag {
+  position: absolute;
+  width: 36px;
+  height: 42px;
+}
+
+#app .map-sign {
+  left: 5%;
+  top: 124px;
+  background: linear-gradient(#7a4318, #7a4318) 16px 16px / 4px 26px no-repeat;
+}
+
+#app .map-sign::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 16px;
+  background: linear-gradient(180deg, #e0b45a, #c4a15a);
+  clip-path: polygon(0 0, 78% 0, 100% 50%, 78% 100%, 0 100%);
+  box-shadow: inset 0 0 0 1px #7a4318;
+}
+
+#app .map-sign.is-right,
+#app .map-flag.is-right {
+  left: auto;
+  right: 5%;
+}
+
+#app .map-flag {
+  left: 7%;
+  top: 228px;
+  background: linear-gradient(#7a4318, #7a4318) 2px 0 / 3px 36px no-repeat;
+}
+
+#app .map-flag::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 20px;
+  height: 14px;
+  background: linear-gradient(180deg, #f0c86a, #d4a24a);
+  clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%);
+  box-shadow: inset 0 0 0 1px #7a4318;
+}
+
+#app .journey-mascot .mascot-wrap,
+#app .map-buddy .mascot-wrap {
   width: auto;
   margin: 0;
 }
 
-#app .journey-mascot .drum-buddy {
-  width: 108px;
-  height: 108px;
+#app .journey-mascot .drum-buddy,
+#app .map-buddy .drum-buddy {
+  width: 72px;
+  height: 80px;
 }
 
 #app .journey-path {
   position: relative;
-  padding: 8px 0 32px;
+  padding: 4px 0 32px;
+  background:
+    radial-gradient(ellipse 46% 10% at 16% 18%, oklch(0.78 0.08 85 / 0.22), transparent 70%),
+    radial-gradient(ellipse 40% 12% at 86% 42%, oklch(0.7 0.07 70 / 0.16), transparent 72%),
+    radial-gradient(ellipse 50% 10% at 22% 78%, oklch(0.74 0.06 95 / 0.18), transparent 70%);
 }
 
 #app .journey-unit {
   position: relative;
 }
 
+#app .map-zone {
+  margin: 0;
+  padding: 6px 4px 4px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, oklch(0.96 0.03 85 / 0.55), oklch(0.92 0.04 80 / 0.28));
+}
+
+#app .map-link {
+  display: block;
+  width: 100%;
+  height: 36px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+#app .map-link .trail-bed,
+#app .map-link .trail-road,
+#app .map-link .trail-dash {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#app .map-link .trail-bed { stroke: #8a6230; stroke-width: 26; }
+#app .map-link .trail-road { stroke: #e0b45a; stroke-width: 18; }
+#app .map-link .trail-dash {
+  stroke: #fbf6ea;
+  stroke-width: 3;
+  stroke-dasharray: 8 12;
+  opacity: 0.7;
+}
+
+#app .map-zone.unit-tone-1 {
+  background: linear-gradient(180deg, oklch(0.9 0.03 250 / 0.18), oklch(0.94 0.03 85 / 0.22));
+}
+
 #app .unit-wind {
   position: absolute;
   left: 0;
   right: 0;
-  top: 58px;
+  top: 0;
   width: 100%;
-  height: calc(100% - 58px);
+  height: 100%;
   pointer-events: none;
   z-index: 0;
 }
 
-#app .unit-wind path {
+#app .unit-wind .trail-bed,
+#app .unit-wind .trail-road,
+#app .unit-wind .trail-dash {
   fill: none;
-  stroke: #e0b45a;
-  stroke-width: 18;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+#app .unit-wind .trail-bed {
+  stroke: #8a6230;
+  stroke-width: 26;
+}
+
+#app .unit-wind .trail-road {
+  stroke: #e0b45a;
+  stroke-width: 18;
+}
+
+#app .unit-wind .trail-dash {
+  stroke: #fbf6ea;
+  stroke-width: 3;
+  stroke-dasharray: 8 12;
+  opacity: 0.7;
 }
 
 #app .unit-banner {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: var(--space-4) 0 var(--space-3);
-  padding: 10px 14px;
-  border-radius: 16px;
+  position: relative;
+  z-index: 2;
+  margin: 4px 10px var(--space-3);
+  padding: 10px 14px 10px 10px;
+  border-radius: 14px 20px 20px 14px;
   color: var(--paper);
   box-shadow: 0 5px 0 rgb(0 0 0 / 0.18);
+}
+
+#app .unit-post {
+  width: 8px;
+  height: 28px;
+  border-radius: 3px;
+  background: #7a4318;
+  box-shadow: 2px 0 0 #c4a15a;
 }
 
 #app .unit-tone-0 { background: #d4a24a; }
@@ -3395,12 +3611,23 @@ html:has(#app[data-screen="history"]) body {
   display: none;
 }
 
-#app[data-phase="done"] .play-stage .mascot-wrap {
+#app[data-phase="done"] .play-stage .mascot-wrap,
+#app[data-phase="ready"] .play-stage .mascot-testout {
   display: flex;
 }
 
-#app[data-phase="done"] .play-stage .drum-buddy {
+#app[data-phase="done"] .play-stage .drum-buddy,
+#app[data-phase="ready"] .play-stage .mascot-testout .drum-buddy {
   display: block;
+}
+
+#app .play-stage .mascot-testout {
+  margin: 4px auto 0;
+}
+
+#app .play-stage .mascot-testout .drum-buddy {
+  width: 72px;
+  height: 80px;
 }
 
 #app[data-phase="run"] .mascot-wrap,
