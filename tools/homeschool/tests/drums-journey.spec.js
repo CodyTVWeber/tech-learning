@@ -306,6 +306,16 @@ test.describe("drums journey payoff and fuzz fixes", () => {
     expect(result.silverOk).toBe(true);
   });
 
+  test("path meter endows a head-start stamp before first Silver+", async ({ page }) => {
+    await openPlay(page, "upper");
+    await page.evaluate(() => window.__drums.openJourney());
+    await expect(page.locator("#path-meter")).toBeVisible();
+    await expect(page.locator(".path-meter-label")).toContainText(/Head start credited/);
+    const scale = await page.locator(".path-meter-fill").evaluate((el) => getComputedStyle(el).transform);
+    expect(scale).toMatch(/matrix|scale/);
+    await expect(page.locator(".journey-node").first()).toContainText(/Start credited/);
+  });
+
   test("groove check surfaces spaced review after dated plays", async ({ page }) => {
     await openPlay(page, "upper");
     const check = await page.evaluate(() => {

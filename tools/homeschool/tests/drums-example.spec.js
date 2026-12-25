@@ -42,43 +42,58 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("drums hear example and two-pass mastery", () => {
-  test("Hear example is tucked in Practice help menu, not beside Start", async ({ page }) => {
+  test("Hear example is a quiet lesson-screen control, not beside Start or in the menu", async ({ page }) => {
     const errors = [];
     onErrors(page, errors);
     await openPlay(page, "upper");
     await page.evaluate(() => window.__drums.choose("four-steady"));
     await expect(page.locator("#start")).toBeVisible();
     await expect(page.locator("#start")).toHaveText(/Start|Again|Stop/);
-    /* Hear example must not sit in play chrome beside Start. */
-    await expect(page.locator(".play-chrome #hear-example")).toHaveCount(0);
-    await expect(page.locator("#hear-example")).toBeHidden();
+
+    const hear = page.locator("#hear-example");
+    await expect(hear).toBeVisible();
+    await expect(hear).toHaveText(/Hear example/);
+    await expect(hear).toHaveClass(/hear-example-quiet/);
+
+    const placement = await page.evaluate(() => {
+      const btn = document.getElementById("hear-example");
+      const start = document.getElementById("start");
+      const chrome = document.querySelector(".play-chrome");
+      const pane = document.querySelector(".staff-pane");
+      const drawer = document.getElementById("menu-drawer");
+      const startParent = start && start.parentElement;
+      const besideStart = !!(startParent && startParent.contains(btn) && chrome && chrome.contains(btn));
+      return {
+        besideStart,
+        inChrome: !!(chrome && chrome.contains(btn)),
+        inMenu: !!(drawer && drawer.contains(btn)),
+        menuExampleFold: !!document.getElementById("menu-example"),
+        inLessonPane: !!(pane && pane.contains(btn)),
+        quiet: btn && btn.classList.contains("hear-example-quiet")
+      };
+    });
+    expect(placement.besideStart).toBe(false);
+    expect(placement.inChrome).toBe(false);
+    expect(placement.inMenu).toBe(false);
+    expect(placement.menuExampleFold).toBe(false);
+    expect(placement.inLessonPane).toBe(true);
+    expect(placement.quiet).toBe(true);
 
     await page.locator("#menu").click();
     await expect(page.locator("#menu-drawer")).toBeVisible();
-    await expect(page.locator("#hear-example")).toBeHidden();
-    await page.locator("#menu-example summary").click();
-    await expect(page.locator("#hear-example")).toBeVisible();
-    await expect(page.locator("#hear-example")).toHaveText(/Hear example/);
-    const tucked = await page.evaluate(() => {
-      const hear = document.getElementById("hear-example");
-      const fold = document.getElementById("menu-example");
-      const start = document.getElementById("start");
-      const chrome = document.querySelector(".play-chrome");
-      return !!(hear && fold && fold.contains(hear) && chrome && !chrome.contains(hear) &&
-        start && !start.parentElement.contains(hear));
-    });
-    expect(tucked).toBe(true);
+    await expect(page.locator("#menu-drawer #hear-example")).toHaveCount(0);
+    await expect(page.locator("#menu-example")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
   test("Hear example plays demo and hard-stops on Stop", async ({ page }) => {
     await openPlay(page, "upper");
     await page.evaluate(() => window.__drums.choose("four-steady"));
-    const started = await page.evaluate(() => window.__drums.hearExample());
-    expect(started).toBe("demo");
+    await page.locator("#hear-example").click();
     await expect(page.locator("#app")).toHaveAttribute("data-phase", "demo");
     await expect(page.locator("#start")).toHaveText("Stop");
     await expect(page.locator("#pass-note")).toContainText(/2 passes needed|Heard example/);
+    await expect(page.locator("#hear-example")).toHaveText(/Stop example/);
 
     const busy = await page.evaluate(() => window.__drums.audioBusy());
     expect(busy).toBe(true);
@@ -113,7 +128,6 @@ test.describe("drums hear example and two-pass mastery", () => {
       window.__drums.hearExample();
     });
     await page.evaluate(() => {
-      /* Stop demo without clearing journey flags. */
       window.__drums.silenceResults();
       if (window.__drums.phase() === "demo") document.getElementById("start").click();
     });

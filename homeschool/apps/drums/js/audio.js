@@ -1,9 +1,11 @@
 (function (global) {
   "use strict";
 
-  var PEAK = { pp: 0.06, p: 0.14, mp: 0.32, mf: 0.52, f: 0.84, ff: 1 };
+  /* Peak curve leaves headroom so layered snare voices do not clip at ff. */
+  var PEAK = { pp: 0.05, p: 0.12, mp: 0.26, mf: 0.42, f: 0.62, ff: 0.78 };
   var ctx = null;
   var master = null;
+  var limiter = null;
   var countBus = null;
   var metroBus = null;
   var metroOn = true;
@@ -107,7 +109,14 @@
     master = ctx.createGain();
     var g = liveGain();
     master.gain.value = g;
-    master.connect(ctx.destination);
+    limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.setValueAtTime(-8, ctx.currentTime);
+    limiter.knee.setValueAtTime(10, ctx.currentTime);
+    limiter.ratio.setValueAtTime(3.5, ctx.currentTime);
+    limiter.attack.setValueAtTime(0.003, ctx.currentTime);
+    limiter.release.setValueAtTime(0.14, ctx.currentTime);
+    master.connect(limiter);
+    limiter.connect(ctx.destination);
     countBus = ctx.createGain();
     countBus.gain.value = 1;
     countBus.connect(master);
