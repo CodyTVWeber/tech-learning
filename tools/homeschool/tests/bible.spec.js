@@ -114,7 +114,7 @@ test("standalone bible shows a band picker, then the scenic journey", async ({ p
   await expect(page.locator(".unit-banner").first()).toBeVisible();
   await minTarget(page, ".node-btn");
   await minTarget(page, ".hud-history");
-  await minTarget(page, ".journey-sheet .menu-btn");
+  await minTarget(page, ".map-mast .menu-btn");
 
   const mascotMotion = await page.locator(".lion-buddy").first().evaluate((el) => {
     const s = getComputedStyle(el);
@@ -258,7 +258,7 @@ test("band query and hash screens survive a reload", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("baby pasture speaks the verse when it opens", async ({ page }) => {
+test("baby pasture speaks only after Hear (ask-to-listen)", async ({ page }) => {
   await page.addInitScript(() => {
     try {
       localStorage.setItem("hs.progress.standalone.bible", JSON.stringify({
@@ -293,14 +293,18 @@ test("baby pasture speaks the verse when it opens", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/bible/index.html?band=baby#memory", { waitUntil: "load" });
+  await expect(page.locator("[data-sheep]")).toBeVisible();
+  await page.waitForTimeout(400);
+  const before = await page.evaluate(() => (window.__spoken || []).join(" "));
+  expect(before.length).toBe(0);
+  await page.locator("[data-speak]").click();
   await page.waitForFunction(
     () => (window.__spoken || []).some((line) => String(line).length > 8),
     null,
-    { timeout: 20000 }
+    { timeout: 10000 }
   );
   const spoken = await page.evaluate(() => (window.__spoken || []).join(" "));
   expect(spoken.length).toBeGreaterThan(8);
-  await expect(page.locator("[data-sheep]")).toBeVisible();
   await minTarget(page, "[data-sheep]");
   expect(errors).toEqual([]);
 });
@@ -313,7 +317,7 @@ test("mascot assets are listed and cache version bumped", async () => {
     expect(fs.existsSync(root + "homeschool/apps/bible/assets/mascot/" + pose + ".png")).toBe(true);
   }
   const sw = fs.readFileSync(root + "homeschool/apps/bible/sw.js", "utf8");
-  expect(sw).toMatch(/hs-bible-v9/);
+  expect(sw).toMatch(/hs-bible-v10/);
   const cfg = JSON.parse(fs.readFileSync(root + "homeschool/apps/bible/.ai/ui/config.json", "utf8"));
   expect(cfg.critics).toEqual([
     "era",

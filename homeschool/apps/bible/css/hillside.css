@@ -690,17 +690,20 @@ a:focus-visible {
   display: none;
   place-items: center;
   background: hsl(28 32% 10% / 0.55);
-  z-index: 30;
+  z-index: 40;
 }
-.celebrate.show { display: grid; }
+.celebrate.show {
+  display: grid !important; /* beats [hidden] while the card is open */
+}
 .celebrate .card {
   background: var(--ivory);
   color: var(--ink);
-  border-radius: var(--r);
+  border-radius: 18px;
   padding: 22px;
   text-align: center;
-  max-width: 320px;
-  box-shadow: 0 0 0 1px hsl(32 28% 38% / 0.22);
+  width: min(92vw, 340px);
+  max-width: 340px;
+  box-shadow: 0 8px 0 var(--path-lip);
 }
 .celebrate h3 {
   margin: 8px 0;
@@ -708,6 +711,55 @@ a:focus-visible {
   letter-spacing: -0.02em;
   text-wrap: balance;
   color: var(--cedar-deep);
+}
+.celebrate-kicker {
+  margin: 0;
+  font-family: var(--ui);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--olive);
+}
+.celebrate-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: var(--space-3);
+}
+.celebrate-meter {
+  position: relative;
+  margin: 12px auto 0;
+  width: min(100%, 220px);
+  height: 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cedar) 18%, var(--ivory));
+  overflow: hidden;
+}
+.celebrate-meter-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform: scaleX(var(--fill-scale, 0));
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--gold), var(--lamp));
+  border-radius: inherit;
+}
+.celebrate-meter-label {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.review-teaser {
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.journey-node.is-review .node-btn {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lamp) 70%, transparent);
 }
 
 .story-art {
@@ -1562,29 +1614,6 @@ button.btn-secondary,
   text-align: center;
 }
 
-.celebrate {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--cedar-deep) 55%, transparent);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--fast) var(--ease);
-  z-index: 40;
-}
-.celebrate.show {
-  opacity: 1;
-  pointer-events: auto;
-}
-.celebrate .card {
-  width: min(92vw, 340px);
-  padding: var(--space-4);
-  border-radius: 18px;
-  background: var(--ivory);
-  text-align: center;
-  box-shadow: 0 8px 0 var(--path-lip);
-}
 .celebrate .mascot-wrap { margin-bottom: var(--space-2); }
 
 .history-stage .sheet { text-align: center; }
@@ -1647,22 +1676,30 @@ button.btn-secondary,
   background: var(--ivory);
 }
 .map-mast .menu-btn,
-.study-mast .menu-btn,
-.journey-sheet > .menu-btn,
-.study-stage .menu-btn,
-.sheet > .menu-btn {
+.study-mast .menu-btn {
   display: inline-flex;
   box-shadow: 0 0 0 1.5px var(--ivory);
   color: var(--ivory);
 }
 
+/* Sheet menus only appear when the runner hides the mast */
 .journey-sheet > .menu-btn,
+.study-stage > .menu-btn,
 .sheet > .menu-btn {
+  display: none;
   position: absolute;
   top: 10px;
   right: 10px;
   z-index: 3;
   background: var(--cedar);
+  box-shadow: 0 0 0 1.5px var(--ivory);
+  color: var(--ivory);
+}
+
+html[data-runner] .journey-sheet > .menu-btn,
+html[data-runner] .study-stage > .menu-btn,
+html[data-runner] .sheet > .menu-btn {
+  display: inline-flex;
 }
 
 .study-mast .menu-btn {

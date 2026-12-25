@@ -1,4 +1,4 @@
-const CACHE = "hs-bible-v9";
+const CACHE = "hs-bible-v10";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async function () {

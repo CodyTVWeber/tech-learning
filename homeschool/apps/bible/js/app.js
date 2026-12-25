@@ -147,17 +147,48 @@
     return "";
   }
 
-  function celebrateFlash(title, sub, pose) {
-    clearFlash = { title: title, sub: sub || "", pose: pose || "cheer" };
+  function hideCelebrate() {
     const el = $("#celebrate");
     if (!el) return;
+    el.classList.remove("show");
+    el.hidden = true;
+    clearFlash = null;
+  }
+
+  function celebrateFlash(title, sub, pose, opts) {
+    opts = opts || {};
+    clearFlash = { title: title, sub: sub || "", pose: pose || "cheer", unit: !!opts.unit, progress: opts.progress || null };
+    const el = $("#celebrate");
+    if (!el) return;
+    const kicker = $("#celebrate-kicker");
+    if (kicker) kicker.textContent = opts.unit ? "Unit complete" : (opts.retry ? "Keep going" : "Lesson clear");
     $("#celebrate-title").textContent = title;
     $("#celebrate-sub").textContent = sub || "";
     const host = el.querySelector(".celebrate-mascot");
     if (host) host.innerHTML = mascot(pose || "cheer");
+    const meter = $("#celebrate-meter");
+    const fill = $("#celebrate-meter-fill");
+    const label = $("#celebrate-meter-label");
+    if (meter && opts.progress && opts.progress.total) {
+      const pct = Math.max(0, Math.min(1, (opts.progress.silver || opts.progress.done || 0) / opts.progress.total));
+      meter.hidden = false;
+      meter.setAttribute("aria-valuemax", String(opts.progress.total));
+      meter.setAttribute("aria-valuenow", String(opts.progress.silver || opts.progress.done || 0));
+      if (fill) fill.style.setProperty("--fill-scale", String(pct));
+      if (label) {
+        label.textContent = (opts.progress.silver || opts.progress.done || 0) + " of " +
+          opts.progress.total + " Silver+";
+      }
+    } else if (meter) {
+      meter.hidden = true;
+    }
+    const stop = $("#celebrate-stop");
+    if (stop) stop.hidden = !opts.unit;
+    const cont = $("#celebrate-continue");
+    if (cont) cont.textContent = opts.unit ? "Continue" : "Continue";
+    el.hidden = false;
     el.classList.add("show");
-    const ms = reduceMotion() ? 500 : 1800;
-    setTimeout(() => el.classList.remove("show"), ms);
+    /* Peak-end: hold until Continue (and Stop on unit win). No auto-dismiss. */
   }
 
   function recordClear(item, rewardKind) {
@@ -175,18 +206,27 @@
     });
     const p = prog();
     const result = p._lastClear || {};
-    if (rewardKind === "sheep") {
-      celebrateFlash("Lesson clear", result.xpGain ? ("+" + result.xpGain + " XP · a sheep came home") : "A sheep came home.", "cheer");
-    } else if (rewardKind === "lantern") {
-      celebrateFlash("Lesson clear", result.xpGain ? ("+" + result.xpGain + " XP · a lantern is lit") : "A lantern is lit.", "cheer");
-    } else if (rewardKind === "star") {
-      celebrateFlash("Lesson clear", result.xpGain ? ("+" + result.xpGain + " XP · a star hangs") : "A star over the fold.", "cheer");
-    }
+    const progress = result.unitProgress || null;
     if (result.unitFinished) {
-      setTimeout(() => {
-        celebrateFlash("Unit complete", result.unitFinished.title, "celebrate");
-      }, reduceMotion() ? 200 : 900);
+      celebrateFlash(
+        result.unitFinished.title,
+        "Savor it — then continue or pause.",
+        "celebrate",
+        { unit: true, progress: progress }
+      );
+      return result;
     }
+    let sub = "";
+    if (rewardKind === "sheep") {
+      sub = result.xpGain ? ("+" + result.xpGain + " XP · a sheep came home") : "A sheep came home.";
+    } else if (rewardKind === "lantern") {
+      sub = result.xpGain ? ("+" + result.xpGain + " XP · a lantern is lit") : "A lantern is lit.";
+    } else if (rewardKind === "star") {
+      sub = result.xpGain ? ("+" + result.xpGain + " XP · a star hangs") : "A star over the fold.";
+    } else {
+      sub = result.xpGain ? ("+" + result.xpGain + " XP") : "";
+    }
+    celebrateFlash("Lesson clear", sub, result.tier === "gold" ? "cheer" : "cheer", { progress: progress });
     return result;
   }
 
@@ -500,8 +540,32 @@
     const b = band();
     const units = BibleJourney.unitsForBand(b);
     const rec = BibleJourney.nextRecommended(j, b, p);
+    const review = BibleJourney.foldCheck(j, b, p);
     const activeId = rec && rec.item ? rec.item.id : "";
-    let unitsHtml = "";
+    let reviewHtml = "";
+    if (review && review.items && review.items.length) {
+      reviewHtml = `<section class="journey-unit is-review" data-unit="review" aria-label="Fold check">
+        <header class="unit-banner unit-tone-1">
+          <span class="unit-num">↻</span>
+          <strong>Fold check</strong>
+          <span class="unit-tally">${review.items.length}</span>
+        </header>
+        <p class="review-teaser">${esc(review.reason)}</p>
+        <ol class="unit-nodes">`;
+      review.items.forEach((item, idx) => {
+        const side = ["is-left", "is-mid", "is-right"][idx % 3];
+        reviewHtml += `<li class="journey-node ${side} is-review" data-state="review" data-id="${esc(item.id)}">
+          ${idx === 0 ? `<div class="journey-mascot perch">${mascot("encourage")}</div>` : ""}
+          <button type="button" class="node-btn is-review" data-act="pick-node" data-id="${esc(item.id)}" data-unit="${item.unitId}" aria-label="Review ${esc(item.title)}">
+            <span class="start-pill">REVIEW</span>
+            <span class="node-badge">${nodeIcon(item, true, false)}</span>
+            <span class="node-title">${esc(item.title)}</span>
+          </button>
+        </li>`;
+      });
+      reviewHtml += "</ol></section>";
+    }
+    let unitsHtml = reviewHtml;
     units.forEach((unit) => {
       const unlocked = BibleJourney.unitUnlocked(j, unit.id, b, p);
       const tally = BibleJourney.unitTally(j, unit.id, b, p);
@@ -582,7 +646,13 @@
   function historyView() {
     const p = prog();
     const hist = BibleHistory ? BibleHistory.read(p) : { recent: [] };
-    const focus = BibleHistory ? BibleHistory.focus(hist) : null;
+    const j = journeyOf(p);
+    const due = BibleJourney ? BibleJourney.foldCheck(j, band(), p) : null;
+    const focus = BibleHistory
+      ? BibleHistory.focus(hist, due && due.items && due.items[0]
+        ? { dueItem: due.items[0], reason: due.reason }
+        : {})
+      : null;
     const pose = hist.recent && hist.recent.length ? "sit" : "encourage";
     let rows = "";
     if (!hist.recent.length) {
@@ -711,7 +781,7 @@
         </div>`)}
         <img class="story-art" src="${img(v.img)}" alt="">
         ${verseCard(v.ref, verseHtml, "verse-full")}
-        ${baby ? `<p class="tiny">Listen. The verse is read when this pasture opens. Tap the sheep when you have heard it.</p>` : `<p class="tiny">${firstLetters ? "First letters hide the words. Hear, then fill the hillside word." : "One word is hidden. Hear the verse, then pick that word."}</p>`}
+        ${baby ? `<p class="tiny">Tap Hear when you are ready to listen. Then tap the sheep when you have heard it.</p>` : `<p class="tiny">${firstLetters ? "First letters hide the words. Hear, then fill the hillside word." : "One word is hidden. Hear the verse, then pick that word."}</p>`}
         <div class="grid ${baby ? "one" : ""}" id="choices">
           ${baby
             ? `<button class="btn lantern wide touchy" type="button" data-sheep="${v.id}">The sheep heard it</button>`
@@ -725,7 +795,6 @@
         </div>
       </section>
     `);
-    if (baby) HillSFX.speak(v.ref + ". " + t);
   }
 
   function stories() {
@@ -1025,6 +1094,18 @@
       finishOnboard();
       return;
     }
+    if (t.dataset.act === "celebrate-continue") {
+      const wasUnit = clearFlash && clearFlash.unit;
+      hideCelebrate();
+      if (wasUnit) go("journey");
+      else render();
+      return;
+    }
+    if (t.dataset.act === "celebrate-stop") {
+      hideCelebrate();
+      go("journey");
+      return;
+    }
     if (t.dataset.act === "pick-node") {
       openItem(findItemById(t.dataset.id));
       return;
@@ -1098,7 +1179,7 @@
       } else {
         t.classList.add("wrong");
         HillSFX.miss();
-        celebrateFlash("Try again", "The lion is cheering you on.", "encourage");
+        celebrateFlash("Try again", "The lion is cheering you on.", "encourage", { retry: true });
       }
       return;
     }
@@ -1116,7 +1197,7 @@
       } else {
         t.classList.add("wrong");
         HillSFX.miss();
-        celebrateFlash("Try again", "Walk the story path once more.", "encourage");
+        celebrateFlash("Try again", "Walk the story path once more.", "encourage", { retry: true });
       }
       return;
     }
@@ -1134,7 +1215,7 @@
       } else {
         t.classList.add("wrong");
         HillSFX.miss();
-        celebrateFlash("Try again", "Name the next book when you are ready.", "encourage");
+        celebrateFlash("Try again", "Name the next book when you are ready.", "encourage", { retry: true });
       }
       return;
     }
@@ -1146,7 +1227,7 @@
       } else {
         t.classList.add("wrong");
         HillSFX.miss();
-        celebrateFlash("Try again", "The heart path is still open.", "encourage");
+        celebrateFlash("Try again", "The heart path is still open.", "encourage", { retry: true });
       }
     }
   });

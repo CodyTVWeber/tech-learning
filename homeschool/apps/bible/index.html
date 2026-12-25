@@ -14,11 +14,20 @@
   <a class="skip" href="#stage">Skip to scripture</a>
   <p class="untested-banner" role="status">Untested, awaiting parent test.</p>
   <div id="app"></div>
-  <div id="celebrate" class="celebrate" role="status">
+  <div id="celebrate" class="celebrate" role="dialog" aria-modal="true" aria-labelledby="celebrate-title" hidden>
     <div class="card">
       <div class="celebrate-mascot" aria-hidden="true"></div>
+      <p class="celebrate-kicker" id="celebrate-kicker">Lesson clear</p>
       <h3 id="celebrate-title">The hillside is glad</h3>
       <p class="tiny" id="celebrate-sub"></p>
+      <div class="celebrate-meter" id="celebrate-meter" hidden role="progressbar" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+        <span class="celebrate-meter-fill" id="celebrate-meter-fill"></span>
+        <span class="celebrate-meter-label" id="celebrate-meter-label"></span>
+      </div>
+      <div class="celebrate-actions" id="celebrate-actions">
+        <button type="button" class="btn-primary" data-act="celebrate-continue" id="celebrate-continue">Continue</button>
+        <button type="button" class="btn-secondary" data-act="celebrate-stop" id="celebrate-stop" hidden>Back to Journey</button>
+      </div>
     </div>
   </div>
   <script src="js/data.js"></script>
