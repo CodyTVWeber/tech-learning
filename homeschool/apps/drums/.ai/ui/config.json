@@ -3,8 +3,8 @@
     "name": "Drum Line Shed",
     "id": "drums"
   },
-  "vibe": "Lovable and enjoyable FIRST, then dressed in warm drum-shed colors. Duolingo-level delight with a transparent Woodpecker mascot, winding icon-first stepping-stone path, chunky tactile buttons, and expressive celebrations. Shed brass/wood/navy/cream never goes stiff, muted, or overly serious.",
-  "personality": "Warm playful Woodpecker drum-buddy coach. Charm, cheer, and delight lead; shed styling follows. Icon-first, short titles, calm pads while playing.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed in warm drum-shed colors. Duolingo-level delight with a transparent Woodpecker companion, a scenic winding map trail, compact map HUD, centered tactile buttons, and expressive celebrations. Shed brass/wood/navy/cream never goes stiff, muted, or overly serious.",
+  "personality": "Warm playful Woodpecker drum-buddy coach perched along the map. Charm, cheer, and delight lead; shed styling follows. Icon-first, short titles, calm pads while playing.",
   "tokens": {
     "palette": {
       "navy": "#1b2a4a",
@@ -55,7 +55,7 @@
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
     "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts.",
-    "play": "Live sheet and pads stay crisp; mascot stays off the active playfield. Journey is the winding home path. Hamburger keeps Journey, history, and settings.",
+    "play": "Live sheet and pads stay crisp; mascot stays off the active playfield. Woodpecker PNG stays still; pose files sit, wave, cheer, celebrate, and encourage show state. Journey is a scenic winding map with a compact HUD. Hamburger keeps Journey, history, and settings.",
     "priority": "Warmth, charm, playful mascot, and Duolingo-level delight outrank a stiff or muted shed look. Keep the shed vibe as the dressing, never as a damper."
   },
   "avoid": [
@@ -69,6 +69,7 @@
     "circus, ship, or forest looks",
     "zone text painted on pad faces",
     "mascot or celebration chrome covering the live staff or pads",
+    "CSS bounce, wobble, float, or bob on the Woodpecker mascot image",
     "text-heavy unit lists instead of the winding icon path",
     "stiff, muted, or overly serious shed chrome that dampens warmth, charm, or delight",
     "letting drum-shed styling outrank lovable, enjoyable play"

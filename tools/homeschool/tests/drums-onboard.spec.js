@@ -32,8 +32,29 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator("#onboard")).toBeVisible();
     await expect(page.locator(".drum-buddy.is-wave")).toBeVisible();
     await expect(page.locator(".drum-buddy.is-wave")).toHaveAttribute("src", /assets\/mascot\/wave\.png/);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const waveMotion = await page.locator(".drum-buddy.is-wave").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { animation: s.animationName, transform: s.transform };
+    });
+    expect(waveMotion.animation).toBe("none");
+    expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(waveMotion.transform);
     await expect(page.locator("#onboard-skip")).toBeVisible();
     await expect(page.locator("#pad")).toHaveCount(0);
+    const continueBox = await page.locator("#onboard-next").boundingBox();
+    const sheetBox = await page.locator("#onboard").boundingBox();
+    expect(continueBox && sheetBox).toBeTruthy();
+    expect(continueBox.width).toBeLessThanOrEqual(280);
+    expect(continueBox.width).toBeGreaterThanOrEqual(200);
+    expect(continueBox.width).toBeLessThan(sheetBox.width - 24);
+    expect(continueBox.height).toBeGreaterThanOrEqual(44);
+    const continueStyle = await page.locator("#onboard-next").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { align: s.textAlign, justify: s.justifyContent, radius: s.borderRadius };
+    });
+    expect(continueStyle.align).toBe("center");
+    expect(continueStyle.justify).toBe("center");
+    expect(parseFloat(continueStyle.radius)).toBeGreaterThanOrEqual(14);
     await page.locator("#onboard-next").click();
     await expect(page.locator(".goal-card")).toHaveCount(3);
     await page.locator('.goal-card[data-goal="5"]').click();
@@ -83,19 +104,31 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator(".journey-path")).toBeVisible();
     await expect(page.locator(".journey-unit").first()).toBeVisible();
     await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
+    await expect(page.locator(".map-hud")).toBeVisible();
+    await expect(page.locator("#journey-history")).toBeVisible();
+    await expect(page.locator("#path-meter")).toBeVisible();
+    await expect(page.locator(".unit-wind .trail-road").first()).toBeVisible();
+    await expect(page.locator(".map-link .trail-road").first()).toBeVisible();
+    await expect(page.locator(".map-scenery .map-sign").first()).toBeVisible();
+    await expect(page.locator(".map-buddy").first()).toBeVisible();
+    await expect(page.locator(".map-buddy.is-checkpoint").first()).toBeVisible();
+    await expect(page.locator(".map-hud .path-meter-short")).toHaveText(/\d+\/\d+/);
     await expect(page.locator(".journey-mascot .drum-buddy")).toBeVisible();
     await expect(page.locator(".journey-mascot .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/sit\.png/);
     const mascotBox = await page.locator(".journey-mascot").boundingBox();
     const pastBox = await page.locator("#journey-history").boundingBox();
     const unitBox = await page.locator(".journey-unit[data-unit='0'] .unit-banner").boundingBox();
-    expect(mascotBox && pastBox && unitBox).toBeTruthy();
-    expect(mascotBox.x).toBeGreaterThanOrEqual(pastBox.x + pastBox.width - 1);
-    expect(mascotBox.y + mascotBox.height).toBeLessThanOrEqual(unitBox.y + 1);
+    const hudBox = await page.locator(".map-hud").boundingBox();
+    expect(mascotBox && pastBox && unitBox && hudBox).toBeTruthy();
+    expect(pastBox.height).toBeGreaterThanOrEqual(44);
+    expect(hudBox.height).toBeLessThan(120);
+    expect(mascotBox.y).toBeGreaterThanOrEqual(unitBox.y - 4);
     await expect(page.locator(".journey-node.is-locked").first()).toBeVisible();
     await page.locator(".journey-node.is-locked .node-btn").first().click();
     await expect(page.locator("#gate-hint")).toBeVisible();
     await expect(page.locator("#gate-hint")).toContainText(/Silver\+/);
     await expect(page.locator(".testout-btn").first()).toBeVisible();
+    await expect(page.locator("#gate-pop .drum-buddy")).toBeVisible();
   });
 
   test("active play stays uncluttered and lesson pass cheers", async ({ page }) => {
@@ -124,6 +157,7 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator("#celebrate-lesson")).toBeVisible();
     await expect(page.locator("#celebrate-lesson .drum-buddy.is-cheer")).toBeVisible();
     await expect(page.locator("#celebrate-lesson .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/cheer\.png/);
+    await expect(page.locator("#celebrate-lesson .drum-buddy")).toHaveCSS("animation-name", "none");
     await expect(page.locator("#pad")).toBeHidden();
   });
 
@@ -161,6 +195,7 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator("#celebrate-unit")).toBeVisible();
     await expect(page.locator("#celebrate-unit .drum-buddy.is-celebrate")).toBeVisible();
     await expect(page.locator("#celebrate-unit .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/celebrate\.png/);
+    await expect(page.locator("#celebrate-unit .drum-buddy")).toHaveCSS("animation-name", "none");
     await expect(page.locator("#next")).toContainText(/Continue/);
     await expect(page.locator("#pause-journey")).toBeVisible();
   });
