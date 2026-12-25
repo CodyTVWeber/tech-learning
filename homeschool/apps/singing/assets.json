@@ -7,6 +7,9 @@
     "../../kit/pwa-install.js",
     "css/loft.css",
     "js/data.js",
+    "js/mascot.js",
+    "js/journey.js",
+    "js/history.js",
     "js/synth.js",
     "js/pitch.js",
     "js/app.js",
@@ -26,6 +29,11 @@
     "img/singing-nest.jpg",
     "img/singing-cardinal.jpg",
     "img/singing-owl.jpg",
-    "img/singing-path.jpg"
+    "img/singing-path.jpg",
+    "assets/mascot/sit.png",
+    "assets/mascot/wave.png",
+    "assets/mascot/cheer.png",
+    "assets/mascot/celebrate.png",
+    "assets/mascot/encourage.png"
   ]
 }
