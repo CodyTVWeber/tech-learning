@@ -127,6 +127,58 @@
       .replace(/"/g, "&quot;");
   }
 
+  /* Per-lesson transparent PNGs on the map and lesson headers. Still — no float/wobble. */
+  const LESSON_ART_IDS = {
+    "loft-start": 1,
+    "pitch-low": 1, "pitch-mid": 1, "pitch-high": 1,
+    "pitch-c4": 1, "pitch-d4": 1, "pitch-e4": 1, "pitch-g4": 1,
+    "pitch-a4": 1, "pitch-c5": 1, "pitch-e3": 1,
+    "rhythm-ta": 1, "rhythm-ta-ta": 1, "rhythm-titi": 1, "rhythm-four": 1,
+    "rhythm-ta-titi": 1, "rhythm-titi-ta": 1, "rhythm-rest": 1,
+    "rhythm-sync": 1, "rhythm-eighths": 1, "rhythm-dotted": 1,
+    "solfege-scale": 1,
+    "song-jesus-loves-me": 1, "song-hot-cross": 1, "song-are-you-sleeping": 1,
+    "song-high-low-bird": 1, "song-bible-book": 1, "song-little-children": 1,
+    "song-steady-nest": 1, "song-doxology": 1, "song-joy-heart": 1,
+    "song-climb-branch": 1, "song-amazing-grace": 1, "song-fathers-world": 1,
+    "song-echo-pines": 1, "song-holy-holy": 1, "song-friend": 1,
+    "song-soft-feather": 1, "song-come-thou-fount": 1, "song-fairest": 1,
+    "song-morning-choir": 1
+  };
+
+  function lessonArtSrc(id) {
+    if (!id || !LESSON_ART_IDS[String(id)]) return "";
+    return url("assets/lessons/" + encodeURIComponent(String(id)) + ".png");
+  }
+
+  function lessonArtImg(id, extraClass, size) {
+    const src = lessonArtSrc(id);
+    if (!src) return "";
+    const dim = size || 72;
+    return `<img class="lesson-art${extraClass ? " " + extraClass : ""}" src="${src}" alt="" width="${dim}" height="${dim}" decoding="async" draggable="false">`;
+  }
+
+  function nodeCheckMark() {
+    return `<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+
+  function nodeLockMark() {
+    return `<svg class="node-lock" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="8" y="14" width="16" height="12" rx="2" fill="#5c584e"/><path d="M12 14 v-3 a4 4 0 0 1 8 0 v3" fill="none" stroke="#5c584e" stroke-width="2"/></svg>`;
+  }
+
+  function nodeBadgeHtml(item, state) {
+    const art = lessonArtImg(item && item.id, "node-art", 56);
+    if (!art) {
+      if (state === "locked") return `<span class="node-badge is-locked">${nodeLockMark()}</span>`;
+      return `<span class="node-badge">${state === "done" ? nodeCheckMark() : "·"}</span>`;
+    }
+    return `<span class="node-badge${state === "locked" ? " is-locked" : ""}${state === "done" ? " is-done" : ""}">${art}${state === "done" ? nodeCheckMark() : ""}${state === "locked" ? `<span class="node-lock-chip" aria-hidden="true">${nodeLockMark()}</span>` : ""}</span>`;
+  }
+
+  function lessonHeadHtml(lessonId, kicker, title, lead) {
+    const art = lessonArtImg(lessonId, "lesson-head-art", 96);
+    return `<div class="lesson-head">${art}<div>${kicker ? `<p class="kicker">${kicker}</p>` : ""}<h2>${title}</h2>${lead ? `<p class="lead">${lead}</p>` : ""}</div></div>`;
+  }
 
   // Public-domain engraved G-clef (Wikimedia GClef.svg; ineligible for copyright).
   const G_CLEF_D = "m12.049 3.5296c0.305 3.1263-2.019 5.6563-4.0772 7.7014-0.9349 0.897-0.155 0.148-0.6437 0.594-0.1022-0.479-0.2986-1.731-0.2802-2.11 0.1304-2.6939 2.3198-6.5875 4.2381-8.0236 0.309 0.5767 0.563 0.6231 0.763 1.8382zm0.651 16.142c-1.232-0.906-2.85-1.144-4.3336-0.885-0.1913-1.255-0.3827-2.51-0.574-3.764 2.3506-2.329 4.9066-5.0322 5.0406-8.5394 0.059-2.232-0.276-4.6714-1.678-6.4836-1.7004 0.12823-2.8995 2.156-3.8019 3.4165-1.4889 2.6705-1.1414 5.9169-0.57 8.7965-0.8094 0.952-1.9296 1.743-2.7274 2.734-2.3561 2.308-4.4085 5.43-4.0046 8.878 0.18332 3.334 2.5894 6.434 5.8702 7.227 1.2457 0.315 2.5639 0.346 3.8241 0.099 0.2199 2.25 1.0266 4.629 0.0925 6.813-0.7007 1.598-2.7875 3.004-4.3325 2.192-0.5994-0.316-0.1137-0.051-0.478-0.252 1.0698-0.257 1.9996-1.036 2.26-1.565 0.8378-1.464-0.3998-3.639-2.1554-3.358-2.262 0.046-3.1904 3.14-1.7356 4.685 1.3468 1.52 3.833 1.312 5.4301 0.318 1.8125-1.18 2.0395-3.544 1.8325-5.562-0.07-0.678-0.403-2.67-0.444-3.387 0.697-0.249 0.209-0.059 1.193-0.449 2.66-1.053 4.357-4.259 3.594-7.122-0.318-1.469-1.044-2.914-2.302-3.792zm0.561 5.757c0.214 1.991-1.053 4.321-3.079 4.96-0.136-0.795-0.172-1.011-0.2626-1.475-0.4822-2.46-0.744-4.987-1.116-7.481 1.6246-0.168 3.4576 0.543 4.0226 2.184 0.244 0.577 0.343 1.197 0.435 1.812zm-5.1486 5.196c-2.5441 0.141-4.9995-1.595-5.6343-4.081-0.749-2.153-0.5283-4.63 0.8207-6.504 1.1151-1.702 2.6065-3.105 4.0286-4.543 0.183 1.127 0.366 2.254 0.549 3.382-2.9906 0.782-5.0046 4.725-3.215 7.451 0.5324 0.764 1.9765 2.223 2.7655 1.634-1.102-0.683-2.0033-1.859-1.8095-3.227-0.0821-1.282 1.3699-2.911 2.6513-3.198 0.4384 2.869 0.9413 6.073 1.3797 8.943-0.5054 0.1-1.0211 0.143-1.536 0.143z";
@@ -722,7 +774,7 @@
         path += `<li class="journey-node ${side} is-${state}" data-state="${state}" data-id="${esc(item.id)}" data-unit="${unit.id}"${nodeGuest ? ` data-guest="${esc(nodeGuest)}"` : ""}>
           <button type="button" class="node-btn touchy" data-act="${state === "locked" ? "lesson-gate" : "open-node"}" data-id="${esc(item.id)}" data-unit="${unit.id}" aria-label="${esc(item.title)}${state === "locked" ? ". Locked" : ""}">
             ${state === "active" ? '<span class="start-pill">START</span>' : ""}
-            <span class="node-badge" aria-hidden="true">${state === "locked" ? "–" : (state === "done" ? "✓" : "♪")}</span>
+            ${nodeBadgeHtml(item, state)}
             <span class="node-title">${esc(item.title)}</span>
           </button>
         </li>`;
@@ -857,9 +909,7 @@
     appEl.innerHTML = wrap(`
       <section class="panel intro-stage" id="intro">
         ${mascotWrap("wave", "mascot-hero")}
-        <p class="kicker">Loft start</p>
-        <h2>Open the score</h2>
-        <p class="lead">Cardinal will perch on the map. Match a call, keep a beat, then climb the hymns.</p>
+        ${lessonHeadHtml("loft-start", "Loft start", "Open the score", "Cardinal will perch on the map. Match a call, keep a beat, then climb the hymns.")}
         <button type="button" class="btn primary touchy" data-act="intro-done">Open the loft</button>
       </section>
     `);
@@ -928,10 +978,8 @@
         </div>`;
     appEl.innerHTML = wrap(`
       <section class="panel stage">
-        <p class="kicker">Pitch rail</p>
-        <h2>${t.label}</h2>
+        ${lessonHeadHtml("pitch-" + t.id, "Pitch rail", esc(t.label), young ? "Hear the call. Tap the picture of the bird that sang." : "Hear the pitch. Match with your voice, or tap High / Same / Low if the mic stays off.")}
         <img class="story-art" src="${img(t.img)}" alt="">
-        <p class="lead">${young ? "Hear the call. Tap the picture of the bird that sang." : "Hear the pitch. Match with your voice, or tap High / Same / Low if the mic stays off."}</p>
         ${meter}
         <div class="grid">
           <button class="btn sky touchy" type="button" data-act="hearpitch">Hear the pitch</button>
@@ -1010,10 +1058,8 @@
     const r = list[Math.min(rhythmAt, list.length - 1)];
     appEl.innerHTML = wrap(`
       <section class="panel stage">
-        <p class="kicker">Pulse</p>
-        <h2>${r.name}</h2>
-        <p class="lead">Hear the click. Tap the pad on the sounds, rest on the hush.</p>
-        <p class="tiny">${r.say}</p>
+        ${lessonHeadHtml("rhythm-" + r.id, "Pulse", esc(r.name), "Hear the click. Tap the pad on the sounds, rest on the hush.")}
+        <p class="tiny">${esc(r.say)}</p>
         <div class="tap-row"><button class="tap-pad touchy" type="button" id="pad" data-act="tap">Tap</button></div>
         <div class="staff" id="rhythm-vis"></div>
         <div class="grid">
@@ -1076,10 +1122,7 @@
     if (b === "preschool") notes = SINGING.solfege.filter((n) => ["Do", "Re", "Mi", "Sol", "high Do"].includes(n.syl));
     appEl.innerHTML = wrap(`
       <section class="panel stage">
-        <p class="kicker">Solfege studio</p>
-        <h2>Climb the scale</h2>
-        <img class="story-art" src="${img("path")}" alt="Sunlit path toward the loft">
-        <p class="lead">Tap a syllable. Hear it. Then climb Do to Do. Original song “Climb the Branch” — not a copyrighted movie lyric.</p>
+        ${lessonHeadHtml("solfege-scale", "Solfege studio", "Climb the scale", "Tap a syllable. Hear it. Then climb Do to Do. Original song “Climb the Branch” — not a copyrighted movie lyric.")}
         <div class="solfege">
           ${notes.map((n) => `<button type="button" class="touchy" data-sol="${n.syl}">${n.syl}</button>`).join("")}
         </div>
@@ -1103,7 +1146,8 @@
     const orig = SINGING.songs.filter((s) => s.kind === "original" && ok(s, b));
     const kindLabel = (s) => (s.kind === "hymn" ? "hymn" : s.kind === "tune" ? "teaching tune" : "original");
     const row = (s) => `<button class="row ${prog().done.songs[s.id]?"done":""} touchy" type="button" data-song="${s.id}">
-      <span>${s.title}</span><span class="tiny">${kindLabel(s)}</span>
+      ${lessonArtImg("song-" + s.id, "lesson-chip", 40)}
+      <span class="row-copy"><span>${esc(s.title)}</span><span class="tiny">${kindLabel(s)}</span></span>
     </button>`;
     appEl.innerHTML = wrap(`
       <section class="panel">
@@ -1135,13 +1179,12 @@
   function songView(id) {
     const s = SINGING.songs.find((x) => x.id === id);
     if (!s) return songsScreen();
+    const kicker = s.kind === "hymn" ? "Hymn" : s.kind === "tune" ? "Teaching tune" : "Original song";
     appEl.innerHTML = wrap(`
       <section class="panel">
-        <p class="kicker">${s.kind === "hymn" ? "Hymn" : s.kind === "tune" ? "Teaching tune" : "Original song"}</p>
-        <img class="story-art" src="${img(s.img)}" alt="">
-        <h2>${s.title}</h2>
-        <p class="tiny">${s.source}</p>
-        <p class="lyrics" id="lyrics">${s.lyrics.split("\n").map((ln) => `<span>${ln}</span>`).join("\n")}</p>
+        ${lessonHeadHtml("song-" + s.id, kicker, esc(s.title), "")}
+        <p class="tiny">${esc(s.source)}</p>
+        <p class="lyrics" id="lyrics">${s.lyrics.split("\n").map((ln) => `<span>${esc(ln)}</span>`).join("\n")}</p>
         <div class="grid">
           <button class="btn sky touchy" type="button" data-act="playsong" data-songid="${s.id}">Play melody</button>
           <button class="btn primary touchy" type="button" data-speak="${encodeURIComponent(s.title + ". " + s.lyrics)}">Hear words</button>
