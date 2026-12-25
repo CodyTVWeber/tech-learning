@@ -3,8 +3,8 @@
     "name": "Shepherd\u2019s Hillside",
     "id": "bible"
   },
-  "vibe": "Illuminated scripture desk on a shepherd\u2019s hillside \u2014 ivory vellum, cedar and olive wood, gold leaf, lantern light.",
-  "personality": "Quiet hillside shepherd-scribe; gather sheep, light lanterns, hang stars.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed as an illuminated scripture desk on a shepherd\u2019s hillside \u2014 ivory vellum, cedar and olive wood, gold leaf, lantern light. Duolingo-level delight with a transparent Golden Lion mascot, winding scenic map path, chunky tactile buttons, and expressive celebrations. Hillside warmth never goes stiff, muted, or overly serious.",
+  "personality": "Warm playful Golden Lion hillside buddy. Charm, cheer, and delight lead; illuminated-desk styling follows. Icon-first journey map, short titles, quiet study screens while playing.",
   "tokens": {
     "palette": {
       "vellum": "#f4ead6",
@@ -17,7 +17,8 @@
     },
     "surfaces": {
       "desk": "var(--cedar)",
-      "page": "var(--vellum)"
+      "page": "var(--vellum)",
+      "path": "var(--ivory)"
     },
     "accent": "#c4a056",
     "typography": {
@@ -25,33 +26,57 @@
       "body": "system-ui, sans-serif"
     },
     "radius": {
-      "inner": 4,
-      "panel": 6
+      "inner": 12,
+      "panel": 16,
+      "node": 999
     },
     "elevation": {
-      "desk": "cedar desk under ivory vellum"
+      "desk": "chunky 3D lip on gold/cedar pressables; scenic hillside path stones"
     },
     "motion": {
       "fast": "150ms",
-      "base": "300ms"
+      "base": "300ms",
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "reduced": "honor prefers-reduced-motion",
+      "mascot": "static PNG poses only — never bounce, wobble, or float the lion image"
     },
     "light": {
       "lamp": "#e6c07a"
-    }
+    },
+    "priority": "Lovable and enjoyable FIRST, then hillside desk colors and styling"
   },
   "chrome": {
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
-    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+    "targets": "Tap targets at least 56px for primary nav; action buttons at least 44px; relative same-origin assets only; no CDN webfonts.",
+    "play": "Active study and quiz screens stay uncluttered; mascot stays off those screens. Journey is the scenic winding home map with a compact HUD. Hamburger keeps free-practice paths, history, and band change.",
+    "priority": "Warmth, charm, playful Golden Lion, and Duolingo-level delight outrank a stiff or muted desk look. Keep the hillside vibe as the dressing, never as a damper."
   },
   "avoid": [
     "kid-friendly or kid-tested claims",
     "grade labels (K, 1st, upper elementary)",
     "duplicate mute or second header in the runner",
     "CDN, analytics, webfonts, or runtime network calls",
+    "Duolingo green or owl IP",
     "purple-on-white generic AI theme",
     "bolted-on modal chrome that fights kit nav",
     "cartoon church clipart",
-    "loud primary-school poster look"
+    "loud primary-school poster look",
+    "CSS bounce, wobble, float, or move animations on mascot PNGs",
+    "mascot chrome covering active study or quiz screens",
+    "text-heavy unit lists instead of the winding scenic map",
+    "stiff, muted, or overly serious desk chrome that dampens warmth, charm, or delight",
+    "letting desk styling outrank lovable, enjoyable play",
+    "full-bleed boxy full-width action buttons"
+  ],
+  "critics": [
+    "era",
+    "anti-ai-slop",
+    "lovability",
+    "motion",
+    "journey-progress",
+    "peak-end",
+    "audio-craft",
+    "progressive-learning"
   ]
 }

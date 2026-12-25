@@ -92,7 +92,10 @@
     miss() {
       const c = ac();
       if (!c || muted()) return;
-      tone(196, c.currentTime, 0.18, "square", 0.04);
+      /* Soft triangle/sine gesture — no square buzz. */
+      const t = c.currentTime;
+      tone(220, t, 0.14, "triangle", 0.035);
+      tone(165, t + 0.06, 0.18, "sine", 0.03);
     },
     speak(text) {
       try {
