@@ -5,7 +5,8 @@ Until the final picture wave, the reader and beds use original SVG garden art in
 | File | Source | License |
 | --- | --- | --- |
 | `images/*.png` | Generated for this app | Original to this repo |
+| `assets/mascot/{sit,wave,cheer,celebrate,encourage}.png` | Original Great Horned Owl poses for this app (512×512 transparent PNG) | Original to this repo |
 
-Decodable book text is original. No Classical Conversations recitation, no copyrighted lyrics.
+Decodable book text is original. No Classical Conversations recitation, no copyrighted lyrics. The owl guide is original art — not Duolingo IP.
 
 When real photographs land, replace files in place (do not delete slots) and list each license here.

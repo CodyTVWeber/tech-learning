@@ -254,7 +254,7 @@
       ? 220
       : 700;
   }
-  function celebrate(msg) {
+  function celebrateFlash(msg) {
     const el = document.getElementById("garden-celebrate");
     const p = document.getElementById("garden-celebrate-msg");
     if (!el || !p) return;
@@ -263,6 +263,11 @@
     setTimeout(function () {
       el.hidden = true;
     }, 1200);
+  }
+
+  function mascotWrap(pose, extra) {
+    if (window.ReadingMascot && ReadingMascot.wrap) return ReadingMascot.wrap(pose, extra);
+    return "";
   }
 
   function loadScript(src) {
@@ -351,8 +356,14 @@
     progress.booksRead = progress.booksRead || [];
     progress.totalMinutes = progress.totalMinutes || 0;
     if (progress.soundsDone) progress.bedsDone.sounds = true;
+    let journey =
+      window.ReadingJourney && ReadingJourney.read
+        ? ReadingJourney.read(progress)
+        : { xp: 0, streak: 0, onboarded: true, introSeen: true, history: [], placed: {}, dailyGoal: 5 };
+    if (window.ReadingJourney && ReadingJourney.writeInto) ReadingJourney.writeInto(progress, journey);
 
     function save() {
+      if (window.ReadingJourney && ReadingJourney.writeInto) ReadingJourney.writeInto(progress, journey);
       progress.updatedAt = new Date().toISOString();
       if (hs().writeProgress) hs().writeProgress(SUBJECT, progress);
       else {
@@ -361,6 +372,278 @@
           localStorage.setItem(key, JSON.stringify(progress));
         } catch (e) {}
       }
+    }
+
+    function awardXp(amount, entry) {
+      if (window.ReadingJourney && ReadingJourney.award) {
+        journey = ReadingJourney.award(journey, amount, entry);
+      } else {
+        journey.xp = (journey.xp || 0) + (amount || 0);
+      }
+      save();
+    }
+
+    function windSvg(count) {
+      const n = Math.max(1, Number(count) || 1);
+      const h = 28 + n * 108;
+      const pts = [];
+      let i;
+      let side;
+      let x;
+      let y;
+      let d;
+      let prev;
+      let cur;
+      let cy;
+      for (i = 0; i < n; i++) {
+        side = i % 4;
+        x = side === 0 ? 72 : side === 2 ? 228 : 150;
+        y = 46 + i * 108;
+        pts.push([x, y]);
+      }
+      d = "M " + pts[0][0] + " " + pts[0][1];
+      for (i = 1; i < pts.length; i++) {
+        prev = pts[i - 1];
+        cur = pts[i];
+        cy = (prev[1] + cur[1]) / 2;
+        d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
+      }
+      return (
+        '<svg class="unit-wind" viewBox="0 0 300 ' +
+        h +
+        '" preserveAspectRatio="none" aria-hidden="true"><path d="' +
+        d +
+        '"/></svg>'
+      );
+    }
+
+    function mapLandmarks() {
+      return (
+        '<svg class="journey-landmarks" viewBox="0 0 300 420" aria-hidden="true">' +
+        '<g fill="none" stroke="#6b3f24" stroke-width="2" opacity="0.35">' +
+        '<path d="M36 48 l10 28 h-20 z"/><line x1="36" y1="76" x2="36" y2="110"/>' +
+        '<path d="M260 160 l12 22 h-24 z"/><line x1="260" y1="182" x2="260" y2="220"/>' +
+        '<rect x="48" y="250" width="18" height="14" rx="2"/><line x1="57" y1="264" x2="57" y2="300"/>' +
+        '<path d="M240 320 l8 18 h-16 z"/><line x1="240" y1="338" x2="240" y2="370"/>' +
+        "</g>" +
+        '<g fill="#d4893a" opacity="0.55">' +
+        '<circle cx="90" cy="200" r="4"/><circle cx="210" cy="90" r="3"/><circle cx="120" cy="340" r="3"/>' +
+        "</g></svg>"
+      );
+    }
+
+    function nodeIcon(bed, state) {
+      if (state === "locked") {
+        return '<svg class="node-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+      }
+      if (bed.kind === "books") {
+        return '<svg class="node-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v16H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm9 0h7a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-7V4z"/></svg>';
+      }
+      if (bed.kind === "timer") {
+        return '<svg class="node-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v5l3 2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+      }
+      if (state === "completed") {
+        return '<svg class="node-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3c2.5 3 5 4.2 5 7.2A5 5 0 0 1 7 10.2C7 7.2 9.5 6 12 3zm-1 10h2v8h-2z"/></svg>';
+      }
+      return '<svg class="node-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="5" fill="currentColor"/><path d="M12 3v6" stroke="currentColor" stroke-width="2"/></svg>';
+    }
+
+    function openBed(bed) {
+      speak(bed.audioText || bed.title);
+      if (bed.kind === "books") listBooks();
+      else if (bed.kind === "timer") timer(bed);
+      else if (bed.kind === "comprehend") startComprehend();
+      else startItems(bed);
+    }
+
+    function showGate(bed, reason) {
+      host.className = "garden band-" + b + " journey-stage";
+      host.dataset.screen = "journey";
+      host.innerHTML =
+        '<div class="stage journey-stage"><div class="sheet gate-pop" id="gate-pop" role="dialog" aria-labelledby="gate-hint">' +
+        mascotWrap("encourage") +
+        '<p class="gate-hint" id="gate-hint">' +
+        esc(reason || "Finish the plot before this one first.") +
+        "</p>" +
+        '<button type="button" class="btn-secondary" id="gate-back">Back to map</button>' +
+        (journey.skill === "played"
+          ? '<button type="button" class="btn-primary testout-btn" id="gate-testout" data-id="' +
+            esc(bed.id) +
+            '">Test out</button>'
+          : "") +
+        "</div></div>";
+      document.getElementById("gate-back").onclick = home;
+      const testBtn = document.getElementById("gate-testout");
+      if (testBtn) {
+        testBtn.onclick = function () {
+          journey.placed = journey.placed || {};
+          journey.placed[bed.id] = true;
+          awardXp(10, { kind: "testout", id: bed.id, title: bed.title || bed.id });
+          openBed(bed);
+        };
+      }
+    }
+
+    function showOnboard() {
+      const step = Number(host.dataset.onboardStep) || 0;
+      host.className = "garden band-" + b + " onboard-stage";
+      host.dataset.screen = "onboard";
+      let body = "";
+      if (step <= 0) {
+        body =
+          mascotWrap("wave", "mascot-hero") +
+          '<p class="onboard-kicker">Hi</p>' +
+          "<p>Garden reading with a Great Horned Owl guide. Sounds first — then books.</p>" +
+          '<button type="button" class="btn-primary" id="onboard-next">Continue</button>';
+      } else if (step === 1) {
+        body =
+          mascotWrap("sit") +
+          '<p class="onboard-kicker">Daily goal</p>' +
+          '<div class="goal-row">' +
+          [3, 5, 10]
+            .map(function (g) {
+              return (
+                '<button type="button" class="goal-card" data-goal="' +
+                g +
+                '"><strong>' +
+                g +
+                "</strong><span>min</span></button>"
+              );
+            })
+            .join("") +
+          "</div>";
+      } else {
+        body =
+          mascotWrap("wave") +
+          '<p class="onboard-kicker">Starting point</p>' +
+          '<div class="skill-row">' +
+          '<button type="button" class="skill-card" id="skill-new" data-skill="new"><strong>Brand new</strong><span>Start at the first plot</span></button>' +
+          '<button type="button" class="skill-card" id="skill-played" data-skill="played"><strong>I have read before</strong><span>Allow test-out on locked plots</span></button>' +
+          "</div>";
+      }
+      host.innerHTML =
+        '<div class="stage onboard-stage"><div class="sheet" id="onboard">' +
+        topChrome("") +
+        '<button type="button" class="onboard-skip" id="onboard-skip">Skip</button>' +
+        body +
+        "</div></div>";
+      bindDeskChrome();
+      function finishOnboard(skill) {
+        journey.onboarded = true;
+        journey.introSeen = false;
+        if (skill) journey.skill = skill;
+        save();
+        home();
+      }
+      const skip = document.getElementById("onboard-skip");
+      if (skip) skip.onclick = function () {
+        finishOnboard(journey.skill || "new");
+      };
+      const next = document.getElementById("onboard-next");
+      if (next)
+        next.onclick = function () {
+          host.dataset.onboardStep = "1";
+          showOnboard();
+        };
+      host.querySelectorAll(".goal-card").forEach(function (btn) {
+        btn.onclick = function () {
+          journey.dailyGoal = Number(btn.getAttribute("data-goal")) || 5;
+          host.dataset.onboardStep = "2";
+          showOnboard();
+        };
+      });
+      const skillNew = document.getElementById("skill-new");
+      const skillPlayed = document.getElementById("skill-played");
+      if (skillNew)
+        skillNew.onclick = function () {
+          finishOnboard("new");
+        };
+      if (skillPlayed)
+        skillPlayed.onclick = function () {
+          finishOnboard("played");
+        };
+    }
+
+    function showHistory() {
+      host.className = "garden band-" + b + " history-stage";
+      host.dataset.screen = "history";
+      const rows = (journey.history || []).slice(0, 12);
+      const emptyPose = rows.length ? "sit" : "encourage";
+      let list = "";
+      if (!rows.length) {
+        list = '<p class="hist-focus">No past results yet. Tend a plot, then check back.</p>';
+      } else {
+        list =
+          '<ul class="hist-list">' +
+          rows
+            .map(function (row) {
+              return (
+                '<li class="hist-row"><strong>' +
+                esc(row.title || row.id) +
+                "</strong><span>+" +
+                esc(row.xp || 0) +
+                " XP</span></li>"
+              );
+            })
+            .join("") +
+          "</ul>";
+      }
+      host.innerHTML =
+        '<div class="stage history-stage"><div class="sheet" id="history">' +
+        topChrome('<button type="button" class="home-back btn-secondary" id="hist-back">Map</button>') +
+        mascotWrap(emptyPose) +
+        "<h1>Past results</h1>" +
+        list +
+        '<button type="button" class="btn-primary" id="hist-home">Back to Journey</button>' +
+        "</div></div>";
+      bindDeskChrome();
+      document.getElementById("hist-back").onclick = home;
+      document.getElementById("hist-home").onclick = home;
+    }
+
+    function showClear(opts) {
+      const unitDone = !!opts.unitDone;
+      const pose = unitDone ? "celebrate" : opts.encourage ? "encourage" : "cheer";
+      const title = opts.title || (unitDone ? "Unit complete" : "Plot clear");
+      const msg = opts.msg || "That plot is tended.";
+      host.className = "garden band-" + b + " celebrate-stage";
+      host.dataset.screen = "celebrate";
+      host.innerHTML =
+        '<div class="stage celebrate-stage"><div class="sheet" id="celebrate">' +
+        '<div class="celebrate ' +
+        (unitDone ? "celebrate-unit" : opts.encourage ? "celebrate-retry" : "celebrate-lesson") +
+        '" role="status">' +
+        (unitDone ? '<span class="celebrate-burst" aria-hidden="true"></span>' : "") +
+        mascotWrap(pose, opts.encourage ? "mascot-retry" : "") +
+        "<h1>" +
+        esc(title) +
+        "</h1><p>" +
+        esc(msg) +
+        "</p>" +
+        (opts.xp
+          ? '<p class="celebrate-xp">+' + esc(opts.xp) + " XP · streak " + esc(journey.streak || 0) + "</p>"
+          : "") +
+        '<button type="button" class="btn-primary" id="clear-continue">Continue</button>' +
+        (unitDone
+          ? '<button type="button" class="btn-secondary" id="clear-pause">Pause on map</button>'
+          : "") +
+        '<button type="button" class="history-link" id="clear-history">Past results</button>' +
+        "</div></div></div>";
+      document.getElementById("clear-continue").onclick = function () {
+        if (opts.next) opts.next();
+        else home();
+      };
+      const pause = document.getElementById("clear-pause");
+      if (pause) pause.onclick = home;
+      document.getElementById("clear-history").onclick = showHistory;
+    }
+
+    function allBedsDone() {
+      const beds = data.beds || [];
+      if (!beds.length) return false;
+      return beds.every(function (bed) {
+        return progress.bedsDone[bed.id] || (journey.placed && journey.placed[bed.id]);
+      });
     }
     function readProgressLocal() {
       try {
@@ -418,10 +701,17 @@
       if (bed.id === "sounds") progress.soundsDone = true;
       progress.blooms += 1;
       addStamp(bed.id);
-      save();
+      const xp = (window.ReadingJourney && ReadingJourney.XP_PER_BLOOM) || 15;
+      awardXp(xp, { kind: "plot", id: bed.id, title: bed.title || bed.id });
       cue("bloom");
-      celebrate((bed.title || "That plot") + " blooms.");
-      setTimeout(home, wait() + 400);
+      const unitDone = allBedsDone();
+      showClear({
+        unitDone: unitDone,
+        title: unitDone ? "Garden complete" : "Plot clear",
+        msg: (bed.title || "That plot") + (unitDone ? " — every plot on this band blooms." : " blooms."),
+        xp: xp,
+        next: home,
+      });
     }
     function itemsFor(bed) {
       return (data.items || []).filter(function (it) {
@@ -543,80 +833,206 @@
     function home() {
       window.scrollTo(0, 0);
       silence();
-      host.className = "garden band-" + b;
-      const stamps = (progress.stamps || [])
-        .slice(-12)
-        .map(function (s) {
-          return '<span class="garden-stamp">' + esc(s) + "</span>";
-        })
-        .join("");
-      let plots = "";
-      (data.beds || []).forEach(function (bed) {
-        const lock = bedLocked(bed);
-        const bid = bed.id === "sounds" ? "go-sounds" : "go-" + bed.id;
-        plots +=
-          '<div class="garden-plot' +
-          (lock ? " is-locked" : "") +
+      if (!journey.onboarded) {
+        if (inRunner()) {
+          journey.onboarded = true;
+          journey.introSeen = true;
+          save();
+        } else {
+          host.dataset.onboardStep = "0";
+          showOnboard();
+          return;
+        }
+      }
+      host.className = "garden band-" + b + " journey-stage";
+      host.dataset.screen = "journey";
+      const beds = data.beds || [];
+      const activeBed =
+        window.ReadingJourney && ReadingJourney.nextOpenBed
+          ? ReadingJourney.nextOpenBed(progress, beds)
+          : beds.find(function (bed) {
+              return !progress.bedsDone[bed.id] && !bedLocked(bed);
+            });
+      const activeId = activeBed ? activeBed.id : "";
+      const pathProg =
+        window.ReadingJourney && ReadingJourney.pathProgress
+          ? ReadingJourney.pathProgress(progress, beds)
+          : { done: 0, total: beds.length, pct: 0, endowed: false };
+      const groups =
+        window.ReadingJourney && ReadingJourney.unitGroups
+          ? ReadingJourney.unitGroups(beds)
+          : [{ id: 0, title: "Garden path", tone: 0, beds: beds }];
+      const meterLabel = pathProg.endowed
+        ? "Head start · " + pathProg.done + " of " + pathProg.total
+        : pathProg.done + " of " + pathProg.total + " · " + pathProg.pct + "%";
+      let pathHtml = "";
+      let perchCount = 0;
+      groups.forEach(function (unit) {
+        const items = unit.beds || [];
+        const unlocked = items.some(function (bed) {
+          const info =
+            window.ReadingJourney && ReadingJourney.nodeState
+              ? ReadingJourney.nodeState(bed, progress, activeId)
+              : { state: bedLocked(bed) ? "locked" : "open" };
+          return info.state !== "locked";
+        });
+        const tallyDone = items.filter(function (bed) {
+          return progress.bedsDone[bed.id] || (journey.placed && journey.placed[bed.id]);
+        }).length;
+        pathHtml +=
+          '<section class="journey-unit' +
+          (unlocked ? "" : " is-locked") +
+          '" data-unit="' +
+          unit.id +
           '">' +
-          img(bed.slot) +
-          '<button type="button" id="' +
-          bid +
-          '"' +
-          (lock ? " disabled" : "") +
-          ">" +
-          esc(bed.title) +
-          (lock ? " — " + esc(lock) : "") +
-          "</button></div>";
+          '<header class="unit-banner unit-tone-' +
+          (unit.tone % 4) +
+          '">' +
+          '<span class="unit-num">' +
+          unit.id +
+          "</span><strong>Unit " +
+          unit.id +
+          " · " +
+          esc(unit.title) +
+          '</strong><span class="unit-tally">' +
+          tallyDone +
+          "/" +
+          items.length +
+          "</span></header>" +
+          windSvg(items.length) +
+          '<ol class="unit-nodes">';
+        items.forEach(function (bed, idx) {
+          const info =
+            window.ReadingJourney && ReadingJourney.nodeState
+              ? ReadingJourney.nodeState(bed, progress, activeId)
+              : {
+                  state: progress.bedsDone[bed.id]
+                    ? "completed"
+                    : bedLocked(bed)
+                      ? "locked"
+                      : bed.id === activeId
+                        ? "active"
+                        : "open",
+                };
+          const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
+          const bid = bed.id === "sounds" ? "go-sounds" : "go-" + bed.id;
+          const cls =
+            "journey-node " + side + " is-" + info.state + (bed.kind === "books" ? " is-finale" : "");
+          pathHtml +=
+            '<li class="' +
+            cls +
+            '" data-state="' +
+            info.state +
+            '" data-id="' +
+            esc(bed.id) +
+            '">' +
+            '<button type="button" class="node-btn" id="' +
+            bid +
+            '" data-act="' +
+            (info.state === "locked" ? "lesson-gate" : "pick-plot") +
+            '" data-id="' +
+            esc(bed.id) +
+            '" aria-label="' +
+            esc(bed.title) +
+            (info.state === "locked" ? ". Locked" : "") +
+            '">' +
+            (info.state === "active" ? '<span class="start-pill">START</span>' : "") +
+            nodeIcon(bed, info.state) +
+            '<span class="node-title">' +
+            esc(bed.title) +
+            "</span></button></li>";
+          if (idx === 1 || (items.length > 3 && idx === items.length - 2)) {
+            perchCount += 1;
+            pathHtml +=
+              '<li class="owl-perch is-' +
+              side +
+              '" aria-hidden="true">' +
+              mascotWrap(perchCount % 2 ? "sit" : "wave", "owl-perch-art") +
+              "</li>";
+          }
+        });
+        pathHtml += "</ol></section>";
       });
-      const extrasOpen = !phoneChrome();
-      const extrasInner = stamps
-        ? '<div class="garden-stamps">' + stamps + "</div>"
-        : "";
-      const deskTools = extrasOpen ? extraBtns() : "";
+      const pose = journey.introSeen ? "sit" : "wave";
       host.innerHTML =
-        (extrasOpen ? "" : topChrome("")) +
-        '<div class="garden-home">' +
-        '<header class="garden-mast">' +
-        img("hero", "garden-hero") +
-        "</header>" +
-        '<div class="garden-desk-copy">' +
-        lampMark() +
+        (phoneChrome() ? topChrome("") : "") +
+        '<div class="stage journey-stage"><div class="sheet" id="journey">' +
+        (!phoneChrome()
+          ? '<div class="garden-desk-tools journey-tools">' +
+            lampMark() +
+            extraBtns() +
+            "</div>"
+          : "") +
+        '<div class="journey-hud" role="group" aria-label="Journey progress">' +
+        '<span class="streak-flame" id="streak-flame" aria-label="Day streak ' +
+        esc(journey.streak || 0) +
+        '"><span aria-hidden="true">★</span> ' +
+        esc(journey.streak || 0) +
+        '</span><span class="xp-chip" id="xp-chip">XP ' +
+        esc(journey.xp || 0) +
+        '</span><span class="goal-chip" id="goal-chip" title="Daily goal">' +
+        esc(journey.dailyGoal || 5) +
+        ' min</span><button type="button" class="history-chip" id="journey-history" aria-label="Past results" title="Past results">Past</button>' +
+        "</div>" +
+        '<div class="path-meter top-meter" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+        esc(pathProg.total) +
+        '" aria-valuenow="' +
+        esc(pathProg.done) +
+        '" aria-label="' +
+        esc(meterLabel) +
+        '"><span class="path-meter-fill" style="--fill-scale:' +
+        esc((Number(pathProg.pct) || 0) / 100) +
+        '"></span><span class="path-meter-shine" aria-hidden="true"></span><span class="path-meter-label">' +
+        esc(meterLabel) +
+        "</span></div>" +
         "<h1>" +
         esc(data.title) +
-        "</h1><p>" +
-        esc(data.intro.body) +
-        '</p><p class="garden-blooms">' +
+        "</h1>" +
+        (!journey.introSeen
+          ? '<div class="journey-intro" id="journey-intro"><p>Follow the winding garden path. The owl waits at the bends.</p>' +
+            '<button type="button" class="btn-primary" id="journey-howto">Got it</button></div>'
+          : "") +
+        '<div class="journey-path-wrap">' +
+        '<div class="journey-lead">' +
+        '<div class="journey-mascot">' +
+        mascotWrap(pose) +
+        "</div></div>" +
+        '<div class="journey-map">' +
+        mapLandmarks() +
+        '<div class="garden-path journey-path" id="journey-path">' +
+        pathHtml +
+        "</div></div></div>" +
+        '<p class="garden-blooms sr-only">' +
         bloomLabel(progress.blooms) +
         " · " +
         stampLabel(progress.stamps.length || 0) +
-        (progress.totalMinutes ? " · " + progress.totalMinutes + " min in the sundial" : "") +
-        "</p>" +
-        (deskTools ? '<div class="garden-desk-tools">' + deskTools + "</div>" : "") +
-        (extrasInner
-          ? '<details class="garden-extras"' +
-            (extrasOpen ? " open" : "") +
-            "><summary>Stamps and notes</summary>" +
-            extrasInner +
-            "</details>"
-          : "") +
-        "</div>" +
-        '<div class="garden-path">' +
-        plots +
-        "</div></div>";
+        "</p></div></div>";
       bindDeskChrome();
-      (data.beds || []).forEach(function (bed) {
+      const hist = document.getElementById("journey-history");
+      if (hist) hist.onclick = showHistory;
+      const howto = document.getElementById("journey-howto");
+      if (howto)
+        howto.onclick = function () {
+          journey.introSeen = true;
+          save();
+          home();
+        };
+      beds.forEach(function (bed) {
         const bid = bed.id === "sounds" ? "go-sounds" : "go-" + bed.id;
         const btn = document.getElementById(bid);
-        if (!btn || btn.disabled) return;
+        if (!btn) return;
         btn.onclick = function () {
-          speak(bed.audioText || bed.title);
-          if (bed.kind === "books") listBooks();
-          else if (bed.kind === "timer") timer(bed);
-          else if (bed.kind === "comprehend") startComprehend();
-          else startItems(bed);
+          const lock = bedLocked(bed);
+          const placed = journey.placed && journey.placed[bed.id];
+          if (lock && !placed && !progress.bedsDone[bed.id]) {
+            showGate(bed, lock);
+            return;
+          }
+          openBed(bed);
         };
       });
-      speak(data.intro.audioText);
+      if (!journey.introSeen) speak("Follow the winding garden path.");
+      else speak(data.intro.audioText);
     }
 
     function startItems(bed) {
@@ -640,6 +1056,8 @@
       }
       function show() {
         window.scrollTo(0, 0);
+        host.className = "garden band-" + b + " garden-drill";
+        host.dataset.screen = "drill";
         const item = items[itemIndex];
         if (!item) {
           finishBed(bed);
@@ -648,7 +1066,6 @@
         const expect = item.answer || item.blend;
         const isSound = bed.kind === "sounds" || (!item.kind && item.phoneme);
         const isBlend = !!(item.sounds && item.sounds.length) && !item.kind;
-        host.className = "garden band-" + b;
 
         if (isBlend) {
           const sounds = item.sounds || [];
@@ -948,10 +1365,15 @@
           progress.blooms += 1;
           if (progress.booksRead.indexOf(id) === -1) progress.booksRead.push(id);
           addStamp(id);
-          save();
+          const xp = (window.ReadingJourney && ReadingJourney.XP_PER_BOOK) || 20;
+          awardXp(xp, { kind: "book", id: id, title: titleOfBook(id) });
           cue("bloom");
-          celebrate(titleOfBook(id) + " is tended.");
-          setTimeout(listBooks, 900);
+          showClear({
+            title: "Book clear",
+            msg: titleOfBook(id) + " is tended.",
+            xp: xp,
+            next: listBooks,
+          });
         },
       });
     }
@@ -995,9 +1417,16 @@
               progress.totalMinutes += spent;
               progress.blooms += 1;
               addStamp("sundial");
-              save();
+              const xp =
+                ((window.ReadingJourney && ReadingJourney.XP_PER_MINUTE) || 2) * spent;
+              awardXp(xp, { kind: "sundial", id: "sundial", title: "Sundial" });
               cue("bloom");
-              celebrate("The sundial is done.");
+              showClear({
+                title: "Sundial clear",
+                msg: "The sundial is done.",
+                xp: xp,
+                next: home,
+              });
               left = startLeft;
             }
             const tm = Math.floor(left / 60);

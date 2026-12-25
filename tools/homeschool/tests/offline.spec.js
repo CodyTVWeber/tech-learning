@@ -343,6 +343,16 @@ test("standalone reading reloads offline with band query", async ({ page, contex
     const err = req.failure();
     failed.push((err && err.errorText) || req.url());
   });
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem(
+        "hs.progress.standalone.reading",
+        JSON.stringify({
+          journey: { onboarded: true, introSeen: true, dailyGoal: 5, skill: "new" },
+        })
+      );
+    } catch (e) {}
+  });
   await page.goto(BASE + "apps/reading/index.html?band=toddler", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText(/Garden sounds/);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
