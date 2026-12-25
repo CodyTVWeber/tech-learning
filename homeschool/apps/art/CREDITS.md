@@ -6,6 +6,9 @@
 
 The app swaps poses (and guest vs lead) by state; it does not animate the PNGs with CSS motion.
 
+## Lesson map art
+Per-activity stills in `assets/lessons/<id>.png` (`colors`, `shapes`, `mix`, `lesson`, `looking`, `artists`, `studio`, `canvas`, `collection`) mark journey nodes and activity headers. Original transparent PNGs; no CSS float/wobble/bounce.
+
 ## Original pictures
 Generated for this app (working-studio photographs, not clipart):
 

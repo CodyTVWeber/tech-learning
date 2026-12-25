@@ -152,6 +152,7 @@
       showCelebrate({
         pose: "celebrate",
         unitComplete: true,
+        id: nodeId,
         kicker: "Unit complete",
         title: unitMeta.title,
         lede: unitMeta.blurb || "This harbor zone is clear.",
@@ -161,6 +162,7 @@
     } else if (opts.celebrate && nodeId) {
       showCelebrate({
         pose: "cheer",
+        id: nodeId,
         kicker: "Lesson clear",
         title: opts.title || opts.msg || "Well painted",
         lede: (unitMeta && unitMeta.guest)
@@ -454,6 +456,13 @@
     bindJourneyActions(root);
   }
 
+  function lessonArt(id) {
+    if (window.ArtJourneyUI && typeof window.ArtJourneyUI.lessonChip === "function") {
+      return '<div class="lesson-head">' + window.ArtJourneyUI.lessonChip(id) + "</div>";
+    }
+    return "";
+  }
+
   function backRow() {
     return '<div class="btn-row"><button type="button" class="btn btn-ghost" id="home-btn">Back to studio</button></div>';
   }
@@ -482,6 +491,7 @@
     function paint() {
       if (baby) {
         root.innerHTML =
+          lessonArt("colors") +
           '<figure class="hero"><img src="' + u("images/color-boats.jpg") + '" alt="Primary-colored toy boats on harbor planks"><figcaption>Color dock</figcaption></figure>' +
           '<article class="panel"><p class="kicker">Tap a color</p><h1>Color dock</h1>' +
           '<p class="lede">Big patches. Hear the name. Grown-up can say it too.</p></article>' +
@@ -501,6 +511,7 @@
         return;
       }
       root.innerHTML =
+        lessonArt("colors") +
         '<figure class="hero"><img src="' + u("images/color-boats.jpg") + '" alt="Primary-colored toy boats on harbor planks"><figcaption>Color dock</figcaption></figure>' +
         '<article class="panel"><p class="kicker">Say the color</p><h1>' + current.name + "</h1>" +
         '<p class="lede">' + current.say + "</p></article>" +
@@ -536,6 +547,7 @@
     function paint() {
       const s = list[i];
       root.innerHTML =
+        lessonArt("shapes") +
         '<figure class="hero"><img src="' + u("images/harbor-shapes.jpg") + '" alt="Wooden shape blocks"><figcaption>Shape harbor</figcaption></figure>' +
         '<article class="panel"><p class="kicker">Find this shape</p><h1>' + s.name + "</h1>" +
         '<p class="lede">' + s.say + "</p></article>" +
@@ -578,6 +590,7 @@
           ((picked[0] === m.a && picked[1] === m.b) || (picked[0] === m.b && picked[1] === m.a));
       });
       root.innerHTML =
+        lessonArt("mix") +
         '<figure class="hero"><img src="' + u("images/harbor-palette.jpg") + '" alt="Worn wooden palette"><figcaption>Mix pan</figcaption></figure>' +
         '<article class="panel"><p class="kicker">Two dabs</p><h1>What do they make?</h1>' +
         '<p class="lede">Tap two primaries. The pan mixes them. Then mix the same pair on paper.</p></article>' +
@@ -721,6 +734,7 @@
       }
       const ready = state.run.step >= lesson.steps.length;
       root.innerHTML =
+        lessonArt("lesson") +
         '<article class="panel"><p class="kicker">Step one on screen</p><h1>' + lesson.title + "</h1>" +
         '<p class="lede">Watch the drawing: shapes overlap, and the strip runs dark to light. Paper is the second step.</p></article>' +
         '<figure class="lesson-model"><img src="' + u("images/harbor-still-life.jpg") + '" alt="Harbor still life, the model for this lesson"><figcaption>Model — the harbor still. Then the steps. Then paper.</figcaption></figure>' +
@@ -786,6 +800,7 @@
     const undo = [];
     const root = document.getElementById("view");
     root.innerHTML =
+      lessonArt("canvas") +
       '<article class="panel"><p class="kicker">Open studio</p><h1>Paint canvas</h1>' +
       '<p class="lede">This is play paint. Real pictures still happen on paper.</p></article>' +
       '<div class="paint-wrap"><canvas id="paint" width="720" height="480"></canvas></div>' +
@@ -904,14 +919,14 @@
       const frame = '<figure class="look-frame"><img src="' + u(a.file) + '" alt="' + a.title + " by " + a.artist + '">' +
         '<figcaption>' + (toddler ? a.title : a.artist + " · " + a.year) + "</figcaption></figure>";
       const credit = showCredit ? '<p class="credit">' + a.museum + " · " + a.credit + "</p>" : "";
-      root.innerHTML = toddler
+      root.innerHTML = lessonArt("looking") + (toddler
         ? frame + '<p class="spark">' + prompt + "</p>"
         : '<article class="panel"><p class="kicker">Look closely</p><h1>' + a.title + "</h1>" +
           "<p>" + a.artist + " · " + a.year + "</p></article>" +
           frame + credit +
           '<article class="panel"><p class="prompt">' + prompt + "</p>" +
           '<div class="btn-row"><button type="button" class="btn btn-main" id="hear">Hear it again</button>' +
-          '<button type="button" class="btn" id="nextq">Another look</button></div></article>';
+          '<button type="button" class="btn" id="nextq">Another look</button></div></article>');
       root.innerHTML +=
         '<div class="btn-row">' +
           '<button type="button" class="btn" id="prev">Previous</button>' +
@@ -967,6 +982,7 @@
         return w && w.bands.indexOf(state.band) !== -1;
       });
       root.innerHTML =
+        lessonArt("artists") +
         '<article class="panel"><p class="kicker">Public-domain facts</p><h1>' + a.name + "</h1>" +
         "<p>" + a.years + " · " + a.place + "</p>" +
         '<p class="lede">' + a.fact + "</p></article>" +
@@ -1047,6 +1063,7 @@
     const list = C.challenges.filter(function (ch) { return ch.bands.indexOf(state.band) !== -1; });
     const root = document.getElementById("view");
     root.innerHTML =
+      lessonArt("studio") +
       '<figure class="hero"><img src="' + u("images/harbor-easel.jpg") + '" alt="Field easel on a harbor pier"><figcaption>Studio challenges</figcaption></figure>' +
       '<article class="panel"><p class="kicker">Work on the screen</p><h1>Challenges</h1>' +
       '<p class="lede">Mirror, copy upside-down, mix shapes, mark a pier. The job happens here.</p></article>' +
@@ -1370,6 +1387,7 @@
       return '<div class="stamp-badge' + (got ? " got" : "") + '">' + s.name + "</div>";
     }).join("");
     root.innerHTML =
+      lessonArt("collection") +
       '<figure class="hero"><img src="' + u("images/harbor-looking-wall.jpg") + '" alt="Studio wall of frames and study cards"><figcaption>Postcard rack</figcaption></figure>' +
       '<article class="panel"><p class="kicker">Collectibles, not grades</p><h1>Postcard rack</h1>' +
       "<p>Stars: <strong>" + state.progress.stars + "</strong></p></article>" +
