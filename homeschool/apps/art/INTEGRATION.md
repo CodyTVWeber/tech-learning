@@ -12,10 +12,10 @@ Plug this folder in as subject `art`. Visual language is a **sunlit atelier** on
 - Band: `?band=` (`baby` | `toddler` | `preschool` | `early` | `primary` | `upper`). Else `localStorage['hs.band']`. Else picker. No exact ages.
 - Progress: `HS.progressKey('art')` (`hs.progress.<folder>.art`) — `{ stars, postcards[], stamps[], done{}, updated }`.
 - Quiet: `localStorage['hs.art.quiet']`
-- Precache: `assets.json` → `files`. Standalone `sw.js` caches that list (`hs-art-v11`). Do **not** register it inside the learner runner (`dataset.runner`).
-- Phone chrome (390×844): overflowing Home / Sound / band chip sit in the `#menu-btn` hamburger (`#atelier-menu`). Brand and XP stay on the bar. After band pick, home is a scenic Chameleon journey map (compact HUD + winding trail; Belted Kingfisher may guest on nature/line zones). Studio notes fold behind `<details class="fold">`. The SVG atelier strip is picker-only.
+- Precache: `assets.json` → `files`. Standalone `sw.js` caches that list (`hs-art-v13`). Do **not** register it inside the learner runner (`dataset.runner`).
+- Phone chrome (390×844): overflowing Home / Sound / band chip sit in the `#menu-btn` hamburger (`#atelier-menu`). Brand and XP stay on the bar. After band pick, home is a scenic Panther Chameleon journey map (compact HUD + winding trail; Belted Kingfisher may guest on nature/line zones). Studio notes fold behind `<details class="fold">`. The SVG atelier strip is picker-only.
 - Journey progress lives under `progress.journey` (`xp`, `streak`, `doneNodes`, `testedOut`, `onboarded`, …) while `stars` / `postcards` / `stamps` / `done` stay for collectibles.
-- Lead mascot: `assets/mascot/{sit,wave,cheer,celebrate,encourage}.png` (Chameleon). Guest: `assets/mascot/guests/kingfisher/` — static pose swaps only; never CSS-animate the images. Mascots stay off active draw/practice screens.
+- Lead mascot: `assets/mascot/{sit,wave,cheer,celebrate,encourage}.png` (Panther Chameleon). Guest: `assets/mascot/guests/kingfisher/` — static pose swaps only; never CSS-animate the images. Mascots stay off active draw/practice screens. PWA icons regenerate from lead `wave.png` via `tools/homeschool/make_mascot_icons.py`.
 - Art chrome hides its own “Untested, awaiting parent test.” banner. The kit still shows that banner in the runner (`#hs-chrome .hs-banner`). Never claim the app has been tried with learners.
 - Images: `images.json`. Generated studio stills in `images/`. Masterpiece slots in `images/masters/` (public-domain museum photographs, credited).
 

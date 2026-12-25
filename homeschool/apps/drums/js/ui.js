@@ -162,11 +162,17 @@
       html += '<p class="pass-progress-label">' + esc(r.passProgress.label) + "</p>";
       html += "</div>";
     }
+    var clearGuest = "";
+    if (unitDone && r.unitFinished) clearGuest = guestForUnit(r.unitFinished.id);
+    else if (lessonPass && s.exercise) clearGuest = guestForItem(s.exercise);
+    else if (lessonPass && r.unitProgress && r.unitProgress.unit != null) {
+      clearGuest = guestForUnit(r.unitProgress.unit);
+    }
     if (unitDone) {
       html += '<div class="celebrate celebrate-unit" id="celebrate-unit" role="status">';
       html += '<span class="celebrate-burst" aria-hidden="true"></span>';
       html += '<span class="celebrate-ribbon" aria-hidden="true"></span>';
-      html += mascotWrap("celebrate");
+      html += mascotWrap("celebrate", "", clearGuest);
       html += '<p class="celebrate-kicker">Unit complete</p>';
       html += "<h2 class=\"celebrate-title\">Unit " + esc(r.unitFinished.id) + " · " +
         esc(r.unitFinished.title) + "</h2>";
@@ -184,7 +190,7 @@
     } else if (lessonPass) {
       html += '<div class="celebrate celebrate-lesson" id="celebrate-lesson" role="status">';
       html += '<span class="celebrate-burst" aria-hidden="true"></span>';
-      html += mascotWrap("cheer");
+      html += mascotWrap("cheer", "", clearGuest);
       html += '<p class="celebrate-kicker">Lesson clear</p>';
       if (r.unitProgress) {
         html += '<div class="celebrate-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
@@ -659,8 +665,29 @@
       "</div>";
   }
 
-  function mascotWrap(pose, extra) {
-    if (global.DrumMascot && global.DrumMascot.wrap) return global.DrumMascot.wrap(pose, extra);
+  function guestOpts(guest) {
+    if (!guest) return undefined;
+    return { guest: guest };
+  }
+
+  function guestForUnit(unitId) {
+    if (global.DrumJourney && global.DrumJourney.guestForUnit) {
+      return global.DrumJourney.guestForUnit(unitId) || "";
+    }
+    return "";
+  }
+
+  function guestForItem(item) {
+    if (global.DrumJourney && global.DrumJourney.guestForItem) {
+      return global.DrumJourney.guestForItem(item) || "";
+    }
+    return "";
+  }
+
+  function mascotWrap(pose, extra, guest) {
+    if (global.DrumMascot && global.DrumMascot.wrap) {
+      return global.DrumMascot.wrap(pose, extra, guestOpts(guest));
+    }
     return "";
   }
 
@@ -801,8 +828,9 @@
     return html;
   }
 
-  function mapBuddy(pose, extra) {
-    return '<div class="map-buddy' + (extra ? " " + extra : "") + '">' + mascotWrap(pose) + "</div>";
+  function mapBuddy(pose, extra, guest) {
+    return '<div class="map-buddy' + (extra ? " " + extra : "") +
+      (guest ? " is-guest" : "") + '">' + mascotWrap(pose, "", guest) + "</div>";
   }
 
   function firstOpenLessonId(journey, band) {
@@ -912,8 +940,10 @@
         : [];
       var perch = unit.id === activeUnit;
       var checkpoint = !perch && (unit.id % 2 === 1 || tally.done === tally.total && tally.total);
+      var unitGuest = guestForUnit(unit.id);
       html += '<section class="journey-unit map-zone unit-tone-' + (unit.id % 4) +
-        (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '">';
+        (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '"' +
+        (unitGuest ? ' data-guest="' + esc(unitGuest) + '"' : "") + ">";
       html += '<header class="unit-banner unit-tone-' + (unit.id % 4) + '">';
       html += '<span class="unit-post" aria-hidden="true"></span>';
       html += '<span class="unit-num">' + unit.id + "</span>";
@@ -923,10 +953,17 @@
       html += windSvg(items.length, unit.id);
       html += mapScenery(items.length, unit.id);
       if (perch) {
-        html += '<div class="journey-mascot map-buddy is-perch">' +
-          mascotWrap(journey.introSeen ? "sit" : "wave") + "</div>";
+        /* wave falls back to Woodpecker; sit can show the topical guest. */
+        html += '<div class="journey-mascot map-buddy is-perch' +
+          (unitGuest && journey.introSeen ? " is-guest" : "") + '">' +
+          mascotWrap(journey.introSeen ? "sit" : "wave", "", journey.introSeen ? unitGuest : "") +
+          "</div>";
       } else if (checkpoint) {
-        html += mapBuddy(unlocked ? "sit" : "encourage", "is-checkpoint");
+        html += mapBuddy(
+          unlocked ? "sit" : "encourage",
+          "is-checkpoint",
+          unlocked ? unitGuest : ""
+        );
       }
       html += '<ol class="unit-nodes">';
       items.forEach(function (ex, idx) {

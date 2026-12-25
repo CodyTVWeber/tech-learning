@@ -1791,7 +1791,8 @@ html[data-runner] .book {
   background: transparent;
 }
 
-.owl-buddy {
+.owl-buddy,
+.owl-buddy.owl-guest {
   display: block;
   width: 132px;
   height: 132px;
@@ -1805,6 +1806,7 @@ html[data-runner] .book {
 
 .mascot-wrap,
 .mascot-wrap .owl-buddy,
+.mascot-wrap .owl-guest,
 .owl-buddy.is-sit,
 .owl-buddy.is-wave,
 .owl-buddy.is-cheer,

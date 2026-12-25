@@ -145,7 +145,7 @@
     if (step <= 0) {
       html += mascotWrap("wave", "mascot-hero");
       html += '<p class="onboard-kicker">Welcome to Harbor Studio</p>';
-      html += '<p class="lede center">Look, mix, then draw it on paper. The chameleon guides the map; a kingfisher may visit nature stops.</p>';
+      html += '<p class="lede center">Look, mix, then draw it on paper. The panther chameleon guides the map; a kingfisher may visit nature stops.</p>';
       html += '<button type="button" class="btn-action btn-primary" id="onboard-next" data-act="onboard-next">Continue</button>';
     } else if (step === 1) {
       html += mascotWrap("sit");

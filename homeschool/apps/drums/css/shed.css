@@ -3063,6 +3063,7 @@ html:has(#app[data-screen="history"]) body {
 }
 
 #app .drum-buddy,
+#app .drum-buddy.drum-guest,
 #app .mascot-wrap .drum-buddy,
 #app .mascot-wrap img,
 #app .journey-mascot .drum-buddy,

@@ -265,8 +265,22 @@
     }, 1200);
   }
 
-  function mascotWrap(pose, extra) {
-    if (window.ReadingMascot && ReadingMascot.wrap) return ReadingMascot.wrap(pose, extra);
+  function guestOpts(guest) {
+    if (!guest) return undefined;
+    return { guest: guest };
+  }
+
+  function guestForUnit(unit) {
+    if (window.ReadingMascot && ReadingMascot.guestForUnit) {
+      return ReadingMascot.guestForUnit(unit) || "";
+    }
+    return (unit && unit.guest) || "";
+  }
+
+  function mascotWrap(pose, extra, guest) {
+    if (window.ReadingMascot && ReadingMascot.wrap) {
+      return ReadingMascot.wrap(pose, extra, guestOpts(guest));
+    }
     return "";
   }
 
@@ -606,6 +620,8 @@
       const pose = unitDone ? "celebrate" : opts.encourage ? "encourage" : "cheer";
       const title = opts.title || (unitDone ? "Unit complete" : "Plot clear");
       const msg = opts.msg || "That plot is tended.";
+      /* encourage falls back to Owl; cheer/celebrate can show a topical guest. */
+      const clearGuest = opts.encourage ? "" : opts.guest || "";
       host.className = "garden band-" + b + " celebrate-stage";
       host.dataset.screen = "celebrate";
       host.innerHTML =
@@ -614,7 +630,7 @@
         (unitDone ? "celebrate-unit" : opts.encourage ? "celebrate-retry" : "celebrate-lesson") +
         '" role="status">' +
         (unitDone ? '<span class="celebrate-burst" aria-hidden="true"></span>' : "") +
-        mascotWrap(pose, opts.encourage ? "mascot-retry" : "") +
+        mascotWrap(pose, opts.encourage ? "mascot-retry" : "", clearGuest) +
         "<h1>" +
         esc(title) +
         "</h1><p>" +
@@ -696,6 +712,25 @@
     function addStamp(id) {
       if (progress.stamps.indexOf(id) === -1) progress.stamps.push(id);
     }
+    function guestForBed(bed) {
+      if (!bed) return "";
+      const beds = data.beds || [];
+      const groups =
+        window.ReadingJourney && ReadingJourney.unitGroups
+          ? ReadingJourney.unitGroups(beds)
+          : [];
+      let i;
+      let j;
+      let unit;
+      for (i = 0; i < groups.length; i++) {
+        unit = groups[i];
+        for (j = 0; j < (unit.beds || []).length; j++) {
+          if (unit.beds[j] && unit.beds[j].id === bed.id) return guestForUnit(unit);
+        }
+      }
+      return "";
+    }
+
     function finishBed(bed) {
       progress.bedsDone[bed.id] = true;
       if (bed.id === "sounds") progress.soundsDone = true;
@@ -710,6 +745,7 @@
         title: unitDone ? "Garden complete" : "Plot clear",
         msg: (bed.title || "That plot") + (unitDone ? " — every plot on this band blooms." : " blooms."),
         xp: xp,
+        guest: guestForBed(bed),
         next: home,
       });
     }
@@ -869,6 +905,7 @@
       let perchCount = 0;
       groups.forEach(function (unit) {
         const items = unit.beds || [];
+        const unitGuest = guestForUnit(unit);
         const unlocked = items.some(function (bed) {
           const info =
             window.ReadingJourney && ReadingJourney.nodeState
@@ -884,7 +921,9 @@
           (unlocked ? "" : " is-locked") +
           '" data-unit="' +
           unit.id +
-          '">' +
+          '"' +
+          (unitGuest ? ' data-guest="' + esc(unitGuest) + '"' : "") +
+          ">" +
           '<header class="unit-banner unit-tone-' +
           (unit.tone % 4) +
           '">' +
@@ -943,11 +982,15 @@
             "</span></button></li>";
           if (idx === 1 || (items.length > 3 && idx === items.length - 2)) {
             perchCount += 1;
+            /* wave falls back to Owl; sit can show the topical raven guest. */
+            const perchPose = perchCount % 2 ? "sit" : "wave";
+            const perchGuest = perchPose === "sit" ? unitGuest : "";
             pathHtml +=
               '<li class="owl-perch is-' +
               side +
+              (perchGuest ? " is-guest" : "") +
               '" aria-hidden="true">' +
-              mascotWrap(perchCount % 2 ? "sit" : "wave", "owl-perch-art") +
+              mascotWrap(perchPose, "owl-perch-art", perchGuest) +
               "</li>";
           }
         });
@@ -1372,6 +1415,7 @@
             title: "Book clear",
             msg: titleOfBook(id) + " is tended.",
             xp: xp,
+            guest: "raven",
             next: listBooks,
           });
         },
@@ -1425,6 +1469,7 @@
                 title: "Sundial clear",
                 msg: "The sundial is done.",
                 xp: xp,
+                guest: "raven",
                 next: home,
               });
               left = startLeft;
