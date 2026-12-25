@@ -142,7 +142,11 @@ test("standalone math shows a band picker, then the scenic chart on a phone", as
   await expectHumanBandCards(page);
   await expectQuietUntestedNote(page, 844);
   await expectFullBleedHero(page, 388);
-  await expect(page.locator(".voyage-schooner")).toBeVisible();
+  const ship = page.locator("img.voyage-hero-art").first();
+  await expect(ship).toBeVisible();
+  await expect(ship).toHaveAttribute("src", /images\/hero-ship\.png/);
+  const shipOk = await ship.evaluate((img) => img.complete && img.naturalWidth > 0);
+  expect(shipOk, "hero-ship.png should load").toBe(true);
   await expect(page.locator(".math-buddy").first()).toBeVisible();
   await expect(page.locator('.math-buddy[data-character="octopus"]').first()).toBeVisible();
   await minTarget(page, '[data-band="toddler"]');
@@ -219,7 +223,9 @@ test("desktop picker is full-bleed and the chart uses a scenic winding path", as
   await expectHumanBandCards(page);
   await expectQuietUntestedNote(page, 800);
   await expectFullBleedHero(page, 1260);
-  await expect(page.locator(".voyage-schooner")).toBeVisible();
+  const desktopShip = page.locator("img.voyage-hero-art").first();
+  await expect(desktopShip).toBeVisible();
+  await expect(desktopShip).toHaveAttribute("src", /images\/hero-ship\.png/);
   const picker = await page.locator(".voyage-picker").boundingBox();
   expect(picker.width, "picker must not float as a 696px column").toBeGreaterThan(1200);
   await noHorizontalOverflow(page);
@@ -294,7 +300,7 @@ test("honeybee and nautilus guests are listed with pose fallback", async ({ page
     expect(fs.existsSync(root + "homeschool/apps/math/" + rel)).toBe(true);
   }
   const sw = fs.readFileSync(root + "homeschool/apps/math/sw.js", "utf8");
-  expect(sw).toMatch(/hs-math-v18/);
+  expect(sw).toMatch(/hs-math-v19/);
   for (const island of [
     "bond",
     "count",

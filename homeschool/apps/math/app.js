@@ -828,7 +828,9 @@
     }
     function landmarkSvg(kind) {
       if (kind === "flag") {
-        return '<svg class="map-landmark is-flag" viewBox="0 0 40 48" aria-hidden="true"><path d="M8 4 v40" stroke="#5c3317" stroke-width="3"/><path d="M10 6 h22 l-6 8 6 8 H10 z" fill="#c9a227"/></svg>';
+        return window.VoyageArt && VoyageArt.flag
+          ? VoyageArt.flag("map-landmark is-flag")
+          : '<img class="map-landmark is-flag voyage-flag-img" src="images/flag.png" width="40" height="48" alt="" decoding="async" draggable="false" aria-hidden="true">';
       }
       if (kind === "lighthouse") {
         return '<svg class="map-landmark is-light" viewBox="0 0 40 52" aria-hidden="true"><path d="M14 48 h12 l-2-28 h-8 z" fill="#f4ead4" stroke="#5c3317" stroke-width="1.5"/><path d="M16 20 h8 l1-8 h-10 z" fill="#c9a227"/><circle cx="20" cy="10" r="3" fill="#e8f4f2"/></svg>';

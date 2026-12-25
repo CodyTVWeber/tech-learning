@@ -76,9 +76,11 @@ test("standalone reading shows a band picker, then the Journey map on a phone", 
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/reading-r3-picker-390x844.png", fullPage: true });
 
-  await expect(page.locator(".garden-hero svg #gh-plate")).toHaveCount(1);
-  const stems = await page.locator('.garden-hero svg path[fill="none"]').count();
-  expect(stems, "primer plate should draw ink stems, not only filled blobs").toBeGreaterThan(8);
+  const hero = page.locator("img.garden-hero").first();
+  await expect(hero).toBeVisible();
+  await expect(hero).toHaveAttribute("src", /images\/hero-garden\.png/);
+  const heroOk = await hero.evaluate((img) => img.complete && img.naturalWidth > 0);
+  expect(heroOk, "hero-garden.png should load").toBe(true);
 
   await page.locator('[data-band="toddler"]').click();
   await expect(page.locator("#onboard")).toBeVisible();
@@ -256,5 +258,5 @@ test("assets list owl mascot poses, lesson beds, and cache bump", async ({ page 
   }
   expect(assets.files).toContain("mascot.js");
   expect(assets.files).toContain("journey.js");
-  expect(sw).toMatch(/hs-reading-v17/);
+  expect(sw).toMatch(/hs-reading-v18/);
 });
