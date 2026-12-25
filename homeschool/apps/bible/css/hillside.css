@@ -885,6 +885,18 @@ a:focus-visible {
 .app.pick .panel::after {
   display: none;
 }
+/* Cedar desk: ink-on-cedar title/lead fail contrast (~1:1). */
+.app.pick .kicker {
+  color: var(--lamp);
+}
+.app.pick h2,
+.app.pick .lead {
+  color: var(--ivory);
+}
+.app.pick .colophon {
+  color: var(--ivory);
+  opacity: 0.78;
+}
 
 .first-letters {
   letter-spacing: 0.18em;
