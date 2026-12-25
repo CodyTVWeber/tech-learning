@@ -1676,10 +1676,10 @@ html[data-runner] .book {
 .journey-node .node-btn,
 #go-sounds.node-btn {
   position: relative;
-  width: 84px;
-  min-width: 84px;
-  height: 84px;
-  min-height: 84px;
+  width: 96px;
+  min-width: 96px;
+  height: 96px;
+  min-height: 96px;
   padding: 0;
   border-radius: 50%;
   display: flex;
@@ -1707,10 +1707,65 @@ html[data-runner] .book {
 .node-ico {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  position: relative;
+  width: 56px;
+  height: 56px;
   font-size: 1.45rem;
   line-height: 1;
+}
+
+.node-ico-bed {
+  width: 64px;
+  height: 64px;
+}
+
+.node-bed-art,
+.lesson-bed,
+img.lesson-bed,
+img.node-bed-art {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.node-ico-bed.is-locked-art .node-bed-art {
+  opacity: 0.45;
+  filter: grayscale(0.35);
+}
+
+.lesson-bed-header,
+img.lesson-bed-header {
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 8px;
+}
+
+.node-check,
+.node-lock {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 50%;
+  box-shadow: 0 1px 0 var(--walnut);
+}
+
+.node-check {
+  background: var(--moss);
+  color: #f6eedc;
+}
+
+.node-lock {
+  background: var(--walnut);
+  color: #f6eedc;
 }
 
 .start-pill {
@@ -1809,7 +1864,10 @@ html[data-runner] .book {
 .owl-buddy.is-wave,
 .owl-buddy.is-cheer,
 .owl-buddy.is-celebrate,
-.owl-buddy.is-encourage {
+.owl-buddy.is-encourage,
+.lesson-bed,
+.lesson-bed-header,
+.node-bed-art {
   animation: none !important;
   transition: none !important;
   transform: none !important;
