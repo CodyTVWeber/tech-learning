@@ -1635,10 +1635,16 @@ html[data-runner] #app .sheet > .audio-status {
   display: block;
   height: 100%;
   width: 100%;
-  border-radius: inherit;
+  border-radius: 0;
   background: linear-gradient(90deg, var(--maple), var(--worklight, #d4a24a));
   transform: scaleX(var(--fill-scale, 0));
   transform-origin: left center;
+  will-change: transform;
+}
+
+#app .node-progress-fill[style*="--fill-scale:0"],
+#app .node-progress[data-fill="0"] .node-progress-fill {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1846,6 +1852,7 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .path-meter {
   display: grid;
+  grid-template-columns: 1fr;
   gap: 6px;
   margin: 0 0 12px;
   padding: 10px 12px;
@@ -1856,18 +1863,34 @@ html[data-runner] #app .sheet > .audio-status {
     inset 0 1px 0 rgb(255 255 255 / 0.55);
 }
 
-#app .path-meter-fill {
+#app .path-meter-track {
+  position: relative;
   display: block;
-  height: 10px;
   width: 100%;
+  height: 10px;
   max-width: 100%;
+  overflow: hidden;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--maple), var(--worklight, #d4a24a));
-  box-shadow: inset 0 0 0 1px oklch(0.45 0.08 70 / 0.2);
-  transform: scaleX(var(--fill-scale, 0));
-  transform-origin: left center;
+  background: oklch(0.88 0.03 85);
+  box-shadow: inset 0 0 0 1px oklch(0.55 0.06 70 / 0.28);
 }
 
+#app .path-meter-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  max-width: 100%;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--maple), var(--worklight, #d4a24a));
+  transform: scaleX(var(--fill-scale, 0));
+  transform-origin: left center;
+  will-change: transform;
+}
+
+#app .path-meter[data-fill="0"] .path-meter-fill,
+#app .path-meter[data-fill="0"] .path-meter-shine {
+  opacity: 0;
+}
 
 #app .path-meter-label {
   font-size: 0.78rem;
@@ -2161,14 +2184,19 @@ html[data-runner] #app .sheet > .audio-status {
   display: block;
   height: 100%;
   width: 100%;
-  border-radius: inherit;
+  border-radius: 0;
   background: linear-gradient(90deg, var(--maple), var(--perfect));
   transform: scaleX(var(--fill-scale, 0));
   transform-origin: left center;
+  will-change: transform;
 }
 
 #app .celebrate-meter-fill.is-full {
   --fill-scale: 1;
+}
+
+#app .celebrate-meter[aria-valuenow="0"] .celebrate-meter-fill {
+  opacity: 0;
 }
 
 #app .celebrate-meter-label {
@@ -2989,28 +3017,45 @@ html:has(#app[data-screen="history"]) body {
 #app .top-meter,
 #app .path-meter {
   position: relative;
-  overflow: hidden;
 }
 
 #app .path-meter-shine {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   width: 28%;
+  max-width: 100%;
+  border-radius: inherit;
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
   pointer-events: none;
+  z-index: 1;
 }
 
 #app .play-chrome .top-meter {
   grid-column: 1 / -1;
-  height: 10px;
+  height: auto;
   margin-top: 4px;
+  margin-bottom: 0;
+  padding: 0;
+  gap: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+#app .play-chrome .top-meter .path-meter-track {
+  height: 10px;
 }
 
 #app .play-chrome .top-meter .path-meter-label {
   position: absolute;
   width: 1px;
   height: 1px;
+  padding: 0;
+  margin: -1px;
   overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 #app button.btn-primary,
@@ -3207,12 +3252,51 @@ html:has(#app[data-screen="history"]) body {
   flex: 1 1 auto;
   min-width: 52px;
   margin: 0;
-  padding: 6px 8px 5px;
-  gap: 3px;
-  border-radius: 12px;
+  padding: 0;
+  gap: 0;
+  height: 36px;
+  min-height: 36px;
+  border-radius: 999px;
+  background: oklch(0.97 0.02 85);
+  box-shadow:
+    0 0 0 1px oklch(0.5 0.06 70 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.55);
+  overflow: hidden;
+  align-self: center;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+#app .map-hud .path-meter-track {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: stretch;
+  justify-self: stretch;
+  margin: 3px;
+  height: auto;
+  min-height: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+#app .map-hud .path-meter-fill {
+  height: 100%;
+  min-height: 30px;
+}
+
+#app .map-hud .path-meter-shine {
+  border-radius: 0;
 }
 
 #app .map-hud .path-meter-short {
+  grid-row: 1;
+  grid-column: 1;
+  z-index: 2;
+  align-self: center;
+  justify-self: center;
   display: block;
   font-size: 0.72rem;
   font-weight: 800;
@@ -3220,10 +3304,8 @@ html:has(#app[data-screen="history"]) body {
   text-align: center;
   color: var(--navy);
   font-variant-numeric: tabular-nums;
-}
-
-#app .map-hud .path-meter-fill {
-  height: 7px;
+  pointer-events: none;
+  text-shadow: 0 0 4px rgb(255 248 232 / 0.9);
 }
 
 #app .map-history {

@@ -176,9 +176,9 @@
           esc(r.unitProgress.total) + '" aria-valuenow="' + esc(r.unitProgress.done) +
           '" aria-label="Unit progress">';
         html += '<span class="celebrate-meter-fill is-full" style="--fill-scale:1"></span>';
+        html += "</div>";
         html += '<span class="celebrate-meter-label">' + esc(r.unitProgress.done) + " of " +
           esc(r.unitProgress.total) + " Silver+</span>";
-        html += "</div>";
       }
       html += "</div>";
     } else if (lessonPass) {
@@ -192,9 +192,9 @@
           '" aria-label="Unit progress">';
         html += '<span class="celebrate-meter-fill" style="--fill-scale:' +
           esc((Number(r.unitProgress.pct) || 0) / 100) + '"></span>';
+        html += "</div>";
         html += '<span class="celebrate-meter-label">' + esc(r.unitProgress.done) + " of " +
           esc(r.unitProgress.total) + " Silver+</span>";
-        html += "</div>";
       }
       html += "</div>";
     }
@@ -698,10 +698,14 @@
   }
 
   function topMeter(done, total, pct, label) {
+    var scale = (Number(pct) || 0) / 100;
     return '<div class="path-meter top-meter" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
-      esc(total) + '" aria-valuenow="' + esc(done) + '" aria-label="' + esc(label || "Journey progress") + '">' +
-      '<span class="path-meter-fill" style="--fill-scale:' + esc((Number(pct) || 0) / 100) + '"></span>' +
+      esc(total) + '" aria-valuenow="' + esc(done) + '" aria-label="' + esc(label || "Journey progress") + '"' +
+      ' data-fill="' + (scale <= 0 ? "0" : (scale >= 1 ? "1" : "partial")) + '">' +
+      '<span class="path-meter-track">' +
+      '<span class="path-meter-fill" style="--fill-scale:' + esc(scale) + '"></span>' +
       '<span class="path-meter-shine" aria-hidden="true"></span>' +
+      "</span>" +
       '<span class="path-meter-label">' + esc(label || "") + "</span></div>";
   }
 
@@ -859,10 +863,14 @@
       var meterLabel = pathProg.endowed
         ? ("Head start credited · " + pathProg.done + " of " + pathProg.total)
         : (pathProg.done + " of " + pathProg.total + " Silver+ · " + pathProg.pct + "%");
+      var mapScale = (Number(pathProg.pct) || 0) / 100;
       html += '<div class="path-meter top-meter map-progress" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
-        esc(pathProg.total) + '" aria-valuenow="' + esc(pathProg.done) + '" aria-label="' + esc(meterLabel) + '">' +
-        '<span class="path-meter-fill" style="--fill-scale:' + esc((Number(pathProg.pct) || 0) / 100) + '"></span>' +
+        esc(pathProg.total) + '" aria-valuenow="' + esc(pathProg.done) + '" aria-label="' + esc(meterLabel) + '"' +
+        ' data-fill="' + (mapScale <= 0 ? "0" : (mapScale >= 1 ? "1" : "partial")) + '">' +
+        '<span class="path-meter-track">' +
+        '<span class="path-meter-fill" style="--fill-scale:' + esc(mapScale) + '"></span>' +
         '<span class="path-meter-shine" aria-hidden="true"></span>' +
+        "</span>" +
         '<span class="path-meter-short" aria-hidden="true">' + esc(pathProg.done) + "/" + esc(pathProg.total) + "</span>" +
         '<span class="path-meter-label sr-only">' + esc(meterLabel) + "</span></div>";
     }
