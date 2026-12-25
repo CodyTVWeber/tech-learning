@@ -219,7 +219,19 @@ test("assets list owl mascot poses, lesson beds, and cache bump", async ({ page 
     const res = await fetch(new URL("./sw.js", location.href));
     return res.text();
   });
-  for (const pose of ["sit", "wave", "cheer", "celebrate", "encourage"]) {
+  for (const pose of [
+    "sit",
+    "wave",
+    "cheer",
+    "celebrate",
+    "encourage",
+    "lantern",
+    "quill",
+    "stack-books",
+    "perched-listening",
+    "bookmark",
+    "scroll"
+  ]) {
     expect(assets.files).toContain("assets/mascot/" + pose + ".png");
   }
   for (const pose of ["sit", "cheer", "celebrate"]) {
@@ -244,5 +256,5 @@ test("assets list owl mascot poses, lesson beds, and cache bump", async ({ page 
   }
   expect(assets.files).toContain("mascot.js");
   expect(assets.files).toContain("journey.js");
-  expect(sw).toMatch(/hs-reading-v16/);
+  expect(sw).toMatch(/hs-reading-v17/);
 });

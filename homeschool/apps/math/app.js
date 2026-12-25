@@ -76,6 +76,14 @@
     if (window.MathMascot && MathMascot.guestForPerch) return MathMascot.guestForPerch(island, perchOrdinal);
     return null;
   }
+  function poseForScreen(screen) {
+    if (window.MathMascot && MathMascot.poseForScreen) return MathMascot.poseForScreen(screen);
+    return "sit";
+  }
+  function poseForPerch(island, perchOrdinal) {
+    if (window.MathMascot && MathMascot.poseForPerch) return MathMascot.poseForPerch(island, perchOrdinal);
+    return "sit";
+  }
   function emptyJourney() {
     return { xp: 0, streak: 0, lastDay: "", introSeen: false, placed: {} };
   }
@@ -1196,13 +1204,13 @@
       let body = "";
       if (step <= 0) {
         body =
-          buddy("wave", "mascot-hero") +
+          buddy(poseForScreen("onboard0"), "mascot-hero") +
           '<p class="onboard-kicker">Ahoy</p>' +
           "<p class=\"lede\">Your Octopus first mate charts the islands. Stow chests. Build the streak.</p>" +
           '<button type="button" class="btn-primary" id="onboard-next">Continue</button>';
       } else if (step === 1) {
         body =
-          buddy("sit", "mascot-hero") +
+          buddy(poseForScreen("onboard1"), "mascot-hero") +
           '<p class="onboard-kicker">Course</p>' +
           "<p class=\"lede\">" +
           esc(BAND_LABEL[band]) +
@@ -1212,7 +1220,7 @@
           '<button type="button" class="btn-primary" id="onboard-next">See the chart</button>';
       } else {
         body =
-          buddy("wave", "mascot-hero") +
+          buddy(poseForScreen("onboard2"), "mascot-hero") +
           '<p class="onboard-kicker">Ready</p>' +
           "<p class=\"lede\">Follow the winding trail. Silver chests open the next island.</p>" +
           '<button type="button" class="btn-primary" id="onboard-next">Cast off</button>';
@@ -1276,9 +1284,11 @@
         let perchHtml = "";
         if (perch) {
           const guest = guestForPerch(isl, perchOrdinal);
+          /* Guests only ship sit/cheer/celebrate; lead perches cycle topical poses. */
+          const perchPose = guest ? "sit" : poseForPerch(isl, perchOrdinal);
           perchHtml =
             '<div class="trail-perch" aria-hidden="true">' +
-            buddy("sit", "mascot-perch", guest || undefined) +
+            buddy(perchPose, "mascot-perch", guest || undefined) +
             "</div>";
           perchOrdinal += 1;
         }
@@ -1352,7 +1362,7 @@
           "</div>" +
           '<div class="journey-lead">' +
           '<div class="journey-mascot">' +
-          buddy(journey.introSeen ? "sit" : "wave") +
+          buddy(journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro")) +
           "</div>" +
           '<button type="button" class="voyage-hear" id="math-hear-map">Hear the chart</button>' +
           "</div>" +
@@ -1472,7 +1482,7 @@
       const isl = gateIsland || data.islands[1];
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-gate">' +
-          buddy("encourage") +
+          buddy(poseForScreen("gate")) +
           '<p class="celebrate-kicker">Locked island</p>' +
           "<h2>" +
           esc(isl.label) +
@@ -1496,7 +1506,7 @@
       const isl = gateIsland || data.islands[1];
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-testout">' +
-          buddy("wave") +
+          buddy(poseForScreen("testout")) +
           '<p class="celebrate-kicker">Test out</p>' +
           "<h2>" +
           esc(isl.label) +
@@ -1554,7 +1564,7 @@
       }
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-history">' +
-          buddy(empty ? "encourage" : "sit") +
+          buddy(empty ? poseForScreen("historyEmpty") : poseForScreen("history")) +
           "<h2>Past results</h2>" +
           '<p class="lede">Chests stowed and test-outs on this course.</p>' +
           list +
@@ -1576,7 +1586,7 @@
       const path = pathProgress();
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-unit-complete">' +
-          buddy("celebrate", "mascot-hero") +
+          buddy(poseForScreen("unit"), "mascot-hero") +
           '<p class="celebrate-kicker">Unit complete</p>' +
           "<h2>" +
           esc(BAND_LABEL[band]) +
@@ -2595,7 +2605,7 @@
       const clearGuest = guestForIsland(island);
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-reward">' +
-          buddy("cheer", "mascot-hero", clearGuest || undefined) +
+          buddy(poseForScreen("chest"), "mascot-hero", clearGuest || undefined) +
           '<p class="celebrate-kicker">Lesson clear</p>' +
           "<h2>Chest stowed</h2>" +
           "<p>" +
@@ -2648,7 +2658,7 @@
       '<div class="voyage-picker">' +
       (window.VoyageArt ? VoyageArt.ship("voyage-hero-art") : "") +
       '<div class="voyage-mast-copy">' +
-      buddy("wave", "mascot-hero") +
+      buddy(poseForScreen("picker"), "mascot-hero") +
       (window.VoyageArt ? VoyageArt.compass("voyage-compass") : "") +
       '<p class="voyage-kicker">Island chart</p>' +
       "<h1>Treasure Voyage</h1>" +

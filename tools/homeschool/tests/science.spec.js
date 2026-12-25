@@ -117,7 +117,7 @@ test("standalone science shows a band picker, then Otter onboard on a phone", as
 
   await page.locator('[data-act="choose-band"][data-id="toddler"]').click();
   await expect(page.locator("#onboard")).toBeVisible();
-  await expect(page.locator(".science-buddy.is-wave")).toBeVisible();
+  await expect(page.locator(".science-buddy.is-satchel-rock")).toBeVisible();
   await expect(page.locator("#btn-menu")).toBeVisible();
   await minTarget(page, "#btn-menu");
   await minTarget(page, "#onboard-next");
@@ -199,7 +199,7 @@ test("desktop journey map shows winding units and Otter", async ({ page }) => {
   await expect(page.locator(".journey-unit").first()).toBeVisible();
   await expect(page.locator(".map-hud")).toBeVisible();
   await expect(page.locator(".journey-mascot .science-buddy")).toBeVisible();
-  await expect(page.locator(".journey-mascot .science-buddy")).toHaveAttribute("src", /assets\/mascot\/sit\.png/);
+  await expect(page.locator(".journey-mascot .science-buddy")).toHaveAttribute("src", /assets\/mascot\/field-journal\.png/);
   await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
   await expect(page.locator(".journey-node .node-badge .node-art").first()).toHaveAttribute("src", /assets\/lessons\/.+\.png/);
   const lessonArtAnim = await page.locator(".journey-node .node-badge .node-art").first().evaluate((el) => getComputedStyle(el).animationName);
@@ -248,6 +248,7 @@ test("locked units show a gate hint and test-out with Otter", async ({ page }) =
   await expect(page.locator(".testout-btn")).toBeVisible();
   await page.locator(".testout-btn").click();
   await expect(page.locator("#celebrate-testout")).toBeVisible();
-  await expect(page.locator("#celebrate-testout .science-buddy.is-wave")).toBeVisible();
+  await expect(page.locator("#celebrate-testout .science-buddy")).toBeVisible();
+  await expect(page.locator("#celebrate-testout .science-buddy")).toHaveAttribute("src", /assets\/mascot\/.+\.png/);
   expect(errors).toEqual([]);
 });

@@ -287,6 +287,21 @@
     return "";
   }
 
+  function poseForScreen(screen) {
+    if (window.ReadingMascot && ReadingMascot.poseForScreen) return ReadingMascot.poseForScreen(screen);
+    return "sit";
+  }
+
+  function poseForBed(bed) {
+    if (window.ReadingMascot && ReadingMascot.poseForBed) return ReadingMascot.poseForBed(bed);
+    return "lantern";
+  }
+
+  function poseForUnit(unit) {
+    if (window.ReadingMascot && ReadingMascot.poseForUnit) return ReadingMascot.poseForUnit(unit);
+    return "lantern";
+  }
+
   function loadScript(src) {
     return new Promise(function (resolve) {
       const el = document.createElement("script");
@@ -497,7 +512,7 @@
       host.dataset.screen = "journey";
       host.innerHTML =
         '<div class="stage journey-stage"><div class="sheet gate-pop" id="gate-pop" role="dialog" aria-labelledby="gate-hint">' +
-        mascotWrap("encourage") +
+        mascotWrap(poseForScreen("gate")) +
         '<p class="gate-hint" id="gate-hint">' +
         esc(reason || "Finish the plot before this one first.") +
         "</p>" +
@@ -527,13 +542,13 @@
       let body = "";
       if (step <= 0) {
         body =
-          mascotWrap("wave", "mascot-hero") +
+          mascotWrap(poseForScreen("onboard0"), "mascot-hero") +
           '<p class="onboard-kicker">Hi</p>' +
           "<p>Garden reading with a Great Horned Owl guide. Sounds first — then books.</p>" +
           '<button type="button" class="btn-primary" id="onboard-next">Continue</button>';
       } else if (step === 1) {
         body =
-          mascotWrap("sit") +
+          mascotWrap(poseForScreen("onboard1")) +
           '<p class="onboard-kicker">Daily goal</p>' +
           '<div class="goal-row">' +
           [3, 5, 10]
@@ -550,7 +565,7 @@
           "</div>";
       } else {
         body =
-          mascotWrap("wave") +
+          mascotWrap(poseForScreen("onboard2")) +
           '<p class="onboard-kicker">Starting point</p>' +
           '<div class="skill-row">' +
           '<button type="button" class="skill-card" id="skill-new" data-skill="new"><strong>Brand new</strong><span>Start at the first plot</span></button>' +
@@ -604,7 +619,7 @@
       host.className = "garden band-" + b + " history-stage";
       host.dataset.screen = "history";
       const rows = (journey.history || []).slice(0, 12);
-      const emptyPose = rows.length ? "sit" : "encourage";
+      const emptyPose = rows.length ? poseForScreen("history") : poseForScreen("historyEmpty");
       let list = "";
       if (!rows.length) {
         list = '<p class="hist-focus">No past results yet. Tend a plot, then check back.</p>';
@@ -639,7 +654,11 @@
 
     function showClear(opts) {
       const unitDone = !!opts.unitDone;
-      const pose = unitDone ? "celebrate" : opts.encourage ? "encourage" : "cheer";
+      const pose = unitDone
+        ? poseForScreen("clearUnit")
+        : opts.encourage
+          ? poseForScreen("clearRetry")
+          : poseForScreen("clear");
       const title = opts.title || (unitDone ? "Unit complete" : "Plot clear");
       const msg = opts.msg || "That plot is tended.";
       /* encourage falls back to Owl; cheer/celebrate can show a topical guest. */
@@ -1006,8 +1025,8 @@
           if (idx === 1 || (items.length > 3 && idx === items.length - 2)) {
             perchCount += 1;
             const perchGuest = guestForBed(bed) || unitGuest;
-            /* Guests only have sit; wave on even perches stays the owl lead. */
-            const perchPose = perchCount % 2 ? "sit" : "wave";
+            /* Guests only have sit; lead perches use distinct bed poses. */
+            const perchPose = perchGuest ? "sit" : poseForBed(bed);
             pathHtml +=
               '<li class="owl-perch is-' +
               side +
@@ -1019,7 +1038,7 @@
         });
         pathHtml += "</ol></section>";
       });
-      const pose = journey.introSeen ? "sit" : "wave";
+      const pose = journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro");
       host.innerHTML =
         (phoneChrome() ? topChrome("") : "") +
         '<div class="stage journey-stage"><div class="sheet" id="journey">' +
