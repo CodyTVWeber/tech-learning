@@ -31,6 +31,7 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await openFresh(page);
     await expect(page.locator("#onboard")).toBeVisible();
     await expect(page.locator(".drum-buddy.is-wave")).toBeVisible();
+    await expect(page.locator(".drum-buddy.is-wave")).toHaveAttribute("src", /assets\/mascot\/wave\.png/);
     await expect(page.locator("#onboard-skip")).toBeVisible();
     await expect(page.locator("#pad")).toHaveCount(0);
     await page.locator("#onboard-next").click();
@@ -83,6 +84,13 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator(".journey-unit").first()).toBeVisible();
     await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
     await expect(page.locator(".journey-mascot .drum-buddy")).toBeVisible();
+    await expect(page.locator(".journey-mascot .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/sit\.png/);
+    const mascotBox = await page.locator(".journey-mascot").boundingBox();
+    const pastBox = await page.locator("#journey-history").boundingBox();
+    const unitBox = await page.locator(".journey-unit[data-unit='0'] .unit-banner").boundingBox();
+    expect(mascotBox && pastBox && unitBox).toBeTruthy();
+    expect(mascotBox.x).toBeGreaterThanOrEqual(pastBox.x + pastBox.width - 1);
+    expect(mascotBox.y + mascotBox.height).toBeLessThanOrEqual(unitBox.y + 1);
     await expect(page.locator(".journey-node.is-locked").first()).toBeVisible();
     await page.locator(".journey-node.is-locked .node-btn").first().click();
     await expect(page.locator("#gate-hint")).toBeVisible();
@@ -114,7 +122,8 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
       window.__drums.finishNow();
     });
     await expect(page.locator("#celebrate-lesson")).toBeVisible();
-    await expect(page.locator("#celebrate-lesson .drum-buddy")).toBeVisible();
+    await expect(page.locator("#celebrate-lesson .drum-buddy.is-cheer")).toBeVisible();
+    await expect(page.locator("#celebrate-lesson .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/cheer\.png/);
     await expect(page.locator("#pad")).toBeHidden();
   });
 
@@ -151,6 +160,7 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     expect(out.report && out.report.unitFinished && out.report.unitFinished.id).toBe(0);
     await expect(page.locator("#celebrate-unit")).toBeVisible();
     await expect(page.locator("#celebrate-unit .drum-buddy.is-celebrate")).toBeVisible();
+    await expect(page.locator("#celebrate-unit .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/celebrate\.png/);
     await expect(page.locator("#next")).toContainText(/Continue/);
     await expect(page.locator("#pause-journey")).toBeVisible();
   });

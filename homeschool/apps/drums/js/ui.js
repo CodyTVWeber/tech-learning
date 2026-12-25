@@ -822,7 +822,10 @@
       html += "</div>";
     }
     html += '<div class="journey-path-wrap">';
+    html += '<div class="journey-lead">';
+    html += '<button type="button" class="history-link" id="journey-history" data-act="history">Past results</button>';
     html += '<div class="journey-mascot">' + mascotWrap(journey.introSeen ? "sit" : "wave") + "</div>";
+    html += "</div>";
     if (ctx.state.gateHint) {
       html += '<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">';
       html += '<p class="gate-hint" id="gate-hint" role="status">' + esc(ctx.state.gateHint) + "</p>";
@@ -844,7 +847,6 @@
     } else if (journey.introSeen && pathProg.done >= 2) {
       html += '<p class="review-teaser sr-only" id="review-teaser">Groove checks return past lessons after a day away (1 · 3 · 7).</p>';
     }
-    html += '<button type="button" class="history-link" id="journey-history" data-act="history">Past results</button>';
     html += '<div class="journey-path" id="journey-path">';
     units.forEach(function (unit) {
       var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, band);
