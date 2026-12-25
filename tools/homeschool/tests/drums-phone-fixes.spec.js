@@ -39,24 +39,36 @@ test.describe("drums phone fixes, intro, and test-out", () => {
     await expect(page.locator("#app")).toHaveClass(/is-details-open/);
     await expect(page.locator("#score-tts")).toBeVisible();
     const scroll = await page.evaluate(() => {
-      const report = document.getElementById("report");
+      const root = document.scrollingElement || document.documentElement;
       const tip = document.querySelector("#details-body .tip, #details-body .tts-line");
-      const last = document.querySelector("#details-body p:last-child");
-      report.scrollTop = report.scrollHeight;
-      const lastBox = last ? last.getBoundingClientRect() : null;
-      const reportBox = report.getBoundingClientRect();
+      const staff = document.querySelector("#staff-host svg, #staff");
+      const before = root.scrollTop;
+      root.scrollTop = root.scrollHeight;
+      const after = root.scrollTop;
+      root.scrollTop = 0;
       return {
-        overflow: getComputedStyle(report).overflowY,
-        canScroll: report.scrollHeight > report.clientHeight + 4,
-        tipVisible: !!(tip && tip.getClientRects().length),
-        lastInReport: !!(lastBox && lastBox.bottom <= reportBox.bottom + 8),
-        reportH: reportBox.height,
-        scrollH: report.scrollHeight
+        docScrollable: root.scrollHeight > root.clientHeight + 8,
+        moved: after > before,
+        tipH: tip ? tip.getBoundingClientRect().height : 0,
+        staffH: staff ? staff.getBoundingClientRect().height : 0,
+        padHidden: !document.getElementById("pad") || getComputedStyle(document.getElementById("pad")).display === "none",
+        blankGap: (() => {
+          const body = document.getElementById("details-body");
+          if (!body) return 999;
+          const kids = Array.from(body.children);
+          if (!kids.length) return body.getBoundingClientRect().height;
+          const last = kids[kids.length - 1].getBoundingClientRect();
+          const box = body.getBoundingClientRect();
+          return Math.max(0, box.bottom - last.bottom);
+        })()
       };
     });
-    expect(["auto", "scroll", "overlay"]).toContain(scroll.overflow);
-    expect(scroll.tipVisible || scroll.canScroll || scroll.scrollH >= scroll.reportH).toBe(true);
-    expect(scroll.lastInReport || scroll.canScroll).toBe(true);
+    expect(scroll.docScrollable).toBe(true);
+    expect(scroll.moved).toBe(true);
+    expect(scroll.tipH).toBeGreaterThan(0);
+    expect(scroll.staffH).toBeGreaterThan(0);
+    expect(scroll.padHidden).toBe(true);
+    expect(scroll.blankGap).toBeLessThan(24);
     expect(errors).toEqual([]);
   });
 

@@ -1095,6 +1095,14 @@
     };
   }
 
+  function syncResultsScroll() {
+    var on = state.screen === "play" && state.phase === "done";
+    try {
+      document.documentElement.classList.toggle("is-results-scroll", on);
+      if (document.body) document.body.classList.toggle("is-results-scroll", on);
+    } catch (e) {}
+  }
+
   function paint() {
     try { global.scrollTo(0, 0); } catch (e) {}
     var app = document.getElementById("app");
@@ -1103,6 +1111,7 @@
     app.setAttribute("data-screen", state.screen);
     app.setAttribute("data-phase", state.phase);
     app.classList.toggle("is-details-open", false);
+    syncResultsScroll();
     app.innerHTML = global.DrumUI.html(uiCtx());
     if (state.screen === "play") global.DrumUI.mountStaff(state);
     if (state.phase === "done") hookResultsChrome();

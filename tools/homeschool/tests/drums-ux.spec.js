@@ -87,26 +87,30 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     expect(compact.detailsOpen).toBe(false);
     expect(compact.flavor).toBe(false);
     expect(compact.visible).not.toMatch(/Score \d+ percent/);
-    expect(["auto", "scroll", "overlay"]).toContain(compact.paneOverflow);
+    expect(["visible", "auto", "scroll", "overlay"]).toContain(compact.paneOverflow);
     expect(compact.clippedTop).toBe(false);
-    expect(compact.padOnScreen).toBe(true);
+    /* Pads hide on Results so the document can scroll full-page. */
     expect(compact.nextVisible).toBe(true);
     await page.locator("#details-toggle").click();
     await expect(page.locator("#score-tts")).toBeVisible();
     await expect(page.locator("#score-tts")).toContainText(/Score \d+ percent/);
     const details = await page.evaluate(() => {
-      const report = document.getElementById("report");
+      const root = document.scrollingElement || document.documentElement;
       const body = document.getElementById("details-body");
-      const cs = getComputedStyle(report);
+      const report = document.getElementById("report");
       return {
-        overflow: cs.overflowY,
-        scrollable: report.scrollHeight > report.clientHeight + 1 || body.clientHeight > 0,
-        open: document.getElementById("app").classList.contains("is-details-open")
+        docScrollable: root.scrollHeight > root.clientHeight + 8,
+        bodyH: body ? body.getBoundingClientRect().height : 0,
+        reportOverflow: getComputedStyle(report).overflowY,
+        open: document.getElementById("app").classList.contains("is-details-open"),
+        resultsScroll: document.documentElement.classList.contains("is-results-scroll")
       };
     });
-    expect(["auto", "scroll", "overlay"]).toContain(details.overflow);
-    expect(details.scrollable).toBe(true);
+    expect(details.docScrollable).toBe(true);
+    expect(details.bodyH).toBeGreaterThan(0);
     expect(details.open).toBe(true);
+    expect(details.resultsScroll).toBe(true);
+    expect(["visible", "auto", "scroll", "overlay"]).toContain(details.reportOverflow);
     await noHorizontalOverflow(page);
     expect(errors).toEqual([]);
   });
@@ -526,20 +530,26 @@ test.describe("drums small-phone layout", () => {
       await page.evaluate(() => window.__drums.finishNow());
       await expect(page.locator("#report")).toBeVisible();
       const done = await page.evaluate((h) => {
-        const pad = document.getElementById("pad").getBoundingClientRect();
+        const pad = document.getElementById("pad");
         const report = document.getElementById("report").getBoundingClientRect();
         const pane = document.querySelector(".staff-pane");
+        const root = document.scrollingElement || document.documentElement;
         return {
-          padOn: pad.top >= -1 && pad.bottom <= h + 2,
+          padHidden: !pad || getComputedStyle(pad).display === "none",
           reportTop: report.top,
           paneOverflow: getComputedStyle(pane).overflowY,
+          docScrollable: root.scrollHeight > root.clientHeight,
+          resultsScroll: document.documentElement.classList.contains("is-results-scroll"),
           sw: document.documentElement.scrollWidth,
-          cw: document.documentElement.clientWidth
+          cw: document.documentElement.clientWidth,
+          viewH: h
         };
       }, phone.h);
-      expect(done.padOn).toBe(true);
+      expect(done.padHidden).toBe(true);
       expect(done.reportTop).toBeGreaterThan(-2);
-      expect(["auto", "scroll", "overlay"]).toContain(done.paneOverflow);
+      expect(["visible", "auto", "scroll", "overlay"]).toContain(done.paneOverflow);
+      expect(done.resultsScroll).toBe(true);
+      expect(done.docScrollable).toBe(true);
       expect(done.sw).toBeLessThanOrEqual(done.cw + 1);
       await noHorizontalOverflow(page);
       expect(errors).toEqual([]);
