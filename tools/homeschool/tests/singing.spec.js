@@ -72,6 +72,29 @@ async function goLoft(page, id) {
   await page.locator(`.dock [data-go="${id}"]`).click();
 }
 
+async function seedOnboarded(page) {
+  await page.addInitScript(() => {
+    try {
+      const keys = [
+        "hs.progress.standalone.singing",
+        "hs.progress.singing",
+        "hs.progress.Theo.singing",
+        "hs.progress.Joey.singing",
+      ];
+      keys.forEach((key) => {
+        const raw = localStorage.getItem(key);
+        const prog = raw ? JSON.parse(raw) : {};
+        prog.journey = Object.assign(
+          { xp: 0, streak: 0, done: {}, onboarded: true, introSeen: true, dailyGoal: 5, skill: "new" },
+          prog.journey || {},
+          { onboarded: true, introSeen: true }
+        );
+        localStorage.setItem(key, JSON.stringify(prog));
+      });
+    } catch (e) {}
+  });
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     try {
@@ -79,6 +102,7 @@ test.beforeEach(async ({ page }) => {
       localStorage.setItem("hs.pwa.install.dismissed", "1");
     } catch (e) {}
   });
+  await seedOnboarded(page);
 });
 
 test("standalone singing shows a band picker, then the loft on a phone", async ({ page }) => {
@@ -135,13 +159,15 @@ test("standalone singing shows a band picker, then the loft on a phone", async (
 
   await page.locator("[data-band='toddler']").click();
   await expect(page.locator("h1")).toContainText("Choir Loft");
-  await expect(page.locator(".loft-hero")).toBeVisible();
+  await expect(page.locator("#journey")).toBeVisible();
+  await expect(page.locator(".map-hud")).toBeVisible();
+  await expect(page.locator(".journey-node").first()).toBeVisible();
   await expect(page.locator("#menu")).toBeVisible();
   await expect(page.locator(".dock")).toBeHidden();
-  await minTarget(page, ".tile");
+  await minTarget(page, ".journey-node .node-btn");
   await minTarget(page, "#menu");
-  const tile = await page.locator(".tile").first().boundingBox();
-  expect(tile.height).toBeGreaterThanOrEqual(64);
+  const node = await page.locator(".journey-node .node-btn").first().boundingBox();
+  expect(node.height).toBeGreaterThanOrEqual(64);
   await noHorizontalOverflow(page);
   await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
@@ -162,7 +188,8 @@ test("390×844 hamburger folds nav and does not scroll sideways", async ({ page 
   await expect(page.locator(".loft-extra")).toBeVisible();
   await expect(page.locator(".loft-extra").first()).not.toHaveAttribute("open");
   await minTarget(page, "#menu");
-  await minTarget(page, ".tile");
+  await minTarget(page, ".journey-node .node-btn");
+  await expect(page.locator(".map-hud")).toBeVisible();
   await noHorizontalOverflow(page);
   await noClip(page);
 
@@ -203,11 +230,13 @@ test("pitch rail keeps a large meter and 56px targets", async ({ page }) => {
   await page.locator("[data-act='hearpitch']").click();
   await page.locator(".choice", { hasText: "Same" }).click();
   await expect(page.locator("#celebrate")).toHaveClass(/show/);
+  await expect(page.locator("#celebrate-lesson")).toBeVisible();
+  await expect(page.locator("#celebrate .choir-buddy.is-cheer")).toBeVisible();
   await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });
 
-test("desktop loft uses two home tiles and stays on screen", async ({ page }) => {
+test("desktop loft uses the journey map and stays on screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(BASE + "apps/singing/index.html", { waitUntil: "load" });
   await expect(page.locator(".staff-row")).toHaveCount(6);
@@ -233,11 +262,13 @@ test("desktop loft uses two home tiles and stays on screen", async ({ page }) =>
 
   await page.goto(BASE + "apps/singing/index.html?band=primary", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Choir Loft");
-  await expect(page.locator(".loft-hero svg")).toBeVisible();
+  await expect(page.locator("#journey")).toBeVisible();
+  await expect(page.locator(".map-hud")).toBeVisible();
+  await expect(page.locator(".unit-wind").first()).toBeVisible();
+  await expect(page.locator(".unit-wind .trail-bed").first()).toHaveCount(1);
   await expect(page.locator("#menu")).toBeHidden();
   await expect(page.locator(".dock")).toBeVisible();
-  const cols = await page.locator(".app.is-home .grid.grove").first().evaluate((el) => getComputedStyle(el).gridTemplateColumns);
-  expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
+  await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
   await noHorizontalOverflow(page);
   await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
@@ -275,8 +306,7 @@ test("runner hides the mast and kit mute reports quiet", async ({ page }) => {
   await expect(page.locator("header.mast")).toBeHidden();
   await expect(page.locator(".untested-banner")).toBeHidden();
   await expect(page.locator(".hs-banner")).toContainText(/Untested, awaiting parent test/);
-  await expect(page.locator("#app-root .panel h2").first()).toBeVisible();
-  await expect(page.locator(".loft-hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
+  await expect(page.locator("#app-root .map-hud, #app-root #journey, #app-root .journey-node").first()).toBeVisible();
   await expect(page.locator(".dock")).toBeVisible();
   await minTarget(page, ".dock button");
   await noHorizontalOverflow(page);
@@ -316,6 +346,7 @@ test("offline reload with ?band=toddler still renders the loft", async ({ page, 
 
   await page.goto(BASE + "apps/singing/index.html?band=toddler", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Choir Loft");
+  await expect(page.locator("#journey")).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
   await context.setOffline(true);
@@ -327,6 +358,7 @@ test("offline reload with ?band=toddler still renders the loft", async ({ page, 
   }
   expect(navError, "offline reload of ?band=toddler").not.toMatch(/ERR_FAILED|net::/);
   await expect(page.locator("h1")).toContainText("Choir Loft");
+  await expect(page.locator("#journey")).toBeVisible();
   await goLoft(page, "pitch");
   await expect(page.locator("[data-act='hearpitch']")).toBeVisible();
   await noHorizontalOverflow(page);

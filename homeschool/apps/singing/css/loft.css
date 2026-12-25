@@ -1023,3 +1023,427 @@ body.band-early .dock button {
     transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease);
   }
 }
+
+/* Journey map, Cardinal mascot, centered loft buttons */
+.app.is-home,
+.app.is-onboard,
+.app.is-history,
+.app.is-intro,
+.app.is-testout {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgb(244 239 228 / 0.16), transparent 46%),
+    radial-gradient(ellipse at 80% 20%, rgb(196 138 74 / 0.12), transparent 40%);
+}
+
+.app .btn,
+.app .choice,
+.app .goal-card,
+.app .skill-card,
+.app .onboard-skip {
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  min-height: var(--target);
+  min-width: var(--target);
+}
+.app .btn {
+  width: min(100%, 270px);
+  margin-left: auto;
+  margin-right: auto;
+  padding: 12px 16px;
+}
+.app .grid .btn,
+.app .celebrate .btn {
+  width: min(100%, 270px);
+}
+.app .btn.wide { width: min(100%, 270px); }
+.app .grid {
+  justify-items: center;
+}
+
+.choir-buddy,
+.mascot-wrap .choir-buddy,
+img.choir-buddy {
+  display: block;
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  object-position: center bottom;
+  background: transparent;
+  image-rendering: auto;
+  animation: none !important;
+  transform: none !important;
+}
+.mascot-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0;
+}
+.mascot-hero .choir-buddy {
+  width: 168px;
+  height: 168px;
+}
+
+.app.is-pitch .choir-buddy,
+.app.is-rhythm .choir-buddy,
+.app.is-solfege .choir-buddy,
+.app.is-song .choir-buddy,
+.app.is-pitch .mascot-wrap,
+.app.is-rhythm .mascot-wrap,
+.app.is-solfege .mascot-wrap,
+.app.is-song .mascot-wrap {
+  display: none !important;
+}
+.celebrate .choir-buddy,
+.celebrate .mascot-wrap {
+  display: flex !important;
+}
+.celebrate .choir-buddy { display: block !important; margin: 0 auto 8px; }
+
+.journey-map { position: relative; }
+.map-hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 0 0 10px;
+  background: rgb(18 25 42 / 0.88);
+  color: var(--loft-fg);
+  border-radius: 15px;
+  box-shadow: var(--lift), var(--edge);
+}
+.hud-streak,
+.hud-xp {
+  flex: none;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.86rem;
+}
+.hud-meter {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 14px;
+  border-radius: 999px;
+  background: rgb(244 239 228 / 0.18);
+  position: relative;
+  overflow: hidden;
+}
+.hud-meter-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--maple), var(--amber));
+  transform: scaleX(var(--fill-scale, 0));
+  transform-origin: left center;
+}
+.hud-meter-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--ivory);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+.hud-history {
+  flex: none;
+  width: var(--target);
+  min-width: var(--target);
+  min-height: var(--target);
+  border-radius: 15px;
+  background: var(--navy-lit);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hud-trophy { width: 28px; height: 28px; }
+
+.map-stage { position: relative; padding: 8px 0 16px; }
+.map-buddy {
+  position: absolute;
+  right: 2%;
+  top: 62px;
+  z-index: 3;
+  pointer-events: none;
+  width: 72px;
+}
+.map-buddy.is-checkpoint {
+  right: 1%;
+  top: auto;
+  bottom: 18px;
+}
+.map-buddy .mascot-wrap { width: auto; margin: 0; }
+.map-buddy .choir-buddy { width: 72px; height: 72px; }
+
+.map-link {
+  display: block;
+  width: 100%;
+  height: 36px;
+  overflow: visible;
+  pointer-events: none;
+}
+.map-link .trail-bed,
+.map-link .trail-road,
+.map-link .trail-dash {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.map-link .trail-bed { stroke: #6e4220; stroke-width: 22; }
+.map-link .trail-road { stroke: #e2c08a; stroke-width: 14; }
+.map-link .trail-dash {
+  stroke: #f4efe4;
+  stroke-width: 3;
+  stroke-dasharray: 8 10;
+  opacity: 0.7;
+}
+
+.map-zone {
+  position: relative;
+  margin: 0 0 8px;
+  padding: 8px 0 12px;
+}
+.map-scenery {
+  position: absolute;
+  inset: 48px 0 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.map-scenery .hill {
+  position: absolute;
+  bottom: 8px;
+  width: 46%;
+  height: 54px;
+  border-radius: 50% 50% 0 0;
+  background: rgb(36 50 76 / 0.55);
+}
+.map-scenery .hill-a { left: -8%; }
+.map-scenery .hill-b { right: -10%; height: 42px; background: rgb(42 58 86 / 0.45); }
+.map-scenery .map-sign,
+.map-scenery .map-flag {
+  position: absolute;
+  top: 18px;
+  width: 18px;
+  height: 28px;
+}
+.map-scenery .map-sign {
+  left: 10px;
+  background: var(--maple);
+  border-radius: 3px 3px 2px 2px;
+  box-shadow: 0 10px 0 -6px var(--maple-deep);
+}
+.map-scenery .map-flag {
+  right: 12px;
+  background: linear-gradient(90deg, var(--amber) 0 70%, transparent 70%);
+  clip-path: polygon(0 0, 100% 18%, 0 42%, 0 100%, 18% 100%, 18% 0);
+}
+
+.unit-banner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--maple-pale);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.18);
+}
+.unit-tone-1 { background: var(--navy-lit); color: var(--loft-fg); }
+.unit-tone-2 { background: var(--amber); }
+.unit-tone-3 { background: var(--ivory); }
+.unit-post {
+  width: 10px;
+  height: 28px;
+  border-radius: 3px;
+  background: var(--maple-deep);
+  flex: none;
+}
+.unit-num {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.28);
+  font-weight: 800;
+}
+.unit-tally { margin-left: auto; font-weight: 800; }
+.unit-banner strong { font-family: var(--display); letter-spacing: -0.02em; }
+
+.unit-wind {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 58px;
+  width: 100%;
+  height: calc(100% - 58px);
+  pointer-events: none;
+  z-index: 0;
+}
+.unit-wind .trail-bed,
+.unit-wind .trail-road,
+.unit-wind .trail-dash {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.unit-wind .trail-bed { stroke: #6e4220; stroke-width: 22; }
+.unit-wind .trail-road { stroke: #e2c08a; stroke-width: 14; }
+.unit-wind .trail-dash {
+  stroke: #f4efe4;
+  stroke-width: 3;
+  stroke-dasharray: 8 10;
+}
+
+.unit-nodes {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  position: relative;
+  z-index: 1;
+}
+.journey-node {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  min-height: 84px;
+}
+.journey-node.is-left { justify-content: flex-start; padding-left: 6%; }
+.journey-node.is-right { justify-content: flex-end; padding-right: 6%; }
+.journey-node.is-mid { justify-content: center; }
+.journey-node .node-btn {
+  position: relative;
+  width: 84px;
+  min-width: 84px;
+  height: 84px;
+  min-height: 84px;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #f0d8a8, #e0a03a);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--maple-deep);
+}
+.journey-node .node-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.journey-node .node-badge { font-size: 1.3rem; line-height: 1; }
+.start-pill {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--amber-hot);
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--maple-deep);
+}
+.journey-node.is-active .node-btn {
+  box-shadow: 0 0 0 4px rgb(240 192 96 / 0.7), 0 6px 0 var(--maple-deep);
+}
+.journey-node.is-done .node-btn {
+  background: linear-gradient(180deg, #e8dfcc, #c48a4a);
+}
+.journey-node.is-locked .node-btn {
+  background: linear-gradient(180deg, #c5c0b4, #8a8478);
+  color: var(--ivory);
+}
+
+.gate-pop {
+  position: relative;
+  z-index: 4;
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--ivory);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: var(--lift);
+}
+.gate-hint { margin: 8px 0; font-weight: 700; }
+
+.onboard-stage { text-align: center; }
+.onboard-skip {
+  margin: 0 0 8px auto;
+  background: transparent;
+  box-shadow: none;
+  color: var(--maple-deep);
+  min-width: 56px;
+}
+.onboard-kicker {
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: 1.2rem;
+  color: var(--ink);
+}
+.goal-row, .skill-row { display: grid; gap: 12px; justify-items: center; }
+.goal-card, .skill-card {
+  width: min(100%, 270px);
+  min-height: 72px;
+  flex-direction: column;
+  background: linear-gradient(180deg, #fbf6ea, #e2c08a);
+  color: var(--ink);
+  box-shadow: var(--lift), var(--edge);
+}
+.goal-card strong { font-size: 1.6rem; }
+
+.testout-mascots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.history-stage { text-align: center; }
+.hist-list { list-style: none; padding: 0; margin: 0 0 12px; text-align: left; }
+.hist-row {
+  padding: 10px 12px;
+  margin: 0 0 8px;
+  background: var(--ivory-line);
+  border-radius: 12px;
+}
+.hist-row.is-low { box-shadow: inset 3px 0 0 var(--miss); }
+.celebrate-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.celebrate .card { max-width: 340px; }
+
+body.band-baby .hud-history,
+body.band-toddler .hud-history,
+body.band-preschool .hud-history,
+body.band-early .hud-history,
+body.band-baby .journey-node .node-btn,
+body.band-toddler .journey-node .node-btn,
+body.band-preschool .journey-node .node-btn,
+body.band-early .journey-node .node-btn {
+  min-height: 64px;
+  min-width: 64px;
+}
+
+@media (max-width: 719px) {
+  .map-buddy { width: 72px; }
+  .map-buddy .choir-buddy { width: 72px; height: 72px; }
+}

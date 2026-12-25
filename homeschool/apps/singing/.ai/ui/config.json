@@ -3,8 +3,8 @@
     "name": "Choir Loft",
     "id": "singing"
   },
-  "vibe": "Choir loft / solfege studio \u2014 navy loft, maple pews, amber lamp, ivory score paper.",
-  "personality": "Warm choir director; clear pitch and rhythm without stage-glitter.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed as a choir loft / solfege studio. Duolingo-level delight with a transparent Northern Cardinal companion, a scenic winding loft map, compact map HUD, centered tactile buttons, and expressive celebrations. Navy loft, maple pews, amber lamp, and ivory score paper never go stiff, muted, or overly serious.",
+  "personality": "Warm playful Northern Cardinal choir buddy perched along the map. Charm, cheer, and delight lead; loft styling follows. Icon-first trail, short titles, calm pitch rail while singing.",
   "tokens": {
     "palette": {
       "navy": "#1a2438",
@@ -16,7 +16,8 @@
     },
     "surfaces": {
       "loft": "var(--navy)",
-      "score": "var(--ivory)"
+      "score": "var(--ivory)",
+      "path": "var(--ivory)"
     },
     "accent": "#e0a03a",
     "typography": {
@@ -24,33 +25,55 @@
       "body": "system-ui, sans-serif"
     },
     "radius": {
-      "inner": 10,
-      "panel": 26
+      "inner": 14,
+      "panel": 16,
+      "node": 999
     },
     "elevation": {
-      "loft": "navy loft with maple rail"
+      "loft": "navy loft with maple rail; chunky amber pressables on a scenic score map"
     },
     "motion": {
       "fast": "150ms",
-      "base": "300ms"
+      "base": "300ms",
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "reduced": "honor prefers-reduced-motion; mascot PNGs stay still"
     },
     "light": {
       "amber": "#e0a03a"
-    }
+    },
+    "priority": "Lovable and enjoyable FIRST, then choir-loft colors and styling"
   },
   "chrome": {
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
-    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts.",
+    "play": "Live pitch rail, rhythm pad, and solfege stay crisp; mascot stays off active singing screens. Journey is a scenic winding map with a compact HUD. Hamburger keeps Journey, history, and settings.",
+    "priority": "Warmth, charm, playful Cardinal, and Duolingo-level delight outrank a stiff or muted loft look. Keep the loft vibe as the dressing, never as a damper."
   },
   "avoid": [
     "kid-friendly or kid-tested claims",
     "grade labels (K, 1st, upper elementary)",
     "duplicate mute or second header in the runner",
     "CDN, analytics, webfonts, or runtime network calls",
+    "Duolingo green or owl IP",
     "purple-on-white generic AI theme",
     "bolted-on modal chrome that fights kit nav",
     "karaoke neon",
-    "emoji-soup music chrome"
+    "emoji-soup music chrome",
+    "mascot or celebration chrome covering live pitch, rhythm, or solfege drills",
+    "text-heavy unit lists instead of the winding scenic trail",
+    "CSS bounce, wobble, float, or idle animation on mascot images",
+    "stiff, muted, or overly serious loft chrome that dampens warmth, charm, or delight",
+    "letting loft styling outrank lovable, enjoyable play"
+  ],
+  "critics": [
+    "era",
+    "anti-ai-slop",
+    "lovability",
+    "motion",
+    "journey-progress",
+    "peak-end",
+    "audio-craft",
+    "progressive-learning"
   ]
 }

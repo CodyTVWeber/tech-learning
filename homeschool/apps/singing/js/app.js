@@ -16,7 +16,13 @@
   const $ = (s, el) => (el || document).querySelector(s);
   const appEl = $("#app");
 
-  function hashScreen() { return (location.hash || "#home").replace("#", "") || "home"; }
+  function hashRaw() { return (location.hash || "#home").replace(/^#/, "") || "home"; }
+  function hashHead() { return hashRaw().split("/")[0] || "home"; }
+  function hashTail() {
+    const raw = hashRaw();
+    const i = raw.indexOf("/");
+    return i >= 0 ? raw.slice(i + 1) : "";
+  }
   let applyingHash = false;
   function go(s) {
     applyingHash = true;
@@ -52,8 +58,21 @@
     const p = load();
     p.birds = p.birds || [];
     p.done = p.done || { pitch: {}, rhythm: {}, solfege: {}, songs: {} };
+    p.done.pitch = p.done.pitch || {};
+    p.done.rhythm = p.done.rhythm || {};
+    p.done.solfege = p.done.solfege || {};
+    p.done.songs = p.done.songs || {};
     p.mic = !!p.mic;
+    p.band = band() || p.band || "";
+    if (window.SingingJourney) {
+      SingingJourney.syncFromLegacy(p);
+      SingingJourney.sanitizeProg(p);
+    }
+    if (window.SingingHistory) SingingHistory.sanitizeProg(p);
     return p;
+  }
+  function journeyOf(p) {
+    return window.SingingJourney ? SingingJourney.read(p || prog()) : { xp: 0, streak: 0, done: {}, introSeen: false, onboarded: false, dailyGoal: 5, skill: "", placed: 0 };
   }
   function setProg(mut) { const p = prog(); mut(p); save(p); }
   function band() {
@@ -81,6 +100,18 @@
   function img(k) {
     return url(SINGING.images[k] || SINGING.images.forest);
   }
+  function mascotWrap(pose, extra) {
+    if (window.SingingMascot && SingingMascot.wrap) return SingingMascot.wrap(pose, extra);
+    return "";
+  }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
 
   // Public-domain engraved G-clef (Wikimedia GClef.svg; ineligible for copyright).
   const G_CLEF_D = "m12.049 3.5296c0.305 3.1263-2.019 5.6563-4.0772 7.7014-0.9349 0.897-0.155 0.148-0.6437 0.594-0.1022-0.479-0.2986-1.731-0.2802-2.11 0.1304-2.6939 2.3198-6.5875 4.2381-8.0236 0.309 0.5767 0.563 0.6231 0.763 1.8382zm0.651 16.142c-1.232-0.906-2.85-1.144-4.3336-0.885-0.1913-1.255-0.3827-2.51-0.574-3.764 2.3506-2.329 4.9066-5.0322 5.0406-8.5394 0.059-2.232-0.276-4.6714-1.678-6.4836-1.7004 0.12823-2.8995 2.156-3.8019 3.4165-1.4889 2.6705-1.1414 5.9169-0.57 8.7965-0.8094 0.952-1.9296 1.743-2.7274 2.734-2.3561 2.308-4.4085 5.43-4.0046 8.878 0.18332 3.334 2.5894 6.434 5.8702 7.227 1.2457 0.315 2.5639 0.346 3.8241 0.099 0.2199 2.25 1.0266 4.629 0.0925 6.813-0.7007 1.598-2.7875 3.004-4.3325 2.192-0.5994-0.316-0.1137-0.051-0.478-0.252 1.0698-0.257 1.9996-1.036 2.26-1.565 0.8378-1.464-0.3998-3.639-2.1554-3.358-2.262 0.046-3.1904 3.14-1.7356 4.685 1.3468 1.52 3.833 1.312 5.4301 0.318 1.8125-1.18 2.0395-3.544 1.8325-5.562-0.07-0.678-0.403-2.67-0.444-3.387 0.697-0.249 0.209-0.059 1.193-0.449 2.66-1.053 4.357-4.259 3.594-7.122-0.318-1.469-1.044-2.914-2.302-3.792zm0.561 5.757c0.214 1.991-1.053 4.321-3.079 4.96-0.136-0.795-0.172-1.011-0.2626-1.475-0.4822-2.46-0.744-4.987-1.116-7.481 1.6246-0.168 3.4576 0.543 4.0226 2.184 0.244 0.577 0.343 1.197 0.435 1.812zm-5.1486 5.196c-2.5441 0.141-4.9995-1.595-5.6343-4.081-0.749-2.153-0.5283-4.63 0.8207-6.504 1.1151-1.702 2.6065-3.105 4.0286-4.543 0.183 1.127 0.366 2.254 0.549 3.382-2.9906 0.782-5.0046 4.725-3.215 7.451 0.5324 0.764 1.9765 2.223 2.7655 1.634-1.102-0.683-2.0033-1.859-1.8095-3.227-0.0821-1.282 1.3699-2.911 2.6513-3.198 0.4384 2.869 0.9413 6.073 1.3797 8.943-0.5054 0.1-1.0211 0.143-1.536 0.143z";
@@ -274,16 +305,170 @@
     </figure>`;
   }
 
-  function celebrate(title, sub) {
-    $("#celebrate-title").textContent = title;
-    $("#celebrate-sub").textContent = sub;
-    $("#celebrate").classList.add("show");
-    ForestSynth.chirp();
-    setTimeout(() => $("#celebrate").classList.remove("show"), reduceMotion() ? 400 : 1400);
+
+  let pitchTarget = null;
+  let pitchTimer = null;
+  let rhythmTimer = null;
+  let rhythmAt = 0;
+  let taps = [];
+  let expectedTaps = [];
+  const heardSong = {};
+  let heardPitch = false;
+  let solTapped = false;
+  let initedBand = null;
+  let onboardStep = 0;
+  let gateHint = "";
+  let gateUnit = null;
+  let testOutUnit = null;
+  let celebrateHold = false;
+  let lastReward = null;
+
+  function pitchesFor(b) { return SINGING.pitches.filter((p) => ok(p, b)); }
+  function rhythmsFor(b) { return SINGING.rhythm.filter((r) => ok(r, b)); }
+
+  function hideCelebrate() {
+    const el = $("#celebrate");
+    if (!el) return;
+    el.classList.remove("show", "celebrate-lesson", "celebrate-unit", "celebrate-retry", "celebrate-gate");
+    el.removeAttribute("data-kind");
+    celebrateHold = false;
+    const actions = $("#celebrate-actions");
+    if (actions) actions.hidden = true;
+    const mascot = $("#celebrate-mascot");
+    if (mascot) { mascot.hidden = true; mascot.innerHTML = ""; }
+    const card = el.querySelector(".card");
+    if (card) card.removeAttribute("id");
   }
+
+  function celebrate(title, sub, opts) {
+    opts = opts || {};
+    const el = $("#celebrate");
+    if (!el) return;
+    hideCelebrate();
+    $("#celebrate-title").textContent = title;
+    $("#celebrate-sub").textContent = sub || "";
+    const mascot = $("#celebrate-mascot");
+    if (opts.pose && mascot) {
+      mascot.hidden = false;
+      mascot.innerHTML = mascotWrap(opts.pose);
+    }
+    if (opts.kind) {
+      el.classList.add("celebrate-" + opts.kind);
+      el.setAttribute("data-kind", opts.kind);
+      el.id = "celebrate";
+    }
+    const actions = $("#celebrate-actions");
+    if (opts.hold && actions) {
+      actions.hidden = false;
+      celebrateHold = true;
+    }
+    el.classList.add("show");
+    if (opts.kind === "lesson") el.id = "celebrate";
+    ForestSynth.chirp();
+    if (!opts.hold) {
+      setTimeout(() => { if (!celebrateHold) hideCelebrate(); }, reduceMotion() ? 400 : 1400);
+    }
+  }
+
+  function showClear(reward, title) {
+    lastReward = reward || {};
+    const unitDone = reward && reward.unitFinished;
+    const el = $("#celebrate");
+    hideCelebrate();
+    el.classList.add("show", unitDone ? "celebrate-unit" : "celebrate-lesson");
+    el.setAttribute("data-kind", unitDone ? "unit" : "lesson");
+    el.setAttribute("id", "celebrate");
+    const card = el.querySelector(".card");
+    if (card) card.id = unitDone ? "celebrate-unit" : "celebrate-lesson";
+    const mascot = $("#celebrate-mascot");
+    if (mascot) {
+      mascot.hidden = false;
+      mascot.innerHTML = mascotWrap(unitDone ? "celebrate" : "cheer");
+    }
+    $("#celebrate-title").textContent = unitDone
+      ? ("Unit complete · " + unitDone.title)
+      : (title || "Lesson clear");
+    const bits = [];
+    if (reward && reward.xpGain) bits.push("+" + reward.xpGain + " XP");
+    if (reward && reward.unlockedUnit) bits.push("Unit " + reward.unlockedUnit.id + " open");
+    $("#celebrate-sub").textContent = bits.join(" · ") || "A voice joined the loft.";
+    const actions = $("#celebrate-actions");
+    if (actions) actions.hidden = false;
+    celebrateHold = true;
+    ForestSynth.chirp();
+  }
+
   function addBird(id) {
     setProg((p) => { if (!p.birds.includes(id)) p.birds.push(id); });
-    celebrate("A voice joined the loft.", "The pews are filling.");
+  }
+
+  function recordRun(entry) {
+    setProg((p) => {
+      if (window.SingingHistory) SingingHistory.record(p, entry);
+    });
+  }
+
+  function finishNode(item, extra) {
+    extra = extra || {};
+    const passed = extra.passed !== false;
+    let reward = { xpGain: 0, first: false, unitFinished: null, unlockedUnit: null, passed: passed };
+    setProg((p) => {
+      p.band = band();
+      if (window.SingingHistory) {
+        SingingHistory.record(p, {
+          id: item && item.id,
+          title: (item && item.title) || extra.title || "",
+          kind: extra.kind || (item && item.open && item.open.act) || "drill",
+          hit: extra.hit,
+          need: extra.need,
+          score: extra.score != null ? extra.score : (passed ? 100 : 40),
+          passed: passed
+        });
+      }
+      if (window.SingingJourney && item) {
+        const applied = SingingJourney.markDone(p, item, {
+          passed: passed,
+          band: band(),
+          testOutUnit: extra.testOutUnit != null ? extra.testOutUnit : testOutUnit
+        });
+        reward = applied.reward || reward;
+      }
+    });
+    if (!passed) {
+      celebrate("Try that call again.", extra.retry || "Cardinal is cheering you on.", { pose: "encourage", kind: "retry" });
+      return reward;
+    }
+    if (item) addBird(item.id);
+    if (testOutUnit != null && reward.placedUnlock) testOutUnit = null;
+    showClear(reward, extra.clearTitle || (item && item.title) || "Lesson clear");
+    return reward;
+  }
+
+  function nodeForPitch(id) {
+    return window.SingingJourney ? SingingJourney.findNode("pitch-" + id, band()) : { id: "pitch-" + id, title: id, unit: 1, open: { act: "pitch", id: id } };
+  }
+  function nodeForRhythm(id) {
+    return window.SingingJourney ? SingingJourney.findNode("rhythm-" + id, band()) : { id: "rhythm-" + id, title: id, unit: 2, open: { act: "rhythm", id: id } };
+  }
+  function nodeForSong(id) {
+    return window.SingingJourney ? SingingJourney.findNode("song-" + id, band()) : { id: "song-" + id, title: id, unit: 4, open: { act: "song", id: id } };
+  }
+  function nodeForSolfege() {
+    return window.SingingJourney ? SingingJourney.findNode("solfege-scale", band()) : { id: "solfege-scale", title: "Climb the scale", unit: 3, open: { act: "solfege", id: "scale" } };
+  }
+  function nodeForIntro() {
+    return window.SingingJourney ? SingingJourney.findNode("loft-start", band()) : { id: "loft-start", title: "Open the loft", unit: 0, open: { act: "intro", id: "loft-start" } };
+  }
+
+  function openItem(item) {
+    if (!item || !item.open) return;
+    const act = item.open.act;
+    const id = item.open.id;
+    if (act === "intro") { go("intro"); return; }
+    if (act === "pitch") { go("pitch/" + id); return; }
+    if (act === "rhythm") { go("rhythm/" + id); return; }
+    if (act === "solfege") { go("solfege"); return; }
+    if (act === "song") { go("song/" + id); return; }
   }
 
   function choirHtml() {
@@ -295,17 +480,25 @@
   }
 
   function screenClass() {
-    const sc = hashScreen();
-    if (sc.startsWith("song/")) return "is-song";
-    if (sc === "pitch") return "is-pitch";
-    if (sc === "rhythm") return "is-rhythm";
-    if (sc === "solfege") return "is-solfege";
-    if (sc === "songs") return "is-songs";
+    const head = hashHead();
+    const j = journeyOf();
+    if (head === "onboard" || ((head === "home" || head === "") && band() && !j.onboarded)) return "is-onboard";
+    if (head.startsWith("song") && hashRaw().startsWith("song/")) return "is-song";
+    if (head === "pitch") return "is-pitch";
+    if (head === "rhythm") return "is-rhythm";
+    if (head === "solfege") return "is-solfege";
+    if (head === "songs") return "is-songs";
+    if (head === "history") return "is-history";
+    if (head === "intro") return "is-intro";
+    if (head === "testout") return "is-testout";
     return "is-home";
   }
 
   function pathButtons(screen, extraClass) {
-    const sc = screen.startsWith("song/") ? "songs" : screen;
+    const sc = screen.startsWith("song/") || screen === "songs" ? "songs"
+      : screen.startsWith("pitch") ? "pitch"
+      : screen.startsWith("rhythm") ? "rhythm"
+      : screen;
     return [
       ["home", "Loft"],
       ["pitch", "Pitch"],
@@ -313,7 +506,7 @@
       ["solfege", "Solfege"],
       ["songs", "Songs"]
     ].map(([id, label]) => {
-      const on = sc === id ? " on" : "";
+      const on = sc === id || (id === "home" && (sc === "home" || sc === "history" || sc === "intro" || sc === "onboard" || sc === "testout")) ? " on" : "";
       return `<button type="button" class="${extraClass || ""}${on}" data-go="${id}">${label}</button>`;
     }).join("");
   }
@@ -343,8 +536,7 @@
   function shell(inner) {
     const b = band();
     const label = SINGING.bands.find((x) => x.id === b).label;
-    const screen = hashScreen();
-    const showHero = screen === "home";
+    const screen = hashRaw();
     return `<header class="mast">
       <div class="mast-copy">
         <p class="kicker">Solfege studio</p>
@@ -364,11 +556,11 @@
       <div data-hs-pwa-slot class="hs-pwa-slot"></div>
       <p class="tiny menu-kicker">Paths</p>
       ${pathButtons(screen, "menu-link touchy")}
+      <button type="button" class="menu-link touchy" data-go="history">History</button>
       <p class="tiny menu-kicker">Studio hour</p>
       <button type="button" class="btn primary wide touchy" data-act="reband">Change pew · ${label}</button>
       <p class="tiny">Mic stays on this device. Public-domain hymns only.</p>
     </nav>
-    ${showHero ? loftHero("Voices join the loft as skills grow") : ""}
     <main id="main">${inner}</main>
     <nav class="dock" aria-label="Loft paths">
       ${pathButtons(screen, "")}
@@ -404,33 +596,285 @@
     </div>`;
   }
 
+  function trophyIcon() {
+    return `<svg class="hud-trophy" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 6 h12 v6 a6 6 0 0 1 -12 0 z" fill="#e0a03a"/><path d="M8 8 h-3 a4 4 0 0 0 4 6" fill="none" stroke="#c48a4a" stroke-width="2"/><path d="M24 8 h3 a4 4 0 0 1 -4 6" fill="none" stroke="#c48a4a" stroke-width="2"/><rect x="14" y="18" width="4" height="5" fill="#8a5a2e"/><rect x="10" y="23" width="12" height="3" rx="1" fill="#6e4220"/></svg>`;
+  }
+
+  function windSvg(count) {
+    const n = Math.max(1, Number(count) || 1);
+    const h = 28 + n * 108;
+    const pts = [[150, 10]];
+    for (let i = 0; i < n; i++) {
+      const side = i % 3;
+      const x = side === 0 ? 72 : (side === 2 ? 228 : 150);
+      const y = 46 + i * 108;
+      pts.push([x, y]);
+    }
+    pts.push([150, h - 8]);
+    let d = "M " + pts[0][0] + " " + pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1];
+      const cur = pts[i];
+      const cy = (prev[1] + cur[1]) / 2;
+      d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
+    }
+    return `<svg class="unit-wind" viewBox="0 0 300 ${h}" preserveAspectRatio="none" aria-hidden="true">
+      <path class="trail-bed" d="${d}"/>
+      <path class="trail-road" d="${d}"/>
+      <path class="trail-dash" d="${d}"/>
+    </svg>`;
+  }
+
+  function sceneryHtml(unit) {
+    const landmark = (unit && unit.landmark) === "flag" ? "flag" : "sign";
+    return `<div class="map-scenery" aria-hidden="true">
+      <span class="hill hill-a"></span>
+      <span class="hill hill-b"></span>
+      <span class="map-${landmark}"></span>
+    </div>`;
+  }
+
+  function nodeState(item, journey, recId) {
+    const locked = window.SingingJourney && SingingJourney.isLocked(item, band(), journey);
+    const done = !!(journey.done && journey.done[item.id]);
+    if (locked) return "locked";
+    if (done) return "done";
+    if (item.id === recId) return "active";
+    return "open";
+  }
+
   function home() {
     const p = prog();
+    const journey = journeyOf(p);
+    const b = band();
+    const rec = window.SingingJourney ? SingingJourney.nextRecommended(journey, b) : null;
+    const recId = rec && rec.item ? rec.item.id : "";
+    const units = window.SingingJourney ? SingingJourney.unitsForBand(b) : [];
+    const pathProg = window.SingingJourney ? SingingJourney.pathProgress(journey, b) : { done: 0, total: 0, pct: 0 };
+    const perch = journey.introSeen ? "sit" : "wave";
+    const meterLabel = pathProg.endowed
+      ? ("Head start · " + pathProg.done + " of " + pathProg.total)
+      : (pathProg.done + " of " + pathProg.total);
+    let path = "";
+    units.forEach((unit, ui) => {
+      const unlocked = !window.SingingJourney || SingingJourney.unitUnlocked(journey, unit.id, b);
+      const tally = window.SingingJourney ? SingingJourney.unitTally(journey, unit.id, b) : { total: 0, done: 0 };
+      const items = window.SingingJourney ? SingingJourney.itemsForUnit(unit.id, b) : [];
+      if (ui > 0) {
+        path += `<svg class="map-link" viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true">
+          <path class="trail-bed" d="M 150 0 C 176 12, 124 24, 150 36"/>
+          <path class="trail-road" d="M 150 0 C 176 12, 124 24, 150 36"/>
+          <path class="trail-dash" d="M 150 0 C 176 12, 124 24, 150 36"/>
+        </svg>`;
+      }
+      const activeUnit = rec && rec.unit && rec.unit.id != null ? rec.unit.id : 0;
+      const isPerch = unit.id === activeUnit;
+      const isCheckpoint = !isPerch && (unit.id % 2 === 1 || (tally.done === tally.total && tally.total));
+      path += `<section class="map-zone journey-unit unit-tone-${unit.id % 4}${unlocked ? "" : " is-locked"}" data-unit="${unit.id}">`;
+      path += sceneryHtml(unit);
+      path += `<header class="unit-banner unit-tone-${unit.id % 4}">
+        <span class="unit-post" aria-hidden="true"></span>
+        <span class="unit-num">${unit.id}</span>
+        <strong>Unit ${unit.id} · ${esc(unit.title)}</strong>
+        <span class="unit-tally">${tally.done}/${tally.total}</span>
+      </header>`;
+      path += windSvg(items.length);
+      if (isPerch) {
+        path += `<div class="map-buddy is-perch" id="map-buddy">${mascotWrap(perch)}</div>`;
+      } else if (isCheckpoint) {
+        path += `<div class="map-buddy is-checkpoint">${mascotWrap(unlocked ? "sit" : "encourage")}</div>`;
+      }
+      path += `<ol class="unit-nodes">`;
+      items.forEach((item, idx) => {
+        const state = nodeState(item, journey, recId);
+        const side = ["is-left", "is-mid", "is-right"][idx % 3];
+        path += `<li class="journey-node ${side} is-${state}" data-state="${state}" data-id="${esc(item.id)}" data-unit="${unit.id}">
+          <button type="button" class="node-btn touchy" data-act="${state === "locked" ? "lesson-gate" : "open-node"}" data-id="${esc(item.id)}" data-unit="${unit.id}" aria-label="${esc(item.title)}${state === "locked" ? ". Locked" : ""}">
+            ${state === "active" ? '<span class="start-pill">START</span>' : ""}
+            <span class="node-badge" aria-hidden="true">${state === "locked" ? "–" : (state === "done" ? "✓" : "♪")}</span>
+            <span class="node-title">${esc(item.title)}</span>
+          </button>
+        </li>`;
+      });
+      path += `</ol></section>`;
+    });
     appEl.innerHTML = wrap(`
-      <section class="panel">
-        <p class="kicker">The loft</p>
-        <h2>Open the score. Lift the tone.</h2>
-        <p class="lead">Match a pitch, keep a beat, climb Do–Re–Mi, and sing public-domain hymns. Original studio songs teach the skills. Nothing is uploaded. The mic stays on this device, and only if you allow it.</p>
-        ${choirHtml()}
-        <div class="grid grove" style="margin-top:12px">
-          <button class="tile touchy" type="button" data-go="pitch"><span class="ico">Pitch rail</span><strong>Pitch matching</strong></button>
-          <button class="tile touchy" type="button" data-go="rhythm"><span class="ico">Pulse</span><strong>Rhythm</strong></button>
-          <button class="tile touchy" type="button" data-go="solfege"><span class="ico">Scale</span><strong>Solfege</strong></button>
-          <button class="tile touchy" type="button" data-go="songs"><span class="ico">Shelf</span><strong>Hymns &amp; songs</strong></button>
+      <section class="journey-map" id="journey">
+        <div class="map-hud" id="map-hud">
+          <span class="hud-streak" id="hud-streak" aria-label="Day streak ${journey.streak || 0}">Streak ${journey.streak || 0}</span>
+          <span class="hud-xp" id="hud-xp">XP ${journey.xp || 0}</span>
+          <div class="hud-meter" id="hud-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${pathProg.total || 0}" aria-valuenow="${pathProg.done || 0}" aria-label="Journey progress">
+            <span class="hud-meter-fill" style="--fill-scale:${(Number(pathProg.pct) || 0) / 100}"></span>
+            <span class="hud-meter-label">${esc(meterLabel)}</span>
+          </div>
+          <button type="button" class="hud-history touchy" id="journey-history" data-go="history" aria-label="History">${trophyIcon()}</button>
         </div>
+        <div class="map-stage">
+          ${gateHint ? `<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">
+            ${mascotWrap("encourage")}
+            <p class="gate-hint" id="gate-hint" role="status">${esc(gateHint)}</p>
+            ${gateUnit != null ? `<button type="button" class="btn amber touchy testout-btn" data-act="unit-testout" data-unit="${gateUnit}">Test out</button>` : ""}
+          </div>` : ""}
+          <div class="journey-path" id="journey-path">${path}</div>
+        </div>
+        <details class="loft-extra">
+          <summary class="touchy">Studio notes</summary>
+          <div class="extra-body">
+            <p class="tiny">Mic is ${p.mic && PitchMic.allowed ? "on (local only)" : "off"}. Public-domain hymns plus original learning songs. Daily goal ${journey.dailyGoal || 5} min.</p>
+            ${choirHtml()}
+          </div>
+        </details>
       </section>
-      <details class="loft-extra">
-        <summary class="touchy">Studio notes</summary>
-        <div class="extra-body">
-          <p class="tiny">Mic is ${p.mic && PitchMic.allowed ? "on (local only)" : "off"}. Public-domain hymns plus original learning songs. No class-copyrighted lyrics.</p>
-        </div>
-      </details>
     `);
   }
 
-  let pitchTarget = null;
-  let pitchTimer = null;
-  function pitchesFor(b) { return SINGING.pitches.filter((p) => ok(p, b)); }
+  function onboardScreen() {
+    const step = onboardStep;
+    let inner = `<section class="panel onboard-stage" id="onboard">
+      <button type="button" class="onboard-skip touchy" id="onboard-skip" data-act="onboard-skip">Skip</button>`;
+    if (step <= 0) {
+      inner += `${mascotWrap("wave", "mascot-hero")}
+        <p class="onboard-kicker">Hi from Cardinal</p>
+        <h2>Welcome to the loft</h2>
+        <p class="lead">A short path of pitch, beat, solfege, and hymns. Skip anytime.</p>
+        <button type="button" class="btn primary touchy" id="onboard-next" data-act="onboard-next">Continue</button>`;
+    } else if (step === 1) {
+      inner += `${mascotWrap("wave")}
+        <p class="onboard-kicker">Daily goal</p>
+        <h2>How long today?</h2>
+        <div class="goal-row" role="group" aria-label="Daily goal">
+          ${[3, 5, 10].map((mins) => `<button type="button" class="goal-card touchy" data-act="onboard-goal" data-goal="${mins}"><strong>${mins}</strong><small>min</small></button>`).join("")}
+        </div>`;
+    } else {
+      inner += `${mascotWrap("wave")}
+        <p class="onboard-kicker">Skill</p>
+        <h2>Have you sung before?</h2>
+        <div class="skill-row" role="group" aria-label="Skill">
+          <button type="button" class="skill-card touchy" id="skill-new" data-act="onboard-skill" data-skill="new"><strong>Brand new</strong></button>
+          <button type="button" class="skill-card touchy" id="skill-sung" data-act="onboard-skill" data-skill="sung"><strong>I've sung before</strong></button>
+        </div>`;
+    }
+    inner += `</section>`;
+    appEl.innerHTML = wrap(inner);
+  }
+
+  function skipOnboard() {
+    setProg((p) => {
+      const j = journeyOf(p);
+      j.onboarded = true;
+      if (window.SingingJourney) SingingJourney.writeInto(p, j);
+    });
+    onboardStep = 0;
+    go("home");
+  }
+
+  function finishOnboard(skill) {
+    skill = skill === "sung" ? "sung" : "new";
+    setProg((p) => {
+      const j = journeyOf(p);
+      j.onboarded = true;
+      j.skill = skill;
+      if (skill === "sung") j.introSeen = true;
+      if (window.SingingJourney) SingingJourney.writeInto(p, j);
+    });
+    onboardStep = 0;
+    if (skill === "sung") {
+      startTestOut(1);
+      return;
+    }
+    go("home");
+  }
+
+  function startTestOut(unit) {
+    unit = Number(unit);
+    if (!isFinite(unit) || unit < 1) { go("home"); return; }
+    const b = band();
+    if (window.SingingJourney && !SingingJourney.unitHasContent(unit, b)) {
+      gateHint = "No songs in this band for Unit " + unit;
+      gateUnit = unit;
+      go("home");
+      return;
+    }
+    testOutUnit = unit;
+    go("testout");
+  }
+
+  function testOutScreen() {
+    const unit = testOutUnit != null ? testOutUnit : 1;
+    const challenge = window.SingingJourney ? SingingJourney.testOutChallenge(unit, band()) : null;
+    const meta = window.SingingJourney ? SingingJourney.unitMeta(unit) : { title: "Pitch rail" };
+    appEl.innerHTML = wrap(`
+      <section class="panel testout-stage" id="testout">
+        <div class="testout-mascots">
+          ${mascotWrap("wave")}
+          ${mascotWrap("encourage")}
+        </div>
+        <p class="kicker">Test out</p>
+        <h2>Unit ${unit} · ${esc(meta && meta.title)}</h2>
+        <p class="lead">Show this stop once. A clear pass opens the trail ahead.</p>
+        <button type="button" class="btn primary touchy" data-act="testout-start" data-unit="${unit}">Start the challenge</button>
+        <button type="button" class="btn touchy" data-go="home">Back to the map</button>
+      </section>
+    `);
+    if (!challenge) {
+      const lead = $(".testout-stage .lead");
+      if (lead) lead.textContent = "No challenge is ready for this unit.";
+    }
+  }
+
+  function introScreen() {
+    appEl.innerHTML = wrap(`
+      <section class="panel intro-stage" id="intro">
+        ${mascotWrap("wave", "mascot-hero")}
+        <p class="kicker">Loft start</p>
+        <h2>Open the score</h2>
+        <p class="lead">Cardinal will perch on the map. Match a call, keep a beat, then climb the hymns.</p>
+        <button type="button" class="btn primary touchy" data-act="intro-done">Open the loft</button>
+      </section>
+    `);
+  }
+
+  function historyScreen() {
+    const p = prog();
+    const hist = window.SingingHistory ? SingingHistory.read(p) : { recent: [], best: {} };
+    const focus = window.SingingHistory ? SingingHistory.focus(hist) : null;
+    const pose = focus && focus.count ? "encourage" : "sit";
+    let rows = "";
+    (hist.recent || []).slice(0, 20).forEach((run) => {
+      rows += `<li class="hist-row${run.passed ? "" : " is-low"}">
+        <strong>${esc(run.title)}</strong>
+        <span class="tiny">${esc(run.day)} · ${esc(run.score)}%${run.passed ? "" : " · needs another look"}</span>
+      </li>`;
+    });
+    appEl.innerHTML = wrap(`
+      <section class="panel history-stage" id="history">
+        ${mascotWrap(pose)}
+        <p class="kicker">Past results</p>
+        <h2>History</h2>
+        ${focus && focus.run ? `<div class="hist-focus" id="hist-focus">
+          <p class="tiny">${esc(focus.reason)}</p>
+          <p>${esc(focus.run.title)} · ${esc(focus.run.score)}%</p>
+        </div>` : `<p class="lead" id="hist-empty">Finish a stop to start a history.</p>`}
+        ${rows ? `<ol class="hist-list" id="hist-list">${rows}</ol>` : ""}
+        <button type="button" class="btn primary touchy" data-go="home">Back to the map</button>
+      </section>
+    `);
+  }
+
+  function applyHashTargets() {
+    const head = hashHead();
+    const tail = hashTail();
+    const b = band();
+    if (head === "pitch" && tail) {
+      const found = SINGING.pitches.find((x) => x.id === tail);
+      if (found && ok(found, b)) pitchTarget = found;
+    }
+    if (head === "rhythm" && tail) {
+      const list = rhythmsFor(b);
+      const i = list.findIndex((r) => r.id === tail);
+      if (i >= 0) rhythmAt = i;
+    }
+  }
 
   function pitchScreen() {
     const b = band();
@@ -529,10 +973,9 @@
     if (PitchMic.allowed) loop();
   }
 
-  let rhythmTimer = null;
   function rhythmScreen() {
     const b = band();
-    const list = SINGING.rhythm.filter((r) => ok(r, b));
+    const list = rhythmsFor(b);
     const r = list[Math.min(rhythmAt, list.length - 1)];
     appEl.innerHTML = wrap(`
       <section class="panel stage">
@@ -552,13 +995,6 @@
     `);
     drawRhythm(r);
   }
-  let rhythmAt = 0;
-  let taps = [];
-  let expectedTaps = [];
-  const heardSong = {};
-  let heardPitch = false;
-  let solTapped = false;
-  let initedBand = null;
   function drawRhythm(r) {
     const el = $("#rhythm-vis");
     if (!el) return;
@@ -570,7 +1006,7 @@
   }
   function playRhythm() {
     const b = band();
-    const list = SINGING.rhythm.filter((r) => ok(r, b));
+    const list = rhythmsFor(b);
     const r = list[Math.min(rhythmAt, list.length - 1)];
     const bpm = b === "baby" || b === "toddler" ? 70 : 90;
     const beat = 60 / bpm;
@@ -619,7 +1055,7 @@
         <p class="tiny" id="sol-hint">Hand sign waits beside the pew.</p>
         <div class="grid" style="margin-top:10px">
           <button class="btn sky touchy" type="button" data-act="scaleup">Climb up</button>
-          <button class="btn touchy" type="button" data-act="scaledown">Climb down</button>
+          <button type="button" class="btn touchy" data-act="scaledown">Climb down</button>
           <button class="btn primary wide touchy" type="button" data-act="solfege-done">The loft learned this</button>
         </div>
       </section>
@@ -685,35 +1121,63 @@
     `);
   }
 
+  function needsOnboard() {
+    const j = journeyOf();
+    const head = hashHead();
+    if (j.onboarded) return false;
+    if (head === "onboard") return true;
+    if (head === "home" || head === "") return true;
+    return false;
+  }
+
   function render() {
     window.scrollTo(0, 0);
+    hideCelebrate();
     const b = band();
-    if (!b) { picker(); return; }
+    if (!b) { picker(); window.__singingReady = true; return; }
     if (initedBand !== b) {
       pitchTarget = defaultPitch(b);
       rhythmAt = defaultRhythmIndex(b);
       initedBand = b;
     }
     document.body.className = "band-" + b;
-    const sc = hashScreen();
-    if (sc.startsWith("song/")) return songView(sc.slice(5));
-    if (sc === "pitch") return pitchScreen();
-    if (sc === "rhythm") return rhythmScreen();
-    if (sc === "solfege") return solfegeScreen();
-    if (sc === "songs") return songsScreen();
-    home();
+    applyHashTargets();
+    const raw = hashRaw();
+    const head = hashHead();
+    if (needsOnboard()) {
+      onboardScreen();
+      window.__singingReady = true;
+      return;
+    }
+    if (raw.startsWith("song/")) songView(raw.slice(5));
+    else if (head === "pitch") pitchScreen();
+    else if (head === "rhythm") rhythmScreen();
+    else if (head === "solfege") solfegeScreen();
+    else if (head === "songs") songsScreen();
+    else if (head === "history") historyScreen();
+    else if (head === "intro") introScreen();
+    else if (head === "testout") testOutScreen();
+    else if (head === "onboard") onboardScreen();
+    else home();
+    window.__singingReady = true;
   }
 
   document.body.addEventListener("click", async (e) => {
     if (window.ForestSynth && ForestSynth.unlock) ForestSynth.unlock();
-    const t = e.target.closest("[data-band],[data-go],[data-act],[data-pitch],[data-guess],[data-match],[data-sol],[data-song],[data-songdone],[data-speak],[data-songid]");
+    const t = e.target.closest("[data-band],[data-go],[data-act],[data-pitch],[data-guess],[data-match],[data-sol],[data-song],[data-songdone],[data-speak],[data-songid],[data-goal],[data-skill],[data-id]");
     if (!t) {
       if (e.target.closest("#pad")) taps.push(performance.now());
       return;
     }
-    if (t.dataset.band) { setBand(t.dataset.band); go("home"); return; }
+    if (t.dataset.band) {
+      setBand(t.dataset.band);
+      const j = journeyOf();
+      go(j.onboarded ? "home" : "onboard");
+      return;
+    }
     if (t.dataset.go) {
       document.body.classList.remove("menu-open");
+      gateHint = "";
       go(t.dataset.go);
       return;
     }
@@ -731,6 +1195,50 @@
       url.searchParams.delete("band");
       history.replaceState({}, "", url);
       picker();
+      return;
+    }
+    if (t.dataset.act === "onboard-next") { onboardStep = 1; onboardScreen(); return; }
+    if (t.dataset.act === "onboard-skip") { skipOnboard(); return; }
+    if (t.dataset.act === "onboard-goal") {
+      setProg((p) => {
+        const j = journeyOf(p);
+        j.dailyGoal = Number(t.dataset.goal) || 5;
+        if (window.SingingJourney) SingingJourney.writeInto(p, j);
+      });
+      onboardStep = 2;
+      onboardScreen();
+      return;
+    }
+    if (t.dataset.act === "onboard-skill") { finishOnboard(t.dataset.skill); return; }
+    if (t.dataset.act === "celebrate-continue" || t.dataset.act === "celebrate-pause") {
+      hideCelebrate();
+      go("home");
+      return;
+    }
+    if (t.dataset.act === "open-node") {
+      const item = window.SingingJourney ? SingingJourney.findNode(t.dataset.id, band()) : null;
+      gateHint = "";
+      openItem(item);
+      return;
+    }
+    if (t.dataset.act === "lesson-gate") {
+      const unit = Number(t.dataset.unit);
+      gateUnit = unit;
+      gateHint = window.SingingJourney ? SingingJourney.gateHint(unit) : "Finish the earlier trail first";
+      home();
+      return;
+    }
+    if (t.dataset.act === "unit-testout") { startTestOut(t.dataset.unit); return; }
+    if (t.dataset.act === "testout-start") {
+      const unit = Number(t.dataset.unit || testOutUnit || 1);
+      testOutUnit = unit;
+      const challenge = window.SingingJourney ? SingingJourney.testOutChallenge(unit, band()) : null;
+      if (challenge) openItem(challenge);
+      else go("home");
+      return;
+    }
+    if (t.dataset.act === "intro-done") {
+      finishNode(nodeForIntro(), { kind: "intro", clearTitle: "Loft open" });
       return;
     }
     if (t.dataset.act === "tap") {
@@ -753,7 +1261,7 @@
         }
       } catch (err) {
         const young = band() === "baby" || band() === "toddler";
-        celebrate("Mic stayed off.", young ? "You can still tap the matching bird." : "You can still tap High, Same, or Low.");
+        celebrate("Mic stayed off.", young ? "You can still tap the matching bird." : "You can still tap High, Same, or Low.", { pose: "encourage", kind: "retry" });
       }
       pitchScreen();
       return;
@@ -769,38 +1277,41 @@
       ForestSynth.playNote(midi, 0.5);
       if (!heardPitch && !(prog().mic && PitchMic.allowed)) {
         const young = band() === "baby" || band() === "toddler";
-        celebrate("Hear the pitch first.", young ? "Echo the call, then tap the matching bird." : "Echo the call, then tap High, Same, or Low.");
+        celebrate("Hear the pitch first.", young ? "Echo the call, then tap the matching bird." : "Echo the call, then tap High, Same, or Low.", { pose: "encourage", kind: "retry" });
         return;
       }
       if (midi === Number(t.dataset.right)) {
         t.classList.add("right");
         setProg((p) => { p.done.pitch[pitchTarget.id] = true; });
-        addBird("pitch-" + pitchTarget.id);
+        finishNode(nodeForPitch(pitchTarget.id), { kind: "pitch", hit: 1, need: 1, score: 100, clearTitle: "Pitch matched" });
       } else {
         t.classList.add("wrong");
         ForestSynth.miss();
+        finishNode(nodeForPitch(pitchTarget.id), { passed: false, kind: "pitch", hit: 0, need: 1, score: 30, retry: "Hear the call, then match again." });
       }
       return;
     }
     if (t.dataset.act === "playrhythm") { playRhythm(); return; }
     if (t.dataset.act === "checkrhythm") {
+      const list = rhythmsFor(band());
+      const r = list[Math.min(rhythmAt, list.length - 1)];
       if (!scoreRhythm()) {
         ForestSynth.miss();
-        celebrate("Keep the click’s beat.", "Hear the pattern, then tap with it.");
+        finishNode(nodeForRhythm(r.id), { passed: false, kind: "rhythm", hit: 0, need: expectedTaps.length || 1, score: 35, retry: "Hear the pattern, then tap with it." });
         return;
       }
-      setProg((p) => { p.done.rhythm[String(rhythmAt)] = true; });
-      addBird("rhythm-" + rhythmAt);
+      setProg((p) => { p.done.rhythm[String(rhythmAt)] = true; p.done.rhythm[r.id] = true; });
+      finishNode(nodeForRhythm(r.id), { kind: "rhythm", hit: expectedTaps.length, need: expectedTaps.length, score: 100, clearTitle: "Beat kept" });
       return;
     }
     if (t.dataset.act === "nextr") {
-      const list = SINGING.rhythm.filter((r) => ok(r, band()));
+      const list = rhythmsFor(band());
       rhythmAt = (rhythmAt + 1) % list.length;
       rhythmScreen();
       return;
     }
     if (t.dataset.act === "prevr") {
-      const list = SINGING.rhythm.filter((r) => ok(r, band()));
+      const list = rhythmsFor(band());
       rhythmAt = (rhythmAt - 1 + list.length) % list.length;
       rhythmScreen();
       return;
@@ -829,11 +1340,11 @@
     }
     if (t.dataset.act === "solfege-done") {
       if (!solTapped) {
-        celebrate("Climb a scale first.", "Tap a syllable or climb the scale, then a voice may join.");
+        celebrate("Climb a scale first.", "Tap a syllable or climb the scale, then a voice may join.", { pose: "encourage", kind: "retry" });
         return;
       }
       setProg((p) => { p.done.solfege.scale = true; });
-      addBird("solfege");
+      finishNode(nodeForSolfege(), { kind: "solfege", hit: 1, need: 1, score: 100, clearTitle: "Scale climbed" });
       return;
     }
     if (t.dataset.song) { go("song/" + t.dataset.song); return; }
@@ -851,11 +1362,11 @@
     }
     if (t.dataset.songdone) {
       if (!heardSong[t.dataset.songdone]) {
-        celebrate("Hear it first.", "Play the melody, echo the call, then a voice may join.");
+        celebrate("Hear it first.", "Play the melody, echo the call, then a voice may join.", { pose: "encourage", kind: "retry" });
         return;
       }
       setProg((p) => { p.done.songs[t.dataset.songdone] = true; });
-      addBird(t.dataset.songdone);
+      finishNode(nodeForSong(t.dataset.songdone), { kind: "song", hit: 1, need: 1, score: 100, clearTitle: "Song echoed" });
       return;
     }
     if (t.dataset.speak) {
