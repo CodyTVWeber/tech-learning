@@ -24,7 +24,7 @@ Winding scenic trail persisted in `journey`. First visit runs skippable onboardi
 - **Unit 8:** Lookout and topic trails
 - **Unit 9:** Journal
 
-Empty units for a band are skipped. Completing every stop in a unit unlocks the next. `journey.placed` records test-out unlocks. Otter poses (`sit`, `wave`, `cheer`, `celebrate`, `encourage`) are transparent PNGs in `assets/mascot/`, wired by `js/mascot.js` (`ScienceMascot`). Mascot images stay still; pose changes with state only. Otter stays off active practice screens.
+Empty units for a band are skipped. Completing every stop in a unit unlocks the next. `journey.placed` records test-out unlocks. Otter poses (`sit`, `wave`, `cheer`, `celebrate`, `encourage`) are transparent PNGs in `assets/mascot/`, wired by `js/mascot.js` (`ScienceMascot`). Otter is the main field guide. Units and topic nodes may set an optional `guest` id; art lives under `assets/mascot/guests/` (`bombardier-beetle`, `firefly`, `cuttlefish`, `pistol-shrimp`, `electric-eel`). Missing guest PNGs fall back to the Otter pose via `ScienceMascot.fallback`. Guest and Otter images stay still (no CSS bounce, wobble, or float); pose or guest changes with state only. Otter stays off active practice screens.
 
 ## Runner
 
@@ -40,7 +40,7 @@ The colophon keeps **Untested, awaiting parent test.** Science hides its own top
 
 ## Precache
 
-`assets.json` lists every runtime file, including `js/mascot.js`, `js/journey.js`, `js/history.js`, and the five Otter PNGs. Standalone cache name is `hs-science-v7`. `images.json` lists slots (`file`, `width`, `height`, `alt`, `themeNotes`, `slot`). Original SVG plates ship now; `images/ui/placeholder.svg` is reserved for a later photograph wave. Do not list this file (`INTEGRATION.md`) in `assets.json`.
+`assets.json` lists every runtime file, including `js/mascot.js`, `js/journey.js`, `js/history.js`, the five Otter PNGs, and the five guest PNGs under `assets/mascot/guests/`. Standalone cache name is `hs-science-v8`. Guest files may start as transparent placeholders until final art lands; replace the PNGs in place. If a guest file is missing, the service worker skips the failed precache fetch and `ScienceMascot.fallback` swaps that slot to Otter. `images.json` lists slots (`file`, `width`, `height`, `alt`, `themeNotes`, `slot`). Original SVG plates ship now; `images/ui/placeholder.svg` is reserved for a later photograph wave. Do not list this file (`INTEGRATION.md`) in `assets.json`.
 
 ## Sounds
 

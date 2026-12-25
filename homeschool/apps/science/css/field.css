@@ -1253,7 +1253,9 @@ body.is-journey .app {
   margin: var(--space-2) 0;
 }
 
-.science-buddy {
+.science-buddy,
+.science-buddy.science-guest,
+.science-guest {
   flex: none;
   display: block;
   width: 132px;
@@ -1261,6 +1263,7 @@ body.is-journey .app {
   object-fit: contain;
   object-position: center bottom;
   background: transparent;
+  /* Still PNGs only — never bounce, wobble, or float. */
   animation: none !important;
   transform: none !important;
 }
@@ -1451,6 +1454,24 @@ body.is-journey .app {
 
 .unit-tally { margin-left: auto; font-weight: 800; }
 
+.unit-guest {
+  flex: none;
+  width: 52px;
+  margin-left: var(--space-1);
+  pointer-events: none;
+}
+.unit-guest .mascot-wrap {
+  width: auto;
+  margin: 0;
+}
+.unit-guest .science-buddy,
+.unit-guest .mascot-guest {
+  width: 52px;
+  height: 58px;
+  animation: none !important;
+  transform: none !important;
+}
+
 .unit-nodes {
   list-style: none;
   margin: 0;
@@ -1510,6 +1531,7 @@ body.is-journey .app {
 .path-perch.is-mid { right: 8%; }
 .path-perch .mascot-wrap { width: auto; margin: 0; }
 .path-perch .science-buddy,
+.path-perch .science-buddy.science-guest,
 .path-perch .mascot-perch {
   width: 64px;
   height: 72px;

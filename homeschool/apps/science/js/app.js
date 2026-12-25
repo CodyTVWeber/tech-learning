@@ -121,9 +121,14 @@
     window.scrollTo(0, 0);
   }
 
-  function mascotHtml(pose, extra) {
-    if (Mascot && Mascot.wrap) return Mascot.wrap(pose, extra);
+  function mascotHtml(pose, extra, opts) {
+    if (Mascot && Mascot.wrap) return Mascot.wrap(pose, extra, opts);
     return "";
+  }
+
+  function guestOpts(guest) {
+    if (!guest) return undefined;
+    return { guest: guest };
   }
 
   function journeyOf() {
@@ -430,11 +435,17 @@
       const unlocked = Journey.unitUnlocked(journey, unit.id, state.band);
       const tally = Journey.unitTally(journey, unit.id, state.band);
       const items = Journey.itemsForUnit(unit.id, state.band);
-      html += '<section class="journey-unit' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '">';
+      const unitGuest = (Journey.guestForUnit && Journey.guestForUnit(unit.id)) || unit.guest || "";
+      html += '<section class="journey-unit' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '"' +
+        (unitGuest ? ' data-guest="' + unitGuest + '"' : "") + ">";
       html += '<header class="unit-banner unit-tone-' + (unit.id % 4) + ' map-zone">';
       html += '<span class="unit-num">' + unit.id + "</span>";
       html += "<strong>Unit " + unit.id + " · " + unit.title + "</strong>";
       html += '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>";
+      if (unitGuest) {
+        html += '<div class="unit-guest" aria-hidden="true">' +
+          mascotHtml("sit", "mascot-guest", guestOpts(unitGuest)) + "</div>";
+      }
       html += "</header>";
       html += windSvg(items.length);
       html += '<ol class="unit-nodes">';
@@ -446,12 +457,14 @@
         const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
         const perch = idx === 1 || (items.length >= 3 && idx === items.length - 1);
         const perchPose = done ? "cheer" : (unlocked ? "sit" : "encourage");
+        const nodeGuest = (Journey.guestForItem && Journey.guestForItem(item)) || item.guest || unitGuest || "";
         html += '<li class="journey-node ' + side + " is-" + stateName + '" data-state="' + stateName +
-          '" data-id="' + item.id + '" data-unit="' + unit.id + '">';
+          '" data-id="' + item.id + '" data-unit="' + unit.id + '"' +
+          (nodeGuest ? ' data-guest="' + nodeGuest + '"' : "") + ">";
         html += '<span class="landmark landmark-' + (unit.landmark || "flag") + '" aria-hidden="true"></span>';
         if (perch) {
           html += '<div class="path-perch ' + side + '" aria-hidden="true">' +
-            mascotHtml(perchPose, "mascot-perch") + "</div>";
+            mascotHtml(perchPose, "mascot-perch", guestOpts(nodeGuest)) + "</div>";
         }
         html += '<button type="button" class="node-btn" data-act="' + (locked ? "lesson-gate" : "journey-open") +
           '" data-id="' + item.id + '" data-unit="' + unit.id + '" aria-label="' + item.title +

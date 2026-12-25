@@ -1,17 +1,18 @@
 (function (global) {
   "use strict";
 
+  /* guest: optional ScienceMascot guest id under assets/mascot/guests/ (Otter if missing). */
   var UNITS = [
-    { id: 0, title: "Trail start", blurb: "Meet Otter · first steps on the path", landmark: "sign" },
-    { id: 1, title: "Habitats", blurb: "Walk a place · stamp a find", landmark: "flag" },
-    { id: 2, title: "Tin and lens", blurb: "Collect plates · look closer", landmark: "sign" },
-    { id: 3, title: "Lab tent", blurb: "Safe home experiments", landmark: "flag" },
-    { id: 4, title: "Body station", blurb: "Senses and inner workings", landmark: "sign" },
-    { id: 5, title: "Machines", blurb: "Levers, ramps, and wheels", landmark: "flag" },
-    { id: 6, title: "Weather hill", blurb: "Sky notes and the water cycle", landmark: "sign" },
-    { id: 7, title: "Sort table", blurb: "Kinds, parts, and pairs", landmark: "flag" },
-    { id: 8, title: "Lookout", blurb: "Creation notes and topic trails", landmark: "sign" },
-    { id: 9, title: "Journal", blurb: "Write what you saw", landmark: "flag" }
+    { id: 0, title: "Trail start", blurb: "Meet Otter · first steps on the path", landmark: "sign", guest: "" },
+    { id: 1, title: "Habitats", blurb: "Walk a place · stamp a find", landmark: "flag", guest: "cuttlefish" },
+    { id: 2, title: "Tin and lens", blurb: "Collect plates · look closer", landmark: "sign", guest: "cuttlefish" },
+    { id: 3, title: "Lab tent", blurb: "Safe home experiments", landmark: "flag", guest: "bombardier-beetle" },
+    { id: 4, title: "Body station", blurb: "Senses and inner workings", landmark: "sign", guest: "electric-eel" },
+    { id: 5, title: "Machines", blurb: "Levers, ramps, and wheels", landmark: "flag", guest: "pistol-shrimp" },
+    { id: 6, title: "Weather hill", blurb: "Sky notes and the water cycle", landmark: "sign", guest: "firefly" },
+    { id: 7, title: "Sort table", blurb: "Kinds, parts, and pairs", landmark: "flag", guest: "" },
+    { id: 8, title: "Lookout", blurb: "Creation notes and topic trails", landmark: "sign", guest: "" },
+    { id: 9, title: "Journal", blurb: "Write what you saw", landmark: "flag", guest: "" }
   ];
 
   var XP_NODE = 15;
@@ -178,8 +179,38 @@
     return null;
   }
 
-  function node(id, title, unit, open) {
-    return { id: id, title: title, unit: unit, open: open };
+  function node(id, title, unit, open, guest) {
+    return { id: id, title: title, unit: unit, open: open, guest: guest || "" };
+  }
+
+  /* Map topic trails to guest creatures when the subject matches. */
+  function topicGuest(topic) {
+    var m;
+    var id;
+    if (!topic) return "";
+    if (topic.guest) return String(topic.guest);
+    id = String(topic.id || "");
+    m = topic.marker;
+    if (id === "matter" || id === "acid-base" || id.indexOf("element") === 0 || id === "atomic-number" || id === "atom-parts") {
+      return "bombardier-beetle";
+    }
+    if (typeof m === "number" && m >= 13 && m <= 19) return "bombardier-beetle";
+    if (id === "heavens") return "firefly";
+    if (id === "selection" || id === "design") return "cuttlefish";
+    return "";
+  }
+
+  function guestForUnit(unitId) {
+    var meta = unitMeta(unitId);
+    return (meta && meta.guest) || "";
+  }
+
+  function guestForItem(item) {
+    var unitGuest;
+    if (!item) return "";
+    if (item.guest) return item.guest;
+    unitGuest = guestForUnit(item.unit);
+    return unitGuest || "";
   }
 
   function itemsForUnit(unit, band) {
@@ -218,7 +249,7 @@
       }
       list = (D.topics || []).filter(function (t) { return inBand(t, band) && t.marker <= 12; });
       for (i = 0; i < list.length; i++) {
-        items.push(node("trail-" + list[i].id, list[i].title, 4, { act: "trail", id: list[i].id }));
+        items.push(node("trail-" + list[i].id, list[i].title, 4, { act: "trail", id: list[i].id }, topicGuest(list[i]) || "electric-eel"));
       }
       return items;
     }
@@ -255,7 +286,7 @@
       list = (D.topics || []).filter(function (t) { return inBand(t, band); });
       for (i = 0; i < list.length; i++) {
         if (list[i].marker != null && list[i].marker <= 12) continue;
-        items.push(node("trail-" + list[i].id, list[i].title, 8, { act: "trail", id: list[i].id }));
+        items.push(node("trail-" + list[i].id, list[i].title, 8, { act: "trail", id: list[i].id }, topicGuest(list[i])));
       }
       return items;
     }
@@ -497,6 +528,9 @@
     writeInto: writeInto,
     sanitizeProg: sanitizeProg,
     unitMeta: unitMeta,
+    topicGuest: topicGuest,
+    guestForUnit: guestForUnit,
+    guestForItem: guestForItem,
     itemsForUnit: itemsForUnit,
     unitHasContent: unitHasContent,
     unitsForBand: unitsForBand,

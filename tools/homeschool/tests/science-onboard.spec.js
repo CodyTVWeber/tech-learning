@@ -99,6 +99,70 @@ test.describe("science onboarding, winding journey, and celebrations", () => {
     expect(anim.name === "none" || anim.name === "").toBe(true);
   });
 
+  test("topic units advertise guest creatures and fall back to Otter when PNGs are missing", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("hs.progress.standalone.science", JSON.stringify({
+        band: "early",
+        journey: { onboarded: true, introSeen: true, dailyGoal: 5, skill: "new", done: {} }
+      }));
+    });
+    await openFresh(page);
+    const guests = await page.evaluate(() => Object.keys(window.ScienceMascot.GUESTS).sort());
+    expect(guests).toEqual([
+      "bombardier-beetle",
+      "cuttlefish",
+      "electric-eel",
+      "firefly",
+      "pistol-shrimp"
+    ]);
+    expect(await page.evaluate(() => window.ScienceMascot.guestPath("cuttlefish"))).toBe(
+      "assets/mascot/guests/cuttlefish.png"
+    );
+    const markup = await page.evaluate(() =>
+      window.ScienceMascot.wrap("sit", "mascot-guest", { guest: "bombardier-beetle" })
+    );
+    expect(markup).toMatch(/assets\/mascot\/guests\/bombardier-beetle\.png/);
+    expect(markup).toMatch(/ScienceMascot\.fallback/);
+    expect(await page.evaluate(() => window.ScienceJourney.guestForUnit(1))).toBe("cuttlefish");
+    expect(await page.evaluate(() => window.ScienceJourney.guestForUnit(3))).toBe("bombardier-beetle");
+    expect(await page.evaluate(() => window.ScienceJourney.guestForUnit(4))).toBe("electric-eel");
+    expect(await page.evaluate(() => window.ScienceJourney.guestForUnit(5))).toBe("pistol-shrimp");
+    expect(await page.evaluate(() => window.ScienceJourney.guestForUnit(6))).toBe("firefly");
+    await expect(page.locator('.journey-unit[data-unit="1"]')).toHaveAttribute("data-guest", "cuttlefish");
+    await expect(page.locator('.journey-unit[data-unit="1"] .unit-guest .mascot-wrap')).toHaveAttribute(
+      "data-guest",
+      "cuttlefish"
+    );
+    const guestImg = page.locator('.journey-unit[data-unit="1"] .unit-guest .science-buddy').first();
+    await expect(guestImg).toHaveAttribute("src", /assets\/mascot\/guests\/cuttlefish\.png/);
+    await expect(guestImg).toHaveAttribute("data-guest", "cuttlefish");
+    const still = await guestImg.evaluate((el) => ({
+      anim: getComputedStyle(el).animationName,
+      transform: getComputedStyle(el).transform
+    }));
+    expect(still.anim === "none" || still.anim === "").toBe(true);
+    expect(still.transform === "none" || still.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
+    const fallen = await page.evaluate(() => new Promise((resolve) => {
+      const host = document.createElement("div");
+      host.innerHTML = window.ScienceMascot.wrap("wave", "test-fallback", {
+        guest: { id: "not-ready", file: "not-ready-yet.png", label: "Missing guest" }
+      });
+      document.body.appendChild(host);
+      const img = host.querySelector("img");
+      const tick = () => {
+        if (img && img.dataset.fallen === "1") {
+          resolve({ src: img.getAttribute("src"), alt: img.getAttribute("alt"), guest: img.getAttribute("data-guest") });
+          return;
+        }
+        setTimeout(tick, 20);
+      };
+      tick();
+    }));
+    expect(fallen.src).toMatch(/assets\/mascot\/wave\.png/);
+    expect(fallen.alt).toBe("Otter field buddy");
+    expect(fallen.guest).toBeNull();
+  });
+
   test("active practice stays uncluttered and a first stamp cheers", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("hs.progress.standalone.science", JSON.stringify({
