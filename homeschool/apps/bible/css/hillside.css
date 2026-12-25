@@ -1460,8 +1460,10 @@ html[data-runner="1"] .desk-hero {
 }
 
 .lion-buddy,
+.bible-guest,
 .mascot-wrap img,
-.mascot-wrap .lion-buddy {
+.mascot-wrap .lion-buddy,
+.mascot-wrap .bible-guest {
   flex: none;
   display: block;
   width: 140px;
@@ -1475,7 +1477,9 @@ html[data-runner="1"] .desk-hero {
 }
 
 .mascot-hero .lion-buddy,
-.mascot-wrap.mascot-hero .lion-buddy {
+.mascot-hero .bible-guest,
+.mascot-wrap.mascot-hero .lion-buddy,
+.mascot-wrap.mascot-hero .bible-guest {
   width: 196px;
   height: 196px;
 }
@@ -1489,7 +1493,8 @@ html[data-runner="1"] .desk-hero {
 }
 
 .journey-mascot .mascot-wrap { width: auto; margin: 0; }
-.journey-mascot .lion-buddy {
+.journey-mascot .lion-buddy,
+.journey-mascot .bible-guest {
   width: 108px;
   height: 108px;
 }
@@ -1497,7 +1502,8 @@ html[data-runner="1"] .desk-hero {
 .journey-mascot.perch {
   width: 72px;
 }
-.journey-mascot.perch .lion-buddy {
+.journey-mascot.perch .lion-buddy,
+.journey-mascot.perch .bible-guest {
   width: 72px;
   height: 72px;
 }
@@ -1743,12 +1749,16 @@ html[data-runner] .menu-btn-dock {
 
 /* Hard ban: mascot PNGs never move */
 .lion-buddy,
+.bible-guest,
 .mascot-wrap img,
 .mascot-wrap.is-sit .lion-buddy,
 .mascot-wrap.is-wave .lion-buddy,
 .mascot-wrap.is-cheer .lion-buddy,
 .mascot-wrap.is-celebrate .lion-buddy,
-.mascot-wrap.is-encourage .lion-buddy {
+.mascot-wrap.is-encourage .lion-buddy,
+.mascot-wrap.is-sit .bible-guest,
+.mascot-wrap.is-cheer .bible-guest,
+.mascot-wrap.is-celebrate .bible-guest {
   animation: none !important;
   transform: none !important;
 }

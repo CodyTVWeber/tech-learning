@@ -316,8 +316,15 @@ test("mascot assets are listed and cache version bumped", async () => {
     expect(assets.files).toContain("assets/mascot/" + pose + ".png");
     expect(fs.existsSync(root + "homeschool/apps/bible/assets/mascot/" + pose + ".png")).toBe(true);
   }
+  for (const guest of ["lamb", "donkey", "dove"]) {
+    for (const pose of ["sit", "cheer", "celebrate"]) {
+      const rel = "assets/mascot/guests/" + guest + "/" + pose + ".png";
+      expect(assets.files).toContain(rel);
+      expect(fs.existsSync(root + "homeschool/apps/bible/" + rel)).toBe(true);
+    }
+  }
   const sw = fs.readFileSync(root + "homeschool/apps/bible/sw.js", "utf8");
-  expect(sw).toMatch(/hs-bible-v13/);
+  expect(sw).toMatch(/hs-bible-v14/);
   const cfg = JSON.parse(fs.readFileSync(root + "homeschool/apps/bible/.ai/ui/config.json", "utf8"));
   expect(cfg.critics).toEqual([
     "era",
@@ -329,4 +336,33 @@ test("mascot assets are listed and cache version bumped", async () => {
     "audio-craft",
     "progressive-learning",
   ]);
+});
+
+test("topical guests perch on matching units and fall back for wave", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/bible/index.html?band=early", { waitUntil: "load" });
+  await skipOnboard(page);
+  const guests = await page.evaluate(() => Object.keys(window.BibleMascot.GUESTS).sort());
+  expect(guests).toEqual(["donkey", "dove", "lamb"]);
+  expect(await page.evaluate(() => window.BibleJourney.guestForUnit(1))).toBe("lamb");
+  expect(await page.evaluate(() => window.BibleJourney.guestForUnit(2))).toBe("donkey");
+  expect(await page.evaluate(() => window.BibleJourney.guestForUnit(4))).toBe("dove");
+  await expect(page.locator('.journey-unit[data-unit="1"]')).toHaveAttribute("data-guest", "lamb");
+  const lamb = page.locator('.journey-unit[data-unit="1"] .bible-guest[data-guest="lamb"]').first();
+  await expect(lamb).toBeVisible();
+  await expect(lamb).toHaveAttribute("src", /assets\/mascot\/guests\/lamb\//);
+  const still = await lamb.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { animationName: s.animationName, transform: s.transform };
+  });
+  expect(still.animationName === "none" || still.animationName === "").toBeTruthy();
+  expect(still.transform === "none" || still.transform === "matrix(1, 0, 0, 1, 0, 0)").toBeTruthy();
+  const waveMarkup = await page.evaluate(() =>
+    window.BibleMascot.wrap("wave", "", { guest: "lamb" })
+  );
+  expect(waveMarkup).toMatch(/assets\/mascot\/wave\.png/);
+  expect(waveMarkup).not.toMatch(/bible-guest/);
+  expect(errors).toEqual([]);
 });

@@ -1,12 +1,13 @@
 (function (global) {
   "use strict";
 
+  /* guest: optional BibleMascot guest id under assets/mascot/guests/ (Golden Lion if missing). */
   var UNITS = [
-    { id: 0, title: "First steps", blurb: "Meet the hillside · gather your first sheep", kind: "welcome", tone: 0 },
-    { id: 1, title: "Memory pasture", blurb: "Hide the word in your heart", kind: "memory", tone: 1 },
-    { id: 2, title: "Story path", blurb: "Walk the tales in order", kind: "stories", tone: 2 },
-    { id: 3, title: "Book fold", blurb: "Name the books of the Bible", kind: "books", tone: 3 },
-    { id: 4, title: "Heart qualities", blurb: "Fruit of the Spirit and kind paths", kind: "character", tone: 0 }
+    { id: 0, title: "First steps", blurb: "Meet the hillside · gather your first sheep", kind: "welcome", tone: 0, guest: "" },
+    { id: 1, title: "Memory pasture", blurb: "Hide the word in your heart", kind: "memory", tone: 1, guest: "lamb" },
+    { id: 2, title: "Story path", blurb: "Walk the tales in order", kind: "stories", tone: 2, guest: "donkey" },
+    { id: 3, title: "Book fold", blurb: "Name the books of the Bible", kind: "books", tone: 3, guest: "" },
+    { id: 4, title: "Heart qualities", blurb: "Fruit of the Spirit and kind paths", kind: "character", tone: 0, guest: "dove" }
   ];
 
   var XP = { memory: 12, stories: 15, books: 18, character: 18, welcome: 8, review: 8 };
@@ -543,6 +544,17 @@
     return (journey.streak || 0) + " day streak · " + (journey.xp || 0) + " XP";
   }
 
+  function guestForUnit(unitId) {
+    var unit = UNITS.filter(function (u) { return u.id === unitId; })[0];
+    return (unit && unit.guest) || "";
+  }
+
+  function guestForItem(item) {
+    if (!item) return "";
+    if (item.guest) return String(item.guest);
+    return guestForUnit(item.unitId);
+  }
+
   global.BibleJourney = {
     UNITS: UNITS,
     XP: XP,
@@ -568,6 +580,8 @@
     placeOut: placeOut,
     bumpStreak: bumpStreak,
     statsLine: statsLine,
-    todayStamp: todayStamp
+    todayStamp: todayStamp,
+    guestForUnit: guestForUnit,
+    guestForItem: guestForItem
   };
 })(window);

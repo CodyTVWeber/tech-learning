@@ -142,8 +142,23 @@
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   }
 
-  function mascot(pose, extra) {
-    if (window.BibleMascot && BibleMascot.wrap) return BibleMascot.wrap(pose, extra);
+  function mascot(pose, extra, opts) {
+    if (window.BibleMascot && BibleMascot.wrap) return BibleMascot.wrap(pose, extra, opts);
+    return "";
+  }
+
+  function guestOpts(guest) {
+    if (!guest) return undefined;
+    return { guest: guest };
+  }
+
+  function guestForUnit(unitId) {
+    if (BibleJourney && BibleJourney.guestForUnit) return BibleJourney.guestForUnit(unitId) || "";
+    return "";
+  }
+
+  function guestForItem(item) {
+    if (BibleJourney && BibleJourney.guestForItem) return BibleJourney.guestForItem(item) || "";
     return "";
   }
 
@@ -157,7 +172,14 @@
 
   function celebrateFlash(title, sub, pose, opts) {
     opts = opts || {};
-    clearFlash = { title: title, sub: sub || "", pose: pose || "cheer", unit: !!opts.unit, progress: opts.progress || null };
+    clearFlash = {
+      title: title,
+      sub: sub || "",
+      pose: pose || "cheer",
+      unit: !!opts.unit,
+      progress: opts.progress || null,
+      guest: opts.guest || ""
+    };
     const el = $("#celebrate");
     if (!el) return;
     const kicker = $("#celebrate-kicker");
@@ -165,7 +187,8 @@
     $("#celebrate-title").textContent = title;
     $("#celebrate-sub").textContent = sub || "";
     const host = el.querySelector(".celebrate-mascot");
-    if (host) host.innerHTML = mascot(pose || "cheer");
+    /* Guests cheer/celebrate with the unit; retry encourage stays Golden Lion. */
+    if (host) host.innerHTML = mascot(pose || "cheer", "", guestOpts(opts.retry ? "" : opts.guest));
     const meter = $("#celebrate-meter");
     const fill = $("#celebrate-meter-fill");
     const label = $("#celebrate-meter-label");
@@ -212,7 +235,7 @@
         result.unitFinished.title,
         "Savor it — then continue or pause.",
         "celebrate",
-        { unit: true, progress: progress }
+        { unit: true, progress: progress, guest: guestForUnit(result.unitFinished.id) }
       );
       return result;
     }
@@ -226,7 +249,10 @@
     } else {
       sub = result.xpGain ? ("+" + result.xpGain + " XP") : "";
     }
-    celebrateFlash("Lesson clear", sub, result.tier === "gold" ? "cheer" : "cheer", { progress: progress });
+    celebrateFlash("Lesson clear", sub, result.tier === "gold" ? "cheer" : "cheer", {
+      progress: progress,
+      guest: guestForItem(item)
+    });
     return result;
   }
 
@@ -579,7 +605,8 @@
       const unlocked = BibleJourney.unitUnlocked(j, unit.id, b, p);
       const tally = BibleJourney.unitTally(j, unit.id, b, p);
       const items = BibleJourney.itemsForUnit(unit.id, b);
-      unitsHtml += `<section class="journey-unit${unlocked ? "" : " is-locked"}" data-unit="${unit.id}">
+      const unitGuest = guestForUnit(unit.id);
+      unitsHtml += `<section class="journey-unit${unlocked ? "" : " is-locked"}" data-unit="${unit.id}"${unitGuest ? ` data-guest="${esc(unitGuest)}"` : ""}>
         <header class="unit-banner unit-tone-${unit.tone != null ? unit.tone : (unit.id % 4)}">
           <span class="unit-num">${unit.id}</span>
           <strong>${esc(unit.title)}</strong>
@@ -593,10 +620,11 @@
         const active = !locked && !done && item.id === activeId;
         const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
         const state = locked ? "locked" : (done ? "done" : (active ? "active" : "open"));
+        const perchGuest = guestForItem(item) || unitGuest;
         const perch = (idx === 1 || idx === items.length - 1) && !locked
-          ? `<div class="journey-mascot perch">${mascot(done ? "cheer" : "sit")}</div>`
+          ? `<div class="journey-mascot perch">${mascot(done ? "cheer" : "sit", "", guestOpts(perchGuest))}</div>`
           : "";
-        unitsHtml += `<li class="journey-node ${side} is-${state}${item.unitFinale ? " is-finale" : ""}" data-state="${state}" data-id="${esc(item.id)}">
+        unitsHtml += `<li class="journey-node ${side} is-${state}${item.unitFinale ? " is-finale" : ""}" data-state="${state}" data-id="${esc(item.id)}"${perchGuest ? ` data-guest="${esc(perchGuest)}"` : ""}>
           ${perch}
           <button type="button" class="node-btn" data-act="${locked ? "lesson-gate" : "pick-node"}" data-id="${esc(item.id)}" data-unit="${unit.id}" aria-label="${esc(item.title)}${locked ? ". Locked" : ""}">
             ${active ? '<span class="start-pill">START</span>' : ""}
