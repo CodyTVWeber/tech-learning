@@ -780,8 +780,8 @@ a:focus-visible {
 }
 .row {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 10px;
   align-items: center;
   background: var(--ivory);
   border-radius: var(--r-in);
@@ -790,6 +790,7 @@ a:focus-visible {
   width: 100%;
   position: relative;
   z-index: 1;
+  text-align: left;
 }
 .num {
   display: inline-flex;
@@ -1398,14 +1399,134 @@ html[data-runner="1"] .desk-hero {
 }
 
 .journey-node .node-badge {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
+  position: relative;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
+  font-size: 1.1rem;
+  line-height: 1;
 }
 
-.node-ico { width: 36px; height: 36px; }
+.journey-node .node-badge .node-art,
+.journey-node .node-badge .lesson-art {
+  display: block;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.journey-node .node-badge.is-locked .node-art {
+  opacity: 0.42;
+  filter: grayscale(0.35);
+}
+
+.journey-node .node-badge .node-check {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--cedar-deep, #4a3424);
+  color: var(--ivory, #fbf6ea);
+  box-shadow: 0 1px 0 #2a1c10;
+}
+
+.journey-node .node-badge .node-lock-chip {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--ivory, #fbf6ea);
+  border-radius: 50%;
+  box-shadow: 0 1px 0 #2a1c10;
+}
+
+.journey-node .node-badge .node-lock-chip .node-lock {
+  width: 14px;
+  height: 14px;
+}
+
+.lesson-art,
+.node-art,
+.lesson-head-art,
+.lesson-chip,
+.lesson-clear-png {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.lesson-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0 0 12px;
+  text-align: left;
+}
+
+.lesson-head-art {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+}
+
+.lesson-head > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.lesson-head h2 {
+  margin-top: 0;
+}
+
+.lesson-chip {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+}
+
+.row .row-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.lesson-clear-art {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 8px;
+}
+
+.lesson-clear-png {
+  width: 96px;
+  height: 96px;
+}
+
+.celebrate-art:empty,
+.celebrate-art[hidden] {
+  display: none;
+}
 
 .start-pill {
   position: absolute;
@@ -1747,7 +1868,7 @@ html[data-runner] .menu-btn-dock {
   50% { transform: scale(1.05); }
 }
 
-/* Hard ban: mascot PNGs never move */
+/* Hard ban: mascot + lesson PNGs never move */
 .lion-buddy,
 .bible-guest,
 .mascot-wrap img,
@@ -1758,7 +1879,12 @@ html[data-runner] .menu-btn-dock {
 .mascot-wrap.is-encourage .lion-buddy,
 .mascot-wrap.is-sit .bible-guest,
 .mascot-wrap.is-cheer .bible-guest,
-.mascot-wrap.is-celebrate .bible-guest {
+.mascot-wrap.is-celebrate .bible-guest,
+.lesson-art,
+.node-art,
+.lesson-head-art,
+.lesson-chip,
+.lesson-clear-png {
   animation: none !important;
   transform: none !important;
 }
@@ -1768,6 +1894,13 @@ html[data-runner] .menu-btn-dock {
   .journey-stage,
   .onboard-stage,
   .history-stage { padding: 4px 10px 16px; }
+  .lesson-head { gap: 10px; }
+  .lesson-head-art { width: 72px; height: 72px; }
+  .journey-node .node-badge .node-art,
+  .journey-node .node-badge .lesson-art {
+    width: 52px;
+    height: 52px;
+  }
 }
 
 html[data-runner] .journey-app,

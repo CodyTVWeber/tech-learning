@@ -122,6 +122,18 @@ test("standalone bible shows a band picker, then the scenic journey", async ({ p
   });
   expect(mascotMotion.animation === "none" || mascotMotion.animation === "").toBe(true);
 
+  const lessonArt = page.locator(".journey-node .node-art, .journey-node .lesson-art");
+  await expect(lessonArt.first()).toBeVisible();
+  expect(await lessonArt.count()).toBeGreaterThanOrEqual(3);
+  const artSrc = await lessonArt.first().getAttribute("src");
+  expect(artSrc).toMatch(/assets\/lessons\/.+\.png/);
+  const artMotion = await lessonArt.first().evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { animation: s.animationName, transform: s.transform };
+  });
+  expect(artMotion.animation === "none" || artMotion.animation === "").toBe(true);
+  expect(artMotion.transform === "none" || artMotion.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
+
   const cta = await page.locator(".history-link, .btn-primary").first().evaluate((el) => {
     const s = getComputedStyle(el);
     const r = el.getBoundingClientRect();
@@ -323,8 +335,22 @@ test("mascot assets are listed and cache version bumped", async () => {
       expect(fs.existsSync(root + "homeschool/apps/bible/" + rel)).toBe(true);
     }
   }
+  const lessonSample = [
+    "welcome-fold",
+    "mem-gen1-1",
+    "story-creation",
+    "book-genesis",
+    "book-quiz",
+    "qual-love",
+  ];
+  for (const id of lessonSample) {
+    const rel = "assets/lessons/" + id + ".png";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(root + "homeschool/apps/bible/" + rel)).toBe(true);
+  }
+  expect(assets.files.filter((f) => f.startsWith("assets/lessons/")).length).toBe(60);
   const sw = fs.readFileSync(root + "homeschool/apps/bible/sw.js", "utf8");
-  expect(sw).toMatch(/hs-bible-v14/);
+  expect(sw).toMatch(/hs-bible-v15/);
   const cfg = JSON.parse(fs.readFileSync(root + "homeschool/apps/bible/.ai/ui/config.json", "utf8"));
   expect(cfg.critics).toEqual([
     "era",
