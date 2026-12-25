@@ -1472,8 +1472,23 @@ html[data-runner] #app .sheet > .audio-status {
   display: none;
 }
 
-#app .preview-label {
+#app .sheet-foot {
   flex: none;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px 0 0;
+  /* Preview strip is pointer-events:none; re-enable so Hear example is tappable. */
+  pointer-events: auto;
+}
+
+#app .preview-label {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   padding: 1px 10px 0;
   font-size: 0.62rem;
@@ -2639,9 +2654,9 @@ html.is-results-scroll body {
     min-height: 112px;
   }
   #app .staff-preview {
-    flex-basis: 40px;
-    height: 40px;
-    min-height: 40px;
+    flex-basis: 48px;
+    height: 48px;
+    min-height: 48px;
   }
 }
 
@@ -2796,35 +2811,50 @@ html:has(#app[data-screen="history"]) body {
   min-height: 100%;
 }
 
-/* Quiet lesson-screen control — understated, not beside Start. */
-#app .hear-example-quiet {
+/* Quiet corner control in the sheet footer — out of the sight-reading path. */
+#app .sheet-foot .hear-example-quiet {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: auto;
   min-height: 44px;
   min-width: 44px;
-  margin: 0 0 var(--space-2);
-  padding: 6px 4px;
-  font-size: 0.78rem;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+  color: oklch(0.52 0.03 70 / 0.78);
   background: transparent;
   box-shadow: none;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 2px;
   text-decoration-thickness: 1px;
+  text-decoration-color: oklch(0.52 0.03 70 / 0.35);
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-#app .hear-example-quiet:focus-visible {
+#app .staff-preview.is-empty .sheet-foot .hear-example-quiet {
+  color: oklch(0.86 0.03 85 / 0.72);
+  text-decoration-color: oklch(0.86 0.03 85 / 0.32);
+}
+
+#app .sheet-foot .hear-example-quiet:focus-visible {
   outline: 3px solid var(--worklight);
   outline-offset: 2px;
 }
 
 @media (hover: hover) {
-  #app .hear-example-quiet:hover {
+  #app .sheet-foot .hear-example-quiet:hover {
     color: var(--maple-deep);
+    text-decoration-color: var(--maple-deep);
+  }
+  #app .staff-preview.is-empty .sheet-foot .hear-example-quiet:hover {
+    color: #f4ead6;
+    text-decoration-color: #f4ead6;
   }
 }
 
