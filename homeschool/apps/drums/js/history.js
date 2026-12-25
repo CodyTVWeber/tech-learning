@@ -240,6 +240,26 @@
     return { delta: 0, label: "same" };
   }
 
+  function forLesson(history, id) {
+    id = cleanId(id);
+    var hist = history && history.recent ? history : read({ history: history });
+    if (!id) return { recent: (hist.recent || []).slice(), best: Object.assign({}, hist.best || {}) };
+    var out = empty();
+    (hist.recent || []).forEach(function (run) {
+      if (run && run.id === id) out.recent.push(run);
+    });
+    if (hist.best && hist.best[id]) out.best[id] = hist.best[id];
+    return out;
+  }
+
+  function countForLesson(history, id) {
+    return forLesson(history, id).recent.length;
+  }
+
+  function focusForLesson(history, id) {
+    return focus(forLesson(history, id));
+  }
+
   global.DrumHistory = {
     MAX_RECENT: MAX_RECENT,
     AREAS: AREAS,
@@ -251,6 +271,9 @@
     fromSummary: fromSummary,
     record: record,
     focus: focus,
+    forLesson: forLesson,
+    countForLesson: countForLesson,
+    focusForLesson: focusForLesson,
     trend: trend,
     areaLabel: areaLabel,
     localDay: localDay
