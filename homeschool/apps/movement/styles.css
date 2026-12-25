@@ -336,10 +336,12 @@ header.mast {
   min-height: var(--target);
   min-width: var(--target);
   padding: 8px 14px;
-  border-radius: var(--r-in);
+  border-radius: 15px;
   cursor: pointer;
   touch-action: manipulation;
   line-height: 1.15;
+  text-align: center;
+  justify-content: center;
   box-shadow: var(--lift), var(--edge);
 }
 .gym :where(button:focus-visible),
@@ -424,14 +426,34 @@ header.mast {
   color: var(--amber-lit);
 }
 
-.btn-main {
+.btn-main,
+.btn-primary {
   background: var(--forest);
   color: var(--chalk);
-  width: 100%;
+  width: min(100%, 280px);
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 15px;
   box-shadow:
     0 0 0 1px hsl(var(--sh) / 0.28),
     0 4px 10px hsl(var(--sh) / 0.18),
     inset 0 1px 0 rgb(255 255 255 / 0.28);
+}
+.btn-secondary {
+  background: var(--linen);
+  color: var(--ink);
+  width: min(100%, 260px);
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 15px;
 }
 .btn-warn {
   background: var(--amber);
@@ -441,6 +463,14 @@ header.mast {
   background: transparent;
   color: var(--forest-deep);
   box-shadow: 0 0 0 1px hsl(var(--sh) / 0.18);
+  width: min(100%, 260px);
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 15px;
 }
 .btn-row {
   display: flex;
@@ -448,9 +478,16 @@ header.mast {
   gap: 10px;
   margin-top: 14px;
   min-width: 0;
+  justify-content: center;
 }
 .btn-row .btn,
-.btn-row button { flex: 1 1 140px; }
+.btn-row button {
+  flex: 0 1 auto;
+  width: min(100%, 280px);
+  border-radius: 15px;
+  text-align: center;
+  justify-content: center;
+}
 
 #view {
   padding: var(--space-4);
@@ -1190,4 +1227,575 @@ html[data-runner] .practice-clock { top: 8px; }
   }
   header.mast, .gym :where(button), .court-hero { display: none !important; }
   .panel { box-shadow: none; }
+}
+
+/* —— Scenic Cheetah journey (lovable-first; Mountain Goat guest) —— */
+:root {
+  --btn-w: 280px;
+}
+
+.court-hero,
+.field-plaque { display: none !important; }
+
+.mascot-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: var(--space-2) 0;
+}
+
+.cheetah-buddy,
+.goat-buddy {
+  flex: none;
+  display: block;
+  width: 160px;
+  height: 160px;
+  object-fit: contain;
+  object-position: center bottom;
+  background: transparent;
+  animation: none !important;
+  transform: none !important;
+}
+
+.mascot-hero .cheetah-buddy,
+.mascot-wrap.mascot-hero .cheetah-buddy,
+.mascot-hero .goat-buddy,
+.mascot-wrap.mascot-hero .goat-buddy {
+  width: 196px;
+  height: 196px;
+}
+
+.mascot-perch .cheetah-buddy,
+.mascot-wrap.mascot-perch .cheetah-buddy,
+.mascot-guest .cheetah-buddy,
+.mascot-perch .goat-buddy,
+.mascot-wrap.mascot-perch .goat-buddy {
+  width: 64px;
+  height: 72px;
+}
+
+.unit-guest {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 8px 0;
+  pointer-events: none;
+}
+
+.unit-guest .mascot-wrap { width: auto; margin: 0; }
+
+.gym.is-practice .mascot-wrap:not(.mascot-retry),
+.gym.is-practice .journey-mascot,
+.view-drill .mascot-wrap:not(.mascot-retry) {
+  display: none !important;
+}
+
+.onboard-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  padding-bottom: var(--space-5);
+}
+
+.onboard-skip {
+  align-self: flex-end;
+  width: auto !important;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+  margin: 0 !important;
+}
+
+.onboard-kicker {
+  margin: var(--space-3) 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-family: var(--display);
+  color: var(--forest);
+}
+
+.goal-row,
+.skill-row {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.goal-card,
+.skill-card {
+  min-height: 72px;
+  width: min(100%, var(--btn-w));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #f7f1e2, #e8d9b8);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--maple-deep);
+  text-align: center;
+}
+
+.goal-card strong { font-size: 1.6rem; }
+
+.map-hud {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--space-3);
+  padding: 6px 8px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fff6df, #e8d4a8);
+  box-shadow: 0 3px 0 var(--maple-deep);
+}
+
+.streak-flame,
+.xp-chip,
+.goal-chip {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--linen);
+  color: var(--ink);
+  font-weight: 800;
+  font-family: var(--display);
+  font-size: 0.78rem;
+  box-shadow: 0 3px 0 var(--maple);
+}
+
+.map-hud .path-meter {
+  flex: 1 1 auto;
+  min-width: 52px;
+  position: relative;
+  overflow: hidden;
+  height: auto;
+  margin: 0;
+  padding: 6px 8px 5px;
+  border-radius: 12px;
+  background: oklch(0.9 0.04 85);
+  box-shadow: inset 0 1px 2px hsl(var(--sh) / 0.16);
+}
+
+.path-meter-short {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  color: var(--forest-deep);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 3px;
+}
+
+.path-meter-fill {
+  display: block;
+  height: 7px;
+  width: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  transform: scaleX(var(--fill-scale, 0));
+  background: linear-gradient(90deg, var(--forest), var(--amber));
+}
+
+.history-link,
+.hud-trophy {
+  flex: none;
+  margin-left: auto;
+  min-height: 44px;
+  min-width: 44px;
+  width: auto;
+  padding: 4px 10px;
+  border-radius: 15px;
+  font-size: 0.78rem;
+}
+
+.journey-lead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.journey-mascot {
+  flex: none;
+  width: 108px;
+  pointer-events: none;
+}
+
+.journey-mascot .mascot-wrap { width: auto; margin: 0; }
+.journey-mascot .cheetah-buddy,
+.journey-mascot .goat-buddy { width: 108px; height: 108px; }
+
+.journey-path-wrap {
+  position: relative;
+  margin-top: 8px;
+}
+
+.map-scenery {
+  position: absolute;
+  inset: 48px 0 8px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.map-hill {
+  position: absolute;
+  left: 2%;
+  bottom: 10px;
+  width: 96px;
+  height: 28px;
+  border-radius: 50%;
+  background: oklch(0.62 0.08 145 / 0.28);
+}
+
+.map-hill.is-far {
+  left: auto;
+  right: 6%;
+  top: 10px;
+  bottom: auto;
+  width: 78px;
+  height: 20px;
+  background: oklch(0.7 0.07 70 / 0.28);
+}
+
+.map-sign,
+.map-flag {
+  position: absolute;
+  width: 36px;
+  height: 42px;
+}
+
+.map-sign {
+  left: 5%;
+  top: 124px;
+  background: linear-gradient(var(--maple-deep), var(--maple-deep)) 16px 16px / 4px 26px no-repeat;
+}
+
+.map-sign::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 16px;
+  background: linear-gradient(180deg, var(--amber-lit), var(--amber));
+  clip-path: polygon(0 0, 78% 0, 100% 50%, 78% 100%, 0 100%);
+  box-shadow: inset 0 0 0 1px var(--maple-deep);
+}
+
+.map-flag {
+  left: 7%;
+  top: 228px;
+  background: linear-gradient(var(--maple-deep), var(--maple-deep)) 2px 0 / 3px 36px no-repeat;
+}
+
+.map-flag::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 20px;
+  height: 14px;
+  background: linear-gradient(180deg, var(--forest-lit), var(--forest));
+  clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%);
+}
+
+.map-sign.is-right,
+.map-flag.is-right {
+  left: auto;
+  right: 5%;
+}
+
+.journey-path {
+  position: relative;
+  z-index: 1;
+  padding: 8px 0 32px;
+}
+
+.journey-unit { position: relative; }
+
+.unit-wind {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 58px;
+  width: 100%;
+  height: calc(100% - 58px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.unit-wind path {
+  fill: none;
+  stroke: #c4a06a;
+  stroke-width: 18;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.unit-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-3);
+  padding: 10px 14px;
+  border-radius: 16px;
+  color: var(--chalk);
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.16);
+  position: relative;
+  z-index: 1;
+}
+
+.unit-tone-0 { background: var(--forest); }
+.unit-tone-1 { background: var(--amber); color: var(--ink); }
+.unit-tone-2 { background: var(--forest-lit); }
+.unit-tone-3 { background: var(--maple-deep); }
+
+.unit-num {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.22);
+  font-weight: 800;
+}
+
+.unit-tally { margin-left: auto; font-weight: 800; }
+
+.unit-nodes {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.journey-node {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 84px;
+  position: relative;
+}
+
+.journey-node.is-left { justify-content: flex-start; padding-left: 6%; }
+.journey-node.is-right { justify-content: flex-end; padding-right: 6%; }
+.journey-node.is-mid { justify-content: center; }
+
+.landmark {
+  position: absolute;
+  width: 18px;
+  height: 28px;
+  pointer-events: none;
+}
+.journey-node.is-left .landmark { right: 18%; }
+.journey-node.is-right .landmark { left: 18%; }
+
+.landmark-flag::before {
+  content: "";
+  display: block;
+  width: 3px;
+  height: 28px;
+  background: var(--maple-deep);
+}
+.landmark-flag::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 3px;
+  border: 7px solid transparent;
+  border-left-color: var(--forest);
+}
+
+.landmark-sign::before {
+  content: "";
+  display: block;
+  width: 3px;
+  height: 28px;
+  background: var(--maple-deep);
+}
+.landmark-sign::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 14px;
+  height: 10px;
+  background: var(--linen);
+  box-shadow: 0 0 0 2px var(--amber);
+  border-radius: 2px;
+}
+
+.path-perch {
+  position: absolute;
+  top: -6px;
+  width: 64px;
+  pointer-events: none;
+  z-index: 2;
+}
+.path-perch.is-left { right: 4%; }
+.path-perch.is-right { left: 4%; }
+.path-perch.is-mid { right: 8%; }
+.path-perch .mascot-wrap { width: auto; margin: 0; }
+
+.journey-node .node-btn {
+  position: relative;
+  width: 92px;
+  min-width: 84px;
+  height: auto;
+  min-height: 84px;
+  padding: 10px 8px 8px;
+  border-radius: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: linear-gradient(180deg, #f4efe0, #e0d0a8);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--maple-deep);
+  margin: 0;
+}
+
+.journey-node .node-title {
+  max-width: 84px;
+  font-family: var(--display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.journey-node .node-badge {
+  font-family: var(--display);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.start-pill {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--forest);
+  color: var(--chalk);
+  font-size: 0.68rem;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--forest-deep);
+}
+
+.journey-node.is-active .node-btn {
+  box-shadow:
+    0 0 0 4px oklch(0.72 0.1 145 / 0.7),
+    0 6px 0 var(--forest-deep);
+}
+
+.journey-node.is-completed .node-btn,
+.journey-node.is-done .node-btn {
+  background: linear-gradient(180deg, #dcecc8, #8fbf7a);
+}
+
+.journey-node.is-locked .node-btn {
+  background: linear-gradient(180deg, #e4ddd0, #c5c0b2);
+  box-shadow: inset 0 4px 8px rgb(40 50 40 / 0.16);
+}
+
+.gate-pop {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: 16px;
+  background: var(--linen);
+  box-shadow: 0 5px 0 var(--maple);
+  text-align: center;
+}
+
+.testout-btn {
+  width: min(100%, 260px);
+  margin: 8px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 15px;
+}
+
+.celebrate {
+  text-align: center;
+  padding: var(--space-4) 0 var(--space-5);
+}
+
+.celebrate-kicker {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--forest);
+}
+
+.celebrate-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.hist-list { list-style: none; padding: 0; margin: 0; }
+.hist-row { margin: 0 0 var(--space-2); }
+.hist-btn {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 15px;
+}
+
+.journey-next {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: 16px;
+  background: oklch(0.94 0.04 85);
+  box-shadow: inset 0 0 0 1px oklch(0.55 0.08 70 / 0.28);
+  text-align: center;
+}
+
+.journey-next .btn-primary { margin-top: 8px; }
+
+.picker-mascot {
+  margin: 0 auto var(--space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cheetah-buddy,
+  .goat-buddy,
+  .mascot-wrap,
+  .start-pill,
+  .path-meter-fill {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .path-meter-fill {
+    transition: transform 300ms var(--ease);
+  }
 }

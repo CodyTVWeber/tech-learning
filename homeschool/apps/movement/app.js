@@ -27,13 +27,20 @@
     upper: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12.5" cy="16" r="5.2"/><circle cx="12.5" cy="16" r="1.7"/><path d="M17 14.2 H26.2 V18 H17"/><path d="M22.2 14.2 V11.6"/><path d="M24.4 14.2 V12.4"/><path d="M8.6 21.6 L6.8 25.2"/><path d="M16.4 21.6 L18.2 25.2"/></svg>'
   };
 
+  const Journey = window.MovementJourney;
+  const Mascot = window.MovementMascot;
+
   const state = {
     band: null,
     view: "home",
     quiet: false,
     manifest: { images: [] },
     progress: loadProgress(),
-    run: null
+    run: null,
+    onboardStep: 0,
+    gateUnit: null,
+    testOutUnit: null,
+    pendingCelebrate: null
   };
 
   function loadProgress() {
@@ -46,17 +53,51 @@
           p.ribbons = p.ribbons || [];
           p.stamps = p.stamps || [];
           p.done = p.done || {};
+          if (Journey) Journey.writeInto(p, Journey.read(p));
           return p;
         }
       }
     } catch (e) { /* ignore bad JSON */ }
-    return { stars: 0, ribbons: [], stamps: [], done: {}, updated: null };
+    const empty = { stars: 0, ribbons: [], stamps: [], done: {}, updated: null };
+    if (Journey) Journey.writeInto(empty, Journey.empty());
+    return empty;
   }
 
   function saveProgress() {
     state.progress.updated = new Date().toISOString();
     localStorage.setItem(progressKey(), JSON.stringify(state.progress));
     paintChrome();
+  }
+
+  function journeyOf() {
+    return Journey ? Journey.read(state.progress) : { xp: 0, streak: 0, onboarded: true, introSeen: true, dailyGoal: 5, history: [] };
+  }
+
+  function guestOpts(guest) {
+    if (!guest) return undefined;
+    return { guest: guest };
+  }
+
+  function mascotHtml(pose, extra, opts) {
+    if (!Mascot) return "";
+    return Mascot.wrap(pose, extra || "", opts);
+  }
+
+  function actIdFromDoneKey(key) {
+    key = String(key || "");
+    if (key === "peek") return "peek";
+    if (key.indexOf("rhyme-") === 0) return "rhymes";
+    if (key === "parade-all" || key === "parade-parade") return "parade";
+    if (key === "parade-ballet") return "ballet";
+    if (key === "parade-tap") return "tap";
+    if (key === "parade-street") return "street";
+    if (key === "freeze") return "freeze";
+    if (key.indexOf("count-") === 0) return "count";
+    if (key === "ringmaster") return "ringmaster";
+    if (key === "builder") return "builder";
+    if (key === "practice" || key === "bag") return "practice";
+    if (key === "glossary") return "glossary";
+    return null;
   }
 
   function award(opts) {
@@ -70,9 +111,30 @@
       state.progress.stamps.push(opts.stamp);
     }
     if (opts.done) state.progress.done[opts.done] = 1;
+    var actId = opts.actId || actIdFromDoneKey(opts.done);
+    var reward = null;
+    if (Journey && actId) {
+      reward = Journey.markDone(state.progress, actId, {
+        band: state.band,
+        title: opts.title || actId,
+        score: opts.score,
+        passed: opts.passed,
+        testOutUnit: state.testOutUnit,
+        xp: opts.xp || 15
+      });
+      if (state.testOutUnit != null && reward) state.testOutUnit = null;
+    }
     saveProgress();
     toast(opts.msg || "Ribbon earned.");
     HSAudio.blip("star");
+    if (reward && !opts.silentCelebrate) {
+      state.pendingCelebrate = {
+        kind: reward.unitFinished ? "unit" : (opts.passed === false ? "retry" : "lesson"),
+        reward: reward,
+        actId: actId,
+        title: opts.title || actId
+      };
+    }
     return true;
   }
 
@@ -182,9 +244,6 @@
     const bandChip = document.getElementById("band-chip");
     const quietBtn = document.getElementById("quiet-btn");
     const starNum = document.getElementById("star-num");
-    const plaqueStars = document.getElementById("plaque-stars");
-    const plaqueDrills = document.getElementById("plaque-drills");
-    const drillsDone = Object.keys(state.progress.done || {}).length;
     if (state.band) {
       bandChip.hidden = false;
       bandChip.textContent = bandMeta().label;
@@ -199,12 +258,16 @@
     quietBtn.setAttribute("title", state.quiet ? "Sound is off" : "Sound is on");
     quietBtn.setAttribute("aria-pressed", state.quiet ? "true" : "false");
     if (starNum) starNum.textContent = String(state.progress.stars);
-    if (plaqueStars) plaqueStars.textContent = String(state.progress.stars);
-    if (plaqueDrills) plaqueDrills.textContent = String(drillsDone);
     HSAudio.setQuiet(state.quiet);
     if (state.band) document.documentElement.dataset.band = state.band;
     else delete document.documentElement.dataset.band;
     document.documentElement.dataset.appQuiet = state.quiet ? "1" : "0";
+    const gym = document.getElementById("gym");
+    if (gym) {
+      const drill = state.view && state.view !== "home" && state.view !== "onboard" &&
+        state.view !== "history" && state.view !== "celebrate" && state.view !== "testout";
+      gym.classList.toggle("is-practice", !!drill);
+    }
   }
 
   function phoneMenu() {
@@ -248,6 +311,17 @@
   function go(view) {
     stopRun();
     closeMenu();
+    if (view === "home" && state.pendingCelebrate) {
+      const pending = state.pendingCelebrate;
+      state.pendingCelebrate = null;
+      state.view = "celebrate";
+      const url = new URL(location.href);
+      url.hash = "celebrate";
+      history.replaceState({}, "", url);
+      renderCelebrate(pending);
+      window.scrollTo(0, 0);
+      return;
+    }
     state.view = view;
     const url = new URL(location.href);
     url.hash = view === "home" ? "" : view;
@@ -259,13 +333,29 @@
   function render() {
     window.scrollTo(0, 0);
     const root = document.getElementById("view");
+    paintChrome();
     if (!state.band) {
       root.innerHTML = pickerHTML();
       bindPicker(root);
       return;
     }
+    const j = journeyOf();
+    if (!j.onboarded && state.view === "home") {
+      renderOnboard();
+      return;
+    }
     const views = {
       home: renderHome,
+      onboard: renderOnboard,
+      history: renderHistory,
+      celebrate: function () {
+        if (state.pendingCelebrate) {
+          const p = state.pendingCelebrate;
+          state.pendingCelebrate = null;
+          renderCelebrate(p);
+        } else renderHome();
+      },
+      testout: renderTestOut,
       peek: renderPeek,
       rhymes: renderRhymes,
       parade: renderFollow,
@@ -281,6 +371,7 @@
       collection: renderCollection
     };
     (views[state.view] || renderHome)();
+    paintChrome();
   }
 
   function pickerHTML() {
@@ -295,9 +386,10 @@
     }).join("");
     return (
       '<article class="panel">' +
-        '<p class="kicker">Fieldhouse Coach</p>' +
+        '<div class="picker-mascot">' + mascotHtml("wave", "mascot-hero") + "</div>" +
+        '<p class="kicker">Circus Parade</p>' +
         "<h1>Who is marching?</h1>" +
-        '<p class="lede">Pick a band. You can change it later. Nothing here is a grade.</p>' +
+        '<p class="lede">Pick a band. Cheetah will walk the map with you. Nothing here is a grade.</p>' +
         '<div class="band-pick">' + buttons + "</div>" +
       "</article>"
     );
@@ -312,31 +404,333 @@
     });
   }
 
-  function renderHome() {
-    const cards = activitiesForBand().map(function (a) {
-      return (
-        '<button type="button" class="card" data-go="' + a.id + '">' +
-          '<img src="' + u(a.img) + '" alt="' + a.alt + '">' +
-          '<span class="copy"><span>' + a.kicker + "</span><strong>" + a.title + "</strong></span>" +
-        "</button>"
-      );
-    }).join("");
-    const extras =
-      '<p class="lede">' + C.parentNotes[state.band] + "</p>" +
-      (document.documentElement.dataset.runner
-        ? ""
-        : '<p class="note">Change band from the gym menu.</p>');
+  function finishOnboard(skill) {
+    if (!Journey) {
+      go("home");
+      return;
+    }
+    const j = journeyOf();
+    j.onboarded = true;
+    j.introSeen = true;
+    j.skill = skill || j.skill || "new";
+    j.dailyGoal = j.dailyGoal || 5;
+    Journey.writeInto(state.progress, j);
+    saveProgress();
+    state.onboardStep = 0;
+    if (skill === "walked") {
+      const units = Journey.unitsForBand(state.band);
+      const second = units[1] || units[0];
+      if (second) {
+        state.gateUnit = second.id;
+        state.view = "testout";
+        renderTestOut();
+        return;
+      }
+    }
+    go("home");
+  }
+
+  function renderOnboard() {
+    const step = Number(state.onboardStep) || 0;
+    let body = "";
+    if (step <= 0) {
+      body =
+        mascotHtml("wave", "mascot-hero") +
+        '<p class="onboard-kicker">Hi, I\'m Cheetah</p>' +
+        '<p class="lede">Your parade guide. We march the scenic trail, earn ribbons, and celebrate. Mountain Goat joins on balance and strength stops.</p>' +
+        '<button type="button" class="btn-primary" id="onboard-next">Continue</button>';
+    } else if (step === 1) {
+      body =
+        mascotHtml("sit") +
+        '<p class="onboard-kicker">Daily goal</p>' +
+        '<div class="goal-row" role="group" aria-label="Daily goal">';
+      [3, 5, 10].forEach(function (mins) {
+        body +=
+          '<button type="button" class="goal-card" data-goal="' + mins + '">' +
+          "<strong>" + mins + "</strong><small>min</small></button>";
+      });
+      body += "</div>";
+    } else {
+      body =
+        mascotHtml("wave") +
+        '<p class="onboard-kicker">Have you marched before?</p>' +
+        '<div class="skill-row" role="group" aria-label="Skill">' +
+        '<button type="button" class="skill-card" id="skill-new" data-skill="new"><strong>Brand new</strong></button>' +
+        '<button type="button" class="skill-card" id="skill-walked" data-skill="walked"><strong>I\'ve marched before</strong></button>' +
+        "</div>";
+    }
     document.getElementById("view").innerHTML =
-      '<article class="panel">' +
-        '<p class="kicker">' + bandMeta().label + "</p>" +
-        "<h1>Circus Parade</h1>" +
-        '<div class="progress-peek"><span class="stars">Stars ' + state.progress.stars + "</span><span>Ribbons " + state.progress.ribbons.length + "</span><span>Drills " + Object.keys(state.progress.done || {}).length + "</span></div>" +
-      "</article>" +
-      '<details class="fold extras"><summary>Coach notes</summary><div class="fold-body">' + extras + "</div></details>" +
-      '<div class="grid">' + cards + "</div>";
-    document.getElementById("view").querySelectorAll("[data-go]").forEach(function (btn) {
-      btn.addEventListener("click", function () { go(btn.getAttribute("data-go")); });
+      '<div class="onboard-stage" id="onboard">' +
+      '<button type="button" class="onboard-skip" id="onboard-skip">Skip</button>' +
+      body +
+      "</div>";
+    const skip = document.getElementById("onboard-skip");
+    if (skip) skip.onclick = function () { finishOnboard("new"); };
+    const next = document.getElementById("onboard-next");
+    if (next) {
+      next.onclick = function () {
+        state.onboardStep = step + 1;
+        renderOnboard();
+      };
+    }
+    document.querySelectorAll("[data-goal]").forEach(function (btn) {
+      btn.onclick = function () {
+        const j = journeyOf();
+        j.dailyGoal = Number(btn.getAttribute("data-goal")) || 5;
+        if (Journey) Journey.writeInto(state.progress, j);
+        saveProgress();
+        state.onboardStep = 2;
+        renderOnboard();
+      };
     });
+    document.querySelectorAll("[data-skill]").forEach(function (btn) {
+      btn.onclick = function () { finishOnboard(btn.getAttribute("data-skill")); };
+    });
+    speak("Circus Parade. Hi from Cheetah.");
+  }
+
+  function windSvg(count) {
+    const n = Math.max(1, Number(count) || 1);
+    const h = 28 + n * 108;
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const side = i % 4;
+      const x = side === 0 ? 72 : (side === 2 ? 228 : 150);
+      const y = 46 + i * 108;
+      pts.push([x, y]);
+    }
+    let d = "M " + pts[0][0] + " " + pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1];
+      const cur = pts[i];
+      const cy = (prev[1] + cur[1]) / 2;
+      d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
+    }
+    return '<svg class="unit-wind" viewBox="0 0 300 ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/></svg>';
+  }
+
+  function renderHome() {
+    if (!Journey) {
+      document.getElementById("view").innerHTML = "<p>Journey unavailable.</p>";
+      return;
+    }
+    const journey = journeyOf();
+    if (!journey.onboarded) {
+      renderOnboard();
+      return;
+    }
+    const rec = Journey.nextRecommended(journey, state.band, state.progress);
+    const units = Journey.unitsForBand(state.band);
+    const pathProg = Journey.pathProgress(journey, state.band, state.progress);
+    const activeId = rec && rec.item ? rec.item.id : "";
+    let html = "";
+    html += '<div class="journey-stage" id="journey">';
+    html += '<div class="map-hud" id="map-hud" role="group" aria-label="Parade progress">';
+    html += '<span class="streak-flame" id="streak-flame" aria-label="Day streak ' + journey.streak + '">' + journey.streak + "</span>";
+    html += '<span class="xp-chip" id="xp-chip">XP ' + journey.xp + "</span>";
+    html += '<span class="goal-chip" id="goal-chip">' + (journey.dailyGoal || 5) + " min</span>";
+    html += '<div class="path-meter map-progress" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+      (pathProg.total || 1) + '" aria-valuenow="' + (pathProg.done || 0) + '" aria-label="Journey progress">';
+    html += '<span class="path-meter-short">' + pathProg.done + "/" + pathProg.total + "</span>";
+    html += '<span class="path-meter-fill" style="--fill-scale:' + ((pathProg.pct || 0) / 100) + '"></span>';
+    html += "</div>";
+    html += '<button type="button" class="history-link hud-trophy" id="journey-history" aria-label="Past results">🏆</button>';
+    html += "</div>";
+    html += '<div class="journey-lead">';
+    html += '<p class="lede" id="journey-lede">' + Journey.statsLine(journey) + "</p>";
+    html += '<div class="journey-mascot" id="journey-mascot">' + mascotHtml(journey.introSeen ? "sit" : "wave") + "</div>";
+    html += "</div>";
+    if (rec && rec.item) {
+      html += '<div class="journey-next" id="journey-next">';
+      html += "<p><strong>" + esc(rec.reason) + "</strong></p>";
+      html += "<p>" + esc(rec.item.title) + "</p>";
+      html += '<button type="button" class="btn-primary" data-go="' + esc(rec.item.id) + '">Play next</button>';
+      html += "</div>";
+    }
+    if (state.gateUnit != null) {
+      html += '<div class="gate-pop" id="gate-pop">';
+      html += '<p class="gate-hint" id="gate-hint" role="status">' + esc(Journey.gateHint(state.gateUnit)) + "</p>";
+      html += '<button type="button" class="testout-btn" id="testout-btn" data-unit="' + state.gateUnit + '">Test out</button>';
+      html += "</div>";
+    }
+    html += '<div class="journey-path-wrap">';
+    html += '<div class="map-scenery" aria-hidden="true">';
+    html += '<span class="map-hill"></span><span class="map-hill is-far"></span>';
+    html += '<span class="map-sign"></span><span class="map-flag is-right"></span>';
+    html += "</div>";
+    html += '<div class="journey-path" id="journey-path">';
+    units.forEach(function (unit) {
+      const unlocked = Journey.unitUnlocked(journey, unit.id, state.band, state.progress);
+      const tally = Journey.unitTally(journey, unit.id, state.band, state.progress);
+      const items = Journey.itemsForUnit(unit.id, state.band);
+      const unitGuest = (Journey.guestForUnit && Journey.guestForUnit(unit.id)) || unit.guest || "";
+      html += '<section class="journey-unit' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '"' +
+        (unitGuest ? ' data-guest="' + unitGuest + '"' : "") + ">";
+      html += '<header class="unit-banner unit-tone-' + (unit.id % 4) + ' map-zone">';
+      html += '<span class="unit-num">' + unit.id + "</span>";
+      html += "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>";
+      html += '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>";
+      html += "</header>";
+      if (unitGuest) {
+        html += '<div class="unit-guest" aria-hidden="true">' +
+          mascotHtml("sit", "mascot-guest", guestOpts(unitGuest)) + "</div>";
+      }
+      html += windSvg(items.length);
+      html += '<ol class="unit-nodes">';
+      items.forEach(function (item, idx) {
+        const locked = Journey.isLocked(item, state.band, journey, state.progress);
+        const done = Journey.isActivityDone(state.progress, item.id);
+        const active = !locked && !done && item.id === activeId;
+        const stateName = locked ? "locked" : (done ? "completed" : (active ? "active" : "open"));
+        const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
+        const perch = idx === 1 || (items.length >= 3 && idx === items.length - 1);
+        /* Guest on open/done; locked encourage stays Cheetah. */
+        const perchPose = done ? "cheer" : (unlocked ? "sit" : "encourage");
+        const nodeGuest = (Journey.guestForItem && Journey.guestForItem(item)) || item.guest || unitGuest || "";
+        const perchGuest = perchPose === "encourage" ? "" : nodeGuest;
+        html += '<li class="journey-node ' + side + " is-" + stateName + '" data-state="' + stateName + '"' +
+          (nodeGuest ? ' data-guest="' + nodeGuest + '"' : "") + ">";
+        html += '<span class="landmark landmark-' + (unit.landmark || "flag") + '" aria-hidden="true"></span>';
+        if (perch) {
+          html += '<div class="path-perch ' + side + '" aria-hidden="true">' +
+            mascotHtml(perchPose, "mascot-perch", guestOpts(perchGuest)) + "</div>";
+        }
+        html += '<button type="button" class="node-btn" data-go="' + (locked ? "" : item.id) + '" data-unit="' + unit.id + '"' +
+          (locked ? ' data-gate="1"' : "") + ' aria-label="' + esc(item.title) + (locked ? ". Locked" : "") + '">';
+        if (active) html += '<span class="start-pill">START</span>';
+        html += '<span class="node-badge">' + (locked ? "·" : (done ? "✓" : "★")) + "</span>";
+        html += '<span class="node-title">' + esc(item.title) + "</span>";
+        html += "</button></li>";
+      });
+      html += "</ol></section>";
+    });
+    html += "</div></div>";
+    html += '<details class="fold extras"><summary>Coach notes</summary><div class="fold-body"><p class="lede">' +
+      esc(C.parentNotes[state.band] || "") + "</p></div></details>";
+    html += "</div>";
+    document.getElementById("view").innerHTML = html;
+    document.getElementById("journey-history").onclick = function () { go("history"); };
+    document.querySelectorAll("[data-go]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const id = btn.getAttribute("data-go");
+        if (btn.getAttribute("data-gate") === "1") {
+          state.gateUnit = Number(btn.getAttribute("data-unit"));
+          renderHome();
+          return;
+        }
+        if (!id) return;
+        state.gateUnit = null;
+        go(id);
+      });
+    });
+    const testBtn = document.getElementById("testout-btn");
+    if (testBtn) {
+      testBtn.onclick = function () {
+        state.view = "testout";
+        renderTestOut();
+      };
+    }
+    if (state.pendingCelebrate) {
+      const pending = state.pendingCelebrate;
+      state.pendingCelebrate = null;
+      renderCelebrate(pending);
+    }
+  }
+
+  function renderHistory() {
+    const journey = journeyOf();
+    const rows = journey.history || [];
+    const weak = rows.find(function (r) { return r.passed === false || (r.score != null && r.score < 70); });
+    const pose = weak ? "encourage" : "sit";
+    let html = '<div class="history-stage panel">';
+    html += '<button type="button" class="btn-ghost" id="hist-back">Back to map</button>';
+    html += mascotHtml(pose, "mascot-hero");
+    html += "<h1>Past results</h1>";
+    html += '<p class="lede">See what you marched, what needs another try, and jump back in.</p>';
+    if (weak) {
+      html += '<div class="hist-focus" role="status">';
+      html += '<p class="celebrate-kicker">What to work on</p>';
+      html += "<h2>" + esc(weak.title) + "</h2>";
+      html += '<button type="button" class="btn-primary" data-go="' + esc(weak.id) + '">Try again</button>';
+      html += "</div>";
+    } else if (!rows.length) {
+      html += '<p class="hist-empty">March a stop to start building your history.</p>';
+    }
+    html += "<h2>Recent drills</h2>";
+    if (!rows.length) html += '<p class="lede">No runs saved yet.</p>';
+    else {
+      html += '<ol class="hist-list">';
+      rows.slice(0, 20).forEach(function (run) {
+        html += '<li class="hist-row"><button type="button" class="hist-btn" data-go="' + esc(run.id) + '">';
+        html += "<strong>" + esc(run.title) + "</strong> · " + esc(run.score) + "% · " + esc(run.day);
+        html += "</button></li>";
+      });
+      html += "</ol>";
+    }
+    html += "</div>";
+    document.getElementById("view").innerHTML = html;
+    document.getElementById("hist-back").onclick = function () { go("home"); };
+    document.querySelectorAll("[data-go]").forEach(function (btn) {
+      btn.onclick = function () { go(btn.getAttribute("data-go")); };
+    });
+  }
+
+  function renderCelebrate(pending) {
+    pending = pending || {};
+    const kind = pending.kind || "lesson";
+    const pose = kind === "unit" ? "celebrate" : (kind === "retry" ? "encourage" : "cheer");
+    const kicker = kind === "unit" ? "Unit complete" : (kind === "retry" ? "Keep going" : "Lesson clear");
+    const title = kind === "unit"
+      ? "The unit trail is clear!"
+      : (kind === "retry" ? "Try that stop again with Cheetah." : "Nice marching!");
+    /* Guests cheer/celebrate with the unit; retry encourage stays Cheetah. */
+    let guest = "";
+    if (kind !== "retry" && Journey) {
+      const item = pending.actId ? Journey.findNode(pending.actId, state.band) : null;
+      if (item && Journey.guestForItem) guest = Journey.guestForItem(item) || "";
+      if (!guest && kind === "unit" && pending.reward && pending.reward.unitId != null && Journey.guestForUnit) {
+        guest = Journey.guestForUnit(pending.reward.unitId) || "";
+      }
+    }
+    let html = '<div class="celebrate panel" role="status">';
+    html += mascotHtml(pose, "mascot-hero", guestOpts(guest));
+    html += '<p class="celebrate-kicker">' + kicker + "</p>";
+    html += "<h1>" + esc(title) + "</h1>";
+    if (pending.title) html += '<p class="lede">' + esc(pending.title) + "</p>";
+    html += '<div class="celebrate-actions">';
+    html += '<button type="button" class="btn-primary" id="cele-map">Back to map</button>';
+    html += '<button type="button" class="btn-secondary" id="cele-hist">Past results</button>';
+    html += "</div></div>";
+    document.getElementById("view").innerHTML = html;
+    document.getElementById("cele-map").onclick = function () { go("home"); };
+    document.getElementById("cele-hist").onclick = function () { go("history"); };
+    speak(kicker);
+  }
+
+  function renderTestOut() {
+    const unit = state.gateUnit != null ? state.gateUnit : 1;
+    const item = Journey ? Journey.testOutChallenge(unit, state.band) : null;
+    const unitGuest = Journey && Journey.guestForUnit ? Journey.guestForUnit(unit) : "";
+    let html = '<div class="celebrate celebrate-testout panel" role="status">';
+    html += mascotHtml("wave", "mascot-hero", guestOpts(unitGuest));
+    html += '<p class="celebrate-kicker">Test out</p>';
+    html += "<h1>Show Cheetah you know Unit " + unit + "</h1>";
+    html += '<p class="lede">Finish this stop to open the trail.</p>';
+    html += mascotHtml("encourage");
+    if (item) {
+      html += '<button type="button" class="btn-primary" id="testout-go" data-go="' + esc(item.id) + '">Start test</button>';
+    }
+    html += '<button type="button" class="btn-secondary" id="testout-back">Keep marching in order</button>';
+    html += "</div>";
+    document.getElementById("view").innerHTML = html;
+    state.testOutUnit = unit;
+    const goBtn = document.getElementById("testout-go");
+    if (goBtn) goBtn.onclick = function () { go(goBtn.getAttribute("data-go")); };
+    document.getElementById("testout-back").onclick = function () {
+      state.gateUnit = null;
+      state.testOutUnit = null;
+      go("home");
+    };
   }
 
   function moveById(id) { return C.moves[id]; }
@@ -809,6 +1203,7 @@
 
 
   function renderGlossary() {
+    markGlossarySeen();
     const rows = C.glossary.filter(function (g) {
       return g.bands.indexOf(state.band) !== -1;
     });
@@ -969,6 +1364,20 @@
       '<details class="fold extras"><summary>Stamps</summary><div class="fold-body"><div class="collection">' + stamps + "</div></div></details>" +
       '<div class="btn-row"><button type="button" class="btn btn-ghost" id="home-btn">Back</button></div>';
     document.getElementById("home-btn").addEventListener("click", function () { go("home"); });
+  }
+
+  /* Mark glossary visited so the map node can clear. */
+  function markGlossarySeen() {
+    if (state.progress.done.glossary) return;
+    state.progress.done.glossary = 1;
+    if (Journey) {
+      Journey.markDone(state.progress, "glossary", {
+        band: state.band,
+        title: "Step Names",
+        xp: 5
+      });
+    }
+    saveProgress();
   }
 
   function boot() {
