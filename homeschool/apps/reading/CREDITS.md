@@ -1,6 +1,6 @@
 # Garden reading — credits
 
-Journey map beds and lesson headers use still transparent PNGs in `assets/lessons/`. Book pages and flower choice tiles still use original SVG garden art in `art.js` (letterpress primer plate, ink stems, layered foliage, bee, sun, clay, leaf). Older `images/bed-*.png` placeholders remain for the assets contract. No third-party art.
+Journey map beds and lesson headers use still transparent PNGs in `assets/lessons/`. Book pages, flower choice tiles, the garden hero, and the bee use still PNGs from `images/` (via `GardenArt`). A small desk-lamp SVG remains as a UI glyph. No third-party art.
 
 | File | Source | License |
 | --- | --- | --- |

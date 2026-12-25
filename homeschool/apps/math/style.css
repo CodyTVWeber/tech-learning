@@ -299,6 +299,23 @@ html[data-math-band="toddler"] .voyage button {
   object-position: 0% 68%;
 }
 
+img.voyage-hero-art:not(.lesson-island):not(.lesson-head-art) {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: min(28dvh, 220px);
+  min-height: 160px;
+  overflow: hidden;
+  background: linear-gradient(#7ebcc6 0 42%, #1a6a78 42% 100%);
+  object-fit: cover;
+  object-position: center 60%;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  pointer-events: none;
+  user-select: none;
+}
+
 img.voyage-hero-art.lesson-island,
 img.lesson-island.voyage-hero-art,
 img.lesson-head-art,
@@ -378,7 +395,9 @@ img.lesson-island.lesson-head-art {
   text-wrap: pretty;
 }
 
-.voyage-compass {
+.voyage-compass,
+img.voyage-compass,
+img.voyage-compass-img {
   position: absolute;
   right: clamp(12px, 3vw, 28px);
   top: 14px;
@@ -386,6 +405,11 @@ img.lesson-island.lesson-head-art {
   height: 48px;
   opacity: 0.88;
   filter: drop-shadow(0 4px 8px rgba(4, 28, 36, 0.2));
+  object-fit: contain;
+  object-position: center;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 .voyage-kicker {
@@ -443,10 +467,18 @@ img.lesson-island.lesson-head-art {
   box-shadow: 0 0 0 3px var(--brass);
 }
 
-.voyage-crew-svg {
+.voyage-crew-svg,
+img.voyage-crew-img,
+img.voyage-porthole {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 50%;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 .voyage-hail {
@@ -709,38 +741,17 @@ img.lesson-island {
   font-weight: 600;
 }
 
-.voyage-coin-svg {
+.voyage-coin-svg,
+img.voyage-coin-svg,
+img.voyage-coin-img {
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.voyage-coin-svg .c-rim {
-  fill: #d4a54a;
-  stroke: var(--teak);
-  stroke-width: 3;
-}
-
-.voyage-coin-svg .c-inner {
-  fill: none;
-  stroke: var(--chart);
-  stroke-width: 2;
-}
-
-.voyage-coin-svg .c-hull {
-  fill: var(--teak);
-}
-
-.voyage-coin-svg .c-mast {
-  stroke: var(--ink);
-  stroke-width: 2;
-  fill: none;
-}
-
-.voyage-coin-svg .c-sail {
-  fill: var(--chart);
-  stroke: var(--ink);
-  stroke-width: 1;
+  object-fit: contain;
+  object-position: center;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 .voyage-coins {
@@ -1337,6 +1348,19 @@ html[data-math-band="toddler"] .voyage-array .voyage-cell {
   height: 140px;
 }
 
+img.voyage-chest-art,
+img.voyage-chest-img {
+  display: block;
+  width: 140px;
+  height: 140px;
+  margin: var(--space-4) auto;
+  object-fit: contain;
+  object-position: center;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
 .voyage-chest-box {
   width: 140px;
   height: 90px;
@@ -1388,8 +1412,17 @@ html[data-math-band="toddler"] .voyage-array .voyage-cell {
   min-height: 176px;
 }
 
-.voyage-picker .voyage-hero-art svg {
-  object-position: 0% 70%;
+.voyage-picker .voyage-hero-art svg,
+.voyage-picker img.voyage-hero-art {
+  object-position: center 70%;
+}
+
+.voyage-picker img.voyage-hero-art:not(.lesson-island):not(.lesson-head-art) {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: min(32dvh, 260px);
+  min-height: 176px;
 }
 
 .voyage-picker .voyage-mast-copy {
@@ -1669,8 +1702,13 @@ html[data-runner] .voyage-picker .voyage-hero-art {
     height: min(38dvh, 320px);
     min-height: 200px;
   }
-  .voyage-hero-art svg {
-    object-position: 0% 58%;
+  .voyage-hero-art svg,
+  img.voyage-hero-art:not(.lesson-island):not(.lesson-head-art) {
+    object-position: center 58%;
+  }
+  img.voyage-hero-art:not(.lesson-island):not(.lesson-head-art) {
+    height: min(38dvh, 320px);
+    min-height: 200px;
   }
   .voyage-mast-copy {
     padding: 20px clamp(20px, 4vw, 40px) 18px;
@@ -1707,8 +1745,16 @@ html[data-runner] .voyage-picker .voyage-hero-art {
     height: 100%;
     min-height: 100%;
   }
-  .voyage-picker .voyage-hero-art svg {
-    object-position: 0% 48%;
+  .voyage-picker .voyage-hero-art svg,
+  .voyage-picker img.voyage-hero-art {
+    object-position: center 48%;
+  }
+  .voyage-picker img.voyage-hero-art:not(.lesson-island):not(.lesson-head-art) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
   }
   .voyage-picker .voyage-mast-copy {
     grid-column: 1;
@@ -2019,10 +2065,15 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   box-shadow: 0 5px 0 rgba(4, 28, 36, 0.45);
 }
 
-.unit-banner .voyage-compass {
+.unit-banner .voyage-compass,
+.unit-banner img.voyage-compass,
+.unit-banner img.voyage-compass-img {
+  position: static;
   width: 36px;
   height: 36px;
   flex: none;
+  opacity: 1;
+  filter: none;
 }
 
 .unit-banner strong {
@@ -2226,9 +2277,17 @@ html[data-runner] .voyage-picker .voyage-hero-art {
 .journey-node.is-right .map-landmark-slot { left: 8%; }
 .journey-node.is-mid .map-landmark-slot { left: 12%; }
 
-.map-landmark {
+.map-landmark,
+img.map-landmark,
+img.voyage-flag-img {
   width: 36px;
   height: 40px;
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 .trail-perch {
