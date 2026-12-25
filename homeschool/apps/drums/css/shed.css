@@ -3039,6 +3039,8 @@ html:has(#app[data-screen="history"]) body {
   justify-content: center;
   width: 100%;
   margin: var(--space-2) 0;
+  animation: none;
+  transform: none;
 }
 
 #app .drum-buddy {
@@ -3049,6 +3051,8 @@ html:has(#app[data-screen="history"]) body {
   object-fit: contain;
   object-position: center bottom;
   background: transparent;
+  animation: none;
+  transform: none;
 }
 
 #app .mascot-hero .drum-buddy {
@@ -3636,29 +3640,6 @@ html:has(#app[data-screen="history"]) body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #app .drum-buddy.is-sit,
-  #app .mascot-wrap.is-sit .drum-buddy {
-    animation: buddy-idle 2.4s var(--ease) infinite;
-  }
-  #app .drum-buddy.is-wave,
-  #app .mascot-wrap.is-wave .drum-buddy {
-    transform-origin: 70% 80%;
-    animation: buddy-wave 0.9s var(--ease) infinite;
-  }
-  #app .drum-buddy.is-cheer,
-  #app .mascot-wrap.is-cheer .drum-buddy {
-    animation: buddy-bounce 0.55s var(--ease) 3;
-  }
-  #app .drum-buddy.is-celebrate,
-  #app .mascot-wrap.is-celebrate .drum-buddy,
-  #app .drum-buddy.is-fanfare,
-  #app .mascot-wrap.is-fanfare .drum-buddy {
-    animation: buddy-jump 0.7s var(--ease) 4;
-  }
-  #app .drum-buddy.is-encourage,
-  #app .mascot-wrap.is-encourage .drum-buddy {
-    animation: buddy-encourage 1.4s var(--ease) infinite;
-  }
   #app .journey-node.is-active .node-btn {
     animation: node-pulse 1.2s var(--ease) infinite;
   }
@@ -3674,7 +3655,6 @@ html:has(#app[data-screen="history"]) body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #app .drum-buddy,
   #app .journey-node.is-active .node-btn,
   #app .path-meter-shine,
   #app .streak-flame,
@@ -3685,27 +3665,6 @@ html:has(#app[data-screen="history"]) body {
   }
 }
 
-@keyframes buddy-idle {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-@keyframes buddy-wave {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-8deg); }
-}
-@keyframes buddy-encourage {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-3px) rotate(3deg); }
-}
-@keyframes buddy-bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
-@keyframes buddy-jump {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  40% { transform: translateY(-18px) rotate(-6deg); }
-  70% { transform: translateY(-6px) rotate(6deg); }
-}
 @keyframes node-pulse {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }

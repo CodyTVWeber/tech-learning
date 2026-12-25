@@ -32,6 +32,13 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator("#onboard")).toBeVisible();
     await expect(page.locator(".drum-buddy.is-wave")).toBeVisible();
     await expect(page.locator(".drum-buddy.is-wave")).toHaveAttribute("src", /assets\/mascot\/wave\.png/);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const waveMotion = await page.locator(".drum-buddy.is-wave").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { animation: s.animationName, transform: s.transform };
+    });
+    expect(waveMotion.animation).toBe("none");
+    expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(waveMotion.transform);
     await expect(page.locator("#onboard-skip")).toBeVisible();
     await expect(page.locator("#pad")).toHaveCount(0);
     const continueBox = await page.locator("#onboard-next").boundingBox();
@@ -150,6 +157,7 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator("#celebrate-lesson")).toBeVisible();
     await expect(page.locator("#celebrate-lesson .drum-buddy.is-cheer")).toBeVisible();
     await expect(page.locator("#celebrate-lesson .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/cheer\.png/);
+    await expect(page.locator("#celebrate-lesson .drum-buddy")).toHaveCSS("animation-name", "none");
     await expect(page.locator("#pad")).toBeHidden();
   });
 
@@ -187,6 +195,7 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator("#celebrate-unit")).toBeVisible();
     await expect(page.locator("#celebrate-unit .drum-buddy.is-celebrate")).toBeVisible();
     await expect(page.locator("#celebrate-unit .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/celebrate\.png/);
+    await expect(page.locator("#celebrate-unit .drum-buddy")).toHaveCSS("animation-name", "none");
     await expect(page.locator("#next")).toContainText(/Continue/);
     await expect(page.locator("#pause-journey")).toBeVisible();
   });
