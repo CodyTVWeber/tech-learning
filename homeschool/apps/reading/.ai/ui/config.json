@@ -3,8 +3,8 @@
     "name": "Garden reading",
     "id": "reading"
   },
-  "vibe": "Sunlit letterpress reading desk looking onto garden soil beds \u2014 linen parchment, oak desk, lamp amber.",
-  "personality": "Quiet gardener-librarian; letter sounds first for young bands.",
+  "vibe": "Sunlit letterpress reading desk looking onto a scenic garden Journey map — linen parchment, oak desk, lamp amber, winding soil trail, Great Horned Owl guide.",
+  "personality": "Quiet gardener-librarian owl; letter sounds first for young bands; lovable and enjoyable FIRST.",
   "tokens": {
     "palette": {
       "linen": "#f7f0e4",
@@ -18,30 +18,40 @@
     },
     "surfaces": {
       "desk": "var(--desk)",
-      "card": "var(--parchment)"
+      "card": "var(--parchment)",
+      "map": "var(--linen)"
     },
     "accent": "#d4893a",
     "typography": {
       "display": "Palatino, Georgia, serif",
       "body": "system-ui, sans-serif"
     },
-    "radius": 8,
+    "radius": {
+      "inner": 8,
+      "cta": 16
+    },
     "elevation": {
-      "desk": "oak desk over linen ground"
+      "desk": "oak desk over linen ground",
+      "map": "soft moss washes under a winding lamp-amber trail"
     },
     "motion": {
       "fast": "150ms",
-      "base": "300ms"
+      "base": "300ms",
+      "reduced": "honor prefers-reduced-motion",
+      "mascot": "static PNG poses only — never CSS bounce, wobble, or float on the owl"
     },
     "light": {
       "lamp": "#d4893a"
-    }
+    },
+    "priority": "Lovable and enjoyable FIRST, then garden letterpress colors and styling"
   },
   "chrome": {
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
     "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts.",
-    "narrow": "On \u2264719px, Sound/Switch plot fold into #garden-menu drawer; Untested is a quiet footnote."
+    "play": "Active drills and the book reader stay crisp and uncluttered; mascot stays off those screens. Home is the scenic winding Journey map with a compact HUD (streak, XP, progress, Past). CTAs are centered and capped (~260–280px), not full-bleed slabs.",
+    "priority": "Warmth, charm, playful owl, and Duolingo-level delight outrank a stiff desk list. Keep the garden letterpress vibe as the dressing, never as a damper.",
+    "narrow": "On ≤719px, Sound/Switch plot fold into #garden-menu drawer; Untested is a quiet footnote."
   },
   "avoid": [
     "kid-friendly or kid-tested claims",
@@ -49,9 +59,26 @@
     "duplicate mute or second header in the runner",
     "CDN, analytics, webfonts, or runtime network calls",
     "purple-on-white generic AI theme",
+    "Duolingo green or Duolingo owl IP",
     "bolted-on modal chrome that fights kit nav",
     "letter names as the first toddler/preschool prompt",
     "voyage chart or drum shed look",
-    "sticky Untested banner in standalone"
+    "sticky Untested banner in standalone",
+    "CSS bounce, wobble, float, or travel animations on mascot PNGs",
+    "mascot on active drill or book-reader screens",
+    "text-heavy stacked plot menus instead of the winding icon path",
+    "full-bleed boxy CTA bars; prefer centered min(100%, 260px–280px) buttons with 14–16px radius",
+    "stiff or overly serious desk chrome that dampens warmth, charm, or delight",
+    "letting letterpress styling outrank lovable, enjoyable play"
+  ],
+  "critics": [
+    "era",
+    "anti-ai-slop",
+    "lovability",
+    "motion",
+    "journey-progress",
+    "peak-end",
+    "audio-craft",
+    "progressive-learning"
   ]
 }

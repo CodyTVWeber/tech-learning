@@ -3,7 +3,7 @@
   "title": "Garden reading",
   "shortTitle": "Reading",
   "theme": "garden",
-  "version": "8",
+  "version": "12",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -11,6 +11,8 @@
     "style.css",
     "app.js",
     "reader.js",
+    "journey.js",
+    "mascot.js",
     "art.js",
     "sw.js",
     "manifest.webmanifest",
@@ -289,6 +291,11 @@
     "images/under-the-trellis-p7.png",
     "images/under-the-trellis-p8.png",
     "images/under-the-trellis-p9.png",
-    "images/under-the-trellis-p10.png"
+    "images/under-the-trellis-p10.png",
+    "assets/mascot/sit.png",
+    "assets/mascot/wave.png",
+    "assets/mascot/cheer.png",
+    "assets/mascot/celebrate.png",
+    "assets/mascot/encourage.png"
   ]
 }
