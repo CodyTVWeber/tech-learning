@@ -265,8 +265,25 @@
     }, 1200);
   }
 
-  function mascotWrap(pose, extra) {
-    if (window.ReadingMascot && ReadingMascot.wrap) return ReadingMascot.wrap(pose, extra);
+  function guestOpts(guest) {
+    if (!guest) return undefined;
+    return { guest: guest };
+  }
+
+  function guestForBed(bed) {
+    if (window.ReadingMascot && ReadingMascot.guestForBed) return ReadingMascot.guestForBed(bed) || "";
+    return "";
+  }
+
+  function guestForUnit(unit) {
+    if (window.ReadingMascot && ReadingMascot.guestForUnit) return ReadingMascot.guestForUnit(unit) || "";
+    return (unit && unit.guest) || "";
+  }
+
+  function mascotWrap(pose, extra, guest) {
+    if (window.ReadingMascot && ReadingMascot.wrap) {
+      return ReadingMascot.wrap(pose, extra, guestOpts(guest));
+    }
     return "";
   }
 
@@ -625,6 +642,7 @@
       const pose = unitDone ? "celebrate" : opts.encourage ? "encourage" : "cheer";
       const title = opts.title || (unitDone ? "Unit complete" : "Plot clear");
       const msg = opts.msg || "That plot is tended.";
+      const clearGuest = opts.encourage ? "" : opts.guest || "";
       host.className = "garden band-" + b + " celebrate-stage";
       host.dataset.screen = "celebrate";
       host.innerHTML =
@@ -633,7 +651,7 @@
         (unitDone ? "celebrate-unit" : opts.encourage ? "celebrate-retry" : "celebrate-lesson") +
         '" role="status">' +
         (unitDone ? '<span class="celebrate-burst" aria-hidden="true"></span>' : "") +
-        mascotWrap(pose, opts.encourage ? "mascot-retry" : "") +
+        mascotWrap(pose, opts.encourage ? "mascot-retry" : "", clearGuest) +
         "<h1>" +
         esc(title) +
         "</h1><p>" +
@@ -729,6 +747,7 @@
         title: unitDone ? "Garden complete" : "Plot clear",
         msg: (bed.title || "That plot") + (unitDone ? " — every plot on this band blooms." : " blooms."),
         xp: xp,
+        guest: guestForBed(bed),
         next: home,
       });
     }
@@ -898,12 +917,16 @@
         const tallyDone = items.filter(function (bed) {
           return progress.bedsDone[bed.id] || (journey.placed && journey.placed[bed.id]);
         }).length;
+        const unitGuest = guestForUnit(unit);
         pathHtml +=
           '<section class="journey-unit' +
           (unlocked ? "" : " is-locked") +
+          (unitGuest ? " has-guest" : "") +
           '" data-unit="' +
           unit.id +
-          '">' +
+          '"' +
+          (unitGuest ? ' data-guest="' + esc(unitGuest) + '"' : "") +
+          ">" +
           '<header class="unit-banner unit-tone-' +
           (unit.tone % 4) +
           '">' +
@@ -962,11 +985,15 @@
             "</span></button></li>";
           if (idx === 1 || (items.length > 3 && idx === items.length - 2)) {
             perchCount += 1;
+            const perchGuest = guestForBed(bed) || unitGuest;
+            /* Guests only have sit; wave on even perches stays the owl lead. */
+            const perchPose = perchCount % 2 ? "sit" : "wave";
             pathHtml +=
               '<li class="owl-perch is-' +
               side +
+              (perchGuest && perchPose === "sit" ? " is-guest" : "") +
               '" aria-hidden="true">' +
-              mascotWrap(perchCount % 2 ? "sit" : "wave", "owl-perch-art") +
+              mascotWrap(perchPose, "owl-perch-art", perchPose === "sit" ? perchGuest : "") +
               "</li>";
           }
         });

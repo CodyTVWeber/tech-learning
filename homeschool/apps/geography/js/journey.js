@@ -1,18 +1,24 @@
 (function (global) {
   "use strict";
 
-  /* Map zones — flights grouped into scenic trail units. */
+  /* Map zones — flights grouped into scenic trail units.
+   * guest: optional GeoMascot id under assets/mascot/guests/ (Peregrine Falcon if missing). */
   var UNITS = [
     { id: 0, title: "Atlantic coast", blurb: "New England to the Carolinas", tone: 0,
-      flights: ["new-england", "mid-north", "mid-south", "gulf-east", "ohio-valley"] },
+      flights: ["new-england", "mid-north", "mid-south", "gulf-east", "ohio-valley"],
+      guest: "sea-turtle" },
     { id: 1, title: "Heartland west", blurb: "Prairies, plains, and Pacific rim", tone: 1,
-      flights: ["midwest", "north-plains", "south-central", "far-west", "northwest"] },
+      flights: ["midwest", "north-plains", "south-central", "far-west", "northwest"],
+      guest: "monarch-butterfly" },
     { id: 2, title: "High country", blurb: "Mountains and Great Lakes", tone: 2,
-      flights: ["n-appalachians", "s-appalachians", "west-mtns", "nw-mtns", "great-lakes"] },
+      flights: ["n-appalachians", "s-appalachians", "west-mtns", "nw-mtns", "great-lakes"],
+      guest: "" },
     { id: 3, title: "Waters and trails", blurb: "Bays, rivers, historic routes, canals", tone: 3,
-      flights: ["bays", "rivers-east", "rivers-west", "trails", "canals"] },
+      flights: ["bays", "rivers-east", "rivers-west", "trails", "canals"],
+      guest: "monarch-butterfly" },
     { id: 4, title: "Landmark summit", blurb: "Regions, deserts, and famous features", tone: 0,
-      flights: ["native-regions", "deserts", "features-a", "features-b"] }
+      flights: ["native-regions", "deserts", "features-a", "features-b"],
+      guest: "camel" }
   ];
 
   var LANDMARKS = [
@@ -91,6 +97,7 @@
         title: u.title,
         blurb: u.blurb,
         tone: u.tone,
+        guest: u.guest || "",
         flights: flights
       };
     }).filter(function (u) { return u.flights.length > 0; });

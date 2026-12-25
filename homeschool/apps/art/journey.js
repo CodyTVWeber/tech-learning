@@ -5,14 +5,15 @@
   var UNITS = [
     { id: 0, title: "Color Dock", blurb: "Name the harbor colors", activities: ["colors"], landmark: "buoy", tone: 0 },
     { id: 1, title: "Shape Harbor", blurb: "Blocks, sails, crates", activities: ["shapes"], landmark: "blocks", tone: 1 },
-    { id: 2, title: "Mix Pan", blurb: "Two make a third", activities: ["mix"], landmark: "palette", tone: 2 },
+    /* Collect / arrange — Bowerbird may perch as a guest companion */
+    { id: 2, title: "Mix Pan", blurb: "Two make a third", activities: ["mix"], landmark: "palette", tone: 2, guest: "bowerbird" },
     /* Nature / line / looking — Belted Kingfisher may perch as a guest companion */
     { id: 3, title: "Pier Lessons", blurb: "Steps, then paper", activities: ["lesson"], landmark: "easel", tone: 3, guest: "kingfisher" },
     { id: 4, title: "Looking Wall", blurb: "Masters and makers", activities: ["looking", "artists"], landmark: "frame", tone: 0, guest: "kingfisher" },
     { id: 5, title: "Studio Challenges", blurb: "Mirror, line, value", activities: ["studio"], landmark: "pier", tone: 1, guest: "kingfisher" },
     /* Free play / collectibles — always open on the map */
     { id: 6, title: "Open Canvas", blurb: "Play paint in the studio", activities: ["canvas"], landmark: "sail", tone: 2, free: true },
-    { id: 7, title: "Postcard Rack", blurb: "Stamps and mail", activities: ["collection"], landmark: "rack", tone: 3, free: true }
+    { id: 7, title: "Postcard Rack", blurb: "Stamps and mail", activities: ["collection"], landmark: "rack", tone: 3, free: true, guest: "bowerbird" }
   ];
 
   var NODE_DONE = {
