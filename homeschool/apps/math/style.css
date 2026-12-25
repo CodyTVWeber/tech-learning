@@ -1786,6 +1786,13 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   border-radius: var(--radius-cta);
 }
 
+.mascot-wrap,
+.mascot-perch,
+.journey-mascot {
+  animation: none !important;
+  transition: none !important;
+}
+
 .mascot-wrap {
   display: flex;
   justify-content: center;
@@ -1803,7 +1810,8 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   background: transparent;
   /* Static poses only — never bounce/wobble/float the PNG */
   animation: none !important;
-  transform: none;
+  transition: none !important;
+  transform: none !important;
 }
 
 .mascot-hero .math-buddy,

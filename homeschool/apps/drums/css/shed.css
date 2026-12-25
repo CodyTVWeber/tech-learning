@@ -3045,16 +3045,28 @@ html:has(#app[data-screen="history"]) body {
     inset 0 1px 0 rgb(255 255 255 / 0.4);
 }
 
+/* Mascot: static PNG poses only — never float, wobble, bob, or bounce via CSS. */
+#app .mascot-wrap,
+#app .journey-mascot,
+#app .map-buddy,
+#app .celebrate-mascot {
+  animation: none !important;
+  transition: none !important;
+  transform: none;
+}
+
 #app .mascot-wrap {
   display: flex;
   justify-content: center;
   width: 100%;
   margin: var(--space-2) 0;
-  animation: none;
-  transform: none;
 }
 
-#app .drum-buddy {
+#app .drum-buddy,
+#app .mascot-wrap .drum-buddy,
+#app .mascot-wrap img,
+#app .journey-mascot .drum-buddy,
+#app .map-buddy .drum-buddy {
   flex: none;
   display: block;
   width: 132px;
@@ -3062,8 +3074,9 @@ html:has(#app[data-screen="history"]) body {
   object-fit: contain;
   object-position: center bottom;
   background: transparent;
-  animation: none;
-  transform: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 #app .mascot-hero .drum-buddy {

@@ -1237,6 +1237,15 @@ html[data-runner] .practice-clock { top: 8px; }
 .court-hero,
 .field-plaque { display: none !important; }
 
+.mascot-wrap,
+.journey-mascot,
+.mascot-perch,
+.path-perch,
+.unit-guest {
+  animation: none !important;
+  transition: none !important;
+}
+
 .mascot-wrap {
   display: flex;
   justify-content: center;
@@ -1254,6 +1263,7 @@ html[data-runner] .practice-clock { top: 8px; }
   object-position: center bottom;
   background: transparent;
   animation: none !important;
+  transition: none !important;
   transform: none !important;
 }
 

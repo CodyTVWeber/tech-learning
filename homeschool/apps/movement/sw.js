@@ -1,4 +1,4 @@
-const CACHE = "hs-movement-v12";
+const CACHE = "hs-movement-v13";
 const BASE = new URL("./", self.location);
 
 self.addEventListener("install", function (event) {
