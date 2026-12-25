@@ -83,6 +83,58 @@
     return Mascot.wrap(pose, extra || "", opts);
   }
 
+  /* Per-lesson transparent PNGs on the map and lesson headers. Still — no float/wobble. */
+  var LESSON_ART_IDS = {
+    peek: 1, rhymes: 1, collection: 1, parade: 1, freeze: 1, count: 1,
+    ringmaster: 1, ballet: 1, practice: 1, tap: 1, glossary: 1, street: 1, builder: 1
+  };
+
+  function lessonArtSrc(id) {
+    if (!LESSON_ART_IDS[id]) return "";
+    return u("assets/lessons/" + id + ".png");
+  }
+
+  function lessonArtImg(id, extraClass, size) {
+    var src = lessonArtSrc(id);
+    if (!src) return "";
+    var dim = size || 72;
+    return (
+      '<img class="lesson-art' + (extraClass ? " " + extraClass : "") +
+      '" src="' + src + '" alt="" width="' + dim + '" height="' + dim +
+      '" decoding="async" draggable="false">'
+    );
+  }
+
+  function nodeBadgeHtml(item, locked, done) {
+    var art = lessonArtImg(item.id, "node-art", 56);
+    if (!art) {
+      return '<span class="node-badge">' + (locked ? "·" : (done ? "✓" : "★")) + "</span>";
+    }
+    return (
+      '<span class="node-badge' + (locked ? " is-locked" : "") + (done ? " is-done" : "") + '">' +
+        art +
+        (done
+          ? '<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          : "") +
+      "</span>"
+    );
+  }
+
+  function lessonPanel(actId, kicker, title, lede) {
+    return (
+      '<article class="panel lesson-panel">' +
+        '<div class="lesson-head">' +
+          lessonArtImg(actId, "lesson-head-art", 96) +
+          "<div>" +
+            '<p class="kicker">' + esc(kicker) + "</p>" +
+            "<h1>" + esc(title) + "</h1>" +
+            (lede ? '<p class="lede">' + lede + "</p>" : "") +
+          "</div>" +
+        "</div>" +
+      "</article>"
+    );
+  }
+
   function actIdFromDoneKey(key) {
     key = String(key || "");
     if (key === "peek") return "peek";
@@ -542,10 +594,12 @@
     html += "</div>";
     if (rec && rec.item) {
       html += '<div class="journey-next" id="journey-next">';
+      html += '<div class="journey-next-art">' + lessonArtImg(rec.item.id, "lesson-next-art", 72) + "</div>";
+      html += "<div>";
       html += "<p><strong>" + esc(rec.reason) + "</strong></p>";
       html += "<p>" + esc(rec.item.title) + "</p>";
       html += '<button type="button" class="btn-primary" data-go="' + esc(rec.item.id) + '">Play next</button>';
-      html += "</div>";
+      html += "</div></div>";
     }
     if (state.gateUnit != null) {
       html += '<div class="gate-pop" id="gate-pop">';
@@ -598,7 +652,7 @@
         html += '<button type="button" class="node-btn" data-go="' + (locked ? "" : item.id) + '" data-unit="' + unit.id + '"' +
           (locked ? ' data-gate="1"' : "") + ' aria-label="' + esc(item.title) + (locked ? ". Locked" : "") + '">';
         if (active) html += '<span class="start-pill">START</span>';
-        html += '<span class="node-badge">' + (locked ? "·" : (done ? "✓" : "★")) + "</span>";
+        html += nodeBadgeHtml(item, locked, done);
         html += '<span class="node-title">' + esc(item.title) + "</span>";
         html += "</button></li>";
       });
@@ -758,12 +812,9 @@
     const hold = state.band === "toddler" || state.band === "preschool" ? 7000 : 5500;
     state.run = { i: 0, ids: ids, kind: kind || "parade", hold: hold };
     const root = document.getElementById("view");
+    const actId = kind === "ballet" ? "ballet" : kind === "tap" ? "tap" : kind === "street" ? "street" : "parade";
     root.innerHTML =
-      '<article class="panel">' +
-        '<p class="kicker">Follow the leader</p>' +
-        "<h1>" + title + "</h1>" +
-        '<p class="lede">Watch, hear the cue, then do the move. Modest shapes only.</p>' +
-      "</article>" +
+      lessonPanel(actId, "Follow the leader", title, "Watch, hear the cue, then do the move. Modest shapes only.") +
       '<div class="move-stage" id="stage">' + poseBlock({ id: "march", name: "Ready" }) + '<p class="kicker">Ready</p><h2 class="cue-name">Tap start</h2></div>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn btn-main" id="go-btn">Start the parade</button>' +
@@ -819,8 +870,12 @@
     state.run = { round: 0, score: 0, total: state.band === "preschool" ? 6 : 8, timeout: null, holdTick: null };
     const root = document.getElementById("view");
     root.innerHTML =
-      '<article class="panel"><p class="kicker">Listen first</p><h1>Ringmaster Says</h1>' +
-      '<p class="lede">Tap the picture only when you hear “Ringmaster says”. A bare name is a trap — wait it out.</p></article>' +
+      lessonPanel(
+        "ringmaster",
+        "Listen first",
+        "Ringmaster Says",
+        "Tap the picture only when you hear “Ringmaster says”. A bare name is a trap — wait it out."
+      ) +
       '<div class="move-stage" id="stage">' + poseBlock({ id: "statue", name: "Ready" }) + '<h2 class="cue-name">Listen</h2></div>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn btn-main" id="did">I did the move</button>' +
@@ -904,9 +959,12 @@
     const holdFor = state.band === "toddler" ? 5 : state.band === "preschool" ? 4 : 3;
     const root = document.getElementById("view");
     root.innerHTML =
-      '<figure class="photo-plate"><img src="' + u("images/freeze-ring.jpg") + '" alt="Empty circus ring under a spotlight" width="320" height="240"><figcaption>Freeze band</figcaption></figure>' +
-      '<article class="panel"><p class="kicker">Move with the drums</p><h1>Freeze Band</h1>' +
-      '<p class="lede">Dance while the calliope plays. When it stops, hold the statue for the whole count. Tap only if you moved.</p></article>' +
+      lessonPanel(
+        "freeze",
+        "Move with the drums",
+        "Freeze Band",
+        "Dance while the calliope plays. When it stops, hold the statue for the whole count. Tap only if you moved."
+      ) +
       '<div class="move-stage" id="stage">' + poseBlock({ id: "statue", name: "Statue" }) + '<div class="beat-lamp" id="lamp"></div><h2 class="cue-name">Band is still</h2></div>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn btn-main" id="start">Start the band</button>' +
@@ -1019,8 +1077,12 @@
     state.run = { n: 0, target: cfg.targets[0], skip: skipChoices[0], room: false };
     const root = document.getElementById("view");
     root.innerHTML =
-      '<article class="panel"><p class="kicker">Count the steps</p><h1>Step Counter</h1>' +
-      '<p class="lede">' + cfg.prompt + " The taps only count. The win is doing that many across the room.</p></article>" +
+      lessonPanel(
+        "count",
+        "Count the steps",
+        "Step Counter",
+        esc(cfg.prompt) + " The taps only count. The win is doing that many across the room."
+      ) +
       '<div class="move-stage"><p class="kicker" id="goal"></p><div class="counter" id="num">0</div><div class="beat-lamp" id="lamp"></div></div>' +
       '<p class="lede" id="room-msg" hidden>Now do that across the room.</p>' +
       '<div class="btn-row">' +
@@ -1104,9 +1166,8 @@
         return '<span class="dot' + (idx === state.run.line ? " on" : "") + '"></span>';
       }).join("");
       root.innerHTML =
-        '<figure class="photo-plate"><img src="' + u("images/lap-quilt.jpg") + '" alt="Lap quilt and wooden circus blocks" width="320" height="240"><figcaption>Lap tent</figcaption></figure>' +
-        '<article class="panel"><p class="kicker">' + r.source + "</p><h1>" + r.title + "</h1>" +
-        '<p class="note">' + r.grownup + "</p></article>" +
+        lessonPanel("rhymes", r.source, r.title, "") +
+        '<p class="note lesson-note">' + esc(r.grownup) + "</p>" +
         '<div class="move-stage"><p class="rhyme-line" id="line">' + line + '</p><div class="dots">' + dots + '</div></div>' +
         '<div class="btn-row">' +
           '<button type="button" class="btn btn-main" id="next-line">Next line</button>' +
@@ -1151,8 +1212,12 @@
     const root = document.getElementById("view");
     const first = animals[0];
     root.innerHTML =
-      '<article class="panel"><p class="kicker">Grown-up play</p><h1>Wagon Watch</h1>' +
-      '<p class="lede">Hold the little one. Follow the big wagon. Then open the tent flap.</p></article>' +
+      lessonPanel(
+        "peek",
+        "Grown-up play",
+        "Wagon Watch",
+        "Hold the little one. Follow the big wagon. Then open the tent flap."
+      ) +
       '<div class="wagon-track"><img class="wagon" id="wagon" src="' + u("images/circus-parade-hero.jpg") + '" alt="Parade wagon filling the track"></div>' +
       '<div class="peek-show">' +
         '<img class="reveal" id="reveal" src="' + u(first.img) + '" alt="">' +
@@ -1209,8 +1274,12 @@
     });
     const root = document.getElementById("view");
     root.innerHTML =
-      '<article class="panel"><p class="kicker">Original step names</p><h1>Step Names</h1>' +
-      '<p class="lede">Tap a word to hear it. These are home-practice names, not a studio syllabus.</p></article>' +
+      lessonPanel(
+        "glossary",
+        "Original step names",
+        "Step Names",
+        "Tap a word to hear it. These are home-practice names, not a studio syllabus."
+      ) +
       rows.map(function (g, i) {
         return '<button type="button" class="card" data-g="' + i + '" style="grid-template-columns:1fr;padding:12px 16px;min-height:64px">' +
           '<span class="copy"><span>Tap to hear</span><strong>' + g.term + "</strong><span style='display:block;margin-top:4px;text-transform:none;letter-spacing:0;color:var(--ink-soft)'>" + g.def + "</span></span></button>";
@@ -1239,8 +1308,12 @@
       document.getElementById("clock").textContent = fmt(state.run.left);
     }
     root.innerHTML =
-      '<article class="panel"><p class="kicker">Home practice</p><h1>Practice Tent</h1>' +
-      '<p class="lede">A short timer and a bag check. This is not a class video.</p></article>' +
+      lessonPanel(
+        "practice",
+        "Home practice",
+        "Practice Tent",
+        "A short timer and a bag check. This is not a class video."
+      ) +
       '<div class="practice-clock"><div class="move-stage"><div class="timer" id="clock"></div></div></div>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn btn-main" id="start">Start</button>' +
@@ -1299,8 +1372,12 @@
         state.run.timeout = null;
       }
       root.innerHTML =
-        '<article class="panel"><p class="kicker">Make a short show</p><h1>Parade Builder</h1>' +
-        '<p class="lede">Pick four to six moves. Play them in order. Then run the same order in the room.</p></article>' +
+        lessonPanel(
+          "builder",
+          "Make a short show",
+          "Parade Builder",
+          "Pick four to six moves. Play them in order. Then run the same order in the room."
+        ) +
         '<div class="seq-picks">' + ids.map(function (id) {
           const on = state.run.picked.indexOf(id) !== -1;
           return '<button type="button" class="btn" data-m="' + id + '" aria-pressed="' + on + '">' + C.moves[id].name + "</button>";
@@ -1357,9 +1434,12 @@
       return '<div class="stamp-badge' + (got ? " got" : "") + '">' + (got ? "★ " : "") + s.name + "</div>";
     }).join("");
     root.innerHTML =
-      '<figure class="photo-plate"><img src="' + u("images/circus-ribbons.jpg") + '" alt="Prize ribbons on navy cloth" width="320" height="240"><figcaption>Prize board</figcaption></figure>' +
-      '<article class="panel"><p class="kicker">Collectibles, not grades</p><h1>Ribbon Board</h1>' +
-      "<p>Stars collected: <strong>" + state.progress.stars + "</strong></p></article>" +
+      lessonPanel(
+        "collection",
+        "Collectibles, not grades",
+        "Ribbon Board",
+        "Stars collected: <strong>" + state.progress.stars + "</strong>"
+      ) +
       '<article class="panel"><h2>Ribbons</h2><div class="collection">' + ribbons + "</div></article>" +
       '<details class="fold extras"><summary>Stamps</summary><div class="fold-body"><div class="collection">' + stamps + "</div></div></details>" +
       '<div class="btn-row"><button type="button" class="btn btn-ghost" id="home-btn">Back</button></div>';
