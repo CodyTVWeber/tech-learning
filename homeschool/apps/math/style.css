@@ -1724,7 +1724,7 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   }
 }
 
-/* --- Lovable Journey map, Beaver mascot (static poses), tactile CTAs --- */
+/* --- Lovable Journey map, Octopus lead + Beaver guest (static poses), tactile CTAs --- */
 .voyage {
   --radius: 14px;
   --radius-cta: 16px;
@@ -1793,7 +1793,7 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   margin: var(--space-2) 0;
 }
 
-.beaver-buddy {
+.math-buddy {
   flex: none;
   display: block;
   width: 148px;
@@ -1806,20 +1806,20 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   transform: none;
 }
 
-.mascot-hero .beaver-buddy,
-.mascot-wrap.mascot-hero .beaver-buddy {
+.mascot-hero .math-buddy,
+.mascot-wrap.mascot-hero .math-buddy {
   width: 196px;
   height: 196px;
 }
 
-.mascot-perch .beaver-buddy,
-.mascot-wrap.mascot-perch .beaver-buddy {
+.mascot-perch .math-buddy,
+.mascot-wrap.mascot-perch .math-buddy {
   width: 72px;
   height: 72px;
 }
 
 .voyage-cabin.voyage-play .mascot-wrap,
-.voyage-cabin.voyage-play .beaver-buddy,
+.voyage-cabin.voyage-play .math-buddy,
 .voyage [data-screen="play"] .mascot-wrap {
   display: none !important;
 }
@@ -1915,7 +1915,7 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   pointer-events: none;
 }
 
-.journey-mascot .beaver-buddy {
+.journey-mascot .math-buddy {
   width: 108px;
   height: 108px;
 }
@@ -2298,7 +2298,7 @@ html[data-runner] .voyage-picker .voyage-hero-art {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .beaver-buddy,
+  .math-buddy,
   .start-pill,
   .path-meter-fill,
   .voyage button {

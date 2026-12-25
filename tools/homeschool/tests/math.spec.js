@@ -143,7 +143,8 @@ test("standalone math shows a band picker, then the scenic chart on a phone", as
   await expectQuietUntestedNote(page, 844);
   await expectFullBleedHero(page, 388);
   await expect(page.locator(".voyage-schooner")).toBeVisible();
-  await expect(page.locator(".beaver-buddy").first()).toBeVisible();
+  await expect(page.locator(".math-buddy").first()).toBeVisible();
+  await expect(page.locator('.math-buddy[data-character="octopus"]').first()).toBeVisible();
   await minTarget(page, '[data-band="toddler"]');
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
@@ -159,7 +160,7 @@ test("standalone math shows a band picker, then the scenic chart on a phone", as
   await expect(page.locator(".voyage-island-btn").first()).toBeVisible();
   await expect(page.locator(".voyage-trail")).toBeVisible();
   await expect(page.locator(".unit-banner")).toBeVisible();
-  await expect(page.locator(".beaver-buddy").first()).toBeVisible();
+  await expect(page.locator(".math-buddy").first()).toBeVisible();
   await expect(page.locator("#math-hear-map")).toBeVisible();
   await expect(page.locator(".voyage-extras-toggle")).toBeVisible();
   await expect(page.locator(".voyage-crew-row")).toBeHidden();
@@ -201,7 +202,7 @@ test("Cast off opens a crate and keeps tap targets; mascot stays off play", asyn
   await toggleHamburger(page);
   await page.locator("#math-start").click();
   await expect(page.locator(".voyage-cabin h2")).toBeVisible();
-  await expect(page.locator(".beaver-buddy")).toHaveCount(0);
+  await expect(page.locator(".math-buddy")).toHaveCount(0);
   await minTarget(page, "#math-hear");
   await minTarget(page, "#math-back");
   await noHorizontalOverflow(page);
@@ -265,8 +266,9 @@ test("mascot poses are static PNGs with no CSS animation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/math/index.html?band=toddler", { waitUntil: "load" });
   await skipOnboardIfPresent(page);
-  const buddy = page.locator(".beaver-buddy").first();
+  const buddy = page.locator(".math-buddy").first();
   await expect(buddy).toBeVisible();
+  await expect(buddy).toHaveAttribute("data-character", "octopus");
   const anim = await buddy.evaluate((el) => {
     const s = getComputedStyle(el);
     return { animationName: s.animationName, animationDuration: s.animationDuration };
