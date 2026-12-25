@@ -1247,7 +1247,7 @@ body[data-studio="testout"] {
   transform-origin: left center;
   transform: scaleX(var(--fill-scale, 0));
   background: linear-gradient(90deg, var(--ochre), var(--cadmium));
-  border-radius: inherit;
+  border-radius: 0;
 }
 
 .path-meter-label {
