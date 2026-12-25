@@ -3,7 +3,7 @@
   "title": "Time-Travel Train",
   "shortTitle": "History",
   "theme": "time-travel train · chronicle archive desk",
-  "version": "15",
+  "version": "16",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -38,6 +38,9 @@
     "assets/mascot/guests/badger/cheer.png",
     "assets/mascot/guests/badger/celebrate.png",
     "assets/mascot/guests/badger/encourage.png",
+    "assets/mascot/guests/tortoise/sit.png",
+    "assets/mascot/guests/tortoise/cheer.png",
+    "assets/mascot/guests/tortoise/celebrate.png",
     "assets/lessons/aboard.png",
     "assets/lessons/astronauts.png",
     "assets/lessons/bill.png",

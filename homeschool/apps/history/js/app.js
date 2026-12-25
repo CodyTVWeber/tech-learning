@@ -723,8 +723,14 @@
         var perch = "";
         var perchGuest = guestForUnit(unit.id);
         if (idx % 4 === 1 || idx % 4 === 2) {
+          /* Limited guests (sit/cheer/celebrate only) use sit instead of wave. */
+          var perchPose = info.done ? "sit" : "wave";
+          if (perchGuest && window.HSHistoryMascot && HSHistoryMascot.resolveGuest && HSHistoryMascot.guestHasPose) {
+            var gMeta = HSHistoryMascot.resolveGuest(perchGuest);
+            if (gMeta && !HSHistoryMascot.guestHasPose(gMeta, perchPose)) perchPose = "sit";
+          }
           perch = '<div class="bend-mascot" aria-hidden="true">' +
-            mascotWrap(info.done ? "sit" : "wave", "", perchGuest) + "</div>";
+            mascotWrap(perchPose, "", perchGuest) + "</div>";
         }
         return (
           '<li class="' + cls + '" data-state="' + info.state + '" data-id="' + esc(item.id) + '" data-unit="' + unit.id + '">' +

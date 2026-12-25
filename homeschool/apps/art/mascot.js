@@ -23,6 +23,12 @@
       label: "Bowerbird companion",
       dir: "assets/mascot/guests/bowerbird/",
       fullPoses: false
+    },
+    peacock: {
+      id: "peacock",
+      label: "Peacock companion",
+      dir: "assets/mascot/guests/peacock/",
+      fullPoses: false
     }
   };
 
@@ -80,7 +86,7 @@
     img.setAttribute("data-pose", pose);
     img.removeAttribute("data-guest");
     if (wrap) {
-      wrap.classList.remove("is-guest", "is-guest-kingfisher", "is-guest-bowerbird");
+      wrap.classList.remove("is-guest", "is-guest-kingfisher", "is-guest-bowerbird", "is-guest-peacock");
       wrap.classList.add("is-lead", "is-" + pose);
       wrap.setAttribute("data-mascot", LEAD.id);
       wrap.setAttribute("data-pose", pose);

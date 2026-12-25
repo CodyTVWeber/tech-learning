@@ -1128,6 +1128,7 @@ button.btn-secondary,
 .studio-buddy,
 .kingfisher,
 .bowerbird,
+.peacock,
 .chameleon {
   flex: none;
   display: block;
@@ -1145,6 +1146,7 @@ button.btn-secondary,
 .mascot-hero .studio-buddy,
 .mascot-hero .kingfisher,
 .mascot-hero .bowerbird,
+.mascot-hero .peacock,
 .mascot-hero .chameleon {
   width: 196px;
   height: 196px;
@@ -1699,14 +1701,17 @@ body[data-studio="testout"] {
 .chameleon,
 .kingfisher,
 .bowerbird,
+.peacock,
 .mascot-wrap .studio-buddy,
 .mascot-wrap .chameleon,
 .mascot-wrap .kingfisher,
 .mascot-wrap .bowerbird,
+.mascot-wrap .peacock,
 img.studio-buddy,
 img.chameleon,
 img.kingfisher,
 img.bowerbird,
+img.peacock,
 img.node-ico-png,
 img.lesson-chip {
   animation: none !important;
