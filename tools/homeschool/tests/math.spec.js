@@ -277,3 +277,32 @@ test("mascot poses are static PNGs with no CSS animation", async ({ page }) => {
   await expect(buddy).toHaveAttribute("src", /assets\/mascot\//);
   expect(errors).toEqual([]);
 });
+
+test("honeybee and nautilus guests are listed with pose fallback", async ({ page }) => {
+  const root = "../../";
+  const assets = JSON.parse(fs.readFileSync(root + "homeschool/apps/math/assets.json", "utf8"));
+  for (const guest of ["honeybee", "nautilus"]) {
+    for (const pose of ["sit", "cheer", "celebrate"]) {
+      const rel = "assets/mascot/guests/" + guest + "/" + pose + ".png";
+      expect(assets.files).toContain(rel);
+      expect(fs.existsSync(root + "homeschool/apps/math/" + rel)).toBe(true);
+    }
+  }
+  const sw = fs.readFileSync(root + "homeschool/apps/math/sw.js", "utf8");
+  expect(sw).toMatch(/hs-math-v15/);
+  const errors = [];
+  onErrors(page, errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/math/index.html?band=preschool", { waitUntil: "load" });
+  await skipOnboardIfPresent(page);
+  expect(await page.evaluate(() => window.MathMascot.guestForIsland("shape"))).toBe("honeybee");
+  expect(await page.evaluate(() => window.MathMascot.guestForIsland("count"))).toBe("honeybee");
+  expect(await page.evaluate(() => window.MathMascot.guestForIsland("frac"))).toBe("nautilus");
+  expect(await page.evaluate(() => window.MathMascot.guestForIsland("long"))).toBe("nautilus");
+  expect(await page.evaluate(() => window.MathMascot.guestForIsland("measure"))).toBe("beaver");
+  const waveGuest = await page.evaluate(() => window.MathMascot.resolveCharacter("honeybee", "wave"));
+  expect(waveGuest).toBe("octopus");
+  const sitGuest = await page.evaluate(() => window.MathMascot.resolveCharacter("honeybee", "sit"));
+  expect(sitGuest).toBe("honeybee");
+  expect(errors).toEqual([]);
+});
