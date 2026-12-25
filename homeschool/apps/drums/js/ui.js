@@ -353,8 +353,10 @@
               (tier === "bronze" ? "tried" : esc(tier)) + "</span>"
             : "";
           html += '<button type="button" class="line-btn" data-act="pick-line" data-id="' + esc(ex.id) + '">' +
-            "<strong>" + esc(ex.title) + "</strong>" + stamp +
-            "<small>" + esc(ex.bpm) + " BPM · Gold at " + esc(ex.bpmTarget || ex.bpm) + "</small></button>";
+            lessonIcon(ex.id) +
+            '<span class="line-btn-body"><strong>' + esc(ex.title) + "</strong>" + stamp +
+            "<small>" + esc(ex.bpm) + " BPM · Gold at " + esc(ex.bpmTarget || ex.bpm) +
+            "</small></span></button>";
         });
       }
     });
@@ -577,8 +579,10 @@
         : (esc(ex.bpm) + " BPM · Gold at " + esc(ex.bpmTarget || ex.bpm));
       return '<button type="button" class="line-btn' + (locked ? " is-practice" : "") +
         '" data-act="pick-line" data-id="' + esc(ex.id) + '">' +
-        "<strong>" + esc(ex.title) + "</strong>" + stamp + mark + tier +
-        "<small>" + note + "</small></button>";
+        lessonIcon(ex.id) +
+        '<span class="line-btn-body"><strong>' + esc(ex.title) + "</strong>" +
+        stamp + mark + tier +
+        "<small>" + note + "</small></span></button>";
     }).join("");
   }
 
@@ -692,22 +696,27 @@
     return "";
   }
 
-  /* Journey-map lesson ids with shipped assets/lessons/<id>.png stills. */
+  /* Catalog + journey lesson ids with shipped assets/lessons/<id>.png stills (71). */
   var LESSON_ART = {
-    "accent-grid": 1, "backbeat-door": 1, "bucks": 1, "buzz-eights": 1,
+    "accent-grid": 1, "after-one": 1, "backbeat-door": 1, "bucks": 1, "buzz-eights": 1,
     "double-drag-paradiddle": 1, "double-drag-tap": 1, "double-paradiddle": 1,
     "double-ratamacue": 1, "double-stroke": 1, "drag": 1, "drag-paradiddle": 1,
-    "five-stroke": 1, "flam": 1, "flam-accent": 1, "flam-paradiddle": 1,
-    "flam-paradiddle-diddle": 1, "flam-tap": 1, "flamacue": 1, "four-bar-house": 1,
-    "ghost-hall": 1, "grip-matched": 1, "how-to-dynamics": 1, "how-to-hands": 1,
-    "how-to-ready": 1, "inverted-paradiddle": 1, "lesson-25": 1, "nine-stroke": 1,
-    "paradiddle": 1, "paradiddle-diddle": 1, "roll-groove-check": 1, "seven-stroke": 1,
-    "seventeen-stroke": 1, "single-drag-tap": 1, "single-ratamacue": 1,
+    "eleven-stroke": 1, "fifteen-stroke": 1, "five-stroke": 1, "flam": 1,
+    "flam-accent": 1, "flam-paradiddle": 1, "flam-paradiddle-diddle": 1, "flam-tap": 1,
+    "flamacue": 1, "four-bar-house": 1, "four-steady": 1, "ghost-hall": 1,
+    "grip-matched": 1, "grip-traditional": 1, "how-to-dynamics": 1, "how-to-hands": 1,
+    "how-to-ready": 1, "inverted-paradiddle": 1, "lesson-25": 1, "little-pairs": 1,
+    "long-short": 1, "nine-stroke": 1, "paradiddle": 1, "paradiddle-diddle": 1,
+    "porch-light": 1, "quiet-middle": 1, "roll-groove-check": 1, "seven-stroke": 1,
+    "seventeen-stroke": 1, "shed-line": 1, "single-drag-tap": 1, "single-ratamacue": 1,
     "single-stroke": 1, "single-stroke-four": 1, "single-stroke-seven": 1,
-    "soft-then-loud": 1, "spool-press": 1, "stop-and-punch": 1, "stroke-down": 1,
-    "stroke-full": 1, "stroke-tap": 1, "stroke-up": 1, "swiss-army": 1,
-    "thirteen-stroke": 1, "time-weak-lead": 1, "triple-paradiddle": 1,
-    "triple-ratamacue": 1, "two-then-four": 1
+    "snare-zones": 1, "soft-then-loud": 1, "split-line": 1, "spool-press": 1,
+    "stop-and-punch": 1, "stroke-down": 1, "stroke-full": 1, "stroke-tap": 1,
+    "stroke-up": 1, "swiss-army": 1, "ten-stroke": 1, "thirteen-stroke": 1,
+    "time-32nds": 1, "time-eighths": 1, "time-quarters": 1, "time-sextuplets": 1,
+    "time-sixteenths": 1, "time-triplets": 1, "time-weak-lead": 1,
+    "triple-paradiddle": 1, "triple-ratamacue": 1, "two-then-four": 1,
+    "walk-wait": 1, "yard-gate": 1
   };
 
   function assetBase() {

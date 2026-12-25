@@ -1160,6 +1160,27 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .line-btn {
   border-left: 8px solid var(--maple);
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+#app .line-btn .node-ico-png {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+#app .line-btn-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 #app .line-btn strong { font-size: 1.05rem; }
