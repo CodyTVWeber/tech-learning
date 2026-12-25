@@ -145,10 +145,48 @@
     var r = s.report;
     var seq = r.sequence || s.sequence || {};
     var miss = (r.miss || 0) + (r.extra || 0);
+    var unitDone = !!(r.unitFinished && !r.failed);
+    var lessonPass = !!(!r.failed && r.tier && r.tier !== "bronze" && !unitDone);
     var html = '<div class="report" id="report" data-sequence="' + esc(seq.status || "") + '"' +
-      (r.unlockedUnit ? ' data-unlock="1"' : "") + ">";
+      (r.unlockedUnit ? ' data-unlock="1"' : "") +
+      (unitDone ? ' data-unit-complete="1"' : "") +
+      (lessonPass ? ' data-lesson-pass="1"' : "") + ">";
     if (r.pathLabel) {
       html += '<p class="path-crumb" id="path-crumb">' + esc(r.pathLabel) + "</p>";
+    }
+    if (unitDone) {
+      html += '<div class="celebrate celebrate-unit" id="celebrate-unit" role="status">';
+      html += '<span class="celebrate-burst" aria-hidden="true"></span>';
+      html += '<span class="celebrate-ribbon" aria-hidden="true"></span>';
+      html += '<p class="celebrate-kicker">Unit complete</p>';
+      html += "<h2 class=\"celebrate-title\">Unit " + esc(r.unitFinished.id) + " · " +
+        esc(r.unitFinished.title) + "</h2>";
+      html += '<p class="celebrate-lede">Savor it — then continue or pause.</p>';
+      if (r.unitProgress) {
+        html += '<div class="celebrate-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+          esc(r.unitProgress.total) + '" aria-valuenow="' + esc(r.unitProgress.done) +
+          '" aria-label="Unit progress">';
+        html += '<span class="celebrate-meter-fill is-full" style="--fill:100%"></span>';
+        html += '<span class="celebrate-meter-label">' + esc(r.unitProgress.done) + " of " +
+          esc(r.unitProgress.total) + " Silver+</span>";
+        html += "</div>";
+      }
+      html += "</div>";
+    } else if (lessonPass) {
+      html += '<div class="celebrate celebrate-lesson" id="celebrate-lesson" role="status">';
+      html += '<span class="celebrate-burst" aria-hidden="true"></span>';
+      html += '<p class="celebrate-kicker">Lesson clear</p>';
+      if (r.unitProgress) {
+        html += '<div class="celebrate-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+          esc(r.unitProgress.total) + '" aria-valuenow="' + esc(r.unitProgress.done) +
+          '" aria-label="Unit progress">';
+        html += '<span class="celebrate-meter-fill" style="--fill:' +
+          esc(r.unitProgress.pct) + '%"></span>';
+        html += '<span class="celebrate-meter-label">' + esc(r.unitProgress.done) + " of " +
+          esc(r.unitProgress.total) + " Silver+</span>";
+        html += "</div>";
+      }
+      html += "</div>";
     }
     html += '<div class="report-head">';
     html += starRow(r.stars, "score-stars");
@@ -189,6 +227,19 @@
       } else if (seq.status === "complete") {
         html += '<button type="button" id="next" class="btn-secondary" data-act="patterns">Sequence complete</button>';
       }
+    } else if (unitDone) {
+      html += '<div class="unit-gate" id="unit-gate">';
+      if (r.unlockedUnit || (seq.status === "next" && seq.nextId)) {
+        var contLabel = r.unlockedUnit
+          ? ("Continue to Unit " + r.unlockedUnit.id)
+          : ("Continue to Unit " + (seq.nextUnit != null ? seq.nextUnit : "") );
+        if (!r.unlockedUnit && seq.nextTitle) contLabel = "Continue: " + seq.nextTitle;
+        html += '<button type="button" id="next" class="btn-primary is-unlock" data-act="next">' +
+          esc(contLabel) + "</button>";
+      }
+      html += '<button type="button" id="pause-journey" class="btn-secondary" data-act="pause-journey">' +
+        "Pause / Back to Journey</button>";
+      html += "</div>";
     } else if (seq.status === "next") {
       var nextLabel = "Next: " + (seq.nextTitle || "next lesson");
       if (r.opensUnit != null && seq.nextUnit === r.opensUnit) {
@@ -603,6 +654,20 @@
     if (ctx.state.gateHint) {
       html += '<p class="gate-hint" id="gate-hint" role="status">' + esc(ctx.state.gateHint) + "</p>";
     }
+    /* Path highlight = first unlocked incomplete unit (ignore groove-check reviews). */
+    var activeUnitId = null;
+    units.some(function (unit) {
+      var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, band);
+      if (!unlocked) return false;
+      var tally = global.DrumJourney && global.DrumJourney.unitTally
+        ? global.DrumJourney.unitTally(journey, unit.id, band)
+        : { total: 0, done: 0 };
+      if (tally.total && tally.done < tally.total) {
+        activeUnitId = unit.id;
+        return true;
+      }
+      return false;
+    });
     html += '<ol class="journey-path">';
     units.forEach(function (unit, idx) {
       var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, band);
@@ -610,20 +675,37 @@
         ? global.DrumJourney.unitTally(journey, unit.id, band)
         : { total: 0, bronze: 0, silver: 0, gold: 0, done: 0, tried: 0 };
       var side = idx % 2 === 0 ? "is-left" : "is-right";
-      var status = !unlocked ? "is-locked" : (tally.done >= tally.total && tally.total ? "is-done" : "is-open");
+      var done = unlocked && tally.total > 0 && tally.done >= tally.total;
+      var status = !unlocked ? "is-locked" : (done ? "is-done" : "is-open");
+      if (unlocked && !done && activeUnitId === unit.id) status += " is-active";
+      var pct = tally.total ? Math.round((tally.done / tally.total) * 100) : 0;
       var gate = unlocked
         ? (tally.done + " of " + tally.total + " Silver+ · " + esc(unit.blurb))
         : esc(global.DrumJourney && global.DrumJourney.gateHint
           ? global.DrumJourney.gateHint(unit.id)
           : "Finish the unit before this");
-      html += '<li class="journey-node ' + side + " " + status + '">';
-      html += '<span class="path-stem" aria-hidden="true"></span>';
+      var stateLabel = !unlocked ? "Locked" : (done ? "Completed" : "In progress");
+      html += '<li class="journey-node ' + side + " " + status + '" data-state="' +
+        (!unlocked ? "locked" : (done ? "completed" : "active")) + '">';
+      html += '<span class="path-stem' + (done || status.indexOf("is-active") >= 0 ? " is-lit" : "") +
+        '" aria-hidden="true"></span>';
       html += '<button type="button" class="node-btn" data-act="' +
         (unlocked ? "unit-jump" : "unit-gate") + '" data-unit="' + unit.id + '"' +
-        (unlocked ? "" : ' aria-label="Locked. ' + esc(gate) + '"') + ">";
-      html += '<span class="node-badge">' + unit.id + "</span>";
+        (unlocked ? ' aria-current="' + (status.indexOf("is-active") >= 0 ? "step" : "false") + '"' :
+          ' aria-label="Locked. ' + esc(gate) + '"') + ">";
+      html += '<span class="node-badge">' +
+        (done ? '<span class="node-check" aria-hidden="true">✓</span>' : unit.id) +
+        "</span>";
       html += "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>";
+      html += '<span class="node-state">' + stateLabel + "</span>";
       html += "<small>" + gate + "</small>";
+      if (unlocked && tally.total) {
+        html += '<span class="node-progress" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+          tally.total + '" aria-valuenow="' + tally.done + '" aria-label="Unit ' + unit.id +
+          ' progress">';
+        html += '<span class="node-progress-fill" style="--fill:' + pct + '%"></span>';
+        html += "</span>";
+      }
       html += '<span class="tier-row">';
       if (tally.gold) html += '<span class="stamp stamp-gold">' + tally.gold + " gold</span>";
       if (tally.silver) html += '<span class="stamp stamp-silver">' + tally.silver + " silver</span>";

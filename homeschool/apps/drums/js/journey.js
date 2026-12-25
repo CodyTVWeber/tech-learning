@@ -390,6 +390,7 @@
       xpGain: 0,
       unlockedUnit: null,
       unlockedReward: null,
+      unitFinished: null,
       path: pathMeta(exercise, prog && prog.band),
       payoff: false,
       placedUnlock: false
@@ -436,12 +437,18 @@
       }
     }
     var u = lessonUnit(exercise);
+    var band = prog && prog.band;
+    if (u != null && TIER_RANK[next] >= PASS_RANK) {
+      var wasDone = unitComplete(before, u, band);
+      var nowDone = unitComplete(journey, u, band);
+      if (!wasDone && nowDone) reward.unitFinished = unitMeta(u);
+    }
     if (u != null && !reward.placedUnlock) {
       var nextU = u + 1;
-      while (nextU < UNITS.length && !unitHasContent(nextU, prog && prog.band)) nextU += 1;
+      while (nextU < UNITS.length && !unitHasContent(nextU, band)) nextU += 1;
       if (nextU < UNITS.length) {
-        var wasLocked = !unitUnlocked(before, nextU, prog && prog.band);
-        var nowOpen = unitUnlocked(journey, nextU, prog && prog.band);
+        var wasLocked = !unitUnlocked(before, nextU, band);
+        var nowOpen = unitUnlocked(journey, nextU, band);
         if (wasLocked && nowOpen) {
           reward.unlockedUnit = unitMeta(nextU);
           journey.rewards = journey.rewards || {};
