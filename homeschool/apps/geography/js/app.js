@@ -207,20 +207,56 @@
     return { xp: 0, streak: 0, onboarded: true, introSeen: true, placed: {} };
   }
 
-  function landmarkSvg(kind) {
-    if (kind === "flag") {
-      return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M8 4v24" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M9 5h14l-3.2 5.2L23 15H9z" fill="currentColor"/></svg>';
+  /* Per-flight transparent PNGs on the trail and lesson headers. Still — no float/wobble. */
+  function lessonArtSrc(id) {
+    if (!id) return "";
+    return assetUrl("assets/lessons/" + encodeURIComponent(String(id)) + ".png");
+  }
+
+  function lessonArtImg(id, extraClass, size) {
+    var src = lessonArtSrc(id);
+    if (!src) return "";
+    var dim = size || 72;
+    return (
+      '<img class="lesson-art' + (extraClass ? " " + extraClass : "") +
+      '" src="' + src + '" alt="" width="' + dim + '" height="' + dim +
+      '" decoding="async" draggable="false">'
+    );
+  }
+
+  function nodeCheckMark() {
+    return (
+      '<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      "</svg>"
+    );
+  }
+
+  function flightNodeBadge(flight, locked, stamped) {
+    var art = lessonArtImg(flight.id, "node-art", 72);
+    if (!art) {
+      return '<span class="week">W' + flight.week + "</span>";
     }
-    if (kind === "peak") {
-      return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M4 26 L13 10 L18 18 L22 12 L28 26 Z" fill="currentColor"/></svg>';
-    }
-    if (kind === "river") {
-      return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M4 10 C10 6, 14 14, 20 10 S28 8, 30 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M3 20 C9 16, 15 24, 21 20 S28 18, 30 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-    }
-    if (kind === "pin") {
-      return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 29 C16 29 7 18.5 7 13.2 A9 9 0 1 1 25 13.2 C25 18.5 16 29 16 29 Z" fill="currentColor"/><circle cx="16" cy="13" r="3.2" fill="#f3ead6"/></svg>';
-    }
-    return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 5 L19 16 L16 19 L13 16 Z" fill="currentColor"/></svg>';
+    return (
+      '<span class="flight-art-wrap' + (locked ? " is-locked" : "") + (stamped ? " is-stamped" : "") + '">' +
+        art +
+        (stamped ? nodeCheckMark() : "") +
+        '<span class="week-chip">W' + flight.week + "</span>" +
+      "</span>"
+    );
+  }
+
+  function lessonHead(flight, crumbHtml) {
+    if (!flight) return crumbHtml || "";
+    return (
+      '<div class="lesson-head">' +
+        lessonArtImg(flight.id, "lesson-head-art", 96) +
+        "<div>" +
+          (crumbHtml || "") +
+          "<h1>" + esc(flight.title) + "</h1>" +
+        "</div>" +
+      "</div>"
+    );
   }
 
   function windSvg(count) {
@@ -425,16 +461,15 @@
     var units = window.GeoJourney && GeoJourney.unitsForBand
       ? GeoJourney.unitsForBand(state.band)
       : [{ id: 0, title: "Expedition trail", blurb: "Map flights", tone: 0, flights: flightsForBand() }];
-    var landmarks = (window.GeoJourney && GeoJourney.LANDMARKS) || [];
     var flightIndex = 0;
-    var list = units.map(function (u, ui) {
+    var list = units.map(function (u) {
       var unlocked = !window.GeoJourney || GeoJourney.unitUnlocked(p, journey, u.id, state.band);
       var tally = window.GeoJourney && GeoJourney.unitTally
         ? GeoJourney.unitTally(p, u, state.band)
         : { done: 0, total: u.flights.length };
-      var lm = landmarks[ui] || { kind: "pin", label: "Pin" };
       var nodes = u.flights.map(function (f) {
-        var stamped = p.stamps[f.id] ? " stamped" : "";
+        var stamped = !!p.stamps[f.id];
+        var stampedClass = stamped ? " stamped" : "";
         var open = !window.GeoJourney || GeoJourney.flightUnlocked(p, journey, f, state.band);
         var locked = open ? "" : " is-locked";
         var current = String(f.week) === String(week) || f.id === recId ? ' aria-current="true"' : "";
@@ -443,9 +478,9 @@
         var blurb = flightBlurb(f);
         var gate = open ? "" : ' data-act="flight-gate"';
         return (
-          '<button type="button" class="flight-btn touch ' + side + stamped + locked + '" data-flight="' + f.id + '"' +
+          '<button type="button" class="flight-btn touch ' + side + stampedClass + locked + '" data-flight="' + f.id + '"' +
             gate + current + ' aria-label="' + esc(f.title) + (open ? "" : ". Locked") + '">' +
-            '<span class="week">W' + f.week + "</span>" +
+            flightNodeBadge(f, !open, stamped) +
             '<span class="flight-copy"><strong>' + f.title + "</strong>" + (blurb ? "<br>" + blurb : "") + "</span>" +
             (open ? "" : '<span class="lock-mark" aria-hidden="true">Lock</span>') +
           "</button>"
@@ -459,9 +494,6 @@
           '<header class="unit-banner unit-tone-' + (u.tone || 0) + '">' +
             "<strong>" + esc(u.title) + "</strong>" +
             '<span class="unit-blurb">' + esc(u.blurb || "") + "</span>" +
-            '<span class="trail-landmark is-' + esc(lm.kind) + '" title="' + esc(lm.label || "") + '">' +
-              landmarkSvg(lm.kind) +
-            "</span>" +
             '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>" +
           "</header>" +
           windSvg(u.flights.length) +
@@ -535,6 +567,7 @@
         '<main id="main" class="main clear-screen">' +
           '<section class="basket-panel celebrate-panel">' +
             mascotHtml("cheer", "mascot-hero", clearGuest) +
+            (fl ? '<div class="lesson-clear-art">' + lessonArtImg(fl.id, "lesson-clear-png", 96) + "</div>" : "") +
             "<h1>Lesson clear</h1>" +
             "<p>Stamp earned for " + esc(title) + ".</p>" +
             '<div class="actions">' +
@@ -611,11 +644,13 @@
     var marks = flightMarks(fl);
     var canDrop = marks.length && !isLittle() && hsBandAtLeast(state.band, "early");
     var canQuiz = state.band !== "baby" && state.band !== "toddler" && quizzesFor(fl).length;
+    var crumb =
+      '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the board</button> · Week ' +
+      fl.week + "</p>";
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
-          '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the board</button> · Week ' + fl.week + "</p>" +
-          "<h1>" + fl.title + "</h1>" +
+          lessonHead(fl, crumb) +
           '<figure class="plate"><img src="' + assetUrl(photo) + '" alt="" width="1600" height="900"></figure>' +
           '<section class="basket-panel">' +
             "<p>" + fl.fact + "</p>" +
@@ -770,7 +805,13 @@
     var journey = journeyOf(p);
     var seals = HS_FLIGHTS.map(function (f) {
       var got = p.stamps[f.id] ? " got" : "";
-      return '<div class="seal' + got + '">W' + f.week + "<br>" + f.title + "</div>";
+      return (
+        '<div class="seal' + got + '">' +
+          lessonArtImg(f.id, "seal-art", 48) +
+          '<span class="seal-week">W' + f.week + "</span>" +
+          '<span class="seal-title">' + esc(f.title) + "</span>" +
+        "</div>"
+      );
     }).join("");
     var hist = (p.history || []).slice(0, 8).map(function (row) {
       var fl = flightById(row.id);
