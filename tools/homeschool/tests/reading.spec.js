@@ -224,5 +224,5 @@ test("assets list the five owl mascot poses and cache bump", async ({ page }) =>
   }
   expect(assets.files).toContain("mascot.js");
   expect(assets.files).toContain("journey.js");
-  expect(sw).toMatch(/hs-reading-v11/);
+  expect(sw).toMatch(/hs-reading-v12/);
 });
