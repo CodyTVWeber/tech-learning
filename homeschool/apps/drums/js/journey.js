@@ -44,8 +44,23 @@
       exampleHeard: {},
       passNeed: {},
       passCount: {},
-      reviewCount: {}
+      reviewCount: {},
+      onboarded: false,
+      dailyGoal: 5,
+      skill: ""
     };
+  }
+
+  function clampGoal(n) {
+    n = Number(n);
+    if (n === 3 || n === 10) return n;
+    return 5;
+  }
+
+  function cleanSkill(raw) {
+    raw = String(raw || "");
+    if (raw === "new" || raw === "played") return raw;
+    return "";
   }
 
   function cleanIdKey(key) {
@@ -155,7 +170,10 @@
       exampleHeard: cleanFlagMap(j.exampleHeard),
       passNeed: cleanCountMap(j.passNeed, 2),
       passCount: cleanCountMap(j.passCount, 2),
-      reviewCount: cleanCountMap(j.reviewCount, 8)
+      reviewCount: cleanCountMap(j.reviewCount, 8),
+      onboarded: !!j.onboarded,
+      dailyGoal: clampGoal(j.dailyGoal),
+      skill: cleanSkill(j.skill)
     };
   }
 
@@ -175,7 +193,10 @@
       exampleHeard: cleanFlagMap(journey.exampleHeard),
       passNeed: cleanCountMap(journey.passNeed, 2),
       passCount: cleanCountMap(journey.passCount, 2),
-      reviewCount: cleanCountMap(journey.reviewCount, 8)
+      reviewCount: cleanCountMap(journey.reviewCount, 8),
+      onboarded: !!journey.onboarded,
+      dailyGoal: clampGoal(journey.dailyGoal),
+      skill: cleanSkill(journey.skill)
     };
     return prog;
   }

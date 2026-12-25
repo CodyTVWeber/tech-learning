@@ -71,7 +71,9 @@
     deferredPrompt: null,
     fsTip: "",
     gateHint: "",
-    testOutUnit: null
+    gateUnit: null,
+    testOutUnit: null,
+    onboardStep: 0
   };
   var downs = new Set();
   var motionMag = 0;
@@ -160,11 +162,12 @@
     }
   }
 
-  function showGate(text) {
+  function showGate(text, unit) {
     state.gateHint = text || "";
+    state.gateUnit = unit == null ? null : Number(unit);
     if (global.DrumUI && global.DrumUI.setLive) global.DrumUI.setLive(state.gateHint);
     showFsTip(state.gateHint);
-    if (state.screen === "journey" || state.menuOpen) paint();
+    if (state.screen === "journey" || state.screen === "onboard" || state.menuOpen) paint();
   }
 
   function savePractice() {
@@ -307,7 +310,48 @@
     var found = list.filter(function (ex) { return ex.id === saved; })[0] || list[0];
     adoptExercise(found);
     state.phase = "ready";
-    state.screen = "play";
+    landHome();
+  }
+
+  function landHome() {
+    var journey = global.DrumJourney ? global.DrumJourney.read(loadProgress()) : null;
+    if (journey && !journey.onboarded) {
+      state.screen = "onboard";
+      state.onboardStep = 0;
+      return;
+    }
+    state.screen = "journey";
+  }
+
+  function saveJourneyPatch(patch) {
+    if (!global.DrumJourney) return null;
+    var prog = loadProgress();
+    var journey = global.DrumJourney.read(prog);
+    var key;
+    for (key in patch) {
+      if (Object.prototype.hasOwnProperty.call(patch, key)) journey[key] = patch[key];
+    }
+    global.DrumJourney.writeInto(prog, journey);
+    saveProgress(prog);
+    return journey;
+  }
+
+  function finishOnboard(skill) {
+    skill = skill === "played" ? "played" : "new";
+    saveJourneyPatch({ onboarded: true, skill: skill, introSeen: skill === "played" });
+    state.menuOpen = false;
+    if (skill === "played") {
+      startTestOut(1);
+      return;
+    }
+    startHowToPlay();
+  }
+
+  function skipOnboard() {
+    saveJourneyPatch({ onboarded: true });
+    state.screen = "journey";
+    state.menuOpen = false;
+    paint();
   }
 
   function specifiedStick(note) {
@@ -1408,6 +1452,7 @@
     state.screen = "journey";
     state.phase = "ready";
     state.gateHint = "";
+    state.gateUnit = null;
     paint();
   }
 
@@ -1475,7 +1520,7 @@
     if (!isFinite(unit) || unit < 0) return;
     var journey = global.DrumJourney ? global.DrumJourney.read(loadProgress()) : null;
     if (journey && global.DrumJourney.unitUnlocked && !global.DrumJourney.unitUnlocked(journey, unit, state.band)) {
-      showGate(global.DrumJourney.gateHint(unit));
+      showGate(global.DrumJourney.gateHint(unit), unit);
       return;
     }
     if (journey && global.DrumJourney.unitHasContent && !global.DrumJourney.unitHasContent(unit, state.band)) {
@@ -1503,7 +1548,7 @@
   function gateUnit(id) {
     var unit = Number(id);
     if (!isFinite(unit)) return;
-    showGate(global.DrumJourney ? global.DrumJourney.gateHint(unit) : "Finish the unit before this");
+    showGate(global.DrumJourney ? global.DrumJourney.gateHint(unit) : "Finish the unit before this", unit);
   }
 
   var fsTipTimer = 0;
@@ -1713,7 +1758,16 @@
     else if (act === "fullscreen") toggleFullscreen();
     else if (act === "unit-jump") jumpUnit(btn.getAttribute("data-unit"));
     else if (act === "unit-gate") gateUnit(btn.getAttribute("data-unit"));
+    else if (act === "lesson-gate") gateUnit(btn.getAttribute("data-unit"));
     else if (act === "unit-testout") startTestOut(btn.getAttribute("data-unit"));
+    else if (act === "onboard-next") { state.onboardStep = 1; paint(); }
+    else if (act === "onboard-skip") skipOnboard();
+    else if (act === "onboard-goal") {
+      saveJourneyPatch({ dailyGoal: Number(btn.getAttribute("data-goal")) || 5 });
+      state.onboardStep = 2;
+      paint();
+    }
+    else if (act === "onboard-skill") finishOnboard(btn.getAttribute("data-skill"));
     else if (act === "journey-howto") startHowToPlay();
     else if (act === "journey-intro-dismiss") { markIntroSeen(); paint(); }
     else if (act === "install") promptInstall();
@@ -2268,6 +2322,16 @@
     exerciseId: function () { return state.exercise && state.exercise.id; },
     jumpUnit: function (id) { jumpUnit(id); return state.exercise && state.exercise.id; },
     openJourney: function () { openJourney(); return state.screen; },
+    screen: function () { return state.screen; },
+    enterPlay: function () {
+      if (state.exercise) {
+        state.screen = "play";
+        state.phase = "ready";
+        paint();
+      }
+      return state.screen;
+    },
+    skipOnboard: function () { skipOnboard(); return state.screen; },
     openHistory: function () { openHistory(); return state.screen; },
     history: function () {
       return global.DrumHistory ? global.DrumHistory.read(loadProgress()) : { recent: [], best: {} };

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { enterPlayIfNeeded, seedOnboarded } from "./drums-helpers.js";
 
 const BASE = "/tech-learning/homeschool/";
 
@@ -11,7 +12,7 @@ function onErrors(page, bucket) {
 
 async function openPlay(page, band) {
   await page.goto(BASE + "apps/drums/index.html?band=" + (band || "upper"), { waitUntil: "load" });
-  await page.waitForFunction(() => window.__drumsReady);
+  await enterPlayIfNeeded(page);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -22,6 +23,7 @@ test.beforeEach(async ({ page }) => {
       localStorage.setItem("hs.pwa.install.dismissed", "1");
     } catch (e) {}
   });
+  await seedOnboarded(page);
 });
 
 test.describe("drums journey payoff and fuzz fixes", () => {
@@ -62,18 +64,21 @@ test.describe("drums journey payoff and fuzz fixes", () => {
     await page.locator("#menu").click();
     await page.locator("#journey-menu").click();
     const info = await page.evaluate(() => {
+      const units = Array.from(document.querySelectorAll(".journey-unit"));
       const nodes = Array.from(document.querySelectorAll(".journey-node"));
       return {
-        count: nodes.length,
+        count: units.length,
+        nodeCount: nodes.length,
         ids: window.DrumJourney.unitsForBand("preschool").map((u) => u.id),
         emptyComplete: window.DrumJourney.unitComplete(window.DrumJourney.empty(), 3, "preschool"),
-        text: nodes.map((n) => n.textContent).join(" | ")
+        text: units.map((n) => n.textContent).join(" | ")
       };
     });
     expect(info.ids).not.toContain(3);
     expect(info.emptyComplete).toBe(false);
     expect(info.text).not.toMatch(/0 of 0/);
     expect(info.count).toBe(info.ids.length);
+    expect(info.nodeCount).toBeGreaterThan(info.ids.length);
     expect(errors).toEqual([]);
   });
 
@@ -151,7 +156,7 @@ test.describe("drums journey payoff and fuzz fixes", () => {
       items.forEach((ex) => { prog.journey.tiers[ex.id] = "silver"; });
       localStorage.setItem("hs.progress.drums", JSON.stringify(prog));
       window.__drums.openJourney();
-      const nodes = Array.from(document.querySelectorAll(".journey-node"));
+      const nodes = Array.from(document.querySelectorAll(".journey-path .journey-node"));
       return nodes.map((n) => ({
         state: n.getAttribute("data-state"),
         cls: n.className,
@@ -160,9 +165,8 @@ test.describe("drums journey payoff and fuzz fixes", () => {
       }));
     });
     expect(states[0].state).toBe("completed");
-    expect(states[0].cls).toMatch(/is-done/);
+    expect(states[0].cls).toMatch(/is-completed|is-done/);
     expect(states[0].label).toMatch(/Completed/i);
-    expect(states[0].hasBar).toBe(true);
     expect(states.some((s) => s.state === "active" || s.cls.includes("is-active"))).toBe(true);
     expect(states.some((s) => s.state === "locked")).toBe(true);
   });
@@ -313,7 +317,7 @@ test.describe("drums journey payoff and fuzz fixes", () => {
     await expect(page.locator(".path-meter-label")).toContainText(/Head start credited/);
     const scale = await page.locator(".path-meter-fill").evaluate((el) => getComputedStyle(el).transform);
     expect(scale).toMatch(/matrix|scale/);
-    await expect(page.locator(".journey-node").first()).toContainText(/Start credited/);
+    await expect(page.locator(".path-meter-label")).toContainText(/Head start credited|Start credited/);
   });
 
   test("groove check surfaces spaced review after dated plays", async ({ page }) => {

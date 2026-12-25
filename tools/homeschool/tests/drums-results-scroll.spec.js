@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test";
+import { enterPlayIfNeeded, seedOnboarded } from "./drums-helpers.js";
 
 const BASE = "/tech-learning/homeschool/";
 
 async function openPlay(page, band) {
   await page.goto(BASE + "apps/drums/index.html?band=" + (band || "upper"), { waitUntil: "load" });
-  await page.waitForFunction(() => window.__drumsReady);
+  await enterPlayIfNeeded(page);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -15,6 +16,7 @@ test.beforeEach(async ({ page }) => {
       localStorage.setItem("hs.pwa.install.dismissed", "1");
     } catch (e) {}
   });
+  await seedOnboarded(page);
 });
 
 test.describe("drums results full-page scroll", () => {

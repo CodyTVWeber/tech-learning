@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { enterPlayIfNeeded, seedOnboarded } from "./drums-helpers.js";
 
 const BASE = "/tech-learning/homeschool/";
 
@@ -11,7 +12,7 @@ function onErrors(page, bucket) {
 
 async function openPlay(page, band) {
   await page.goto(BASE + "apps/drums/index.html?band=" + (band || "upper"), { waitUntil: "load" });
-  await page.waitForFunction(() => window.__drumsReady);
+  await enterPlayIfNeeded(page);
 }
 
 async function perfectFinish(page, id, bpm) {
@@ -39,6 +40,7 @@ test.beforeEach(async ({ page }) => {
       localStorage.setItem("hs.pwa.install.dismissed", "1");
     } catch (e) {}
   });
+  await seedOnboarded(page);
 });
 
 test.describe("drums past results history", () => {
@@ -86,7 +88,7 @@ test.describe("drums past results history", () => {
 
     const dump = await page.evaluate(() => localStorage.getItem("hs.progress.drums"));
     await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
-    await page.waitForFunction(() => window.__drumsReady);
+    await enterPlayIfNeeded(page);
     await page.evaluate((raw) => {
       localStorage.setItem("hs.progress.drums", raw);
     }, dump);

@@ -166,6 +166,7 @@
       html += '<div class="celebrate celebrate-unit" id="celebrate-unit" role="status">';
       html += '<span class="celebrate-burst" aria-hidden="true"></span>';
       html += '<span class="celebrate-ribbon" aria-hidden="true"></span>';
+      html += mascotWrap("fanfare");
       html += '<p class="celebrate-kicker">Unit complete</p>';
       html += "<h2 class=\"celebrate-title\">Unit " + esc(r.unitFinished.id) + " · " +
         esc(r.unitFinished.title) + "</h2>";
@@ -183,6 +184,7 @@
     } else if (lessonPass) {
       html += '<div class="celebrate celebrate-lesson" id="celebrate-lesson" role="status">';
       html += '<span class="celebrate-burst" aria-hidden="true"></span>';
+      html += mascotWrap("cheer");
       html += '<p class="celebrate-kicker">Lesson clear</p>';
       if (r.unitProgress) {
         html += '<div class="celebrate-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
@@ -226,6 +228,7 @@
     html += catRow("dyn-line", "𝑓", "Dynamics", r.dynStars, r.dynHit, r.dynNeed, "score-dyn");
     html += "</ul>";
     if (r.failed || deferredPass) {
+      html += mascotWrap("encourage", "mascot-retry");
       html += '<button type="button" id="again" class="btn-primary" data-act="start">' +
         (deferredPass ? "Again — lock it in" : "Again") + "</button>";
       if (seq.status === "next" && seq.nextTitle) {
@@ -321,7 +324,7 @@
       ? global.DrumJourney.unitsForBand(band)
       : ((global.DrumJourney && global.DrumJourney.UNITS) || []);
     var html = '<div class="unit-picker" id="unit-picker">';
-    html += '<p class="journey-stats" id="journey-stats">' + esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
+    html += '<p class="journey-stats">' + esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
     units.forEach(function (unit) {
       var open = ctx.state.unitOpen === unit.id;
       var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, band);
@@ -437,6 +440,13 @@
       '<span data-bar-text>' + esc(barText(s)) + "</span></p>" +
       "</div>" +
       '<button type="button" class="btn-primary" id="start" data-act="start">' + startLabel + "</button>" +
+      (function () {
+        var prog = global.DrumJourney && global.DrumJourney.pathProgress && ctx.journey
+          ? global.DrumJourney.pathProgress(ctx.journey, s.band)
+          : null;
+        if (!prog || !prog.total) return "";
+        return topMeter(prog.done, prog.total, prog.pct, "Lesson path");
+      })() +
       '<div class="chrome-tools">' +
       '<button type="button" id="journey-open" class="journey-pill" data-act="journey" aria-label="Open Snare Journey">Journey</button>' +
       (audioLocked() ? audioStatusButton(true, "audio-status-chrome") : pill) +
@@ -626,6 +636,150 @@
       "</div>";
   }
 
+  function mascotWrap(pose, extra) {
+    if (global.DrumMascot && global.DrumMascot.wrap) return global.DrumMascot.wrap(pose, extra);
+    return "";
+  }
+
+  function drumIcon() {
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="20" rx="11" ry="6" fill="#c4a15a"/><rect x="5" y="10" width="22" height="11" rx="2" fill="#f3e2c0"/><ellipse cx="16" cy="10" rx="11" ry="4.5" fill="#fbf6ea" stroke="#c4a15a" stroke-width="1.6"/></svg>';
+  }
+
+  function lockIcon() {
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="14" width="16" height="12" rx="2" fill="#8a8478"/><path d="M11 14 V11 a5 5 0 0 1 10 0 v3" fill="none" stroke="#5c584e" stroke-width="2.4"/></svg>';
+  }
+
+  function trophyIcon() {
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 6 h12 v6 a6 6 0 0 1 -12 0 z" fill="#d4a24a"/><path d="M8 8 h-3 a4 4 0 0 0 4 6" fill="none" stroke="#c4a15a" stroke-width="2"/><path d="M24 8 h3 a4 4 0 0 1 -4 6" fill="none" stroke="#c4a15a" stroke-width="2"/><rect x="14" y="18" width="4" height="5" fill="#b57438"/><rect x="10" y="23" width="12" height="3" rx="1" fill="#7a4318"/></svg>';
+  }
+
+  function sparkIcon() {
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 l2.2 7.2 H26 l-6 4.4 2.2 7.2 L16 18.4 9.8 22.8 12 15.6 6 11.2 h7.8 z" fill="#d4a24a"/></svg>';
+  }
+
+  function medalIcon(tier) {
+    var fill = tier === "gold" ? "#d4a24a" : (tier === "silver" ? "#c9c3b6" : "#b57438");
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="14" r="9" fill="' + fill + '"/><path d="M12 22 l-3 7 7-3 7 3 -3-7" fill="#7a4318"/><path d="M12 14 l3 3 6-6" fill="none" stroke="#1b2a4a" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  }
+
+  function homeChrome(ctx, title) {
+    var s = ctx.state;
+    return '<div class="home-chrome">' +
+      '<button type="button" id="menu" class="menu-btn" data-act="menu" aria-expanded="' +
+      (s.menuOpen ? "true" : "false") + '" aria-controls="menu-drawer" aria-label="Open menu">' +
+      '<span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>' +
+      "</button>" +
+      '<h1 class="home-title">' + esc(title) + "</h1>" +
+      '<button type="button" id="back" class="home-back" data-act="back" aria-label="Back to the drum">Pad</button>' +
+      "</div>" + menuDrawer(ctx);
+  }
+
+  function topMeter(done, total, pct, label) {
+    return '<div class="path-meter top-meter" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+      esc(total) + '" aria-valuenow="' + esc(done) + '" aria-label="' + esc(label || "Journey progress") + '">' +
+      '<span class="path-meter-fill" style="--fill-scale:' + esc((Number(pct) || 0) / 100) + '"></span>' +
+      '<span class="path-meter-shine" aria-hidden="true"></span>' +
+      '<span class="path-meter-label">' + esc(label || "") + "</span></div>";
+  }
+
+  function onboardStage(ctx) {
+    var step = Number(ctx.state.onboardStep) || 0;
+    var html = '<div class="stage onboard-stage"><div class="sheet" id="onboard">';
+    html += homeChrome(ctx, "Drum Line Shed");
+    html += '<button type="button" class="onboard-skip" id="onboard-skip" data-act="onboard-skip">Skip</button>';
+    if (step <= 0) {
+      html += mascotWrap("wave", "mascot-hero");
+      html += '<p class="onboard-kicker">Hi</p>';
+      html += '<button type="button" class="btn-primary" id="onboard-next" data-act="onboard-next">Continue</button>';
+    } else if (step === 1) {
+      html += mascotWrap("sit");
+      html += '<p class="onboard-kicker">Daily goal</p>';
+      html += '<div class="goal-row" role="group" aria-label="Daily goal">';
+      [3, 5, 10].forEach(function (mins) {
+        html += '<button type="button" class="goal-card" data-act="onboard-goal" data-goal="' + mins + '">' +
+          '<span class="goal-ico" aria-hidden="true">⏱</span><strong>' + mins + '</strong><small>min</small></button>';
+      });
+      html += "</div>";
+    } else {
+      html += mascotWrap("wave");
+      html += '<p class="onboard-kicker">Skill</p>';
+      html += '<div class="skill-row" role="group" aria-label="Skill">';
+      html += '<button type="button" class="skill-card" id="skill-new" data-act="onboard-skill" data-skill="new">' +
+        drumIcon() + "<strong>Brand new</strong></button>";
+      html += '<button type="button" class="skill-card" id="skill-played" data-act="onboard-skill" data-skill="played">' +
+        trophyIcon() + "<strong>I've drummed before</strong></button>";
+      html += "</div>";
+    }
+    html += "</div></div>";
+    return html;
+  }
+
+  function lessonNodeState(ex, journey, band, activeId) {
+    var locked = global.DrumJourney && global.DrumJourney.isJourneyLocked
+      ? global.DrumJourney.isJourneyLocked(ex, band, journey)
+      : false;
+    var tier = (journey.tiers && journey.tiers[ex.id]) || "";
+    var done = global.DrumJourney && global.DrumJourney.PASS_RANK
+      ? (({ "": 0, bronze: 1, silver: 2, gold: 3 }[tier] || 0) >= global.DrumJourney.PASS_RANK)
+      : (tier === "silver" || tier === "gold");
+    if (locked) return { state: "locked", tier: tier, done: false };
+    if (done) return { state: "completed", tier: tier, done: true };
+    if (ex.id === activeId) return { state: "active", tier: tier, done: false };
+    return { state: "open", tier: tier, done: false };
+  }
+
+  function windSvg(count) {
+    var n = Math.max(1, Number(count) || 1);
+    var h = 28 + n * 108;
+    var pts = [];
+    var i;
+    var side;
+    var x;
+    var y;
+    var d;
+    var prev;
+    var cur;
+    var cy;
+    for (i = 0; i < n; i++) {
+      side = i % 4;
+      x = side === 0 ? 72 : (side === 2 ? 228 : 150);
+      y = 46 + i * 108;
+      pts.push([x, y]);
+    }
+    d = "M " + pts[0][0] + " " + pts[0][1];
+    for (i = 1; i < pts.length; i++) {
+      prev = pts[i - 1];
+      cur = pts[i];
+      cy = (prev[1] + cur[1]) / 2;
+      d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
+    }
+    return '<svg class="unit-wind" viewBox="0 0 300 ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="' + d + '"/></svg>';
+  }
+
+  function firstOpenLessonId(journey, band) {
+    var units = (global.DrumJourney && global.DrumJourney.unitsForBand)
+      ? global.DrumJourney.unitsForBand(band)
+      : [];
+    var u;
+    var i;
+    var items;
+    var ex;
+    var tier;
+    var rank;
+    for (u = 0; u < units.length; u++) {
+      if (global.DrumJourney && !global.DrumJourney.unitUnlocked(journey, units[u].id, band)) continue;
+      items = global.DrumJourney.itemsForUnit(units[u].id, band) || [];
+      for (i = 0; i < items.length; i++) {
+        ex = items[i];
+        tier = (journey.tiers && journey.tiers[ex.id]) || "";
+        rank = { "": 0, bronze: 1, silver: 2, gold: 3 }[tier] || 0;
+        if (rank < (global.DrumJourney.PASS_RANK || 2)) return ex.id;
+      }
+    }
+    return "";
+  }
+
   function journeyStage(ctx) {
     var journey = ctx.journey || { xp: 0, streak: 0, tiers: {} };
     var band = ctx.state.band;
@@ -635,143 +789,103 @@
     var units = (global.DrumJourney && global.DrumJourney.unitsForBand)
       ? global.DrumJourney.unitsForBand(band)
       : ((global.DrumJourney && global.DrumJourney.UNITS) || []);
-    var html = '<div class="stage journey-stage"><div class="sheet" id="journey">';
-    html += '<button type="button" id="back" data-act="back">Back to the drum</button>';
-    html += "<h1>Snare Journey</h1>";
-    html += '<p class="journey-stats" id="journey-stats">' +
-      esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
     var pathProg = global.DrumJourney && global.DrumJourney.pathProgress
       ? global.DrumJourney.pathProgress(journey, band)
       : { done: 0, total: 0, pct: 0 };
+    var activeId = rec && rec.exercise ? rec.exercise.id : "";
+    if (activeId) {
+      var recTier = (journey.tiers && journey.tiers[activeId]) || "";
+      var recRank = { "": 0, bronze: 1, silver: 2, gold: 3 }[recTier] || 0;
+      if (recRank >= ((global.DrumJourney && global.DrumJourney.PASS_RANK) || 2)) {
+        activeId = firstOpenLessonId(journey, band) || activeId;
+      }
+    }
+    var html = '<div class="stage journey-stage"><div class="sheet" id="journey">';
+    html += homeChrome(ctx, "Snare Journey");
+    html += '<div class="journey-hud">';
+    html += '<span class="streak-flame" id="streak-flame" aria-label="Day streak ' + esc(journey.streak || 0) + '">🔥 ' +
+      esc(journey.streak || 0) + "</span>";
+    html += '<span class="xp-chip" id="xp-chip">XP ' + esc(journey.xp || 0) + "</span>";
+    html += '<span class="goal-chip" id="goal-chip" title="Daily goal">' + esc(journey.dailyGoal || 5) + " min</span>";
+    html += "</div>";
+    html += '<p class="journey-stats sr-only" id="journey-stats">' +
+      esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
     if (pathProg.total) {
-      html += '<div class="path-meter" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
-        esc(pathProg.total) + '" aria-valuenow="' + esc(pathProg.done) +
-        '" aria-label="Snare Journey progress">';
-      html += '<span class="path-meter-fill" style="--fill-scale:' +
-        esc((Number(pathProg.pct) || 0) / 100) + '"></span>';
-      html += '<span class="path-meter-label">' +
-        (pathProg.endowed
-          ? ("Head start credited · " + esc(pathProg.done) + " of " + esc(pathProg.total) + " · try the pads")
-          : (esc(pathProg.done) + " of " + esc(pathProg.total) + " Silver+ · " + esc(pathProg.pct) + "%")) +
-        "</span>";
-      html += "</div>";
+      var meterLabel = pathProg.endowed
+        ? ("Head start credited · " + pathProg.done + " of " + pathProg.total)
+        : (pathProg.done + " of " + pathProg.total + " Silver+ · " + pathProg.pct + "%");
+      html += topMeter(pathProg.done, pathProg.total, pathProg.pct, meterLabel);
     }
     if (!journey.introSeen) {
       html += '<div class="journey-intro" id="journey-intro">';
-      html += "<p><strong>How to play</strong></p>";
-      html += "<p>Unit 0 teaches the pads. Then Unit 1 starts grip and strokes. Silver+ opens the next unit.</p>";
-      html += '<p class="lede">L and R pads · soft at the bottom · loud at the top</p>';
       html += '<button type="button" class="btn-primary" id="journey-howto" data-act="journey-howto">Try the pads</button>';
       html += "</div>";
-    } else {
-      html += '<p class="lede">Silver+ unlocks the next unit. Bronze means tried. Test out skips ahead.</p>';
+    }
+    html += '<div class="journey-path-wrap">';
+    html += '<div class="journey-mascot">' + mascotWrap(journey.introSeen ? "sit" : "wave") + "</div>";
+    if (ctx.state.gateHint) {
+      html += '<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">';
+      html += '<p class="gate-hint" id="gate-hint" role="status">' + esc(ctx.state.gateHint) + "</p>";
+      if (ctx.state.gateUnit != null) {
+        html += '<button type="button" class="testout-btn" data-act="unit-testout" data-unit="' +
+          esc(ctx.state.gateUnit) + '">Test out</button>';
+      }
+      html += "</div>";
     }
     if (rec && rec.review && rec.review.exercises && rec.review.exercises.length) {
       html += '<div class="groove-check" id="groove-check">';
-      html += "<p><strong>Groove check</strong></p>";
-      html += "<p>Mix " + rec.review.exercises.length + " past lessons · spaced review</p>";
-      rec.review.exercises.forEach(function (ex) {
-        html += '<button type="button" class="line-btn" data-act="pick-line" data-id="' +
-          esc(ex.id) + '"><strong>' + esc(ex.title) + "</strong><small>Review</small></button>";
+      html += '<p class="unit-banner-kicker">Groove Check</p>';
+      rec.review.exercises.forEach(function (ex, i) {
+        html += '<button type="button" class="journey-node is-review node-btn" data-act="pick-line" data-id="' +
+          esc(ex.id) + '" data-state="review" aria-label="Groove Check ' + esc(ex.title) + '">' +
+          sparkIcon() + '<span class="node-title">' + esc(ex.title) + "</span></button>";
       });
       html += "</div>";
     } else if (journey.introSeen && pathProg.done >= 2) {
-      html += '<p class="review-teaser" id="review-teaser">Groove checks return past lessons after a day away (1 · 3 · 7).</p>';
-    }
-    if (rec && rec.exercise && journey.introSeen) {
-      var pathStep = global.DrumJourney && global.DrumJourney.pathMeta
-        ? global.DrumJourney.pathMeta(rec.exercise, band)
-        : null;
-      html += '<div class="journey-next" id="journey-next">';
-      html += "<p><strong>" + esc(rec.reason) + "</strong></p>";
-      html += "<p>" + (rec.unit
-        ? ("Unit " + rec.unit.id + " · " + esc(rec.unit.title))
-        : "Path") +
-        (pathStep && pathStep.total
-          ? " · " + (pathStep.index + 1) + " of " + pathStep.total
-          : "") +
-        " · " + esc(rec.exercise.title) + "</p>";
-      html += '<button type="button" class="btn-primary" data-act="' +
-        (rec.intro ? "journey-howto" : "pick-line") + '"' +
-        (rec.intro ? "" : ' data-id="' + esc(rec.exercise.id) + '"') +
-        ">" + (rec.intro ? "Try the pads" : "Play next") + "</button>";
-      html += "</div>";
-    }
-    if (ctx.state.gateHint) {
-      html += '<p class="gate-hint" id="gate-hint" role="status">' + esc(ctx.state.gateHint) + "</p>";
+      html += '<p class="review-teaser sr-only" id="review-teaser">Groove checks return past lessons after a day away (1 · 3 · 7).</p>';
     }
     html += '<button type="button" class="history-link" id="journey-history" data-act="history">Past results</button>';
-    /* Path highlight = first unlocked incomplete unit (ignore groove-check reviews). */
-    var activeUnitId = null;
-    units.some(function (unit) {
+    html += '<div class="journey-path" id="journey-path">';
+    units.forEach(function (unit) {
       var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, band);
-      if (!unlocked) return false;
       var tally = global.DrumJourney && global.DrumJourney.unitTally
         ? global.DrumJourney.unitTally(journey, unit.id, band)
         : { total: 0, done: 0 };
-      if (tally.total && tally.done < tally.total) {
-        activeUnitId = unit.id;
-        return true;
-      }
-      return false;
-    });
-    html += '<ol class="journey-path">';
-    units.forEach(function (unit, idx) {
-      var unlocked = !global.DrumJourney || global.DrumJourney.unitUnlocked(journey, unit.id, band);
-      var tally = global.DrumJourney && global.DrumJourney.unitTally
-        ? global.DrumJourney.unitTally(journey, unit.id, band)
-        : { total: 0, bronze: 0, silver: 0, gold: 0, done: 0, tried: 0 };
-      var side = idx % 2 === 0 ? "is-left" : "is-right";
-      var done = unlocked && tally.total > 0 && tally.done >= tally.total;
-      var status = !unlocked ? "is-locked" : (done ? "is-done" : "is-open");
-      if (unlocked && !done && activeUnitId === unit.id) status += " is-active";
-      var pct = tally.total ? Math.round((tally.done / tally.total) * 100) : 0;
-      /* Endowed Progress on Unit 0 before the first Silver+. */
-      if (unit.id === 0 && unlocked && tally.done === 0 && tally.total) {
-        pct = Math.max(pct, 34);
-      }
-      var gate = unlocked
-        ? ((unit.id === 0 && tally.done === 0
-          ? "Start credited · "
-          : (tally.done + " of " + tally.total + " Silver+ · ")) + esc(unit.blurb))
-        : esc(global.DrumJourney && global.DrumJourney.gateHint
-          ? global.DrumJourney.gateHint(unit.id)
-          : "Finish the unit before this");
-      var stateLabel = !unlocked ? "Locked" : (done ? "Completed" : "In progress");
-      html += '<li class="journey-node ' + side + " " + status + '" data-state="' +
-        (!unlocked ? "locked" : (done ? "completed" : "active")) + '">';
-      html += '<span class="path-stem' + (done || status.indexOf("is-active") >= 0 ? " is-lit" : "") +
-        '" aria-hidden="true"></span>';
-      html += '<button type="button" class="node-btn" data-act="' +
-        (unlocked ? "unit-jump" : "unit-gate") + '" data-unit="' + unit.id + '"' +
-        (unlocked ? ' aria-current="' + (status.indexOf("is-active") >= 0 ? "step" : "false") + '"' :
-          ' aria-label="Locked. ' + esc(gate) + '"') + ">";
-      html += '<span class="node-badge">' +
-        (done ? '<span class="node-check" aria-hidden="true">✓</span>' : unit.id) +
-        "</span>";
+      var items = (global.DrumJourney && global.DrumJourney.itemsForUnit)
+        ? global.DrumJourney.itemsForUnit(unit.id, band)
+        : [];
+      html += '<section class="journey-unit' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '">';
+      html += '<header class="unit-banner unit-tone-' + (unit.id % 4) + '">';
+      html += '<span class="unit-num">' + unit.id + "</span>";
       html += "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>";
-      html += '<span class="node-state">' + stateLabel + "</span>";
-      html += "<small>" + gate + "</small>";
-      if (unlocked && tally.total) {
-        html += '<span class="node-progress" role="progressbar" aria-valuemin="0" aria-valuemax="' +
-          tally.total + '" aria-valuenow="' + tally.done + '" aria-label="Unit ' + unit.id +
-          ' progress">';
-        html += '<span class="node-progress-fill" style="--fill-scale:' +
-          (pct / 100) + '"></span>';
-        html += "</span>";
-      }
-      html += '<span class="tier-row">';
-      if (tally.gold) html += '<span class="stamp stamp-gold">' + tally.gold + " gold</span>";
-      if (tally.silver) html += '<span class="stamp stamp-silver">' + tally.silver + " silver</span>";
-      if (tally.bronze) html += '<span class="stamp stamp-bronze">' + tally.bronze + " tried</span>";
-      html += "</span></button>";
-      if (!unlocked && unit.id >= 1) {
-        html += '<button type="button" class="testout-btn" data-act="unit-testout" data-unit="' +
-          unit.id + '">Test out</button>';
-      }
-      html += "</li>";
+      html += '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>";
+      html += "</header>";
+      html += windSvg(items.length);
+      html += '<ol class="unit-nodes">';
+      items.forEach(function (ex, idx) {
+        var info = lessonNodeState(ex, journey, band, activeId);
+        var side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
+        var finale = ex.unitFinale != null && ex.unitFinale !== "";
+        var cls = "journey-node " + side + " is-" + info.state + (finale ? " is-finale" : "");
+        var act = info.state === "locked" ? "lesson-gate" : "pick-line";
+        var icon = info.state === "locked" ? lockIcon()
+          : (finale ? trophyIcon()
+            : (info.done ? medalIcon(info.tier || "silver") : drumIcon()));
+        html += '<li class="' + cls + '" data-state="' + info.state + '" data-id="' + esc(ex.id) +
+          '" data-unit="' + unit.id + '">';
+        html += '<button type="button" class="node-btn" data-act="' + act + '" data-id="' + esc(ex.id) +
+          '" data-unit="' + unit.id + '" aria-label="' + esc(ex.title) +
+          (info.state === "locked" ? ". Locked" : "") + '">';
+        if (info.state === "active") html += '<span class="start-pill">START</span>';
+        html += '<span class="node-badge">' + icon + "</span>";
+        html += '<span class="node-title">' + esc(ex.title) + "</span>";
+        html += '<span class="node-state sr-only">' +
+          (info.state === "locked" ? "Locked" : (info.done ? "Completed" : "In progress")) + "</span>";
+        html += "</button></li>";
+      });
+      html += "</ol></section>";
     });
-    html += "</ol></div></div>";
+    html += "</div></div></div></div>";
     return html;
   }
 
@@ -862,12 +976,14 @@
     var s = ctx.state;
     var skip = s.screen === "pick" ? "#bands"
       : (s.screen === "journey" ? "#journey"
-        : (s.screen === "history" ? "#history" : "#pad"));
+        : (s.screen === "history" ? "#history"
+          : (s.screen === "onboard" ? "#onboard" : "#pad")));
     var body = "";
     body += '<a class="skip" href="' + skip + '">Skip to the drum</a>';
     body += '<p id="live" class="sr-only" aria-live="polite"></p>';
     body += '<div class="shell">';
     if (s.screen === "pick") body += pickStage(ctx);
+    else if (s.screen === "onboard") body += onboardStage(ctx);
     else if (s.screen === "patterns") body += patternStage(ctx);
     else if (s.screen === "lineup") body += lineupStage(ctx);
     else if (s.screen === "journey") body += journeyStage(ctx);
