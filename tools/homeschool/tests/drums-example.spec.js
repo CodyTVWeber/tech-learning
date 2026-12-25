@@ -1,0 +1,165 @@
+import { test, expect } from "@playwright/test";
+
+const BASE = "/tech-learning/homeschool/";
+
+function onErrors(page, bucket) {
+  page.on("pageerror", (err) => bucket.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") bucket.push(msg.text());
+  });
+}
+
+async function openPlay(page, band) {
+  await page.goto(BASE + "apps/drums/index.html?band=" + (band || "upper"), { waitUntil: "load" });
+  await page.waitForFunction(() => window.__drumsReady);
+}
+
+async function perfectFinish(page, id, bpm) {
+  return page.evaluate(({ id, bpm }) => {
+    window.__drums.choose(id);
+    window.__drums.notes().forEach((n) => {
+      if (n.rest) return;
+      n.judge = "Perfect";
+      n.hitHand = n.hand || "R";
+      n.hitVel = n.dynamic || "mf";
+      n.offsetMs = 0;
+    });
+    if (bpm) window.__drums.setBpm(bpm);
+    return window.__drums.finishNow();
+  }, { id, bpm });
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    try {
+      localStorage.clear();
+      localStorage.setItem("hs.pwa.install.dismissed", "1");
+    } catch (e) {}
+  });
+});
+
+test.describe("drums hear example and two-pass mastery", () => {
+  test("Hear example is tucked in Extras menu, not beside Start", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await openPlay(page, "upper");
+    await page.evaluate(() => window.__drums.choose("four-steady"));
+    await expect(page.locator("#start")).toBeVisible();
+    await expect(page.locator("#start")).toHaveText(/Start|Again|Stop/);
+    /* Hear example must not sit in play chrome beside Start. */
+    await expect(page.locator(".play-chrome #hear-example")).toHaveCount(0);
+    await expect(page.locator("#hear-example")).toBeHidden();
+
+    await page.locator("#menu").click();
+    await expect(page.locator("#menu-drawer")).toBeVisible();
+    await expect(page.locator("#hear-example")).toBeHidden();
+    await page.locator("#menu-extras summary").click();
+    await expect(page.locator("#hear-example")).toBeVisible();
+    await expect(page.locator("#hear-example")).toHaveText(/Hear example/);
+    const inExtras = await page.evaluate(() => {
+      const hear = document.getElementById("hear-example");
+      const extras = document.getElementById("menu-extras");
+      const start = document.getElementById("start");
+      return !!(hear && extras && extras.contains(hear) && start && !start.parentElement.contains(hear));
+    });
+    expect(inExtras).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test("Hear example plays demo and hard-stops on Stop", async ({ page }) => {
+    await openPlay(page, "upper");
+    await page.evaluate(() => window.__drums.choose("four-steady"));
+    const started = await page.evaluate(() => window.__drums.hearExample());
+    expect(started).toBe("demo");
+    await expect(page.locator("#app")).toHaveAttribute("data-phase", "demo");
+    await expect(page.locator("#start")).toHaveText("Stop");
+    await expect(page.locator("#pass-note")).toContainText(/2 passes needed|Heard example/);
+
+    const busy = await page.evaluate(() => window.__drums.audioBusy());
+    expect(busy).toBe(true);
+
+    await page.locator("#start").click();
+    await expect(page.locator("#app")).toHaveAttribute("data-phase", "ready");
+    const after = await page.evaluate(() => ({
+      phase: window.__drums.phase(),
+      busy: window.__drums.audioBusy(),
+      status: window.__drums.passStatus()
+    }));
+    expect(after.phase).toBe("ready");
+    expect(after.busy).toBe(false);
+    expect(after.status && after.status.need).toBe(2);
+  });
+
+  test("normal lesson still locks on one Silver+ without hearing example", async ({ page }) => {
+    await openPlay(page, "upper");
+    const done = await perfectFinish(page, "four-steady", 80);
+    expect(done.report.deferred).toBeFalsy();
+    const tier = await page.evaluate(() => {
+      const j = window.DrumJourney.read(JSON.parse(localStorage.getItem("hs.progress.drums")));
+      return j.tiers["four-steady"];
+    });
+    expect(tier).toMatch(/silver|gold/);
+  });
+
+  test("after Hear example, first pass is 1 of 2 and reloads; second pass locks", async ({ page }) => {
+    await openPlay(page, "upper");
+    await page.evaluate(() => {
+      window.__drums.choose("four-steady");
+      window.__drums.hearExample();
+    });
+    await page.evaluate(() => {
+      /* Stop demo without clearing journey flags. */
+      window.__drums.silenceResults();
+      if (window.__drums.phase() === "demo") document.getElementById("start").click();
+    });
+    await expect(page.locator("#app")).toHaveAttribute("data-phase", "ready");
+
+    const first = await perfectFinish(page, "four-steady", 80);
+    expect(first.report.deferred).toBe(true);
+    expect(first.report.passProgress.have).toBe(1);
+    expect(first.report.passProgress.need).toBe(2);
+    await expect(page.locator("#pass-progress")).toContainText(/1 of 2/);
+
+    const mid = await page.evaluate(() => {
+      const j = window.DrumJourney.read(JSON.parse(localStorage.getItem("hs.progress.drums")));
+      return {
+        tier: j.tiers["four-steady"] || "",
+        count: j.passCount["four-steady"],
+        need: j.passNeed["four-steady"],
+        heard: !!j.exampleHeard["four-steady"]
+      };
+    });
+    expect(mid.tier).toBe("");
+    expect(mid.count).toBe(1);
+    expect(mid.need).toBe(2);
+    expect(mid.heard).toBe(true);
+
+    const dump = await page.evaluate(() => localStorage.getItem("hs.progress.drums"));
+    await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+    await page.waitForFunction(() => window.__drumsReady);
+    await page.evaluate((raw) => localStorage.setItem("hs.progress.drums", raw), dump);
+
+    const restored = await page.evaluate(() => {
+      window.__drums.choose("four-steady");
+      return window.__drums.passStatus();
+    });
+    expect(restored.have).toBe(1);
+    expect(restored.need).toBe(2);
+    await expect(page.locator("#pass-note")).toContainText(/1 of 2/);
+
+    const second = await perfectFinish(page, "four-steady", 80);
+    expect(second.report.deferred).toBeFalsy();
+    const locked = await page.evaluate(() => {
+      const j = window.DrumJourney.read(JSON.parse(localStorage.getItem("hs.progress.drums")));
+      return {
+        tier: j.tiers["four-steady"],
+        count: j.passCount["four-steady"],
+        need: j.passNeed["four-steady"]
+      };
+    });
+    expect(locked.tier).toMatch(/silver|gold/);
+    expect(locked.count == null || locked.count === undefined).toBe(true);
+    expect(locked.need == null || locked.need === undefined).toBe(true);
+  });
+});

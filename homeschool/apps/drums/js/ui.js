@@ -146,13 +146,21 @@
     var seq = r.sequence || s.sequence || {};
     var miss = (r.miss || 0) + (r.extra || 0);
     var unitDone = !!(r.unitFinished && !r.failed);
-    var lessonPass = !!(!r.failed && r.tier && r.tier !== "bronze" && !unitDone);
+    var deferredPass = !!(!r.failed && r.deferred && r.passProgress);
+    var lessonPass = !!(!r.failed && r.tier && r.tier !== "bronze" && !unitDone && !deferredPass);
     var html = '<div class="report" id="report" data-sequence="' + esc(seq.status || "") + '"' +
       (r.unlockedUnit ? ' data-unlock="1"' : "") +
       (unitDone ? ' data-unit-complete="1"' : "") +
-      (lessonPass ? ' data-lesson-pass="1"' : "") + ">";
+      (lessonPass ? ' data-lesson-pass="1"' : "") +
+      (deferredPass ? ' data-pass-progress="1"' : "") + ">";
     if (r.pathLabel) {
       html += '<p class="path-crumb" id="path-crumb">' + esc(r.pathLabel) + "</p>";
+    }
+    if (deferredPass) {
+      html += '<div class="pass-progress" id="pass-progress" role="status">';
+      html += '<p class="celebrate-kicker">Almost locked in</p>';
+      html += '<p class="pass-progress-label">' + esc(r.passProgress.label) + "</p>";
+      html += "</div>";
     }
     if (unitDone) {
       html += '<div class="celebrate celebrate-unit" id="celebrate-unit" role="status">';
@@ -383,6 +391,11 @@
       '<label class="file-btn">Load chart<input type="file" accept="application/json,.json" data-act="song-chart" class="sr-file"></label>' +
       "</div>";
     if (s.importMsg) html += '<p class="lede" id="import-msg">' + esc(s.importMsg) + "</p>";
+    if (s.exercise && s.exercise.id !== "import" && s.screen === "play") {
+      html += '<button type="button" id="hear-example" class="hear-example-btn" data-act="hear-example">' +
+        (s.phase === "demo" ? "Stop example" : "Hear example") + "</button>";
+      html += '<p class="hear-example-hint">Plays the line once. Hearing it means two Silver+ passes to lock the lesson.</p>';
+    }
     html += "</details>";
     html += "</div>";
     return html;
@@ -391,13 +404,16 @@
   function playChrome(ctx) {
     var s = ctx.state;
     var ex = s.exercise;
-    var startLabel = s.phase === "run" ? "Stop" : s.phase === "done" ? "Again" : "Start";
+    var startLabel = (s.phase === "run" || s.phase === "demo")
+      ? "Stop"
+      : (s.phase === "done" ? "Again" : "Start");
     var pulseClass = "metro-pulse";
     if (s.pulseOn) pulseClass += " is-on";
     if (s.pulseAccent) pulseClass += " is-accent";
     var path = global.DrumJourney && global.DrumJourney.pathMeta
       ? global.DrumJourney.pathMeta(ex, s.band)
       : null;
+    var passNote = ctx.passNote;
     var pill = "";
     var fsOn = isFullscreen();
     var tip = s.fsTip
@@ -416,6 +432,9 @@
       (ex.bpmTarget || ex.bpm
         ? '<p class="tempo-target" id="tempo-target">Gold at ' +
           esc(ex.bpmTarget || ex.bpm) + " BPM</p>"
+        : "") +
+      (passNote
+        ? '<p class="pass-note" id="pass-note" role="status">' + esc(passNote.label) + "</p>"
         : "") +
       '<p id="bar-indicator" class="bar-indicator">' +
       '<span id="metro-pulse" class="' + pulseClass + '" aria-hidden="true"></span>' +

@@ -2740,3 +2740,44 @@ html:has(#app[data-screen="history"]) body {
   height: auto;
   min-height: 100%;
 }
+
+#app .hear-example-btn {
+  width: 100%;
+  margin-top: var(--space-3);
+  background: oklch(0.94 0.03 85);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px oklch(0.55 0.06 70 / 0.35);
+}
+
+#app .hear-example-hint {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  line-height: 1.3;
+}
+
+#app .pass-note {
+  margin: 0 0 2px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--maple-deep);
+}
+
+#app .pass-progress {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: linear-gradient(165deg in oklch, oklch(0.96 0.04 85), oklch(0.92 0.05 70));
+  box-shadow: 0 0 0 1px oklch(0.55 0.08 70 / 0.3);
+}
+
+#app .pass-progress-label {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+#app[data-phase="demo"] .play-stage {
+  /* Demo keeps the play layout; Start becomes Stop. */
+}
