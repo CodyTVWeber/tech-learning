@@ -286,8 +286,9 @@
     document.body.classList.toggle("menu-open", !!open);
   }
 
-  function menuBtn() {
-    return `<button type="button" class="menu-btn" data-act="menu" aria-label="Menu" aria-expanded="${menuOpen ? "true" : "false"}" aria-controls="hill-menu">
+  function menuBtn(where) {
+    const slot = where || "mast";
+    return `<button type="button" class="menu-btn menu-btn-${slot}" data-act="menu" aria-label="Menu" aria-expanded="${menuOpen ? "true" : "false"}" aria-controls="hill-menu">
       <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
     </button>`;
   }
@@ -352,9 +353,9 @@
           <p class="kicker">Shepherd’s Hillside</p>
           <h1 class="visually-hidden">Shepherd’s Hillside</h1>
         </div>
-        ${menuBtn()}
+        ${menuBtn("mast")}
       </header>
-      <main id="stage" class="study-stage">${menuBtn()}${inner}<p class="colophon">Untested, awaiting parent test.</p></main>
+      <main id="stage" class="study-stage">${menuBtn("dock")}${inner}<p class="colophon">Untested, awaiting parent test.</p></main>
       ${menuPanel(screen)}
     </div>`;
   }
@@ -508,8 +509,16 @@
         <button type="button" class="btn-primary" data-act="onboard-done">Open the map</button>`;
     }
     appEl.innerHTML = `<div class="app">
+      <header class="mast map-mast">
+        ${menuBtn("mast")}
+        <div class="mast-copy">
+          <p class="kicker">Shepherd’s Hillside</p>
+          <h1 class="visually-hidden">Welcome</h1>
+        </div>
+      </header>
       <main id="stage" class="onboard-stage">
         <div class="sheet journey-sheet" id="onboard">
+          ${menuBtn("dock")}
           <button type="button" class="onboard-skip" data-act="onboard-skip">Skip</button>
           ${body}
           <p class="colophon">Untested, awaiting parent test.</p>
@@ -611,7 +620,7 @@
 
     appEl.innerHTML = `<div class="app journey-app">
       <header class="mast map-mast">
-        ${menuBtn()}
+        ${menuBtn("mast")}
         <div class="mast-copy">
           <p class="kicker">Shepherd’s Hillside</p>
           <h1>Journey</h1>
@@ -621,7 +630,7 @@
       ${mapHud(p, j)}
       <main id="stage" class="journey-stage">
         <div class="journey-sheet sheet" id="journey">
-          ${menuBtn()}
+          ${menuBtn("dock")}
           ${mapLandmarks()}
           <div class="journey-lead">
             <button type="button" class="history-link" data-go="history">Past results</button>

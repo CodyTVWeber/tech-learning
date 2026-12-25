@@ -1676,16 +1676,18 @@ button.btn-secondary,
   background: var(--ivory);
 }
 .map-mast .menu-btn,
-.study-mast .menu-btn {
+.study-mast .menu-btn,
+.menu-btn-mast {
   display: inline-flex;
   box-shadow: 0 0 0 1.5px var(--ivory);
   color: var(--ivory);
 }
 
-/* Sheet menus only appear when the runner hides the mast */
+/* Dock/sheet menus only appear when the runner hides the mast */
 .journey-sheet > .menu-btn,
 .study-stage > .menu-btn,
-.sheet > .menu-btn {
+.sheet > .menu-btn,
+.menu-btn-dock {
   display: none;
   position: absolute;
   top: 10px;
@@ -1698,7 +1700,8 @@ button.btn-secondary,
 
 html[data-runner] .journey-sheet > .menu-btn,
 html[data-runner] .study-stage > .menu-btn,
-html[data-runner] .sheet > .menu-btn {
+html[data-runner] .sheet > .menu-btn,
+html[data-runner] .menu-btn-dock {
   display: inline-flex;
 }
 
