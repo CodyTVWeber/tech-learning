@@ -145,7 +145,7 @@
     if (step <= 0) {
       html += mascotWrap("wave", "mascot-hero");
       html += '<p class="onboard-kicker">Welcome to Harbor Studio</p>';
-      html += '<p class="lede center">Look, mix, then draw it on paper. The chameleon guides the map; a kingfisher may visit nature stops.</p>';
+      html += '<p class="lede center">Look, mix, then draw it on paper. The chameleon guides the map; a peacock or kingfisher may visit fitting stops.</p>';
       html += '<button type="button" class="btn-action btn-primary" id="onboard-next" data-act="onboard-next">Continue</button>';
     } else if (step === 1) {
       html += mascotWrap("sit");
@@ -228,7 +228,7 @@
         html += '<span class="node-badge">' + icon + "</span>";
         html += '<span class="node-title">' + esc(ex.title) + "</span>";
         html += "</button></li>";
-        /* Guest kingfisher on fitting mid-trail bends; chameleon elsewhere */
+        /* Guest companions on fitting mid-trail bends; chameleon elsewhere */
         if (!locked && (idx === 1 || (guest && items.length === 1 && unlocked))) {
           if (guest && (idx === 1 || items.length === 1)) {
             html += '<li class="journey-perch is-guest" aria-hidden="true">' +

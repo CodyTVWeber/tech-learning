@@ -176,6 +176,10 @@ test.describe("singing onboarding, scenic journey, and mascot", () => {
     await expect(page.locator("#celebrate")).toHaveClass(/show/);
     await expect(page.locator("#celebrate-lesson")).toBeVisible();
     await expect(page.locator("#celebrate-lesson .choir-buddy.is-cheer")).toBeVisible();
-    await expect(page.locator("#celebrate-lesson .choir-buddy")).toHaveAttribute("src", /assets\/mascot\/cheer\.png/);
+    /* Pitch rail uses Mockingbird guest cheer when that pose ships. */
+    await expect(page.locator("#celebrate-lesson .choir-buddy")).toHaveAttribute(
+      "src",
+      /assets\/mascot\/(?:guests\/mockingbird\/)?cheer\.png/
+    );
   });
 });

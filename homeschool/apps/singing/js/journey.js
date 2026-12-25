@@ -1,12 +1,14 @@
 (function (global) {
   "use strict";
 
+  /* guest: optional SingingMascot guest id under assets/mascot/guests/ (lead if missing). */
   var UNITS = [
-    { id: 0, title: "Loft start", blurb: "Meet Cardinal · open the score", landmark: "sign" },
-    { id: 1, title: "Pitch rail", blurb: "Match a call · find the tone", landmark: "flag" },
-    { id: 2, title: "Pulse", blurb: "Keep the beat · tap the pad", landmark: "sign" },
-    { id: 3, title: "Solfege", blurb: "Climb Do–Re–Mi", landmark: "flag" },
-    { id: 4, title: "Hymn shelf", blurb: "Public-domain hymns & songs", landmark: "sign" }
+    { id: 0, title: "Loft start", blurb: "Meet Cardinal · open the score", landmark: "sign", guest: "" },
+    /* Echo / mimic / melody-copy — Mockingbird guest */
+    { id: 1, title: "Pitch rail", blurb: "Match a call · find the tone", landmark: "flag", guest: "mockingbird" },
+    { id: 2, title: "Pulse", blurb: "Keep the beat · tap the pad", landmark: "sign", guest: "" },
+    { id: 3, title: "Solfege", blurb: "Climb Do–Re–Mi", landmark: "flag", guest: "mockingbird" },
+    { id: 4, title: "Hymn shelf", blurb: "Public-domain hymns & songs", landmark: "sign", guest: "" }
   ];
 
   var XP_NODE = 15;
@@ -449,6 +451,17 @@
     return items[0] || null;
   }
 
+  function guestForUnit(unitId) {
+    var unit = unitMeta(unitId);
+    return (unit && unit.guest) || "";
+  }
+
+  function guestForItem(item) {
+    if (!item) return "";
+    if (item.guest) return String(item.guest);
+    return guestForUnit(item.unit);
+  }
+
   global.SingingJourney = {
     UNITS: UNITS,
     XP_NODE: XP_NODE,
@@ -473,6 +486,8 @@
     statsLine: statsLine,
     todayStamp: todayStamp,
     testOutChallenge: testOutChallenge,
-    firstOpenInUnit: firstOpenInUnit
+    firstOpenInUnit: firstOpenInUnit,
+    guestForUnit: guestForUnit,
+    guestForItem: guestForItem
   };
 })(window);

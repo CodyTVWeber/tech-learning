@@ -100,8 +100,24 @@
   function img(k) {
     return url(SINGING.images[k] || SINGING.images.forest);
   }
-  function mascotWrap(pose, extra) {
-    if (window.SingingMascot && SingingMascot.wrap) return SingingMascot.wrap(pose, extra);
+  function guestOpts(guest) {
+    if (!guest) return undefined;
+    return { guest: guest };
+  }
+  function guestForUnit(unitId) {
+    if (window.SingingJourney && SingingJourney.guestForUnit) {
+      return SingingJourney.guestForUnit(unitId) || "";
+    }
+    return "";
+  }
+  function guestForItem(item) {
+    if (window.SingingJourney && SingingJourney.guestForItem) {
+      return SingingJourney.guestForItem(item) || "";
+    }
+    return "";
+  }
+  function mascotWrap(pose, extra, opts) {
+    if (window.SingingMascot && SingingMascot.wrap) return SingingMascot.wrap(pose, extra, opts);
     return "";
   }
   function esc(s) {
@@ -350,7 +366,7 @@
     const mascot = $("#celebrate-mascot");
     if (opts.pose && mascot) {
       mascot.hidden = false;
-      mascot.innerHTML = mascotWrap(opts.pose);
+      mascot.innerHTML = mascotWrap(opts.pose, "", guestOpts(opts.guest));
     }
     if (opts.kind) {
       el.classList.add("celebrate-" + opts.kind);
@@ -373,6 +389,12 @@
   function showClear(reward, title) {
     lastReward = reward || {};
     const unitDone = reward && reward.unitFinished;
+    let clearGuest = "";
+    if (unitDone && unitDone.id != null) clearGuest = guestForUnit(unitDone.id);
+    else if (reward && reward.item) clearGuest = guestForItem(reward.item);
+    else if (reward && reward.nodeId && window.SingingJourney) {
+      clearGuest = guestForItem(SingingJourney.findNode(reward.nodeId, band()));
+    }
     const el = $("#celebrate");
     hideCelebrate();
     el.classList.add("show", unitDone ? "celebrate-unit" : "celebrate-lesson");
@@ -383,7 +405,7 @@
     const mascot = $("#celebrate-mascot");
     if (mascot) {
       mascot.hidden = false;
-      mascot.innerHTML = mascotWrap(unitDone ? "celebrate" : "cheer");
+      mascot.innerHTML = mascotWrap(unitDone ? "celebrate" : "cheer", "", guestOpts(clearGuest));
     }
     $("#celebrate-title").textContent = unitDone
       ? ("Unit complete · " + unitDone.title)
@@ -440,6 +462,7 @@
     }
     if (item) addBird(item.id);
     if (testOutUnit != null && reward.placedUnlock) testOutUnit = null;
+    reward.item = item || null;
     showClear(reward, extra.clearTitle || (item && item.title) || "Lesson clear");
     return reward;
   }
@@ -670,7 +693,8 @@
       const activeUnit = rec && rec.unit && rec.unit.id != null ? rec.unit.id : 0;
       const isPerch = unit.id === activeUnit;
       const isCheckpoint = !isPerch && (unit.id % 2 === 1 || (tally.done === tally.total && tally.total));
-      path += `<section class="map-zone journey-unit unit-tone-${unit.id % 4}${unlocked ? "" : " is-locked"}" data-unit="${unit.id}">`;
+      const unitGuest = guestForUnit(unit.id);
+      path += `<section class="map-zone journey-unit unit-tone-${unit.id % 4}${unlocked ? "" : " is-locked"}" data-unit="${unit.id}"${unitGuest ? ` data-guest="${esc(unitGuest)}"` : ""}>`;
       path += sceneryHtml(unit);
       path += `<header class="unit-banner unit-tone-${unit.id % 4}">
         <span class="unit-post" aria-hidden="true"></span>
@@ -680,9 +704,10 @@
       </header>`;
       path += windSvg(items.length);
       if (isPerch) {
-        path += `<div class="map-buddy is-perch" id="map-buddy">${mascotWrap(perch)}</div>`;
+        path += `<div class="map-buddy is-perch" id="map-buddy">${mascotWrap(perch, "", guestOpts(unitGuest))}</div>`;
       } else if (isCheckpoint) {
-        path += `<div class="map-buddy is-checkpoint">${mascotWrap(unlocked ? "sit" : "encourage")}</div>`;
+        /* encourage falls back to lead when guest lacks that pose */
+        path += `<div class="map-buddy is-checkpoint">${mascotWrap(unlocked ? "sit" : "encourage", "", guestOpts(unitGuest))}</div>`;
       }
       path += `<ol class="unit-nodes">`;
       items.forEach((item, idx) => {
