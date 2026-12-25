@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 const BASE = "/tech-learning/homeschool/";
 
 const APPS = [
-  { id: "art", buddy: ".studio-buddy, .chameleon", manifest: "manifest.webmanifest", cache: /hs-art-v12/ },
+  { id: "art", buddy: ".studio-buddy, .chameleon", manifest: "manifest.webmanifest", cache: /hs-art-v13/ },
   { id: "bible", buddy: ".lion-buddy", manifest: "manifest.webmanifest", cache: /hs-bible-v14/ },
   { id: "drums", buddy: ".drum-buddy", manifest: "manifest.webmanifest", cache: /hs-drums-v32/ },
   { id: "geography", buddy: ".geo-falcon", manifest: "manifest.webmanifest", cache: /hs-geography-v14/ },
