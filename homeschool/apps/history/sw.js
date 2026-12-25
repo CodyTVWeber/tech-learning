@@ -1,4 +1,4 @@
-var CACHE = "hs-history-v12";
+var CACHE = "hs-history-v13";
 var ASSETS = [
   "./",
   "../../kit/pwa-install.css",
