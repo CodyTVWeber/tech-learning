@@ -1063,6 +1063,14 @@ body.band-early .dock button {
   justify-items: center;
 }
 
+/* Mascot: static PNG poses only — never float/wobble via CSS. */
+.mascot-wrap,
+.map-buddy,
+.celebrate-mascot {
+  animation: none !important;
+  transition: none !important;
+}
+
 .choir-buddy,
 .mascot-wrap .choir-buddy,
 img.choir-buddy {
@@ -1074,6 +1082,7 @@ img.choir-buddy {
   background: transparent;
   image-rendering: auto;
   animation: none !important;
+  transition: none !important;
   transform: none !important;
 }
 .mascot-wrap {

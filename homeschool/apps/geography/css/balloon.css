@@ -1182,6 +1182,14 @@ path[data-feature].glow {
   max-width: 28em;
 }
 
+/* Mascot: static PNG poses only — never float/wobble/bob via CSS. */
+.mascot-wrap,
+.mascot-perch,
+.journey-mascot {
+  animation: none !important;
+  transition: none !important;
+}
+
 .mascot-wrap {
   display: flex;
   justify-content: center;
@@ -1196,8 +1204,9 @@ path[data-feature].glow {
   height: 112px;
   object-fit: contain;
   background: transparent;
-  animation: none;
-  transform: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 .mascot-hero .geo-falcon,
