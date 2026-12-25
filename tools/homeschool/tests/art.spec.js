@@ -182,7 +182,7 @@ test("open canvas keeps targets and hides the hero strip and mascot", async ({ p
   await expect(page.locator("h1")).toContainText("Paint canvas");
   await expect(page.locator("body")).toHaveAttribute("data-studio", "canvas");
   await expect(page.locator(".atelier-hero")).toBeHidden();
-  await expect(page.locator(".studio-buddy, .chameleon, .kingfisher")).toHaveCount(0);
+  await expect(page.locator(".studio-buddy, .chameleon, .kingfisher, .peacock, .bowerbird")).toHaveCount(0);
   const paint = await page.locator("#paint").boundingBox();
   expect(paint).toBeTruthy();
   expect(paint.height).toBeGreaterThan(120);
@@ -379,7 +379,7 @@ test("mascot poses stay static and celebration uses cheer", async ({ page }) => 
   expect(transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)").toBeTruthy();
   await page.evaluate(() => { location.hash = "colors"; });
   await expect(page.locator("body")).toHaveAttribute("data-studio", "colors");
-  await expect(page.locator(".studio-buddy, .chameleon, .kingfisher")).toHaveCount(0);
+  await expect(page.locator(".studio-buddy, .chameleon, .kingfisher, .peacock, .bowerbird")).toHaveCount(0);
   await page.locator("#home-btn").click();
   await expect(page.locator("#journey")).toBeVisible();
   await page.locator("#journey-history").click();

@@ -4,9 +4,13 @@
   /* guest: optional SingingMascot guest id under assets/mascot/guests/ (Cardinal if missing). */
   var UNITS = [
     { id: 0, title: "Loft start", blurb: "Meet Cardinal · open the score", landmark: "sign", guest: "" },
-    { id: 1, title: "Pitch rail", blurb: "Match a call · find the tone", landmark: "flag", guest: "humpback-whale" },
+    /* Echo / mimic — Mockingbird (Batch 4e) */
+    { id: 1, title: "Pitch rail", blurb: "Match a call · find the tone", landmark: "flag", guest: "mockingbird" },
+    /* Chorus / rhythm — Tree frog (Batch 4f) */
     { id: 2, title: "Pulse", blurb: "Keep the beat · tap the pad", landmark: "sign", guest: "tree-frog" },
+    /* Sustained pitch climb — Humpback whale (Batch 4f) */
     { id: 3, title: "Solfege", blurb: "Climb Do–Re–Mi", landmark: "flag", guest: "humpback-whale" },
+    /* Chorus / harmony — Tree frog (Batch 4f) */
     { id: 4, title: "Hymn shelf", blurb: "Public-domain hymns & songs", landmark: "sign", guest: "tree-frog" }
   ];
 

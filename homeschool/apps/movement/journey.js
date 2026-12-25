@@ -4,10 +4,15 @@
   /* Parade units — scenic map zones. Activities filter by band at runtime.
      guest: optional MovementMascot guest id under assets/mascot/guests/ (Cheetah if missing). */
   var UNITS = [
-    { id: 0, title: "Warm-up ring", blurb: "Watch, bounce, settle in", landmark: "flag", acts: ["peek", "rhymes"], guest: "" },
+    /* Bounce / hop / rhythm — Kangaroo guest */
+    { id: 0, title: "Warm-up ring", blurb: "Watch, bounce, settle in", landmark: "flag", acts: ["peek", "rhymes"], guest: "kangaroo" },
+    /* Balance / freeze — Mountain Goat guest */
     { id: 1, title: "Parade trail", blurb: "March and freeze", landmark: "sign", acts: ["parade", "freeze"], guest: "mountain-goat" },
-    { id: 2, title: "Count call", blurb: "Steps and ringmaster", landmark: "flag", acts: ["count", "ringmaster"], guest: "" },
-    { id: 3, title: "Style tracks", blurb: "Ballet, tap, street", landmark: "sign", acts: ["ballet", "tap", "street"], guest: "mountain-goat" },
+    /* Count / rhythm steps — Kangaroo guest */
+    { id: 2, title: "Count call", blurb: "Steps and ringmaster", landmark: "flag", acts: ["count", "ringmaster"], guest: "kangaroo" },
+    /* Arm reach / ballet coordination — Gibbon guest */
+    { id: 3, title: "Style tracks", blurb: "Ballet, tap, street", landmark: "sign", acts: ["ballet", "tap", "street"], guest: "gibbon" },
+    /* Climbing / strength practice — Mountain Goat guest */
     { id: 4, title: "Lead the show", blurb: "Build, practice, words", landmark: "flag", acts: ["builder", "practice", "glossary"], guest: "mountain-goat" },
     { id: 5, title: "Ribbon board", blurb: "Stamps and ribbons", landmark: "sign", acts: ["collection"], guest: "" }
   ];

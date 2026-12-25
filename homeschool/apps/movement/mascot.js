@@ -2,8 +2,8 @@
   "use strict";
 
   var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
-  /* Mountain Goat guest ships the full pose set. */
-  var GUEST_POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  /* Mountain Goat ships the full pose set; kangaroo/gibbon ship sit/cheer/celebrate. */
+  var GUEST_POSES = ["sit", "cheer", "celebrate"];
   var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit", hello: "wave" };
 
   /* Optional per-unit guests. Art: assets/mascot/guests/<id>/{pose}.png */
@@ -11,7 +11,20 @@
     "mountain-goat": {
       id: "mountain-goat",
       label: "Mountain Goat companion",
-      topics: "balance / climbing / strength / agility"
+      topics: "balance / climbing / strength / agility",
+      fullPoses: true
+    },
+    kangaroo: {
+      id: "kangaroo",
+      label: "Kangaroo companion",
+      topics: "jumping / hopping / bounce / rhythm",
+      fullPoses: false
+    },
+    gibbon: {
+      id: "gibbon",
+      label: "Gibbon companion",
+      topics: "swinging / arm-reach / balance / coordination",
+      fullPoses: false
     }
   };
 
@@ -21,8 +34,11 @@
     return POSES.indexOf(pose) >= 0 ? pose : "sit";
   }
 
-  function guestPose(pose) {
+  function guestPose(guest, pose) {
+    var g = typeof guest === "object" ? guest : GUESTS[guest];
     pose = resolvePose(pose);
+    if (!g) return null;
+    if (g.fullPoses) return POSES.indexOf(pose) >= 0 ? pose : null;
     return GUEST_POSES.indexOf(pose) >= 0 ? pose : null;
   }
 
@@ -50,7 +66,8 @@
         return {
           id: String(raw.id),
           label: raw.label || "Parade companion",
-          topics: raw.topics || ""
+          topics: raw.topics || "",
+          fullPoses: !!raw.fullPoses
         };
       }
       return null;
@@ -61,7 +78,8 @@
     parts = key.replace(/\\/g, "/").split("/");
     id = parts[parts.length - 1] || "";
     if (/\.png$/i.test(id)) {
-      if (GUEST_POSES.indexOf(id.replace(/\.png$/i, "")) >= 0 && parts.length >= 2) {
+      if ((GUEST_POSES.indexOf(id.replace(/\.png$/i, "")) >= 0 ||
+          POSES.indexOf(id.replace(/\.png$/i, "")) >= 0) && parts.length >= 2) {
         id = parts[parts.length - 2];
       } else {
         id = id.replace(/\.png$/i, "");
@@ -69,14 +87,14 @@
     }
     if (GUESTS[id]) return GUESTS[id];
     if (!id) return null;
-    return { id: id, label: "Parade companion", topics: "" };
+    return { id: id, label: "Parade companion", topics: "", fullPoses: false };
   }
 
   function guestRelPath(guest, pose) {
     var g = resolveGuest(guest);
     var gPose;
     if (!g) return "";
-    gPose = guestPose(pose) || "sit";
+    gPose = guestPose(g, pose) || "sit";
     return "assets/mascot/guests/" + g.id + "/" + gPose + ".png";
   }
 
@@ -116,7 +134,7 @@
     pose = resolvePose(pose);
     opts = attrsFromOpts(opts);
     guest = resolveGuest(opts.guest);
-    gPose = guest ? guestPose(pose) : null;
+    gPose = guest ? guestPose(guest, pose) : null;
     if (guest && gPose) {
       cls = "cheetah-buddy movement-guest is-guest is-" + gPose +
         (extraClass ? " " + extraClass : "");
@@ -151,7 +169,7 @@
     pose = resolvePose(pose);
     opts = attrsFromOpts(opts);
     guest = resolveGuest(opts.guest);
-    gPose = guest ? guestPose(pose) : null;
+    gPose = guest ? guestPose(guest, pose) : null;
     useGuest = !!(guest && gPose);
     return (
       '<div class="mascot-wrap is-' +
