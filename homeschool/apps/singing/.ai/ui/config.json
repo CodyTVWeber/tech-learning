@@ -3,8 +3,8 @@
     "name": "Choir Loft",
     "id": "singing"
   },
-  "vibe": "Lovable and enjoyable FIRST, then dressed as a choir loft / solfege studio. Duolingo-level delight with a transparent Northern Cardinal companion, a scenic winding loft map, compact map HUD, centered tactile buttons, and expressive celebrations. Navy loft, maple pews, amber lamp, and ivory score paper never go stiff, muted, or overly serious.",
-  "personality": "Warm playful Northern Cardinal choir buddy perched along the map. Charm, cheer, and delight lead; loft styling follows. Icon-first trail, short titles, calm pitch rail while singing.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed as a choir loft / solfege studio. Duolingo-level delight with a transparent Northern Cardinal lead plus Humpback whale and Tree frog guests, a scenic winding loft map, compact map HUD, centered tactile buttons, and expressive celebrations. Navy loft, maple pews, amber lamp, and ivory score paper never go stiff, muted, or overly serious.",
+  "personality": "Warm playful Northern Cardinal choir buddy with topical whale and frog companions perched along the map. Charm, cheer, and delight lead; loft styling follows. Icon-first trail, short titles, calm pitch rail while singing.",
   "tokens": {
     "palette": {
       "navy": "#1a2438",
@@ -47,8 +47,8 @@
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
     "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts.",
-    "play": "Live pitch rail, rhythm pad, and solfege stay crisp; mascot stays off active singing screens. Journey is a scenic winding map with a compact HUD. Hamburger keeps Journey, history, and settings.",
-    "priority": "Warmth, charm, playful Cardinal, and Duolingo-level delight outrank a stiff or muted loft look. Keep the loft vibe as the dressing, never as a damper."
+    "play": "Live pitch rail, rhythm pad, and solfege stay crisp; Cardinal and guests stay off active singing screens. Journey is a scenic winding map with compact HUD. Hamburger keeps Journey, history, and settings.",
+    "priority": "Warmth, charm, playful Cardinal (with whale/frog guests), and Duolingo-level delight outrank a stiff or muted loft look. Keep the loft vibe as the dressing, never as a damper."
   },
   "avoid": [
     "kid-friendly or kid-tested claims",
@@ -62,7 +62,7 @@
     "emoji-soup music chrome",
     "mascot or celebration chrome covering live pitch, rhythm, or solfege drills",
     "text-heavy unit lists instead of the winding scenic trail",
-    "CSS bounce, wobble, float, or idle animation on mascot images",
+    "CSS bounce, wobble, float, or idle animation on Cardinal or guest mascot images",
     "stiff, muted, or overly serious loft chrome that dampens warmth, charm, or delight",
     "letting loft styling outrank lovable, enjoyable play"
   ],
