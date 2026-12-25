@@ -3,7 +3,7 @@
   "title": "Field Expedition",
   "shortTitle": "Science",
   "theme": "naturalist's field expedition",
-  "version": "12",
+  "version": "13",
   "files": [
     "../../kit/pwa-install.css",
     "../../kit/pwa-install.js",
