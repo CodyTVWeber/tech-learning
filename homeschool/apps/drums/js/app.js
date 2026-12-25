@@ -374,7 +374,12 @@
     } else {
       state.streak = 0;
     }
-    global.DrumUI.setMarker(i, word);
+    /* Timing judge stays Perfect/Good; marker shows volume miss so Results match the board. */
+    var markerWord = word;
+    if ((word === "Perfect" || word === "Good") && (dyn === "soft" || dyn === "loud")) {
+      markerWord = dyn === "soft" ? "Soft" : "Loud";
+    }
+    global.DrumUI.setMarker(i, markerWord);
     if (!(opts && opts.silentLive)) {
       paintLive(word, dyn, note && note.dynamic, hit && hit.vel);
     }

@@ -383,22 +383,15 @@
   function playFanfare() {
     var c = unlockSync();
     if (!c || muted()) return false;
-    var t0 = c.currentTime + 0.05;
-    var notes = [392, 523.25, 659.25, 784];
-    notes.forEach(function (hz, i) {
-      var o = c.createOscillator();
-      o.type = "triangle";
-      o.frequency.setValueAtTime(hz, t0 + i * 0.09);
-      var g = env(t0 + i * 0.09, 0.004, 0.04, 0.18, 0.22);
-      o.connect(g);
-      g.connect(master);
-      o.start(t0 + i * 0.09);
-      o.stop(t0 + i * 0.09 + 0.28);
-      track(o);
-    });
-    playKick(t0);
-    playHat(t0 + 0.18);
-    playSnare(t0 + 0.36, "f", { exact: true });
+    var t0 = c.currentTime + 0.04;
+    /* Short studio gesture: woodblock ticks + kick + accent snare (not a beep ladder). */
+    scheduleClick(t0, "metro", { accent: true });
+    scheduleClick(t0 + 0.11, "metro", { accent: false });
+    scheduleClick(t0 + 0.22, "metro", { accent: true });
+    playKick(t0 + 0.08);
+    playHat(t0 + 0.2);
+    playSnare(t0 + 0.34, "f", { exact: true });
+    playSnare(t0 + 0.48, "mf", { exact: true });
     return true;
   }
 

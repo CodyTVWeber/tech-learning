@@ -43,7 +43,8 @@
       placed: 0,
       exampleHeard: {},
       passNeed: {},
-      passCount: {}
+      passCount: {},
+      reviewCount: {}
     };
   }
 
@@ -153,7 +154,8 @@
       placed: clampPlaced(j.placed),
       exampleHeard: cleanFlagMap(j.exampleHeard),
       passNeed: cleanCountMap(j.passNeed, 2),
-      passCount: cleanCountMap(j.passCount, 2)
+      passCount: cleanCountMap(j.passCount, 2),
+      reviewCount: cleanCountMap(j.reviewCount, 8)
     };
   }
 
@@ -172,7 +174,8 @@
       placed: clampPlaced(journey.placed),
       exampleHeard: cleanFlagMap(journey.exampleHeard),
       passNeed: cleanCountMap(journey.passNeed, 2),
-      passCount: cleanCountMap(journey.passCount, 2)
+      passCount: cleanCountMap(journey.passCount, 2),
+      reviewCount: cleanCountMap(journey.reviewCount, 8)
     };
     return prog;
   }
@@ -420,6 +423,11 @@
     return Math.round((now - prev) / 86400000);
   }
 
+  function reviewGapFor(journey, id) {
+    var n = Number(journey.reviewCount && journey.reviewCount[id]) || 0;
+    return REVIEW_GAPS[Math.min(n, REVIEW_GAPS.length - 1)];
+  }
+
   function grooveCheck(journey, band) {
     var today = todayStamp();
     if (journey.reviewDone === today) return null;
@@ -432,8 +440,8 @@
     scored.forEach(function (ex) {
       var last = (journey.playedAt && journey.playedAt[ex.id]) || "";
       var age = daysBetween(last, today);
-      var hit = REVIEW_GAPS.some(function (g) { return age >= g; });
-      if (hit) due.push({ exercise: ex, age: age, tier: journey.tiers[ex.id] });
+      var gap = reviewGapFor(journey, ex.id);
+      if (age >= gap) due.push({ exercise: ex, age: age, tier: journey.tiers[ex.id], gap: gap });
     });
     due.sort(function (a, b) { return b.age - a.age; });
     if (due.length < 2) return null;
@@ -488,6 +496,11 @@
       TIER_RANK[prev] < PASS_RANK;
     if (next) {
       bumpStreak(journey);
+      /* Expanding spaced return: each Silver+ replay after the first bumps 1 → 3 → 7. */
+      if (TIER_RANK[prev] >= PASS_RANK && TIER_RANK[next] >= PASS_RANK) {
+        journey.reviewCount = journey.reviewCount || {};
+        journey.reviewCount[id] = Math.min(8, (Number(journey.reviewCount[id]) || 0) + 1);
+      }
       journey.playedAt[id] = todayStamp();
       reward.payoff = true;
     }
@@ -603,7 +616,32 @@
   }
 
   function statsLine(journey) {
-    return "XP " + (journey.xp || 0) + " · Day streak " + (journey.streak || 0);
+    var xp = journey.xp || 0;
+    var streak = journey.streak || 0;
+    if (!xp && !streak) {
+      return journey.introSeen
+        ? "Pads ready · first Silver+ starts the streak"
+        : "Welcome · try the pads for a free start";
+    }
+    return "XP " + xp + " · Day streak " + streak;
+  }
+
+  function pathProgress(journey, band) {
+    var units = unitsForBand(band);
+    var done = 0;
+    var total = 0;
+    var i;
+    var tally;
+    for (i = 0; i < units.length; i++) {
+      tally = unitTally(journey, units[i].id, band);
+      done += tally.done;
+      total += tally.total;
+    }
+    return {
+      done: done,
+      total: total,
+      pct: total ? Math.round((done / total) * 100) : 0
+    };
   }
 
   function unitTally(journey, unit, band) {
@@ -713,6 +751,7 @@
     warmUpItems: warmUpItems,
     trackItems: trackItems,
     unitTally: unitTally,
+    pathProgress: pathProgress,
     nextRecommended: nextRecommended,
     nextInUnit: nextInUnit,
     firstOpenInUnit: firstOpenInUnit,

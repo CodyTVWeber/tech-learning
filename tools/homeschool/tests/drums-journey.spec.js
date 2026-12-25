@@ -105,8 +105,10 @@ test.describe("drums journey payoff and fuzz fixes", () => {
       window.__drums.notes().forEach((n) => {
         if (n.rest) return;
         n.judge = "Perfect";
-        n.hitHand = n.hand || "R";
-        n.hitVel = n.dynamic || "mf";
+        n.hand = n.stick || n.hand || "R";
+        n.vel = n.dynamic || "mf";
+        n.hitHand = n.hand;
+        n.hitVel = n.vel;
         n.offsetMs = 0;
       });
       window.__drums.setBpm(last.bpmTarget || last.bpm);
@@ -179,8 +181,10 @@ test.describe("drums journey payoff and fuzz fixes", () => {
       window.__drums.notes().forEach((n) => {
         if (n.rest) return;
         n.judge = "Perfect";
-        n.hitHand = n.hand || "R";
-        n.hitVel = n.dynamic || "mf";
+        n.hand = n.stick || n.hand || "R";
+        n.vel = n.dynamic || "mf";
+        n.hitHand = n.hand;
+        n.hitVel = n.vel;
         n.offsetMs = 0;
       });
       window.__drums.setBpm(first.bpmTarget || first.bpm || 80);
@@ -320,6 +324,34 @@ test.describe("drums journey payoff and fuzz fixes", () => {
       return g && g.exercises ? g.exercises.map((ex) => ex.id) : [];
     });
     expect(check.length).toBeGreaterThanOrEqual(2);
+
+    const gaps = await page.evaluate(() => {
+      const j = window.DrumJourney.empty();
+      const a = window.DrumCatalog.byId("flam");
+      const b = window.DrumCatalog.byId("drag");
+      j.tiers[a.id] = "silver";
+      j.tiers[b.id] = "silver";
+      j.playedAt[a.id] = "2020-01-01";
+      j.playedAt[b.id] = "2020-01-01";
+      j.reviewCount[a.id] = 1; /* next due at 3 days */
+      j.reviewCount[b.id] = 2; /* next due at 7 days */
+      const today = new Date();
+      const d2 = new Date(today); d2.setDate(today.getDate() - 2);
+      const d5 = new Date(today); d5.setDate(today.getDate() - 5);
+      const stamp = (d) => d.toISOString().slice(0, 10);
+      j.playedAt[a.id] = stamp(d2); /* age 2 < gap 3 → not due */
+      j.playedAt[b.id] = stamp(d5); /* age 5 < gap 7 → not due */
+      const none = window.DrumJourney.grooveCheck(j, "upper");
+      j.playedAt[a.id] = stamp(new Date(today.getTime() - 4 * 86400000)); /* age 4 >= 3 */
+      j.playedAt[b.id] = stamp(new Date(today.getTime() - 8 * 86400000)); /* age 8 >= 7 */
+      const both = window.DrumJourney.grooveCheck(j, "upper");
+      return {
+        none: !!(none && none.exercises && none.exercises.length),
+        both: both && both.exercises ? both.exercises.map((ex) => ex.id).sort() : []
+      };
+    });
+    expect(gaps.none).toBe(false);
+    expect(gaps.both).toEqual(["drag", "flam"].sort());
   });
 
   test("tier-earning finish can play a musical payoff", async ({ page }) => {
@@ -335,8 +367,10 @@ test.describe("drums journey payoff and fuzz fixes", () => {
       window.__drums.notes().forEach((n) => {
         if (n.rest) return;
         n.judge = "Perfect";
-        n.hitHand = n.hand || "R";
-        n.hitVel = n.dynamic || "mf";
+        n.hand = n.stick || n.hand || "R";
+        n.vel = n.dynamic || "mf";
+        n.hitHand = n.hand;
+        n.hitVel = n.vel;
       });
       window.__drums.setBpm(80);
       window.__drums.finishNow();

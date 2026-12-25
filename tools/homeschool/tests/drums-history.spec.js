@@ -20,8 +20,10 @@ async function perfectFinish(page, id, bpm) {
     window.__drums.notes().forEach((n) => {
       if (n.rest) return;
       n.judge = "Perfect";
-      n.hitHand = n.hand || "R";
-      n.hitVel = n.dynamic || "mf";
+      n.hand = n.stick || n.hand || "R";
+      n.vel = n.dynamic || "mf";
+      n.hitHand = n.hand;
+      n.hitVel = n.vel;
       n.offsetMs = 0;
     });
     if (bpm) window.__drums.setBpm(bpm);
@@ -54,8 +56,10 @@ test.describe("drums past results history", () => {
         if (n.rest) return;
         /* Miss sticking so weak area prefers sticking when required. */
         n.judge = "Perfect";
-        n.hitHand = n.hand === "R" ? "L" : "R";
-        n.hitVel = n.dynamic || "mf";
+        n.hand = n.hand === "R" ? "L" : "R";
+        n.vel = n.dynamic || "mf";
+        n.hitHand = n.hand;
+        n.hitVel = n.vel;
         n.offsetMs = 0;
       });
       window.__drums.setBpm(60);
