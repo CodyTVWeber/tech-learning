@@ -12,7 +12,7 @@ const APPS = [
   { id: "movement", buddy: ".cheetah-buddy", manifest: "manifest.webmanifest", cache: /hs-movement-v14/ },
   { id: "reading", buddy: ".owl-buddy", manifest: "manifest.webmanifest", cache: /hs-reading-v13/ },
   { id: "science", buddy: ".science-buddy", manifest: "manifest.json", cache: /hs-science-v10/ },
-  { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v9/ }
+  { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v10/ }
 ];
 
 test.beforeEach(async ({ page }) => {
