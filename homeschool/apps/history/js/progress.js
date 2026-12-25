@@ -6,6 +6,23 @@
     return "hs.progress.standalone.history";
   }
 
+  function blankJourney() {
+    if (global.HSHistoryJourney && typeof global.HSHistoryJourney.empty === "function") {
+      return global.HSHistoryJourney.empty();
+    }
+    return {
+      xp: 0,
+      streak: 0,
+      lastDay: "",
+      tiers: {},
+      introSeen: false,
+      onboarded: false,
+      dailyGoal: 5,
+      skill: "",
+      results: []
+    };
+  }
+
   function blank() {
     return {
       stamps: {},
@@ -13,7 +30,31 @@
       done: {},
       stars: 0,
       rides: 0,
+      journey: blankJourney()
     };
+  }
+
+  function attachJourney(data) {
+    if (!global.HSHistoryJourney) {
+      data.journey = data.journey || blankJourney();
+      return data;
+    }
+    var stamps = data.stamps || {};
+    var key;
+    var hasStamp = false;
+    for (key in stamps) {
+      if (Object.prototype.hasOwnProperty.call(stamps, key) && stamps[key]) {
+        hasStamp = true;
+        break;
+      }
+    }
+    global.HSHistoryJourney.syncFromStamps(data);
+    if (hasStamp) {
+      var journey = global.HSHistoryJourney.read(data);
+      if (!journey.tiers.aboard) global.HSHistoryJourney.markAboard(data);
+    }
+    data.journey = global.HSHistoryJourney.read(data);
+    return data;
   }
 
   function load() {
@@ -28,7 +69,7 @@
       data.stars = data.stars || 0;
       data.rides = data.rides || 0;
       data.updatedAt = data.updatedAt || "";
-      return data;
+      return attachJourney(data);
     } catch (e) {
       return blank();
     }
@@ -37,6 +78,7 @@
   function save(data) {
     try {
       data.updatedAt = new Date().toISOString();
+      if (global.HSHistoryJourney) attachJourney(data);
       localStorage.setItem(progressKey(), JSON.stringify(data));
     } catch (e) {}
   }

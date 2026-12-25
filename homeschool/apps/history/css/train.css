@@ -634,16 +634,25 @@ body.band-early .topbar .icon-btn.touch {
 .actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
   margin-top: 12px;
 }
 
 .brass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: min(100%, 270px);
+  min-height: 56px;
+  margin-left: auto;
+  margin-right: auto;
   background: var(--ticket);
   color: var(--ink);
   padding: 10px 16px;
   border: 1px solid var(--brass-deep);
-  border-radius: 0;
+  border-radius: 15px;
   font-weight: 600;
   font-family: var(--body);
   letter-spacing: 0.02em;
@@ -658,14 +667,20 @@ body.band-early .topbar .icon-btn.touch {
 }
 
 .choice {
-  display: block;
-  width: 100%;
-  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 280px);
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
   background: var(--page);
   color: var(--ink);
   padding: 12px 14px;
-  margin: 8px 0;
-  border-radius: var(--r-in);
+  margin-top: 8px;
+  margin-bottom: 8px;
+  min-height: 56px;
+  border-radius: 15px;
   box-shadow:
     0 0 0 1px hsl(28 32% 30% / 0.22),
     var(--edge);
@@ -1110,4 +1125,410 @@ html[data-runner] .fold > summary {
     --desk-deep: #241a12;
     --indigo: #1e2848;
   }
+}
+
+/* --- Duolingo-style Journey, Badger mascot, onboarding, map HUD --- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.mascot-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 8px 0;
+}
+
+.badger-buddy {
+  display: block;
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  object-position: center bottom;
+  background: transparent;
+  animation: none !important;
+  transform: none !important;
+}
+
+.mascot-hero .badger-buddy {
+  width: 168px;
+  height: 168px;
+}
+
+.journey-shell,
+.onboard-stage,
+.journey-stage {
+  background:
+    radial-gradient(ellipse 90% 46% at 50% 0%, hsl(38 48% 82% / 0.7), transparent 72%),
+    var(--parchment);
+}
+
+.journey-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.streak-flame,
+.xp-chip,
+.history-link {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--indigo);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--brass-deep);
+}
+
+.history-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 56px;
+  margin-left: auto;
+  border-radius: 15px;
+  text-align: center;
+}
+
+.path-meter.top-meter {
+  position: relative;
+  flex: 1 1 88px;
+  min-width: 72px;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: hsl(32 28% 72% / 0.55);
+}
+
+.path-meter-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform: scaleX(var(--fill-scale, 0));
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--brass), var(--seal));
+}
+
+.path-meter-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.onboard-stage .sheet,
+.clear-stage .sheet,
+.retry-stage .sheet,
+.testout-stage .sheet,
+.history-stage .sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px 8px 24px;
+}
+
+.onboard-skip {
+  align-self: flex-end;
+  min-width: 56px;
+  min-height: 44px;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.onboard-kicker {
+  margin: 8px 0 12px;
+  font-family: var(--display);
+  font-size: 1.28rem;
+  color: var(--indigo);
+}
+
+.goal-row,
+.skill-row {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 280px);
+}
+
+.goal-card,
+.skill-card {
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fbf3e2, #f2e4cc);
+  color: var(--indigo);
+  box-shadow: 0 4px 0 var(--brass-deep);
+}
+
+.goal-card strong { font-size: 1.5rem; }
+
+.journey-path-wrap { position: relative; }
+
+.journey-lead {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 8px;
+}
+
+.journey-mascot {
+  width: 96px;
+  pointer-events: none;
+}
+
+.journey-mascot .badger-buddy {
+  width: 96px;
+  height: 96px;
+}
+
+.journey-path {
+  position: relative;
+  padding: 8px 0 24px;
+}
+
+.journey-unit { position: relative; }
+
+.unit-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  color: var(--cream);
+  box-shadow: 0 4px 0 rgb(28 36 56 / 0.18);
+}
+
+.unit-tone-0 { background: var(--brass); color: var(--indigo); }
+.unit-tone-1 { background: var(--indigo); color: var(--cream); }
+.unit-tone-2 { background: var(--seal); color: var(--cream); }
+.unit-tone-3 { background: var(--indigo-deep); color: var(--cream); }
+
+.unit-tone-0 strong,
+.unit-tone-0 .unit-num,
+.unit-tone-0 .unit-tally { color: var(--indigo); }
+
+.unit-num {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.22);
+  font-weight: 800;
+}
+
+.unit-tally { margin-left: auto; font-weight: 800; }
+
+.unit-scenery {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 8px;
+  pointer-events: none;
+}
+
+.map-landmark { width: 56px; height: 42px; }
+.map-signpost { width: 32px; height: 42px; }
+.map-flag { width: 24px; height: 32px; }
+
+.unit-wind {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 92px;
+  width: 100%;
+  height: calc(100% - 92px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.unit-wind path {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 16;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.unit-nodes {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: relative;
+  z-index: 1;
+}
+
+.journey-node {
+  position: relative;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  min-height: 96px;
+}
+
+.journey-node.is-left { justify-content: flex-start; padding-left: 6%; }
+.journey-node.is-right { justify-content: flex-end; padding-right: 6%; }
+.journey-node.is-mid { justify-content: center; }
+
+.journey-node .station-stop,
+.journey-node .node-btn {
+  position: relative;
+  width: 92px;
+  min-width: 92px;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.journey-node .node-badge {
+  width: 76px;
+  height: 76px;
+  min-width: 76px;
+  min-height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #f6ead4, #d4a85a);
+  box-shadow: 0 5px 0 var(--brass-deep);
+}
+
+.journey-node .sign,
+.journey-node .station-stop.stamped .sign {
+  width: 108px;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--indigo);
+  box-shadow: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  flex: none;
+}
+
+.journey-node .year {
+  color: var(--seal);
+}
+
+.node-ico { width: 34px; height: 34px; }
+
+.start-pill {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--seal);
+  color: var(--cream);
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+
+.journey-node.is-active .node-badge {
+  box-shadow:
+    0 0 0 4px hsl(38 48% 62% / 0.7),
+    0 5px 0 var(--brass-deep);
+}
+
+.journey-node.is-completed .node-badge,
+.journey-node.stamped .node-badge {
+  background: linear-gradient(180deg, #f3ead6, #b8893a);
+}
+
+.journey-node.is-locked .node-badge {
+  background: linear-gradient(180deg, #e4d5b8, #c4b08a);
+}
+
+.journey-node.is-finale .node-badge {
+  background: linear-gradient(180deg, #f7e7b0, #8c2e32);
+}
+
+.bend-mascot {
+  position: absolute;
+  top: 8px;
+  width: 64px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.journey-node.is-left .bend-mascot { right: 8%; }
+.journey-node.is-right .bend-mascot { left: 8%; }
+.journey-node.is-mid .bend-mascot { right: 4%; }
+
+.bend-mascot .badger-buddy {
+  width: 64px;
+  height: 64px;
+}
+
+.gate-pop {
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--cream);
+  box-shadow: 0 4px 0 var(--brass-deep);
+  text-align: center;
+}
+
+.hist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: min(100%, 420px);
+}
+
+.hist-btn {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin: 8px 0;
+  padding: 10px;
+  border-radius: 15px;
+  background: var(--page);
+}
+
+.hist-meta { color: var(--ink-soft); font-size: 0.82rem; }
+
+.quiz-card .mascot-wrap,
+.quiz-card .badger-buddy,
+.timeline-row .mascot-wrap {
+  display: none !important;
+}
+
+html[data-runner] .journey-hud { margin-top: 4px; }
+
+@media (max-width: 639px) {
+  .journey-node .station-stop {
+    width: 92px;
+    flex-direction: column;
+  }
+  .journey-hud { gap: 6px; }
+  .history-link { margin-left: 0; }
 }

@@ -1,4 +1,4 @@
-var CACHE = "hs-history-v10";
+var CACHE = "hs-history-v11";
 var ASSETS = [
   "./",
   "../../kit/pwa-install.css",
@@ -10,6 +10,8 @@ var ASSETS = [
   "./js/content-stations.js",
   "./js/content-quizzes.js",
   "./js/content-extra.js",
+  "./js/journey.js",
+  "./js/mascot.js",
   "./js/app.js",
   "./assets.json",
   "./images.json",
@@ -19,7 +21,12 @@ var ASSETS = [
   "./images/wheels-steam.jpg",
   "./images/lantern.jpg",
   "./images/sailing-ship.jpg",
-  "./images/civic-hall.jpg"
+  "./images/civic-hall.jpg",
+  "./assets/mascot/sit.png",
+  "./assets/mascot/wave.png",
+  "./assets/mascot/cheer.png",
+  "./assets/mascot/celebrate.png",
+  "./assets/mascot/encourage.png"
 ];
 
 self.addEventListener("install", function (event) {
