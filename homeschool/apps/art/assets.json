@@ -4,8 +4,8 @@
   "shortTitle": "Art",
   "theme": "sunlit atelier \u2014 artist's harbor studio",
   "subject": "art",
-  "version": "11",
-  "cache": "hs-art-v15",
+  "version": "13",
+  "cache": "hs-art-v16",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",

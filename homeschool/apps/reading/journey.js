@@ -184,14 +184,15 @@
         wordish.push(bed);
       } else other.push(bed);
     });
+    /* guest: optional ReadingMascot id (Great Horned Owl when empty). */
     if (soundish.length) groups.push({ id: 0, title: "Sound beds", tone: 0, beds: soundish, guest: "" });
-    /* Hedgehog may perch on word plots; Great Horned Owl stays lead elsewhere. */
+    /* Hedgehog on word plots; Raven on books and bench. */
     if (wordish.length) {
       groups.push({ id: groups.length, title: "Word plots", tone: 1, beds: wordish, guest: "hedgehog" });
     }
     if (other.length) groups.push({ id: groups.length, title: "Garden path", tone: 2, beds: other, guest: "" });
     if (bookish.length) {
-      groups.push({ id: groups.length, title: "Books and bench", tone: 3, beds: bookish, guest: "" });
+      groups.push({ id: groups.length, title: "Books and bench", tone: 3, beds: bookish, guest: "raven" });
     }
     if (!groups.length && (beds || []).length) {
       groups.push({ id: 0, title: "Garden path", tone: 0, beds: beds.slice(), guest: "" });

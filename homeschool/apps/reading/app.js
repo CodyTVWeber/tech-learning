@@ -642,6 +642,7 @@
       const pose = unitDone ? "celebrate" : opts.encourage ? "encourage" : "cheer";
       const title = opts.title || (unitDone ? "Unit complete" : "Plot clear");
       const msg = opts.msg || "That plot is tended.";
+      /* encourage falls back to Owl; cheer/celebrate can show a topical guest. */
       const clearGuest = opts.encourage ? "" : opts.guest || "";
       host.className = "garden band-" + b + " celebrate-stage";
       host.dataset.screen = "celebrate";
@@ -733,6 +734,25 @@
     function addStamp(id) {
       if (progress.stamps.indexOf(id) === -1) progress.stamps.push(id);
     }
+    function guestForBed(bed) {
+      if (!bed) return "";
+      const beds = data.beds || [];
+      const groups =
+        window.ReadingJourney && ReadingJourney.unitGroups
+          ? ReadingJourney.unitGroups(beds)
+          : [];
+      let i;
+      let j;
+      let unit;
+      for (i = 0; i < groups.length; i++) {
+        unit = groups[i];
+        for (j = 0; j < (unit.beds || []).length; j++) {
+          if (unit.beds[j] && unit.beds[j].id === bed.id) return guestForUnit(unit);
+        }
+      }
+      return "";
+    }
+
     function finishBed(bed) {
       progress.bedsDone[bed.id] = true;
       if (bed.id === "sounds") progress.soundsDone = true;
@@ -907,6 +927,7 @@
       let perchCount = 0;
       groups.forEach(function (unit) {
         const items = unit.beds || [];
+        const unitGuest = guestForUnit(unit);
         const unlocked = items.some(function (bed) {
           const info =
             window.ReadingJourney && ReadingJourney.nodeState
@@ -917,7 +938,6 @@
         const tallyDone = items.filter(function (bed) {
           return progress.bedsDone[bed.id] || (journey.placed && journey.placed[bed.id]);
         }).length;
-        const unitGuest = guestForUnit(unit);
         pathHtml +=
           '<section class="journey-unit' +
           (unlocked ? "" : " is-locked") +
@@ -1431,6 +1451,7 @@
             title: "Book clear",
             msg: titleOfBook(id) + " is tended.",
             xp: xp,
+            guest: "raven",
             next: listBooks,
           });
         },
@@ -1486,6 +1507,7 @@
                 title: "Sundial clear",
                 msg: "The sundial is done.",
                 xp: xp,
+                guest: "raven",
                 next: home,
               });
               left = startLeft;
