@@ -792,8 +792,7 @@ body.band-early .topbar .icon-btn.touch {
   gap: 8px;
   margin: 12px 0;
 }
-.photo-row img,
-.station-photo {
+.photo-row img {
   height: auto;
   width: 100%;
   aspect-ratio: 4 / 3;
@@ -803,7 +802,32 @@ body.band-early .topbar .icon-btn.touch {
   box-shadow: var(--lift), var(--edge);
   padding: 4px;
 }
-.station-photo { margin: 0 0 12px; aspect-ratio: 16 / 9; }
+
+.station-photo {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto 12px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 16px;
+  background: var(--desk);
+  box-shadow: 0 4px 0 var(--brass-deep);
+}
+
+.station-nav {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 8px;
+}
+
+.station-meta {
+  margin: 0 0 4px;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
 
 .source-block {
   font-size: 0.95rem;

@@ -872,7 +872,8 @@
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main station">' +
-          '<p class="muted"><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the railway</button> · Week ' + st.week + " · " + st.topic + "</p>" +
+          '<p class="muted station-nav"><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the map</button></p>' +
+          '<p class="station-meta">Week ' + st.week + " · " + esc(st.topic) + "</p>" +
           "<h1>" + st.sign + "</h1>" +
           img +
           '<section class="fact-card">' +
@@ -928,7 +929,7 @@
             '<button type="button" class="brass-btn touch" data-act="talk" data-text="' + encodeURIComponent(item.q) + '">Read the question</button>' +
           "</section>" +
         "</main></div>";
-    HSAudio.talk(item.q);
+    /* Opt-in speech: only speak when the learner taps Read the question. */
   }
 
   function celebrateStamp(st) {
