@@ -665,10 +665,32 @@
     return "";
   }
 
+  /* Journey-map lesson ids with shipped assets/lessons/<id>.png stills. */
+  var LESSON_ART = {
+    "accent-grid": 1, "backbeat-door": 1, "bucks": 1, "buzz-eights": 1,
+    "double-drag-paradiddle": 1, "double-drag-tap": 1, "double-paradiddle": 1,
+    "double-ratamacue": 1, "double-stroke": 1, "drag": 1, "drag-paradiddle": 1,
+    "five-stroke": 1, "flam": 1, "flam-accent": 1, "flam-paradiddle": 1,
+    "flam-paradiddle-diddle": 1, "flam-tap": 1, "flamacue": 1, "four-bar-house": 1,
+    "ghost-hall": 1, "grip-matched": 1, "how-to-dynamics": 1, "how-to-hands": 1,
+    "how-to-ready": 1, "inverted-paradiddle": 1, "lesson-25": 1, "nine-stroke": 1,
+    "paradiddle": 1, "paradiddle-diddle": 1, "roll-groove-check": 1, "seven-stroke": 1,
+    "seventeen-stroke": 1, "single-drag-tap": 1, "single-ratamacue": 1,
+    "single-stroke": 1, "single-stroke-four": 1, "single-stroke-seven": 1,
+    "soft-then-loud": 1, "spool-press": 1, "stop-and-punch": 1, "stroke-down": 1,
+    "stroke-full": 1, "stroke-tap": 1, "stroke-up": 1, "swiss-army": 1,
+    "thirteen-stroke": 1, "time-weak-lead": 1, "triple-paradiddle": 1,
+    "triple-ratamacue": 1, "two-then-four": 1
+  };
+
   function assetBase() {
     var marked = document.documentElement.dataset.appBase;
     if (marked) return marked;
     return new URL("./", global.location.href).href;
+  }
+
+  function hasLessonArt(id) {
+    return !!(id && LESSON_ART[String(id)]);
   }
 
   function lessonIconSrc(id) {
@@ -676,17 +698,23 @@
   }
 
   function lessonIcon(id) {
+    if (!hasLessonArt(id)) return "";
     return '<img class="node-ico node-ico-png" src="' + lessonIconSrc(id) +
       '" width="36" height="36" alt="" decoding="async">';
   }
 
   function lessonChip(id) {
+    if (!hasLessonArt(id)) return "";
     return '<img class="lesson-chip" src="' + lessonIconSrc(id) +
       '" width="40" height="40" alt="" decoding="async">';
   }
 
-  function lockIcon() {
+  function lockMark() {
     return '<svg class="node-state-mark" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="#5c584e"/><path d="M5 7 V5 a3 3 0 0 1 6 0 v2" fill="none" stroke="#5c584e" stroke-width="1.8"/></svg>';
+  }
+
+  function lockIcon() {
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="14" width="16" height="12" rx="2" fill="#8a8478"/><path d="M11 14 V11 a5 5 0 0 1 10 0 v3" fill="none" stroke="#5c584e" stroke-width="2.4"/></svg>';
   }
 
   function checkMark() {
@@ -706,9 +734,19 @@
   }
 
   function nodeBadge(id, state) {
-    var html = '<span class="node-badge">' + lessonIcon(id);
-    if (state === "locked") html += lockIcon();
-    else if (state === "completed" || state === "done") html += checkMark();
+    var art = lessonIcon(id);
+    var html = '<span class="node-badge">';
+    if (art) {
+      html += art;
+      if (state === "locked") html += lockMark();
+      else if (state === "completed" || state === "done") html += checkMark();
+    } else if (state === "locked") {
+      html += lockIcon();
+    } else if (state === "completed" || state === "done") {
+      html += skillCheckMark();
+    } else {
+      html += skillNewMark();
+    }
     html += "</span>";
     return html;
   }
