@@ -16,6 +16,10 @@ Original flight notes, quizzes, and songs. State names, capitals, and geographic
 
 Native region names on the week-21 flight are standard geographic culture-area labels, written in original sentences.
 
+## Mascot
+
+`assets/mascot/{sit,wave,cheer,celebrate,encourage}.png` — original Peregrine Falcon transparent PNG poses generated for this app (512×512). No learner photos. Poses swap by screen state; they are not animated with CSS.
+
 ## Sound
 
 Web Speech API when available; WebAudio burner, wind, pin drop. No audio files.

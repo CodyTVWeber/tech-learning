@@ -18,6 +18,10 @@
     capLock: false,
     menuOpen: false,
     songId: null,
+    gateUnit: null,
+    clearFlightId: null,
+    pendingUnit: null,
+    quizMisses: 0,
   };
 
   function assetUrl(path) {
@@ -65,13 +69,10 @@
     return document.documentElement.dataset.runner === "1";
   }
 
-  function wide() {
-    return window.matchMedia("(min-width: 880px)").matches;
-  }
-
   function extrasBlock(inner, label) {
+    /* Keep closed by default so the scenic trail leads; parents can open Notes. */
     return (
-      '<details class="extras-fold"' + (wide() ? " open" : "") + ">" +
+      '<details class="extras-fold">' +
         '<summary class="touch">' + (label || "More on this table") + "</summary>" +
         '<div class="extras-body">' + inner + "</div>" +
       "</details>"
@@ -97,7 +98,7 @@
 
   var HASH_SCREENS = {
     hub: 1, baby: 1, pictures: 1, capitals: 1, songs: 1,
-    map: 1, drop: 1, quiz: 1, flight: 1, stamps: 1
+    map: 1, drop: 1, quiz: 1, flight: 1, stamps: 1, history: 1
   };
 
   function readHashScreen() {
@@ -182,6 +183,84 @@
         "<figcaption>Basket and burner. Each flight is a map topic. Drop pins; collect stamps.</figcaption>" +
       "</figure>"
     );
+  }
+
+  function mascotHtml(pose, extraClass) {
+    if (window.GeoMascot && typeof GeoMascot.wrap === "function") {
+      return GeoMascot.wrap(pose, extraClass);
+    }
+    return "";
+  }
+
+  function journeyOf(prog) {
+    if (window.GeoJourney && typeof GeoJourney.read === "function") return GeoJourney.read(prog);
+    return { xp: 0, streak: 0, onboarded: true, introSeen: true, placed: {} };
+  }
+
+  function landmarkSvg(kind) {
+    if (kind === "flag") {
+      return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M8 4v24" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M9 5h14l-3.2 5.2L23 15H9z" fill="currentColor"/></svg>';
+    }
+    if (kind === "peak") {
+      return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M4 26 L13 10 L18 18 L22 12 L28 26 Z" fill="currentColor"/></svg>';
+    }
+    if (kind === "river") {
+      return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M4 10 C10 6, 14 14, 20 10 S28 8, 30 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M3 20 C9 16, 15 24, 21 20 S28 18, 30 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    }
+    if (kind === "pin") {
+      return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 29 C16 29 7 18.5 7 13.2 A9 9 0 1 1 25 13.2 C25 18.5 16 29 16 29 Z" fill="currentColor"/><circle cx="16" cy="13" r="3.2" fill="#f3ead6"/></svg>';
+    }
+    return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 5 L19 16 L16 19 L13 16 Z" fill="currentColor"/></svg>';
+  }
+
+  function windSvg(count) {
+    var h = Math.max(72, (count || 3) * 28);
+    var mid = Math.round(h * 0.5);
+    var d = "M36 10 C 250 10, 250 " + mid + ", 48 " + mid + " S 250 " + (h - 12) + ", 160 " + (h - 12);
+    return (
+      '<svg class="unit-wind" viewBox="0 0 300 ' + h + '" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
+        '<path d="' + d + '"/>' +
+      "</svg>"
+    );
+  }
+
+  function journeyHud(prog, journey, band) {
+    var path = window.GeoJourney && GeoJourney.pathProgress
+      ? GeoJourney.pathProgress(prog, band)
+      : { pct: 0, done: 0, total: 0 };
+    var pct = Math.max(0, Math.min(100, Number(path.pct) || 0));
+    return (
+      '<div class="journey-hud">' +
+        '<span class="hud-chip hud-streak" aria-label="Day streak ' + (journey.streak || 0) + '">Streak ' +
+          (journey.streak || 0) + "</span>" +
+        '<span class="hud-chip hud-xp">XP ' + (journey.xp || 0) + "</span>" +
+        '<div class="path-meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct +
+          '" aria-label="Trail progress">' +
+          '<span class="path-meter-fill" style="transform:scaleX(' + (pct / 100) + ')"></span>' +
+        "</div>" +
+        '<button type="button" class="hud-history touch" data-act="stamps" aria-label="History">History</button>' +
+      "</div>"
+    );
+  }
+
+  function markOnboarded() {
+    var prog = HSProgress.load();
+    var journey = journeyOf(prog);
+    journey.onboarded = true;
+    journey.introSeen = true;
+    if (HSProgress.saveJourney) HSProgress.saveJourney(journey);
+  }
+
+  function finishFlight(flightId) {
+    var prog = HSProgress.load();
+    var unit = window.GeoJourney && GeoJourney.unitForFlight
+      ? GeoJourney.unitForFlight(flightId, state.band)
+      : null;
+    state.flightId = flightId;
+    state.clearFlightId = flightId;
+    state.pendingUnit = (unit && GeoJourney.unitComplete(prog, unit, state.band)) ? unit : null;
+    state.screen = "clear";
+    render();
   }
 
   function flightsForBand() {
@@ -327,16 +406,58 @@
 
   function hub() {
     var p = HSProgress.load();
+    var journey = journeyOf(p);
     var week = qs().get("week");
-    var list = flightsForBand().map(function (f) {
-      var stamped = p.stamps[f.id] ? " stamped" : "";
-      var rec = String(f.week) === String(week) ? " aria-current=\"true\"" : "";
-      var blurb = flightBlurb(f);
+    var rec = window.GeoJourney && GeoJourney.nextRecommended
+      ? GeoJourney.nextRecommended(p, journey, state.band)
+      : null;
+    var recId = rec && rec.flight ? rec.flight.id : "";
+    var units = window.GeoJourney && GeoJourney.unitsForBand
+      ? GeoJourney.unitsForBand(state.band)
+      : [{ id: 0, title: "Expedition trail", blurb: "Map flights", tone: 0, flights: flightsForBand() }];
+    var landmarks = (window.GeoJourney && GeoJourney.LANDMARKS) || [];
+    var flightIndex = 0;
+    var list = units.map(function (u, ui) {
+      var unlocked = !window.GeoJourney || GeoJourney.unitUnlocked(p, journey, u.id, state.band);
+      var tally = window.GeoJourney && GeoJourney.unitTally
+        ? GeoJourney.unitTally(p, u, state.band)
+        : { done: 0, total: u.flights.length };
+      var lm = landmarks[ui] || { kind: "pin", label: "Pin" };
+      var nodes = u.flights.map(function (f) {
+        var stamped = p.stamps[f.id] ? " stamped" : "";
+        var open = !window.GeoJourney || GeoJourney.flightUnlocked(p, journey, f, state.band);
+        var locked = open ? "" : " is-locked";
+        var current = String(f.week) === String(week) || f.id === recId ? ' aria-current="true"' : "";
+        var side = ["is-left", "is-mid", "is-right", "is-mid"][flightIndex % 4];
+        flightIndex += 1;
+        var blurb = flightBlurb(f);
+        var gate = open ? "" : ' data-act="flight-gate"';
+        return (
+          '<button type="button" class="flight-btn touch ' + side + stamped + locked + '" data-flight="' + f.id + '"' +
+            gate + current + ' aria-label="' + esc(f.title) + (open ? "" : ". Locked") + '">' +
+            '<span class="week">W' + f.week + "</span>" +
+            '<span class="flight-copy"><strong>' + f.title + "</strong>" + (blurb ? "<br>" + blurb : "") + "</span>" +
+            (open ? "" : '<span class="lock-mark" aria-hidden="true">Lock</span>') +
+          "</button>"
+        );
+      }).join("");
       return (
-        '<button type="button" class="flight-btn touch' + stamped + '" data-flight="' + f.id + '"' + rec + ">" +
-          '<span class="week">W' + f.week + "</span>" +
-          "<span><strong>" + f.title + "</strong>" + (blurb ? "<br>" + blurb : "") + "</span>" +
-        "</button>"
+        '<section class="journey-unit map-zone' + (unlocked ? "" : " is-locked") + '" data-unit="' + u.id + '">' +
+          '<header class="unit-banner unit-tone-' + (u.tone || 0) + '">' +
+            "<strong>" + esc(u.title) + "</strong>" +
+            '<span class="unit-blurb">' + esc(u.blurb || "") + "</span>" +
+            '<span class="trail-landmark is-' + esc(lm.kind) + '" title="' + esc(lm.label || "") + '">' +
+              landmarkSvg(lm.kind) +
+            "</span>" +
+            '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>" +
+          "</header>" +
+          windSvg(u.flights.length) +
+          (!unlocked
+            ? '<button type="button" class="brass-btn secondary touch testout-btn" data-act="testout" data-unit="' +
+              u.id + '">Test out</button>'
+            : "") +
+          nodes +
+        "</section>"
       );
     }).join("");
     var extraInner =
@@ -349,21 +470,110 @@
         '<button type="button" class="brass-btn secondary touch" data-act="songs">Song</button>' +
         (window.HS && HS.inRunner ? '<button type="button" class="brass-btn secondary touch" data-act="stamps">Log</button>' : "") +
       "</div>";
+    var onboard = "";
+    if (!journey.onboarded) {
+      onboard =
+        '<div class="onboard-card">' +
+          mascotHtml("wave", "mascot-hero") +
+          "<p>Peregrine is ready. Follow the trail, drop pins, and collect stamps.</p>" +
+          '<div class="actions">' +
+            '<button type="button" class="brass-btn touch" data-act="onboard">Start the trail</button>' +
+          "</div>" +
+        "</div>";
+    }
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
           tableHero() +
-          '<h1 class="board-title">Expedition board</h1>' +
+          journeyHud(p, journey, state.band) +
+          onboard +
+          '<h1 class="board-title">Expedition trail</h1>' +
           (state.band === "baby" ? '<div class="actions"><button type="button" class="brass-btn touch" data-act="baby">Sky play</button></div>' : "") +
           (pictureBand() ? '<div class="actions"><button type="button" class="brass-btn touch" data-act="pictures">Picture places</button></div>' : "") +
-          extrasBlock(extraInner, "Notes and song") +
-          '<div class="basket-panel"><div class="flight-list">' + list + "</div>" +
+          '<div class="basket-panel">' +
+            '<div class="journey-path-wrap">' +
+              '<div class="flight-list">' + list + "</div>" +
+              '<div class="mascot-perch">' + mascotHtml(journey.onboarded ? "sit" : "wave") + "</div>" +
+            "</div>" +
             '<div class="actions">' +
               (state.band === "baby" ? "" : '<button type="button" class="brass-btn touch" data-act="map">Open the chart</button>') +
               (state.band === "upper" ? '<button type="button" class="brass-btn touch" data-act="capitals">All 50 capitals</button>' : "") +
-            "</div></div>" +
+            "</div>" +
+          "</div>" +
+          extrasBlock(extraInner, "Notes and song") +
         "</main></div>";
     HSAudio.wind();
+  }
+
+  function clearView() {
+    var fl = flightById(state.clearFlightId || state.flightId);
+    var title = fl ? fl.title : "this flight";
+    root.innerHTML =
+      '<div class="app-shell">' + header() +
+        '<main id="main" class="main clear-screen">' +
+          '<section class="basket-panel celebrate-panel">' +
+            mascotHtml("cheer", "mascot-hero") +
+            "<h1>Lesson clear</h1>" +
+            "<p>Stamp earned for " + esc(title) + ".</p>" +
+            '<div class="actions">' +
+              '<button type="button" class="brass-btn touch" data-act="clear-next">Continue</button>' +
+            "</div>" +
+          "</section>" +
+        "</main></div>";
+  }
+
+  function unitDoneView() {
+    var unit = state.pendingUnit || {};
+    root.innerHTML =
+      '<div class="app-shell">' + header() +
+        '<main id="main" class="main clear-screen">' +
+          '<section class="basket-panel celebrate-panel">' +
+            mascotHtml("celebrate", "mascot-hero") +
+            "<h1>Unit complete</h1>" +
+            "<p>" + esc(unit.title || "This map zone") + " is stamped. The next stretch of trail is open.</p>" +
+            '<div class="actions">' +
+              '<button type="button" class="brass-btn touch" data-act="unit-next">Back to the trail</button>' +
+            "</div>" +
+          "</section>" +
+        "</main></div>";
+  }
+
+  function gateView() {
+    var units = window.GeoJourney && GeoJourney.unitsForBand ? GeoJourney.unitsForBand(state.band) : [];
+    var unit = null;
+    var i;
+    for (i = 0; i < units.length; i++) if (String(units[i].id) === String(state.gateUnit)) unit = units[i];
+    var pose = unit ? "encourage" : "wave";
+    root.innerHTML =
+      '<div class="app-shell">' + header() +
+        '<main id="main" class="main">' +
+          '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the trail</button></p>' +
+          '<section class="basket-panel celebrate-panel">' +
+            mascotHtml(pose, "mascot-hero") +
+            "<h1>Trail gate</h1>" +
+            "<p>Stamp the earlier flights, or test out of " + esc((unit && unit.title) || "this zone") + " to open the path.</p>" +
+            '<div class="actions">' +
+              '<button type="button" class="brass-btn touch" data-act="testout-go" data-unit="' +
+                esc(state.gateUnit == null ? "" : state.gateUnit) + '">Test out</button>' +
+            "</div>" +
+          "</section>" +
+        "</main></div>";
+  }
+
+  function encourageView() {
+    root.innerHTML =
+      '<div class="app-shell">' + header() +
+        '<main id="main" class="main">' +
+          '<section class="basket-panel celebrate-panel">' +
+            mascotHtml("encourage", "mascot-hero") +
+            "<h1>Try that pin again</h1>" +
+            "<p>A missed landmark is a chance to look twice. The trail is still here.</p>" +
+            '<div class="actions">' +
+              '<button type="button" class="brass-btn touch" data-act="quiz">Retry the quiz</button>' +
+              '<button type="button" class="brass-btn secondary touch" data-act="flight">Back to the flight</button>' +
+            "</div>" +
+          "</section>" +
+        "</main></div>";
   }
 
   function flightView() {
@@ -407,8 +617,7 @@
     if (state.quizIndex >= items.length) {
       HSProgress.addStamp(fl.id);
       HSAudio.celebrate();
-      state.screen = "flight";
-      flightView();
+      finishFlight(fl.id);
       return;
     }
     var raw = items[state.quizIndex];
@@ -474,6 +683,7 @@
               HSProgress.addStamp(fl.id);
               HSAudio.celebrate();
               if (live) live.textContent = "Every pin is home. Expedition stamp earned.";
+              finishFlight(fl.id);
             }
           } else if (live) {
             live.textContent = "That pin belongs on a different mark. Try again.";
@@ -534,17 +744,25 @@
 
   function stampBook() {
     var p = HSProgress.load();
+    var journey = journeyOf(p);
     var seals = HS_FLIGHTS.map(function (f) {
       var got = p.stamps[f.id] ? " got" : "";
       return '<div class="seal' + got + '">W' + f.week + "<br>" + f.title + "</div>";
+    }).join("");
+    var hist = (p.history || []).slice(0, 8).map(function (row) {
+      var fl = flightById(row.id);
+      return "<li>" + esc(fl ? fl.title : row.id) + "</li>";
     }).join("");
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
           '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
           '<section class="basket-panel">' +
+            mascotHtml(Object.keys(p.stamps).length ? "sit" : "encourage") +
             "<h2>Expedition log</h2>" +
-            "<p>Stars: " + p.stars + ". Pins collected: " + p.pins.length + ".</p>" +
+            "<p>Stars: " + p.stars + ". Pins collected: " + p.pins.length +
+              ". XP " + (journey.xp || 0) + ". Day streak " + (journey.streak || 0) + ".</p>" +
+            (hist ? '<ol class="history-list">' + hist + "</ol>" : "") +
             '<div class="stamp-grid">' + seals + "</div>" +
           "</section>" +
         "</main></div>";
@@ -641,7 +859,7 @@
     if (!state.band) { picker(); writeHashScreen(""); return; }
     document.body.className = "band-" + state.band;
     writeHashScreen(state.screen);
-    if (state.screen === "stamps") { stampBook(); return; }
+    if (state.screen === "stamps" || state.screen === "history") { stampBook(); return; }
     if (state.screen === "baby") { babyView(); return; }
     if (state.screen === "pictures") { picturesView(); return; }
     if (state.screen === "capitals") { capitalsView(); return; }
@@ -650,6 +868,10 @@
     if (state.screen === "drop") { mapView(true); return; }
     if (state.screen === "quiz") { quizView(); return; }
     if (state.screen === "flight") { flightView(); return; }
+    if (state.screen === "clear") { clearView(); return; }
+    if (state.screen === "unitdone") { unitDoneView(); return; }
+    if (state.screen === "gate") { gateView(); return; }
+    if (state.screen === "encourage") { encourageView(); return; }
     hub();
   }
 
@@ -691,8 +913,50 @@
     }
     if (act === "mute") { HSAudio.setMuted(!HSAudio.isMuted()); render(); return; }
     if (act === "band") { closeMenu(); state.band = null; render(); return; }
-    if (act === "stamps") { closeMenu(); state.screen = "stamps"; render(); return; }
+    if (act === "stamps" || act === "history") { closeMenu(); state.screen = "stamps"; render(); return; }
     if (act === "hub") { closeMenu(); state.screen = "hub"; HSAudio.stopTalk(); render(); return; }
+    if (act === "onboard") { markOnboarded(); render(); return; }
+    if (act === "clear-next") {
+      if (state.pendingUnit) { state.screen = "unitdone"; render(); return; }
+      state.screen = "hub";
+      render();
+      return;
+    }
+    if (act === "unit-next") {
+      state.pendingUnit = null;
+      state.screen = "hub";
+      render();
+      return;
+    }
+    if (act === "testout") {
+      state.gateUnit = t.dataset.unit;
+      state.screen = "gate";
+      render();
+      return;
+    }
+    if (act === "testout-go") {
+      var progOut = HSProgress.load();
+      if (window.GeoJourney && GeoJourney.applyTestOut) {
+        var placed = GeoJourney.applyTestOut(progOut, t.dataset.unit || state.gateUnit);
+        if (HSProgress.saveJourney) HSProgress.saveJourney(placed);
+        else HSProgress.save(progOut);
+      }
+      state.gateUnit = null;
+      state.screen = "hub";
+      render();
+      return;
+    }
+    if (act === "flight-gate") {
+      var gated = flightById(t.dataset.flight);
+      var unitG = gated && window.GeoJourney && GeoJourney.unitForFlight
+        ? GeoJourney.unitForFlight(gated.id, state.band)
+        : null;
+      state.gateUnit = unitG ? unitG.id : null;
+      state.flightId = t.dataset.flight;
+      state.screen = "gate";
+      render();
+      return;
+    }
     if (act === "baby") { state.screen = "baby"; render(); return; }
     if (act === "pictures") { state.screen = "pictures"; render(); return; }
     if (act === "capitals") {
@@ -709,7 +973,7 @@
     if (act === "map") { state.screen = "map"; render(); return; }
     if (act === "drop") { state.pinDone = {}; state.screen = "drop"; render(); return; }
     if (act === "flight") { state.screen = "flight"; render(); return; }
-    if (act === "quiz") { state.screen = "quiz"; state.quizIndex = 0; state.quizLock = false; state.quizCard = null; render(); return; }
+    if (act === "quiz") { state.screen = "quiz"; state.quizIndex = 0; state.quizLock = false; state.quizCard = null; state.quizMisses = 0; render(); return; }
     if (act === "talk") { HSAudio.talk(decodeURIComponent(t.dataset.text || "")); return; }
     if (act === "melody") {
       var song = HS_GEO_SONGS[0];
@@ -719,6 +983,17 @@
     }
     if (t.dataset.song) { state.songId = t.dataset.song; state.screen = "songs"; render(); return; }
     if (t.dataset.flight) {
+      var openFl = flightById(t.dataset.flight);
+      var progF = HSProgress.load();
+      var journeyF = journeyOf(progF);
+      if (openFl && window.GeoJourney && !GeoJourney.flightUnlocked(progF, journeyF, openFl, state.band)) {
+        var unitLock = GeoJourney.unitForFlight(openFl.id, state.band);
+        state.gateUnit = unitLock ? unitLock.id : null;
+        state.flightId = openFl.id;
+        state.screen = "gate";
+        render();
+        return;
+      }
       state.flightId = t.dataset.flight;
       state.screen = "flight";
       HSAudio.whoosh();
@@ -747,6 +1022,7 @@
         }, 550);
       } else {
         t.classList.add("miss");
+        state.quizMisses = (state.quizMisses || 0) + 1;
         if (live) live.textContent = "Wrong valley. Try another pin.";
         HSAudio.wrong();
       }
@@ -852,9 +1128,6 @@
     var mq = window.matchMedia("(min-width: 880px)");
     var onWide = function (e) {
       var matches = e && typeof e.matches === "boolean" ? e.matches : mq.matches;
-      document.querySelectorAll(".extras-fold").forEach(function (d) {
-        d.open = matches;
-      });
       if (matches && state.menuOpen) {
         closeMenu();
         render();

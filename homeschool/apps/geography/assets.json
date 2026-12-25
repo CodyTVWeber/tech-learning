@@ -3,7 +3,7 @@
   "title": "Hot-Air Balloon Expedition",
   "shortTitle": "Geography",
   "theme": "hot-air balloon expedition",
-  "version": "6",
+  "version": "13",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -14,6 +14,8 @@
     "js/geo-data.js",
     "js/geo-quizzes.js",
     "js/map.js",
+    "js/mascot.js",
+    "js/journey.js",
     "js/app.js",
     "sw.js",
     "assets.json",
@@ -27,6 +29,11 @@
     "images/desert-aerial.jpg",
     "images/lakes-aerial.jpg",
     "images/us-chart.svg",
-    "assets/svg/us-chart.svg"
+    "assets/svg/us-chart.svg",
+    "assets/mascot/sit.png",
+    "assets/mascot/wave.png",
+    "assets/mascot/cheer.png",
+    "assets/mascot/celebrate.png",
+    "assets/mascot/encourage.png"
   ]
 }

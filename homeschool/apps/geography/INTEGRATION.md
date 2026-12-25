@@ -1,19 +1,20 @@
 # Geography — Hot-Air Balloon Expedition
 
-Theme: a balloon over a U.S. expedition chart, framed as an **atlas cartographer's table** (sea-glass teal, vellum, compass-rose brass, terracotta land). Flights match Cycle 3 *geography topics* (states/capitals, mountains, lakes, bays, rivers, trails, canals, Native regions, deserts, features). Drag-and-drop pins on an **original** schematic SVG chart. Looks unlike the history railway (walnut table, vellum sheet, Palatino display + Segoe body — not sky stripes).
+Theme: a balloon over a U.S. expedition chart, framed as an **atlas cartographer's table** (sea-glass teal, vellum, compass-rose brass, terracotta land) with a **Duolingo-style scenic Journey** and Peregrine Falcon mascot (static PNG pose swaps). Flights match Cycle 3 *geography topics* (states/capitals, mountains, lakes, bays, rivers, trails, canals, Native regions, deserts, features). Drag-and-drop pins on an **original** schematic SVG chart. Looks unlike the history railway (walnut table, vellum sheet, Palatino display + Segoe body — not sky stripes).
 
 ## Plug-in
 
 - Folder id: `geography` (replaces any old `maps` id)
 - Band: `?band=` else `localStorage['hs.band']` else a picker
 - Optional: `?week=1`–`24` opens that flight
-- Progress: `HS.progressKey('geography')` (`hs.progress.<folder>.geography`) (stamps, pins, stars, `updatedAt`)
+- Progress: `HS.progressKey('geography')` (`hs.progress.<folder>.geography`) (stamps, pins, stars, journey XP/streak, history, `updatedAt`)
 - Mute: `hs.mute`. `HS.followMute` stops WebAudio + speech and reports `html[data-app-quiet]`. Standalone Sound toggles `HS.toggleMute()` when the kit is present.
 - Do **not** register `sw.js` when `dataset.runner === "1"`
 - Chart fetch: `HS.url('images/us-chart.svg')` (inline SVG for hit-testing)
 - Visible banner: kit chrome in the runner. Geography’s own yellow banner is hidden in `css/balloon.css` so standalone landing is not a 2010s alert strip. The phrase remains in `index.html` for the parent-test mark.
-- Phone chrome (`max-width: 879px`): Log / Sound / Band live in an accessible hamburger (`aria-label="Menu"`, `aria-expanded`, `aria-controls="geo-menu"`). Notes, photos, and song tabs sit in `<details class="extras-fold">`. Primary flights, band cards, and quiz choices stay on the table.
-- Standalone SW cache `hs-geography-v9`.
+- Phone chrome (`max-width: 879px`): Log / Sound / Band live in an accessible hamburger (`aria-label="Menu"`, `aria-expanded`, `aria-controls="geo-menu"`). Notes, photos, and song tabs sit in `<details class="extras-fold">`. The hub is a scenic Journey map with a compact HUD; primary flights stay `.flight-btn` nodes.
+- Standalone SW cache `hs-geography-v13`.
+- Mascot PNGs under `assets/mascot/` — static pose swaps only; keep mascot off active quiz / drop-pin / chart practice screens.
 
 ## Bands
 

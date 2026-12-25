@@ -19,6 +19,7 @@ html {
   --terra: #b45c3c;
   --terra-deep: #8a3e2a;
   --land: #c4a07a;
+  --path: #d4c4a4;
   --ok: #2f6f4e;
   --ok-wash: #d5e6d4;
   --miss-wash: #edd4c6;
@@ -616,7 +617,7 @@ h2 { font-size: 1.25rem; }
   font-size: 0.62rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--brass-deep);
+  color: var(--terra-deep);
   font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;
@@ -766,17 +767,18 @@ h2 { font-size: 1.25rem; }
 .flight-btn {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 12px;
   text-align: left;
   background: var(--vellum-lit);
   color: var(--ink);
-  border-radius: var(--r-in);
+  border-radius: 16px;
   padding: 8px 10px;
   box-shadow: var(--lift), var(--edge), var(--ring);
 }
 
 .flight-btn .week {
-  background: var(--terra);
+  background: var(--terra-deep);
   color: var(--foam);
   border-radius: 999px;
   padding: 6px 10px;
@@ -916,24 +918,37 @@ path[data-feature].glow {
 .choice.miss { background: var(--miss-wash); color: var(--ink); }
 
 .brass-btn {
-  background: var(--terra);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: min(100%, 272px);
+  max-width: 280px;
+  margin-inline: auto;
+  background: var(--terra-deep);
   color: var(--foam);
   padding: 10px 16px;
-  border-radius: 999px;
+  border-radius: 16px;
   font-weight: 700;
   box-shadow: var(--lift), var(--edge), var(--ring);
 }
 
 .brass-btn.secondary {
-  background: var(--sea);
+  background: var(--sea-deep);
   color: var(--foam);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
   margin-top: 12px;
+}
+
+.crumb .brass-btn {
+  width: auto;
+  min-width: var(--target);
 }
 
 .live {
@@ -1092,6 +1107,270 @@ path[data-feature].glow {
   background: linear-gradient(90deg, #c8d4a8 0 41%, var(--sea) 41% 59%, #c8d4a8 59% 100%);
 }
 
+.journey-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  min-width: 0;
+}
+
+.hud-chip,
+.hud-history {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--vellum);
+  color: var(--ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--edge), var(--ring);
+}
+
+.hud-history {
+  min-width: var(--target);
+  flex: 0 0 auto;
+  background: var(--brass);
+  color: var(--ink);
+}
+
+.path-meter {
+  position: relative;
+  flex: 1 1 88px;
+  min-width: 72px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--path) 70%, var(--table-deep));
+  box-shadow: inset 0 1px 2px hsl(var(--sh) / .25);
+}
+
+.path-meter-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--sea-mist), var(--brass-lit));
+}
+
+.onboard-card,
+.celebrate-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.onboard-card {
+  background: var(--vellum);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: var(--lift), var(--edge), var(--ring);
+}
+
+.onboard-card p,
+.celebrate-panel p {
+  margin: 0;
+  max-width: 28em;
+}
+
+.mascot-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.geo-falcon,
+.mascot-wrap img,
+.mascot-wrap .geo-falcon {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  background: transparent;
+  animation: none;
+  transform: none;
+}
+
+.mascot-hero .geo-falcon,
+.mascot-wrap.mascot-hero img {
+  width: 148px;
+  height: 148px;
+}
+
+.mascot-perch {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 4px 0;
+  pointer-events: none;
+}
+
+.journey-path-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.journey-unit {
+  position: relative;
+  margin: 0 0 10px;
+  min-width: 0;
+}
+
+.flight-list .journey-unit {
+  display: contents;
+}
+
+.unit-banner,
+.flight-list .unit-wind,
+.flight-list .testout-btn {
+  grid-column: 1 / -1;
+}
+
+.unit-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--sea) 18%, var(--vellum-lit));
+  color: var(--sea-deep);
+  box-shadow: var(--ring);
+}
+
+.unit-banner strong {
+  font-family: var(--display);
+  font-size: 1.05rem;
+}
+
+.unit-blurb {
+  flex: 1 1 10em;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.unit-tally {
+  margin-left: auto;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit-tone-1 { background: color-mix(in oklab, var(--brass) 20%, var(--vellum-lit)); }
+.unit-tone-2 { background: color-mix(in oklab, var(--terra) 16%, var(--vellum-lit)); }
+.unit-tone-3 { background: color-mix(in oklab, var(--sea-mist) 28%, var(--vellum-lit)); }
+
+.unit-wind {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin: 2px 0;
+}
+
+.unit-wind path {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.trail-landmark {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  color: var(--terra);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.trail-landmark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.journey-unit.is-locked .unit-banner {
+  opacity: 0.78;
+}
+
+.testout-btn {
+  margin: 8px auto 0;
+}
+
+.flight-btn.is-locked {
+  opacity: 0.72;
+}
+
+.flight-btn .lock-mark {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--terra-deep);
+}
+
+.history-list {
+  margin: 0 0 12px;
+  padding-left: 1.2em;
+}
+
+.clear-screen .basket-panel {
+  text-align: center;
+}
+
+@media (max-width: 879px) {
+  .flight-list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .flight-list .journey-unit {
+    display: contents;
+  }
+  .flight-btn {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    width: min(100%, 240px);
+    padding: 8px;
+    background: transparent;
+    box-shadow: none;
+  }
+  .flight-btn .week {
+    width: 72px;
+    min-width: 72px;
+    height: 72px;
+    min-height: 72px;
+    border-radius: 50%;
+    font-size: 1rem;
+  }
+  .flight-btn .flight-copy {
+    max-width: 100%;
+  }
+  .flight-btn.is-left { align-self: flex-start; }
+  .flight-btn.is-mid { align-self: center; }
+  .flight-btn.is-right { align-self: flex-end; }
+  .flight-btn.stamped .week {
+    background: var(--ok);
+  }
+  .flight-btn[aria-current="true"] .week {
+    box-shadow: 0 0 0 3px var(--brass-lit), var(--edge);
+  }
+  .mascot-perch {
+    justify-content: center;
+  }
+}
+
 @media (hover: hover) {
   :where(button.touch):not(.pin):hover,
   :where(button.icon-btn):hover,
@@ -1163,18 +1442,27 @@ path[data-feature].glow {
   .photo-row { display: none; }
   .hero {
     aspect-ratio: auto;
+    max-height: 120px;
   }
   .hero svg,
   .atlas-hero svg {
     height: auto;
+    max-height: 120px;
     aspect-ratio: 720 / 200;
   }
+  .atlas-hero {
+    max-height: 120px;
+    overflow: hidden;
+  }
+  .atlas-hero figcaption,
   .hero figcaption {
     position: static;
     max-width: none;
     border-radius: 0;
     right: auto;
     bottom: auto;
+    font-size: 0.7rem;
+    padding: 4px 8px;
   }
   .main { padding: 8px 10px 20px; }
   h1 { font-size: 1.25rem; }
@@ -1191,7 +1479,22 @@ path[data-feature].glow {
     display: flex;
   }
   .flight-list {
+    display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+  .flight-btn {
+    flex-direction: row;
+    text-align: left;
+    width: auto;
+    background: var(--vellum-lit);
+    box-shadow: var(--lift), var(--edge), var(--ring);
+  }
+  .flight-btn .week {
+    width: auto;
+    height: auto;
+    min-width: 64px;
+    min-height: 40px;
+    border-radius: 999px;
   }
   .place-grid {
     grid-template-columns: repeat(3, 1fr);
@@ -1221,16 +1524,8 @@ path[data-feature].glow {
     aspect-ratio: 720 / 240;
     height: auto;
   }
-  .extras-fold > summary {
-    display: none;
-  }
   .extras-fold {
-    background: transparent;
-    box-shadow: none;
-    margin: 0 0 12px;
-  }
-  .extras-body {
-    padding: 0;
+    margin: 12px 0 16px;
   }
 }
 

@@ -3,52 +3,88 @@
     "name": "Hot-Air Balloon Expedition",
     "id": "geography"
   },
-  "vibe": "Atlas cartographer\u2019s table \u2014 sea-glass teal, vellum chart, compass-rose brass, terracotta land. Balloon over a U.S. expedition chart.",
-  "personality": "Careful cartographer pinning routes, not a cartoon balloon ride.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed as an atlas cartographer’s table — sea-glass teal, vellum chart, compass-rose brass, terracotta land. Duolingo-level delight with a transparent Peregrine Falcon mascot, scenic winding expedition trail, chunky tactile buttons, and warm lesson-clear celebrations. Chart-table colors never go stiff, muted, or overly serious.",
+  "personality": "Warm playful Peregrine Falcon expedition guide. Charm, cheer, and map delight lead; cartographer styling follows. Icon-first trail stones, short titles, quiet chart while practicing.",
   "tokens": {
     "palette": {
       "table": "#3c2f22",
+      "tableLit": "#534230",
+      "tableDeep": "#2a2118",
       "vellum": "#eadcc3",
+      "vellumLit": "#f3ead6",
       "sea": "#2f6f6c",
+      "seaDeep": "#1e4d4c",
+      "seaMist": "#7fb3ae",
       "brass": "#b08a42",
+      "brassLit": "#c9a35e",
       "terra": "#b45c3c",
       "foam": "#e8f2ee",
-      "ink": "#2a2418"
+      "ink": "#2a2418",
+      "path": "#d4c4a4"
     },
     "surfaces": {
       "table": "var(--table)",
-      "chart": "var(--vellum)"
+      "chart": "var(--vellum)",
+      "path": "var(--path)"
     },
     "accent": "#b08a42",
     "typography": {
       "display": "Palatino, Georgia, serif",
       "body": "Segoe UI, system-ui, sans-serif"
     },
-    "radius": 8,
+    "radius": {
+      "inner": 12,
+      "panel": 16,
+      "node": 999,
+      "cta": 16
+    },
     "elevation": {
-      "table": "walnut table under vellum sheet"
+      "table": "walnut table under vellum sheet; chunky brass/terra pressables on the trail"
     },
     "motion": {
       "fast": "150ms",
-      "base": "300ms"
+      "base": "300ms",
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "reduced": "honor prefers-reduced-motion",
+      "mascot": "static PNG pose swaps only — never CSS bounce, wobble, or float on falcon images"
     },
     "light": {
       "brass": "#b08a42"
-    }
+    },
+    "priority": "Lovable and enjoyable FIRST, then cartographer table colors and styling"
   },
   "chrome": {
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
-    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts.",
+    "play": "Quiz, drop-pin, and chart practice stay uncluttered; mascot stays off active practice screens. Journey is the scenic winding home path with a compact map HUD.",
+    "priority": "Warmth, charm, playful falcon, and Duolingo-level delight outrank a stiff atlas look. Keep the cartographer vibe as the dressing, never as a damper."
   },
   "avoid": [
     "kid-friendly or kid-tested claims",
     "grade labels (K, 1st, upper elementary)",
     "duplicate mute or second header in the runner",
     "CDN, analytics, webfonts, or runtime network calls",
+    "Duolingo green or owl IP",
     "purple-on-white generic AI theme",
     "bolted-on modal chrome that fights kit nav",
     "history railway indigo desk twin",
-    "copyrighted map packs"
+    "copyrighted map packs",
+    "CSS bounce, wobble, float, or travel animations on mascot PNG images",
+    "mascot covering active quiz, drop-pin, or chart practice",
+    "text-heavy unit menus instead of the scenic winding trail",
+    "stiff, muted, or overly serious chart chrome that dampens warmth, charm, or delight",
+    "letting cartographer styling outrank lovable, enjoyable play",
+    "boxy full-width CTA bars; prefer centered CTAs capped near 260–280px"
+  ],
+  "critics": [
+    "era",
+    "anti-ai-slop",
+    "lovability",
+    "motion",
+    "journey-progress",
+    "peak-end",
+    "audio-craft",
+    "progressive-learning"
   ]
 }
