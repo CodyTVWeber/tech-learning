@@ -250,18 +250,57 @@
     return '<svg class="map-flag" viewBox="0 0 28 36" aria-hidden="true"><path d="M6 4 v30" stroke="#8a6428" stroke-width="2.4"/><path d="M8 6 h16 l-4 6 4 6 h-16 z" fill="#8c2e32"/></svg>';
   }
 
-  function nodeIcon(info, finale) {
-    if (info.state === "locked") {
-      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="14" width="16" height="12" rx="2" fill="#8a6428"/><path d="M12 14 v-3 a4 4 0 0 1 8 0 v3" fill="none" stroke="#243056" stroke-width="2"/></svg>';
+  /* Per-stop transparent museum PNGs on the map and lesson headers. Still — no float/wobble. */
+  function lessonArtSrc(id) {
+    if (!id) return "";
+    return assetUrl("assets/lessons/" + encodeURIComponent(String(id)) + ".png");
+  }
+
+  function lessonArtImg(id, extraClass, size) {
+    var src = lessonArtSrc(id);
+    if (!src) return "";
+    var dim = size || 72;
+    return (
+      '<img class="lesson-art' + (extraClass ? " " + extraClass : "") +
+      '" src="' + src + '" alt="" width="' + dim + '" height="' + dim +
+      '" decoding="async" draggable="false">'
+    );
+  }
+
+  function nodeCheckMark() {
+    return (
+      '<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      "</svg>"
+    );
+  }
+
+  function nodeLockMark() {
+    return (
+      '<svg class="node-lock" viewBox="0 0 32 32" aria-hidden="true" focusable="false">' +
+        '<rect x="8" y="14" width="16" height="12" rx="2" fill="#8a6428"/>' +
+        '<path d="M12 14 v-3 a4 4 0 0 1 8 0 v3" fill="none" stroke="#243056" stroke-width="2"/>' +
+      "</svg>"
+    );
+  }
+
+  function nodeBadgeHtml(item, info) {
+    var art = lessonArtImg(item.id, "node-art", 64);
+    if (!art) {
+      if (info.state === "locked") return '<span class="node-badge is-locked">' + nodeLockMark() + "</span>";
+      return '<span class="node-badge">' + (info.done ? "✓" : "★") + "</span>";
     }
-    if (finale) {
-      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 l3 8 h8 l-6.5 5 2.5 8 -7-4.6 -7 4.6 2.5-8 -6.5-5 h8 z" fill="#8c2e32"/></svg>';
-    }
-    if (info.done) {
-      var fill = info.tier === "gold" ? "#d4a85a" : (info.tier === "bronze" ? "#b8893a" : "#c9c3b6");
-      return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="14" r="9" fill="' + fill + '"/><path d="M12 22 l-3 7 7-3 7 3 -3-7" fill="#8a6428"/></svg>';
-    }
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="14" width="16" height="8" fill="#8c2e32"/><rect x="16" y="8" width="8" height="7" fill="#243056"/><circle cx="11" cy="24" r="3" fill="#1c2438"/><circle cx="21" cy="24" r="3" fill="#1c2438"/></svg>';
+    return (
+      '<span class="node-badge' +
+        (info.state === "locked" ? " is-locked" : "") +
+        (info.done ? " is-done" : "") +
+        (item.unitFinale != null && item.unitFinale !== "" ? " is-finale" : "") +
+      '">' +
+        art +
+        (info.done ? nodeCheckMark() : "") +
+        (info.state === "locked" ? '<span class="node-lock-chip" aria-hidden="true">' + nodeLockMark() + "</span>" : "") +
+      "</span>"
+    );
   }
 
   function nodeState(item, journey, activeId) {
@@ -701,7 +740,7 @@
               (item.synthetic ? "" : ' data-station="' + esc(item.id) + '"') +
               ' aria-label="' + esc(item.title) + (info.state === "locked" ? ". Locked" : "") + '">' +
               (info.state === "active" ? '<span class="start-pill">START</span>' : "") +
-              '<span class="node-badge">' + nodeIcon(info, finale) + "</span>" +
+              nodeBadgeHtml(item, info) +
               '<span class="sign">' + esc(item.title) + '<span class="year">' + esc(item.year || "") + "</span></span>" +
             "</button>" +
           "</li>"
@@ -831,6 +870,9 @@
         '<main id="main" class="main clear-stage">' +
           '<section class="sheet celebrate" id="lesson-clear">' +
             mascotWrap(pose, "mascot-hero", guest) +
+            (info.stationId
+              ? '<div class="lesson-clear-art">' + lessonArtImg(info.stationId, "lesson-clear-png", 96) + "</div>"
+              : "") +
             "<h1>" + title + "</h1>" +
             "<p>" + esc(info.title || "Stamp earned") +
               (unit ? " · " + esc(unit.title) : "") + "</p>" +
@@ -897,8 +939,13 @@
       '<div class="app-shell">' + header() +
         '<main id="main" class="main station">' +
           '<p class="muted station-nav"><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the map</button></p>' +
-          '<p class="station-meta">Week ' + st.week + " · " + esc(st.topic) + "</p>" +
-          "<h1>" + st.sign + "</h1>" +
+          '<div class="lesson-head">' +
+            lessonArtImg(st.id, "lesson-head-art", 96) +
+            "<div>" +
+              '<p class="station-meta">Week ' + st.week + " · " + esc(st.topic) + "</p>" +
+              "<h1>" + st.sign + "</h1>" +
+            "</div>" +
+          "</div>" +
           img +
           '<section class="fact-card">' +
             "<h2>Conductor’s note</h2>" +
