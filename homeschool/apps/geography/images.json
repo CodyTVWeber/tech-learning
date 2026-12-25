@@ -73,6 +73,46 @@
       "alt": "Original schematic expedition chart of the United States with state marks, rivers, and a compass.",
       "themeNotes": "Interactive pin chart. Original drawing, not a survey plat.",
       "slot": "chart"
+    },
+    {
+      "file": "../assets/mascot/sit.png",
+      "width": 512,
+      "height": 512,
+      "alt": "Peregrine Falcon expedition guide, sitting pose.",
+      "themeNotes": "Static mascot pose. Transparent PNG. No CSS animation.",
+      "slot": "mascot-sit"
+    },
+    {
+      "file": "../assets/mascot/wave.png",
+      "width": 512,
+      "height": 512,
+      "alt": "Peregrine Falcon expedition guide, waving pose.",
+      "themeNotes": "Onboarding and test-out. Transparent PNG.",
+      "slot": "mascot-wave"
+    },
+    {
+      "file": "../assets/mascot/cheer.png",
+      "width": 512,
+      "height": 512,
+      "alt": "Peregrine Falcon expedition guide, cheer pose.",
+      "themeNotes": "Lesson clear. Transparent PNG.",
+      "slot": "mascot-cheer"
+    },
+    {
+      "file": "../assets/mascot/celebrate.png",
+      "width": 512,
+      "height": 512,
+      "alt": "Peregrine Falcon expedition guide, celebrate pose.",
+      "themeNotes": "Unit complete. Transparent PNG.",
+      "slot": "mascot-celebrate"
+    },
+    {
+      "file": "../assets/mascot/encourage.png",
+      "width": 512,
+      "height": 512,
+      "alt": "Peregrine Falcon expedition guide, encourage pose.",
+      "themeNotes": "Retry and history. Transparent PNG.",
+      "slot": "mascot-encourage"
     }
   ]
 }

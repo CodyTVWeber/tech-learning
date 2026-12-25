@@ -1,4 +1,4 @@
-var CACHE = "hs-geography-v11";
+var CACHE = "hs-geography-v12";
 var ASSETS = [
   "./",
   "../../kit/pwa-install.css",
@@ -10,6 +10,8 @@ var ASSETS = [
   "./js/geo-data.js",
   "./js/geo-quizzes.js",
   "./js/map.js",
+  "./js/mascot.js",
+  "./js/journey.js",
   "./js/app.js",
   "./assets.json",
   "./images.json",
@@ -22,7 +24,12 @@ var ASSETS = [
   "./images/desert-aerial.jpg",
   "./images/lakes-aerial.jpg",
   "./images/us-chart.svg",
-  "./assets/svg/us-chart.svg"
+  "./assets/svg/us-chart.svg",
+  "./assets/mascot/sit.png",
+  "./assets/mascot/wave.png",
+  "./assets/mascot/cheer.png",
+  "./assets/mascot/celebrate.png",
+  "./assets/mascot/encourage.png"
 ];
 
 self.addEventListener("install", function (event) {
