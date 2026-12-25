@@ -11,7 +11,7 @@ const APPS = [
   { id: "math", buddy: ".math-buddy", manifest: "manifest.webmanifest", cache: /hs-math-v17/ },
   { id: "movement", buddy: ".cheetah-buddy", manifest: "manifest.webmanifest", cache: /hs-movement-v16/ },
   { id: "reading", buddy: ".owl-buddy", manifest: "manifest.webmanifest", cache: /hs-reading-v16/ },
-  { id: "science", buddy: ".science-buddy", manifest: "manifest.json", cache: /hs-science-v10/ },
+  { id: "science", buddy: ".science-buddy", manifest: "manifest.json", cache: /hs-science-v11/ },
   { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v12/ }
 ];
 

@@ -201,6 +201,9 @@ test("desktop journey map shows winding units and Otter", async ({ page }) => {
   await expect(page.locator(".journey-mascot .science-buddy")).toBeVisible();
   await expect(page.locator(".journey-mascot .science-buddy")).toHaveAttribute("src", /assets\/mascot\/sit\.png/);
   await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
+  await expect(page.locator(".journey-node .node-badge .node-art").first()).toHaveAttribute("src", /assets\/lessons\/.+\.png/);
+  const lessonArtAnim = await page.locator(".journey-node .node-badge .node-art").first().evaluate((el) => getComputedStyle(el).animationName);
+  expect(lessonArtAnim === "none" || lessonArtAnim === "").toBe(true);
   const mascotAnim = await page.locator(".science-buddy").first().evaluate((el) => getComputedStyle(el).animationName);
   expect(mascotAnim === "none" || mascotAnim === "").toBe(true);
   await noHorizontalOverflow(page);

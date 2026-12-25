@@ -1505,29 +1505,6 @@ body.is-journey .app {
 .journey-node.is-right { justify-content: flex-end; padding-right: 6%; }
 .journey-node.is-mid { justify-content: center; }
 
-.landmark {
-  position: absolute;
-  width: 18px;
-  height: 28px;
-  pointer-events: none;
-}
-.journey-node.is-left .landmark { right: 18%; }
-.journey-node.is-right .landmark { left: 18%; }
-.landmark-flag::before {
-  content: "";
-  display: block;
-  width: 3px;
-  height: 28px;
-  background: var(--pin);
-}
-.landmark-flag::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 3px;
-  border: 7px solid transparent;
-  border-left-color: var(--verdigris);
-}
 .path-perch {
   position: absolute;
   top: -6px;
@@ -1546,25 +1523,6 @@ body.is-journey .app {
   height: 72px;
   animation: none !important;
   transform: none !important;
-}
-
-.landmark-sign::before {
-  content: "";
-  display: block;
-  width: 3px;
-  height: 28px;
-  background: var(--canvas-deep);
-}
-.landmark-sign::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 3px;
-  width: 14px;
-  height: 10px;
-  background: var(--herb);
-  box-shadow: 0 0 0 2px var(--pin);
-  border-radius: 2px;
 }
 
 .journey-node .node-btn {
@@ -1602,9 +1560,116 @@ body.is-journey .app {
 }
 
 .journey-node .node-badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
   font-family: var(--label-face);
   font-size: 0.72rem;
   font-weight: 800;
+}
+
+.journey-node .node-badge .node-art,
+.journey-node .node-badge .lesson-art {
+  display: block;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.journey-node .node-badge.is-locked .node-art {
+  opacity: 0.42;
+  filter: grayscale(0.35);
+}
+
+.journey-node .node-badge .node-check {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--verdigris);
+  color: var(--herb);
+  box-shadow: 0 2px 0 var(--verdigris-deep);
+  pointer-events: none;
+}
+
+.lesson-art,
+.node-art,
+.card-art,
+.hist-art,
+.section-art,
+.lesson-head-art,
+.lesson-clear-png {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.lesson-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0 0 12px;
+}
+
+.lesson-head-art {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+}
+
+.lesson-head > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.lesson-head h2 {
+  margin-top: 0;
+}
+
+.lesson-clear-art,
+.section-lesson-art {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 8px;
+}
+
+.section-art {
+  width: 72px;
+  height: 72px;
+}
+
+.card .card-art,
+.card .lesson-art {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto;
+}
+
+.hist-art {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+}
+
+.hist-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: left;
 }
 
 .start-pill {
@@ -1670,6 +1735,9 @@ body.is-journey .app {
 .hist-row { margin: 0 0 var(--space-2); }
 .hist-btn {
   width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   justify-content: flex-start;
   text-align: left;
   border-radius: 15px;
@@ -1705,9 +1773,17 @@ body.is-practice .mascot-retry .science-buddy {
   .science-buddy,
   .mascot-wrap,
   .start-pill,
-  .path-meter-fill {
+  .path-meter-fill,
+  .lesson-art,
+  .node-art,
+  .card-art,
+  .hist-art,
+  .section-art,
+  .lesson-head-art,
+  .lesson-clear-png {
     animation: none !important;
     transition: none !important;
+    transform: none !important;
   }
 }
 html[data-runner="1"] .baby-mode #main img.hero-plate,
