@@ -23,5 +23,8 @@ Drawings in `images/poses/` are original circus-figure stills, one per move (mod
 ## Not used
 No Classical Conversations recitation text, studio syllabi, copyrighted song lyrics, or class audio.
 
+## Mascot
+Transparent Mountain Goat PNG poses in `assets/mascot/` (`sit`, `wave`, `cheer`, `celebrate`, `encourage`) are original parade-buddy art for this app. Poses switch by state only — no CSS bounce, wobble, or float on the images.
+
 ## Type
 System sans only (`Trebuchet MS` / `Segoe UI`). No webfonts, no CDNs.
