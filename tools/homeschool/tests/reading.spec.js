@@ -209,7 +209,7 @@ test("runner hides the desk mute and kit mute reports quiet", async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test("assets list the five owl mascot poses and cache bump", async ({ page }) => {
+test("assets list owl mascot poses, lesson beds, and cache bump", async ({ page }) => {
   await page.goto(BASE + "apps/reading/index.html", { waitUntil: "load" });
   const assets = await page.evaluate(async () => {
     const res = await fetch(new URL("./assets.json", location.href));
@@ -222,7 +222,24 @@ test("assets list the five owl mascot poses and cache bump", async ({ page }) =>
   for (const pose of ["sit", "wave", "cheer", "celebrate", "encourage"]) {
     expect(assets.files).toContain("assets/mascot/" + pose + ".png");
   }
+  for (const bed of [
+    "sounds",
+    "blends",
+    "books",
+    "cvc",
+    "helpers",
+    "digraphs",
+    "silent-e",
+    "teams",
+    "vocab",
+    "r-controlled",
+    "multisyllable",
+    "timer",
+    "comprehend",
+  ]) {
+    expect(assets.files).toContain("assets/lessons/" + bed + ".png");
+  }
   expect(assets.files).toContain("mascot.js");
   expect(assets.files).toContain("journey.js");
-  expect(sw).toMatch(/hs-reading-v13/);
+  expect(sw).toMatch(/hs-reading-v14/);
 });
