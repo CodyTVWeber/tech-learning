@@ -857,16 +857,22 @@
     hookResultsChrome();
   }
 
+  var resultsChromeBound = false;
   function hookResultsChrome() {
     var details = document.getElementById("report-details");
     var app = document.getElementById("app");
-    if (!details || !app) return;
-    var sync = function () {
-      app.classList.toggle("is-details-open", !!details.open);
-      if (details.open) silenceResultsAudio();
-    };
-    sync();
-    details.addEventListener("toggle", sync);
+    if (!app) return;
+    if (!resultsChromeBound) {
+      resultsChromeBound = true;
+      document.addEventListener("toggle", function (e) {
+        if (!e.target || e.target.id !== "report-details") return;
+        var el = document.getElementById("app");
+        if (!el) return;
+        el.classList.toggle("is-details-open", !!e.target.open);
+        if (e.target.open) silenceResultsAudio();
+      }, true);
+    }
+    app.classList.toggle("is-details-open", !!(details && details.open));
   }
 
   function stopToReady() {

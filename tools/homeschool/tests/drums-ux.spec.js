@@ -94,6 +94,7 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     await page.locator("#details-toggle").click();
     await expect(page.locator("#score-tts")).toBeVisible();
     await expect(page.locator("#score-tts")).toContainText(/Score \d+ percent/);
+    await expect(page.locator("#app")).toHaveClass(/is-details-open/);
     const details = await page.evaluate(() => {
       const root = document.scrollingElement || document.documentElement;
       const body = document.getElementById("details-body");
