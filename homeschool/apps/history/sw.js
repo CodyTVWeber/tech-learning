@@ -1,4 +1,4 @@
-var CACHE = "hs-history-v14";
+var CACHE = "hs-history-v15";
 var ASSETS = [
   "./",
   "../../kit/pwa-install.css",
@@ -31,7 +31,32 @@ var ASSETS = [
   "./assets/mascot/guests/badger/wave.png",
   "./assets/mascot/guests/badger/cheer.png",
   "./assets/mascot/guests/badger/celebrate.png",
-  "./assets/mascot/guests/badger/encourage.png"
+  "./assets/mascot/guests/badger/encourage.png",
+  "./assets/lessons/aboard.png",
+  "./assets/lessons/astronauts.png",
+  "./assets/lessons/bill.png",
+  "./assets/lessons/brown.png",
+  "./assets/lessons/civil-war.png",
+  "./assets/lessons/columbus.png",
+  "./assets/lessons/declaration.png",
+  "./assets/lessons/fourteenth.png",
+  "./assets/lessons/immigrants.png",
+  "./assets/lessons/lee.png",
+  "./assets/lessons/louisiana.png",
+  "./assets/lessons/manifest.png",
+  "./assets/lessons/missouri.png",
+  "./assets/lessons/monroe.png",
+  "./assets/lessons/nato.png",
+  "./assets/lessons/nineteenth.png",
+  "./assets/lessons/pearl.png",
+  "./assets/lessons/pilgrims.png",
+  "./assets/lessons/preamble.png",
+  "./assets/lessons/secession.png",
+  "./assets/lessons/sept11.png",
+  "./assets/lessons/tea-party.png",
+  "./assets/lessons/tycoons.png",
+  "./assets/lessons/washington.png",
+  "./assets/lessons/wwi.png"
 ];
 
 self.addEventListener("install", function (event) {
