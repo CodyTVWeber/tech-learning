@@ -20,6 +20,10 @@ Native region names on the week-21 flight are standard geographic culture-area l
 
 `assets/mascot/{sit,wave,cheer,celebrate,encourage}.png` — original Peregrine Falcon transparent PNG poses generated for this app (512×512). No learner photos. Poses swap by screen state; they are not animated with CSS.
 
+## Lesson art
+
+Per-flight stills in `assets/lessons/<flight-id>.png` (24 flights) mark journey nodes, flight headers, clear screens, and the expedition log. Original transparent PNGs; no CSS float, wobble, or bounce.
+
 ## Sound
 
 Web Speech API when available; WebAudio burner, wind, pin drop. No audio files.
