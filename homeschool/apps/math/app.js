@@ -830,6 +830,36 @@
       }
       return '<svg class="map-landmark is-sign" viewBox="0 0 48 40" aria-hidden="true"><rect x="20" y="18" width="4" height="20" fill="#5c3317"/><rect x="6" y="6" width="36" height="16" rx="3" fill="#1a6a78"/><text x="24" y="17" text-anchor="middle" font-size="9" fill="#f4ead4" font-family="system-ui">Sail</text></svg>';
     }
+
+    function nodeCheckMark() {
+      return (
+        '<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+        "</svg>"
+      );
+    }
+
+    function nodeLockMark() {
+      return (
+        '<svg class="node-lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/>' +
+        '<path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/>' +
+        "</svg>"
+      );
+    }
+
+    function islandNodeBadge(isl, unlocked, stowed) {
+      return (
+        '<span class="node-badge' +
+        (!unlocked ? " is-locked" : "") +
+        (stowed ? " is-stowed" : "") +
+        '">' +
+        art(isl.slot, "voyage-island-pic", { id: isl.id, crew: isl.crew }) +
+        (stowed ? nodeCheckMark() : "") +
+        (!unlocked ? nodeLockMark() : "") +
+        "</span>"
+      );
+    }
     function trailSvg(count) {
       const n = Math.max(1, Number(count) || 1);
       const h = 40 + n * 112;
@@ -1276,9 +1306,7 @@
           (unlocked ? "" : ' aria-label="Locked. Stow the island before this, or test out."') +
           ">" +
           (now ? '<span class="start-pill">START</span>' : "") +
-          '<span class="node-badge">' +
-          art(isl.slot, "voyage-island-pic", { id: isl.id, stowed: stowed, crew: isl.crew }) +
-          "</span>" +
+          islandNodeBadge(isl, unlocked, stowed) +
           '<span class="node-title">' +
           esc(isl.label) +
           "</span>" +
@@ -1674,8 +1702,10 @@
 
     function renderLesson() {
       host.innerHTML = chrome(
-        art(island.slot, "voyage-hero-art", { id: island.id, crew: island.crew }) +
-          '<div class="voyage-cabin">' +
+        '<div class="voyage-cabin">' +
+          '<div class="lesson-head">' +
+          art(island.slot, "lesson-head-art", { id: island.id, crew: island.crew, size: 96 }) +
+          "<div>" +
           '<p class="voyage-kicker">' +
           esc(island.label) +
           "</p>" +
@@ -1684,6 +1714,7 @@
           "</h2><p>" +
           esc(island.technique.body) +
           "</p></div>" +
+          "</div></div>" +
           '<div class="voyage-actions">' +
           '<button type="button" class="voyage-hear" id="math-hear">Hear the technique</button>' +
           '<button type="button" class="btn-primary" id="math-start">Cast off</button></div>' +

@@ -289,12 +289,51 @@ test("honeybee and nautilus guests are listed with pose fallback", async ({ page
     }
   }
   const sw = fs.readFileSync(root + "homeschool/apps/math/sw.js", "utf8");
-  expect(sw).toMatch(/hs-math-v16/);
+  expect(sw).toMatch(/hs-math-v17/);
+  for (const island of [
+    "bond",
+    "count",
+    "dec",
+    "facts",
+    "frac",
+    "laws",
+    "long",
+    "match",
+    "measure",
+    "mix",
+    "money",
+    "next",
+    "peek",
+    "place",
+    "regroup",
+    "rock",
+    "rows",
+    "sense",
+    "shape",
+    "share",
+    "skip",
+    "story",
+    "tide",
+    "time",
+    "times",
+  ]) {
+    const rel = "assets/lessons/" + island + ".png";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(root + "homeschool/apps/math/" + rel)).toBe(true);
+  }
   const errors = [];
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/math/index.html?band=preschool", { waitUntil: "load" });
   await skipOnboardIfPresent(page);
+  const islandArt = page.locator(".voyage-island-btn .voyage-island-pic").first();
+  await expect(islandArt).toBeVisible();
+  await expect(islandArt).toHaveAttribute("src", /assets\/lessons\/.+\.png/);
+  const islandAnim = await islandArt.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { animationName: s.animationName, animationDuration: s.animationDuration };
+  });
+  expect(islandAnim.animationName === "none" || islandAnim.animationDuration === "0s").toBeTruthy();
   expect(await page.evaluate(() => window.MathMascot.guestForIsland("shape"))).toBe("honeybee");
   expect(await page.evaluate(() => window.MathMascot.guestForIsland("count"))).toBe("honeybee");
   expect(await page.evaluate(() => window.MathMascot.guestForIsland("frac"))).toBe("nautilus");
