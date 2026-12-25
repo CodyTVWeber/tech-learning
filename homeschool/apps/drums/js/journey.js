@@ -1,17 +1,18 @@
 (function (global) {
   "use strict";
 
-  /* guest: optional DrumMascot id under assets/mascot/guests/ (Woodpecker if missing). */
+  /* guest: optional DrumMascot id under assets/mascot/guests/ (Woodpecker if missing).
+     pose: distinct Woodpecker journey pose per unit (assets/mascot/<pose>.png). */
   var UNITS = [
-    { id: 0, title: "How to play", blurb: "Start here · pads, hands, soft to loud", finaleId: null, guest: "" },
-    { id: 1, title: "Grip and strokes", blurb: "Basic playing · grip, then four stroke types", finaleId: "bucks", guest: "palm-cockatoo" },
-    { id: 2, title: "Single strokes", blurb: "Builds on grip · even hands, then speed", finaleId: "backbeat-door", guest: "kangaroo-rat" },
-    { id: 3, title: "Doubles and buzz", blurb: "Builds on singles · open doubles, then press", finaleId: "ghost-hall", guest: "palm-cockatoo" },
-    { id: 4, title: "Flams", blurb: "Builds on doubles · grace tap, then main stroke", finaleId: "four-bar-house", guest: "palm-cockatoo" },
-    { id: 5, title: "Drags", blurb: "Builds on flams · ruffs and drags", finaleId: "soft-then-loud", guest: "palm-cockatoo" },
-    { id: 6, title: "Paradiddles", blurb: "Builds on drags · single through inverted", finaleId: "stop-and-punch", guest: "palm-cockatoo" },
-    { id: 7, title: "Measured rolls", blurb: "Builds on diddles · five through seventeen", finaleId: "two-then-four", guest: "kangaroo-rat" },
-    { id: 8, title: "Compound and mastery", blurb: "Capstone · flams on diddles, accent grids", finaleId: null, guest: "kangaroo-rat" }
+    { id: 0, title: "How to play", blurb: "Start here · pads, hands, soft to loud", finaleId: null, guest: "", pose: "woodpecker-listening" },
+    { id: 1, title: "Grip and strokes", blurb: "Basic playing · grip, then four stroke types", finaleId: "bucks", guest: "palm-cockatoo", pose: "woodpecker-stick-trick" },
+    { id: 2, title: "Single strokes", blurb: "Builds on grip · even hands, then speed", finaleId: "backbeat-door", guest: "kangaroo-rat", pose: "woodpecker-quiet-tap" },
+    { id: 3, title: "Doubles and buzz", blurb: "Builds on singles · open doubles, then press", finaleId: "ghost-hall", guest: "palm-cockatoo", pose: "woodpecker-brushes" },
+    { id: 4, title: "Flams", blurb: "Builds on doubles · grace tap, then main stroke", finaleId: "four-bar-house", guest: "palm-cockatoo", pose: "woodpecker-rimshot" },
+    { id: 5, title: "Drags", blurb: "Builds on flams · ruffs and drags", finaleId: "soft-then-loud", guest: "palm-cockatoo", pose: "woodpecker-rudiment" },
+    { id: 6, title: "Paradiddles", blurb: "Builds on drags · single through inverted", finaleId: "stop-and-punch", guest: "palm-cockatoo", pose: "woodpecker-practice-pad" },
+    { id: 7, title: "Measured rolls", blurb: "Builds on diddles · five through seventeen", finaleId: "two-then-four", guest: "kangaroo-rat", pose: "woodpecker-metronome" },
+    { id: 8, title: "Compound and mastery", blurb: "Capstone · flams on diddles, accent grids", finaleId: null, guest: "kangaroo-rat", pose: "woodpecker-cymbal-crash" }
   ];
 
   var TIER_XP = { bronze: 10, silver: 25, gold: 50 };
@@ -764,6 +765,11 @@
     return (unit && unit.guest) || "";
   }
 
+  function poseForUnit(unitId) {
+    var unit = UNITS.filter(function (u) { return u.id === unitId; })[0];
+    return (unit && unit.pose) || "woodpecker-listening";
+  }
+
   function guestForItem(item) {
     var u;
     if (!item) return "";
@@ -807,6 +813,7 @@
     isJourneyLocked: isJourneyLocked,
     testOutChallenge: testOutChallenge,
     guestForUnit: guestForUnit,
+    poseForUnit: poseForUnit,
     guestForItem: guestForItem
   };
 })(window);

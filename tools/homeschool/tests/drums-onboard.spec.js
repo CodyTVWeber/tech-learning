@@ -30,10 +30,13 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     onErrors(page, errors);
     await openFresh(page);
     await expect(page.locator("#onboard")).toBeVisible();
-    await expect(page.locator(".drum-buddy.is-wave")).toBeVisible();
-    await expect(page.locator(".drum-buddy.is-wave")).toHaveAttribute("src", /assets\/mascot\/wave\.png/);
+    await expect(page.locator(".drum-buddy.is-woodpecker-bowing")).toBeVisible();
+    await expect(page.locator(".drum-buddy.is-woodpecker-bowing")).toHaveAttribute(
+      "src",
+      /assets\/mascot\/woodpecker-bowing\.png/
+    );
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    const waveMotion = await page.locator(".drum-buddy.is-wave").evaluate((el) => {
+    const waveMotion = await page.locator(".drum-buddy.is-woodpecker-bowing").evaluate((el) => {
       const s = getComputedStyle(el);
       return { animation: s.animationName, transform: s.transform };
     });
@@ -114,7 +117,16 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator(".map-buddy.is-checkpoint").first()).toBeVisible();
     await expect(page.locator(".map-hud .path-meter-short")).toHaveText(/\d+\/\d+/);
     await expect(page.locator(".journey-mascot .drum-buddy")).toBeVisible();
-    await expect(page.locator(".journey-mascot .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/sit\.png/);
+    await expect(page.locator(".journey-mascot .drum-buddy")).toHaveAttribute(
+      "src",
+      /assets\/mascot\/woodpecker-listening\.png/
+    );
+    await expect(page.locator("#streak-flame .streak-ico")).toHaveAttribute("src", /assets\/ui\/ui-flame\.png/);
+    await expect(page.locator("#journey-history .ui-ico")).toHaveAttribute("src", /assets\/ui\/ui-list\.png/);
+    await expect(page.locator(".journey-node.is-locked .ui-ico").first()).toHaveAttribute(
+      "src",
+      /assets\/ui\/ui-lock\.png/
+    );
     const mascotBox = await page.locator(".journey-mascot").boundingBox();
     const pastBox = await page.locator("#journey-history").boundingBox();
     const unitBox = await page.locator(".journey-unit[data-unit='0'] .unit-banner").boundingBox();

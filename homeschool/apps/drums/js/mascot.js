@@ -1,7 +1,15 @@
 (function (global) {
   "use strict";
 
-  var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  var POSES = [
+    "sit", "wave", "cheer", "celebrate", "encourage",
+    "woodpecker-rimshot", "woodpecker-metronome", "woodpecker-listening",
+    "woodpecker-brushes", "woodpecker-rudiment", "woodpecker-tuning",
+    "woodpecker-marching", "woodpecker-reading-chart", "woodpecker-stick-trick",
+    "woodpecker-quiet-tap", "woodpecker-cymbal-crash", "woodpecker-practice-pad",
+    "woodpecker-stretching", "woodpecker-bowing", "woodpecker-nodding-beat",
+    "woodpecker-resting-perch"
+  ];
   var GUEST_POSES = ["sit", "cheer", "celebrate"];
   var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit" };
 
@@ -118,7 +126,7 @@
     opts = attrsFromOpts(opts);
     guest = resolveGuest(opts.guest);
     gPose = guest ? guestPose(pose) : null;
-    /* Guests only ship sit/cheer/celebrate; wave/encourage stay Woodpecker. */
+    /* Guests only ship sit/cheer/celebrate; wave/encourage and journey poses stay Woodpecker. */
     if (guest && gPose) {
       cls = "drum-buddy drum-guest is-guest is-" + gPose +
         (extraClass ? " " + extraClass : "");
