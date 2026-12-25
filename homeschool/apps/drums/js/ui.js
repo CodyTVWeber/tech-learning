@@ -267,7 +267,7 @@
     } else if (seq.status === "complete") {
       html += '<button type="button" id="next" data-act="patterns">Sequence complete</button>';
     }
-    html += '<button type="button" class="history-link" id="report-history" data-act="history">Past results</button>';
+    html += '<button type="button" class="history-link" id="report-history" data-act="lesson-history">Previous results</button>';
     html += '<details class="report-details" id="report-details">';
     html += '<summary id="details-toggle">Details</summary>';
     html += '<div class="details-body" id="details-body">';
@@ -369,7 +369,6 @@
     html += '<div class="menu-head"><p>Menu</p><button type="button" data-act="menu-close">Close</button></div>';
     html += '<div data-hs-pwa-slot class="hs-pwa-slot"></div>';
     html += '<button type="button" id="journey-menu" class="journey-menu-btn" data-act="journey">Snare Journey</button>';
-    html += '<button type="button" id="history-menu" data-act="history">Past results</button>';
     html += '<button type="button" id="patterns" data-act="patterns">Patterns and units</button>';
     html += '<button type="button" data-act="lineup">Line up taps</button>';
     html += '<button type="button" id="fs-toggle-menu" class="fs-btn" data-act="fullscreen" aria-pressed="' +
@@ -456,6 +455,25 @@
       "</div></div>" + tip;
   }
 
+  function lessonHistoryCount(ctx, lessonId) {
+    if (!lessonId) return 0;
+    var hist = ctx.historyAll || ctx.history || { recent: [] };
+    if (global.DrumHistory && global.DrumHistory.countForLesson) {
+      return global.DrumHistory.countForLesson(hist, lessonId);
+    }
+    return ((hist.recent || []).filter(function (r) { return r && r.id === lessonId; })).length;
+  }
+
+  function lessonHistoryLink(ctx) {
+    var s = ctx.state;
+    var ex = s.exercise;
+    if (!ex || ex.id === "import") return "";
+    if (s.phase === "run" || s.phase === "demo" || s.phase === "done") return "";
+    if (lessonHistoryCount(ctx, ex.id) < 1) return "";
+    return '<button type="button" class="history-link lesson-history" id="lesson-history" data-act="lesson-history">' +
+      "Previous results</button>";
+  }
+
   function playStage(ctx) {
     var s = ctx.state;
     var ex = s.exercise;
@@ -510,6 +528,7 @@
       menuDrawer(ctx) +
       testBuddy +
       '<section class="staff-pane" aria-label="Snare chart">' +
+      lessonHistoryLink(ctx) +
       pane +
       "</section>" +
       dualPads() +
@@ -981,11 +1000,26 @@
   function historyStage(ctx) {
     var hist = ctx.history || { recent: [], best: {} };
     var focus = ctx.focus;
-    var html = '<div class="stage history-stage"><div class="sheet" id="history">';
+    var lessonId = (ctx.state && ctx.state.historyLessonId) || "";
+    var lessonTitle = "";
+    if (lessonId && hist.recent && hist.recent[0] && hist.recent[0].title) {
+      lessonTitle = hist.recent[0].title;
+    } else if (lessonId && hist.best && hist.best[lessonId] && hist.best[lessonId].title) {
+      lessonTitle = hist.best[lessonId].title;
+    } else if (lessonId && ctx.state && ctx.state.exercise && ctx.state.exercise.id === lessonId) {
+      lessonTitle = ctx.state.exercise.title || "";
+    }
+    var html = '<div class="stage history-stage"><div class="sheet" id="history"' +
+      (lessonId ? ' data-lesson="' + esc(lessonId) + '"' : "") + ">";
     html += '<button type="button" id="back" data-act="back">Back to the drum</button>';
     html += mascotWrap(focus && focus.run ? "encourage" : "sit", "mascot-inline");
-    html += "<h1>Past results</h1>";
-    html += '<p class="lede">See how you did, what needs work, and jump back into practice.</p>';
+    html += "<h1>" + (lessonId ? "Previous results" : "Past results") + "</h1>";
+    if (lessonId && lessonTitle) {
+      html += '<p class="lede" id="hist-lesson-title">' + esc(lessonTitle) + "</p>";
+      html += '<p class="lede">How you did on this lesson, what needs work, and jump back into practice.</p>';
+    } else {
+      html += '<p class="lede">See how you did, what needs work, and jump back into practice.</p>';
+    }
     if (focus && focus.run) {
       html += '<div class="hist-focus" id="hist-focus" role="status">';
       html += '<p class="celebrate-kicker">What to work on</p>';
@@ -1000,9 +1034,13 @@
         esc(focus.run.id) + '">Practice ' + esc(focus.run.title) + "</button>";
       html += "</div>";
     } else {
-      html += '<p class="hist-empty" id="hist-empty">Play a lesson to start building your history.</p>';
+      html += '<p class="hist-empty" id="hist-empty">' +
+        (lessonId
+          ? "Play this lesson to start building its history."
+          : "Play a lesson to start building your history.") +
+        "</p>";
     }
-    html += '<h2 class="hist-list-title">Recent runs</h2>';
+    html += '<h2 class="hist-list-title">' + (lessonId ? "Past attempts" : "Recent runs") + "</h2>";
     if (!hist.recent || !hist.recent.length) {
       html += '<p class="lede">No runs saved yet.</p>';
     } else {

@@ -140,18 +140,50 @@ test.describe("drums past results history", () => {
     expect(clean.best["four-steady"].composite).toBe(90);
   });
 
-  test("menu and journey open Past results", async ({ page }) => {
+  test("hamburger has no Past results; journey History still opens", async ({ page }) => {
     await openPlay(page, "upper");
     await perfectFinish(page, "four-steady", 80);
     await page.locator("#menu").click();
-    await page.locator("#history-menu").click();
-    await expect(page.locator("#history")).toBeVisible();
-    await expect(page.locator("#history .drum-buddy")).toBeVisible();
-    await expect(page.locator("#hist-focus")).toBeVisible();
+    await expect(page.locator("#menu-drawer")).toBeVisible();
+    await expect(page.locator("#history-menu")).toHaveCount(0);
+    const menuLabels = await page.locator("#menu-drawer > button").allTextContents();
+    expect(menuLabels.join("\n")).not.toMatch(/Past results|Previous results/i);
+    await page.locator("#menu-drawer .menu-head button").click();
+    await expect(page.locator("#menu-drawer")).toBeHidden();
 
     await page.evaluate(() => window.__drums.openJourney());
     await expect(page.locator("#journey-history")).toBeVisible();
     await page.locator("#journey-history").click();
     await expect(page.locator("#history")).toBeVisible();
+  });
+
+  test("Previous results hidden at 0 attempts, visible and opens lesson detail after >=1", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await openPlay(page, "upper");
+
+    await page.evaluate(() => window.__drums.choose("four-steady"));
+    await expect(page.locator("#app")).toHaveAttribute("data-screen", "play");
+    await expect(page.locator("#lesson-history")).toHaveCount(0);
+
+    await perfectFinish(page, "four-steady", 80);
+    await page.evaluate(() => window.__drums.choose("four-steady"));
+    await expect(page.locator("#app")).toHaveAttribute("data-phase", "ready");
+    await expect(page.locator("#lesson-history")).toBeVisible();
+    await expect(page.locator("#lesson-history")).toContainText(/Previous results/i);
+
+    await page.locator("#lesson-history").click();
+    await expect(page.locator("#history")).toBeVisible();
+    await expect(page.locator("#history")).toHaveAttribute("data-lesson", "four-steady");
+    await expect(page.locator("#history h1")).toContainText(/Previous results/i);
+    await expect(page.locator("#hist-focus")).toBeVisible();
+    await expect(page.locator("#hist-focus")).toContainText(/What to work on/i);
+    await expect(page.locator("#hist-list .hist-row").first()).toBeVisible();
+    const ids = await page.locator("#hist-list .hist-btn").evaluateAll((nodes) =>
+      nodes.map((n) => n.getAttribute("data-id"))
+    );
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.every((id) => id === "four-steady")).toBe(true);
+    expect(errors).toEqual([]);
   });
 });
