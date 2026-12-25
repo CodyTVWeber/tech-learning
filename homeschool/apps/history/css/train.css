@@ -1456,6 +1456,7 @@ html[data-runner] .fold > summary {
 }
 
 .journey-node .node-badge {
+  position: relative;
   width: 76px;
   height: 76px;
   min-width: 76px;
@@ -1465,6 +1466,106 @@ html[data-runner] .fold > summary {
   place-items: center;
   background: linear-gradient(180deg, #f6ead4, #d4a85a);
   box-shadow: 0 5px 0 var(--brass-deep);
+  overflow: visible;
+}
+
+.journey-node .node-badge .node-art,
+.journey-node .node-badge .lesson-art {
+  display: block;
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.journey-node .node-badge.is-locked .node-art {
+  opacity: 0.42;
+  filter: grayscale(0.35);
+}
+
+.journey-node .node-badge .node-check {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 22px;
+  height: 22px;
+  color: var(--seal);
+  background: var(--cream);
+  border-radius: 50%;
+  padding: 2px;
+  box-shadow: 0 2px 0 var(--brass-deep);
+}
+
+.journey-node .node-badge .node-lock-chip {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  background: var(--cream);
+  border-radius: 50%;
+  box-shadow: 0 2px 0 var(--brass-deep);
+}
+
+.journey-node .node-badge .node-lock-chip .node-lock {
+  width: 16px;
+  height: 16px;
+}
+
+.lesson-art,
+.node-art,
+.lesson-head-art,
+.lesson-clear-png {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.lesson-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0 0 12px;
+}
+
+.lesson-head-art {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+}
+
+.lesson-head > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.lesson-head h1 {
+  margin-top: 0;
+}
+
+.lesson-head .station-meta {
+  margin-bottom: 4px;
+}
+
+.lesson-clear-art {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 8px;
+}
+
+.lesson-clear-png {
+  width: 96px;
+  height: 96px;
 }
 
 .journey-node .sign,
@@ -1484,8 +1585,6 @@ html[data-runner] .fold > summary {
 .journey-node .year {
   color: var(--seal);
 }
-
-.node-ico { width: 34px; height: 34px; }
 
 .start-pill {
   position: absolute;
@@ -1580,6 +1679,20 @@ html[data-runner] .journey-hud { margin-top: 4px; }
   .journey-node .station-stop {
     width: 92px;
     flex-direction: column;
+  }
+  .journey-node .node-badge .node-art,
+  .journey-node .node-badge .lesson-art {
+    width: 64px;
+    height: 64px;
+  }
+  .lesson-head {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .lesson-head-art {
+    width: 112px;
+    height: 112px;
   }
   .journey-hud { gap: 6px; }
   .history-link { margin-left: 0; }
