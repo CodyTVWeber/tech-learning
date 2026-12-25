@@ -2,12 +2,13 @@
   "id": "history",
   "title": "Time-Travel Train",
   "shortTitle": "History",
-  "theme": "time-travel train \u00b7 chronicle archive desk",
-  "version": "12",
+  "theme": "time-travel train · chronicle archive desk",
+  "version": "13",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
     "../../kit/pwa-install.js",
+    "manifest.webmanifest",
     "css/train.css",
     "js/audio.js",
     "js/progress.js",
@@ -36,6 +37,11 @@
     "assets/mascot/guests/badger/wave.png",
     "assets/mascot/guests/badger/cheer.png",
     "assets/mascot/guests/badger/celebrate.png",
-    "assets/mascot/guests/badger/encourage.png"
+    "assets/mascot/guests/badger/encourage.png",
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "icons/maskable-192.png",
+    "icons/maskable-512.png",
+    "icons/apple-touch-icon.png"
   ]
 }

@@ -1445,6 +1445,13 @@ html[data-runner="1"] .desk-hero {
 }
 
 /* Mascot: crisp, still, front-and-center — NEVER bounce/wobble/float via CSS */
+.mascot-wrap,
+.journey-mascot,
+.celebrate-mascot {
+  animation: none !important;
+  transition: none !important;
+}
+
 .mascot-wrap {
   display: flex;
   justify-content: center;
@@ -1465,6 +1472,7 @@ html[data-runner="1"] .desk-hero {
   object-position: center bottom;
   background: transparent;
   animation: none !important;
+  transition: none !important;
   transform: none !important;
 }
 

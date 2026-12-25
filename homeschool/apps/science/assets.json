@@ -3,7 +3,7 @@
   "title": "Field Expedition",
   "shortTitle": "Science",
   "theme": "naturalist's field expedition",
-  "version": "9",
+  "version": "10",
   "files": [
     "../../kit/pwa-install.css",
     "../../kit/pwa-install.js",
@@ -74,8 +74,6 @@
     "images/habitats/stream.svg",
     "images/habitats/yard.svg",
     "images/hero.png",
-    "images/icon-192.png",
-    "images/icon-512.png",
     "images/lab-bench.png",
     "images/machines/lever.svg",
     "images/machines/pulley.svg",
@@ -115,9 +113,9 @@
     "images/ui/baby-rain.svg",
     "images/ui/baby-sun.svg",
     "images/ui/banner.svg",
-    "images/ui/mark.svg",
     "images/ui/placeholder.svg",
     "images/ui/stamp.svg",
+    "images/ui/mark.svg",
     "images/weather-cloud.png",
     "images/weather/cloud-cirrus.svg",
     "images/weather/cloud-cumulus.svg",
@@ -141,6 +139,11 @@
     "printables/field-guide.html",
     "printables/journal.html",
     "printables/specimen-cards.html",
-    "sw.js"
+    "sw.js",
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "icons/maskable-192.png",
+    "icons/maskable-512.png",
+    "icons/apple-touch-icon.png"
   ]
 }

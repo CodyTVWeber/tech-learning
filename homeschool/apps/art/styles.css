@@ -1110,6 +1110,14 @@ button.btn-secondary,
 }
 
 /* --- Studio buddies (Chameleon lead + Kingfisher guest): static PNG poses only --- */
+.mascot-wrap,
+.journey-mascot,
+.journey-mascot-perch,
+.journey-perch {
+  animation: none !important;
+  transition: none !important;
+}
+
 .mascot-wrap {
   display: flex;
   justify-content: center;
@@ -1129,6 +1137,7 @@ button.btn-secondary,
   background: transparent;
   /* Explicit: never animate mascot / guest images */
   animation: none !important;
+  transition: none !important;
   transform: none !important;
 }
 

@@ -2,14 +2,15 @@
   "id": "art",
   "title": "Harbor Studio",
   "shortTitle": "Art",
-  "theme": "sunlit atelier \u2014 artist's harbor studio",
+  "theme": "sunlit atelier — artist's harbor studio",
   "subject": "art",
-  "version": 8,
-  "cache": "hs-art-v11",
+  "version": "9",
+  "cache": "hs-art-v12",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
     "../../kit/pwa-install.js",
+    "manifest.webmanifest",
     "styles.css",
     "content.js",
     "audio.js",
@@ -66,6 +67,11 @@
     "images/masters/childrens-games.jpg",
     "images/masters/whistlers-mother.jpg",
     "images/masters/girl-reading.jpg",
-    "images/masters/sargent-carnation.jpg"
+    "images/masters/sargent-carnation.jpg",
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "icons/maskable-192.png",
+    "icons/maskable-512.png",
+    "icons/apple-touch-icon.png"
   ]
 }

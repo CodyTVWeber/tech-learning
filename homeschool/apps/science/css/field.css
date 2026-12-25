@@ -1246,6 +1246,14 @@ body.is-journey .app {
   text-align: center;
 }
 
+.mascot-wrap,
+.journey-mascot,
+.path-perch,
+.unit-guest {
+  animation: none !important;
+  transition: none !important;
+}
+
 .mascot-wrap {
   display: flex;
   justify-content: center;
@@ -1265,6 +1273,7 @@ body.is-journey .app {
   background: transparent;
   /* Still PNGs only — never bounce, wobble, or float. */
   animation: none !important;
+  transition: none !important;
   transform: none !important;
 }
 

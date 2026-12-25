@@ -324,7 +324,7 @@ test("mascot assets are listed and cache version bumped", async () => {
     }
   }
   const sw = fs.readFileSync(root + "homeschool/apps/bible/sw.js", "utf8");
-  expect(sw).toMatch(/hs-bible-v13/);
+  expect(sw).toMatch(/hs-bible-v14/);
   const cfg = JSON.parse(fs.readFileSync(root + "homeschool/apps/bible/.ai/ui/config.json", "utf8"));
   expect(cfg.critics).toEqual([
     "era",

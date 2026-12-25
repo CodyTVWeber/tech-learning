@@ -289,7 +289,7 @@ test("honeybee and nautilus guests are listed with pose fallback", async ({ page
     }
   }
   const sw = fs.readFileSync(root + "homeschool/apps/math/sw.js", "utf8");
-  expect(sw).toMatch(/hs-math-v15/);
+  expect(sw).toMatch(/hs-math-v16/);
   const errors = [];
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
