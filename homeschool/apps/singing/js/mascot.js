@@ -16,6 +16,11 @@
       id: "tree-frog",
       label: "Tree frog loft companion",
       topics: "chorus / harmony / rhythm / pitch calls"
+    },
+    mockingbird: {
+      id: "mockingbird",
+      label: "Mockingbird loft companion",
+      topics: "echo / mimic / melody-copy"
     }
   };
 

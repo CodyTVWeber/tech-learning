@@ -11,6 +11,11 @@
       id: "hedgehog",
       label: "Hedgehog garden companion",
       topics: "word plots / hedges"
+    },
+    raven: {
+      id: "raven",
+      label: "Raven reading companion",
+      topics: "books / stories"
     }
   };
 
@@ -115,6 +120,7 @@
     if (!unit) return "";
     if (unit.guest) return String(unit.guest);
     if (String(unit.title || "") === "Word plots") return "hedgehog";
+    if (String(unit.title || "") === "Books and bench") return "raven";
     return "";
   }
 
@@ -129,7 +135,7 @@
     pose = resolvePose((wrap && wrap.getAttribute("data-pose")) || img.getAttribute("data-pose") || "sit");
     img.src = poseSrc(pose);
     img.alt = "Great Horned Owl reading buddy";
-    img.classList.remove("reading-guest", "is-guest", "owl-buddy");
+    img.classList.remove("reading-guest", "owl-guest", "is-guest");
     img.classList.add("owl-buddy", "is-" + pose);
     img.removeAttribute("data-guest");
     if (wrap) wrap.classList.remove("is-guest");
@@ -151,7 +157,9 @@
     gPose = guest ? guestPose(pose) : null;
     /* Guests only ship sit/cheer/celebrate; wave/encourage stay Great Horned Owl. */
     if (guest && gPose) {
-      cls = "owl-buddy reading-guest is-guest is-" + gPose +
+      cls =
+        "owl-buddy reading-guest is-guest is-" +
+        gPose +
         (extraClass ? " " + extraClass : "");
       return (
         '<img class="' +

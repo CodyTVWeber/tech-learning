@@ -176,12 +176,12 @@ test.describe("singing onboarding, scenic journey, and mascot", () => {
     await expect(page.locator("#celebrate")).toHaveClass(/show/);
     await expect(page.locator("#celebrate-lesson")).toBeVisible();
     await expect(page.locator("#celebrate-lesson .choir-buddy.is-cheer")).toBeVisible();
-    /* Pitch rail clears with Humpback whale guest cheer. */
+    /* Pitch rail clears with Mockingbird guest cheer (Batch 4e). */
     await expect(page.locator("#celebrate-lesson .choir-buddy")).toHaveAttribute(
       "src",
-      /assets\/mascot\/guests\/humpback-whale\/cheer\.png/
+      /assets\/mascot\/guests\/mockingbird\/cheer\.png/
     );
-    await expect(page.locator("#celebrate-lesson .singing-guest[data-guest='humpback-whale']")).toBeVisible();
+    await expect(page.locator("#celebrate-lesson .singing-guest[data-guest='mockingbird']")).toBeVisible();
   });
 
   test("topical guests perch on matching units and fall back for wave", async ({ page }) => {
@@ -204,17 +204,18 @@ test.describe("singing onboarding, scenic journey, and mascot", () => {
     });
     await openFresh(page);
     const guests = await page.evaluate(() => Object.keys(window.SingingMascot.GUESTS).sort());
-    expect(guests).toEqual(["humpback-whale", "tree-frog"]);
-    expect(await page.evaluate(() => window.SingingJourney.guestForUnit(1))).toBe("humpback-whale");
+    expect(guests).toEqual(["humpback-whale", "mockingbird", "tree-frog"]);
+    expect(await page.evaluate(() => window.SingingJourney.guestForUnit(1))).toBe("mockingbird");
     expect(await page.evaluate(() => window.SingingJourney.guestForUnit(2))).toBe("tree-frog");
     expect(await page.evaluate(() => window.SingingJourney.guestForUnit(3))).toBe("humpback-whale");
     expect(await page.evaluate(() => window.SingingJourney.guestForUnit(4))).toBe("tree-frog");
-    await expect(page.locator('.journey-unit[data-unit="1"]')).toHaveAttribute("data-guest", "humpback-whale");
+    await expect(page.locator('.journey-unit[data-unit="1"]')).toHaveAttribute("data-guest", "mockingbird");
     await expect(page.locator('.journey-unit[data-unit="2"]')).toHaveAttribute("data-guest", "tree-frog");
-    const whale = page.locator('.journey-unit[data-unit="1"] .singing-guest[data-guest="humpback-whale"]').first();
-    await expect(whale).toBeVisible();
-    await expect(whale).toHaveAttribute("src", /assets\/mascot\/guests\/humpback-whale\//);
-    const still = await whale.evaluate((el) => {
+    await expect(page.locator('.journey-unit[data-unit="3"]')).toHaveAttribute("data-guest", "humpback-whale");
+    const bird = page.locator('.journey-unit[data-unit="1"] .singing-guest[data-guest="mockingbird"]').first();
+    await expect(bird).toBeVisible();
+    await expect(bird).toHaveAttribute("src", /assets\/mascot\/guests\/mockingbird\//);
+    const still = await bird.evaluate((el) => {
       const s = getComputedStyle(el);
       return { animationName: s.animationName, transform: s.transform };
     });

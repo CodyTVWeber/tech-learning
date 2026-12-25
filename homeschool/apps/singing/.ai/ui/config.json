@@ -3,7 +3,7 @@
     "name": "Choir Loft",
     "id": "singing"
   },
-  "vibe": "Lovable and enjoyable FIRST, then dressed as a choir loft / solfege studio. Duolingo-level delight with a transparent Northern Cardinal lead plus Humpback whale and Tree frog guests, a scenic winding loft map, compact map HUD, centered tactile buttons, and expressive celebrations. Navy loft, maple pews, amber lamp, and ivory score paper never go stiff, muted, or overly serious.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed as a choir loft / solfege studio. Duolingo-level delight with a transparent Northern Cardinal lead plus Mockingbird, Humpback whale, and Tree frog guests, a scenic winding loft map, compact map HUD, centered tactile buttons, and expressive celebrations. Navy loft, maple pews, amber lamp, and ivory score paper never go stiff, muted, or overly serious.",
   "personality": "Warm playful Northern Cardinal choir buddy with topical whale and frog companions perched along the map. Charm, cheer, and delight lead; loft styling follows. Icon-first trail, short titles, calm pitch rail while singing.",
   "tokens": {
     "palette": {
@@ -48,7 +48,7 @@
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
     "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts.",
     "play": "Live pitch rail, rhythm pad, and solfege stay crisp; Cardinal and guests stay off active singing screens. Journey is a scenic winding map with compact HUD. Hamburger keeps Journey, history, and settings.",
-    "priority": "Warmth, charm, playful Cardinal (with whale/frog guests), and Duolingo-level delight outrank a stiff or muted loft look. Keep the loft vibe as the dressing, never as a damper."
+    "priority": "Warmth, charm, playful Cardinal (with mockingbird/whale/frog guests), and Duolingo-level delight outrank a stiff or muted loft look. Keep the loft vibe as the dressing, never as a damper."
   },
   "avoid": [
     "kid-friendly or kid-tested claims",

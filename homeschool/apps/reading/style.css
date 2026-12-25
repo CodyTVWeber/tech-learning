@@ -1847,7 +1847,8 @@ img.lesson-bed-header {
 }
 
 .owl-buddy,
-.reading-guest {
+.reading-guest,
+.owl-buddy.owl-guest {
   display: block;
   width: 132px;
   height: 132px;
@@ -1862,6 +1863,7 @@ img.lesson-bed-header {
 .mascot-wrap,
 .mascot-wrap .owl-buddy,
 .mascot-wrap .reading-guest,
+.mascot-wrap .owl-guest,
 .owl-buddy.is-sit,
 .owl-buddy.is-wave,
 .owl-buddy.is-cheer,

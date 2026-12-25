@@ -169,7 +169,9 @@
           ? "The kingfisher cheers from the pier."
           : (unitMeta && unitMeta.guest === "bowerbird")
             ? "The bowerbird cheers from the postcard rack."
-            : "The chameleon cheers from the studio.",
+            : (unitMeta && unitMeta.guest === "peacock")
+              ? "The peacock cheers from the color dock."
+              : "The chameleon cheers from the studio.",
         guest: (unitMeta && unitMeta.guest) || "",
         showHistory: true
       });

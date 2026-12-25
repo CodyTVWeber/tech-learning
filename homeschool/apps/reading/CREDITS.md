@@ -8,7 +8,8 @@ Journey map beds and lesson headers use still transparent PNGs in `assets/lesson
 | `assets/lessons/{sounds,blends,books,cvc,helpers,digraphs,silent-e,teams,vocab,r-controlled,multisyllable,timer,comprehend}.png` | Original per-plot map bed art (512×512 transparent PNG) | Original to this repo |
 | `assets/mascot/{sit,wave,cheer,celebrate,encourage}.png` | Original Great Horned Owl poses for this app (512×512 transparent PNG) | Original to this repo |
 | `assets/mascot/guests/hedgehog/{sit,cheer,celebrate}.png` | Supporting Hedgehog companion on word-plot units | Original to this repo |
+| `assets/mascot/guests/raven/{sit,cheer,celebrate}.png` | Supporting Raven companion on Books and bench | Original to this repo |
 
-Decodable book text is original. No Classical Conversations recitation, no copyrighted lyrics. The owl guide is original art — not Duolingo IP. Supporting Hedgehog ships `sit`/`cheer`/`celebrate` and falls back to the owl for other poses.
+Decodable book text is original. No Classical Conversations recitation, no copyrighted lyrics. The owl guide is original art — not Duolingo IP. Supporting Hedgehog and Raven ship `sit`/`cheer`/`celebrate` and fall back to the owl for other poses; they are not CSS-animated.
 
 When real photographs land, replace files in place (do not delete slots) and list each license here.

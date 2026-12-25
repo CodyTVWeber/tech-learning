@@ -3,7 +3,7 @@
   "title": "Garden reading",
   "shortTitle": "Reading",
   "theme": "garden",
-  "version": "15",
+  "version": "16",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -311,6 +311,9 @@
     "assets/mascot/guests/hedgehog/sit.png",
     "assets/mascot/guests/hedgehog/cheer.png",
     "assets/mascot/guests/hedgehog/celebrate.png",
+    "assets/mascot/guests/raven/sit.png",
+    "assets/mascot/guests/raven/cheer.png",
+    "assets/mascot/guests/raven/celebrate.png",
     "icons/icon-192.png",
     "icons/icon-512.png",
     "icons/maskable-192.png",

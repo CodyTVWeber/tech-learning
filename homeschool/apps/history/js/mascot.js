@@ -2,18 +2,33 @@
   "use strict";
 
   var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  /* Tortoise ships sit/cheer/celebrate only; Badger keeps the full set. */
+  var GUEST_POSES = ["sit", "cheer", "celebrate"];
   var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit", retry: "encourage" };
   var LEAD = "elephant";
   var GUESTS = {
     badger: {
       id: "badger",
       label: "Badger archive companion",
-      folder: "guests/badger"
+      folder: "guests/badger",
+      fullPoses: true
+    },
+    tortoise: {
+      id: "tortoise",
+      label: "Tortoise archive companion",
+      folder: "guests/tortoise",
+      fullPoses: false
     }
   };
 
   /* Digging / early-era / mid-trail units where Badger may perch or cheer. */
   var BADGER_UNITS = { 1: 1, 3: 1, 4: 1 };
+  /* Slow eras and enduring documents — Tortoise guest. */
+  var TORTOISE_UNITS = { 2: 1, 5: 1, 6: 1 };
+  var GUEST_UNITS = {
+    badger: BADGER_UNITS,
+    tortoise: TORTOISE_UNITS
+  };
 
   function resolvePose(pose) {
     pose = String(pose || "sit");
@@ -33,19 +48,32 @@
     return GUESTS[guest] || null;
   }
 
+  function guestHasPose(info, pose) {
+    if (!info) return false;
+    pose = resolvePose(pose);
+    if (info.fullPoses) return POSES.indexOf(pose) >= 0;
+    return GUEST_POSES.indexOf(pose) >= 0;
+  }
+
   function guestForUnit(unitId) {
     var n = Number(unitId);
+    var key;
     if (!isFinite(n)) return null;
-    return BADGER_UNITS[n] ? "badger" : null;
+    for (key in GUEST_UNITS) {
+      if (Object.prototype.hasOwnProperty.call(GUEST_UNITS, key) && GUEST_UNITS[key][n]) {
+        return key;
+      }
+    }
+    return null;
   }
 
   function poseSrc(pose, guest) {
     pose = resolvePose(pose);
     var info = resolveGuest(guest);
-    var path = info
-      ? ("assets/mascot/" + info.folder + "/" + pose + ".png")
-      : ("assets/mascot/" + pose + ".png");
-    return new URL(path, assetBase()).href;
+    if (info && guestHasPose(info, pose)) {
+      return new URL("assets/mascot/" + info.folder + "/" + pose + ".png", assetBase()).href;
+    }
+    return new URL("assets/mascot/" + pose + ".png", assetBase()).href;
   }
 
   function altFor(guest) {
@@ -53,42 +81,75 @@
     return info ? info.label : "Elephant archive guide";
   }
 
+  /* When a limited guest PNG is missing, swap back to the Elephant pose. */
+  function fallback(img) {
+    var wrap;
+    var pose;
+    if (!img || img.dataset.fallen === "1") return;
+    img.dataset.fallen = "1";
+    img.onerror = null;
+    wrap = img.closest(".mascot-wrap");
+    pose = resolvePose(
+      (wrap && wrap.getAttribute("data-pose")) || img.getAttribute("data-pose") || "sit"
+    );
+    img.src = poseSrc(pose);
+    img.alt = altFor(null);
+    img.classList.remove("is-badger", "is-tortoise", "is-guest");
+    img.classList.add("is-" + pose, "is-" + LEAD, "is-lead");
+    img.setAttribute("data-mascot", LEAD);
+    if (wrap) {
+      wrap.classList.remove("is-badger", "is-tortoise", "is-guest");
+      wrap.classList.add("is-" + LEAD, "is-lead");
+      wrap.setAttribute("data-mascot", LEAD);
+    }
+  }
+
   /* Static transparent PNGs — pose/guest file swaps only; never CSS-bounce the img. */
   function art(pose, extraClass, guest) {
     pose = resolvePose(pose);
     var info = resolveGuest(guest);
-    var who = info ? info.id : LEAD;
+    var useGuest = !!(info && guestHasPose(info, pose));
+    var who = useGuest ? info.id : LEAD;
     var cls = "history-buddy is-" + pose + " is-" + who +
-      (info ? " is-guest" : " is-lead") +
+      (useGuest ? " is-guest" : " is-lead") +
       (extraClass ? " " + extraClass : "");
-    return '<img class="' + cls + '" src="' + poseSrc(pose, guest) +
-      '" width="160" height="160" alt="' + altFor(guest) +
-      '" data-mascot="' + who + '" decoding="async">';
+    return '<img class="' + cls + '" src="' + poseSrc(pose, useGuest ? who : null) +
+      '" width="160" height="160" alt="' + altFor(useGuest ? who : null) +
+      '" data-mascot="' + who + '" data-pose="' + pose + '" decoding="async"' +
+      (useGuest
+        ? ' onerror="window.HSHistoryMascot&&HSHistoryMascot.fallback(this)"'
+        : "") +
+      ">";
   }
 
   function wrap(pose, extraClass, guest) {
     pose = resolvePose(pose);
     var info = resolveGuest(guest);
-    var who = info ? info.id : LEAD;
-    /* Unknown guest ids fall back to Elephant lead. */
-    if (guest && !info) guest = null;
+    var useGuest = !!(info && guestHasPose(info, pose));
+    var who = useGuest ? info.id : LEAD;
+    /* Unknown guest ids or missing poses fall back to Elephant lead. */
     return '<div class="mascot-wrap is-' + pose + " is-" + who +
-      (info ? " is-guest" : " is-lead") +
+      (useGuest ? " is-guest" : " is-lead") +
       (extraClass ? " " + extraClass : "") +
       '" data-pose="' + pose + '" data-mascot="' + who + '">' +
-      art(pose, extraClass, guest) + "</div>";
+      art(pose, extraClass, useGuest ? who : null) + "</div>";
   }
 
   global.HSHistoryMascot = {
     POSES: POSES,
+    GUEST_POSES: GUEST_POSES,
     LEAD: LEAD,
     GUESTS: GUESTS,
     BADGER_UNITS: BADGER_UNITS,
+    TORTOISE_UNITS: TORTOISE_UNITS,
+    GUEST_UNITS: GUEST_UNITS,
     resolvePose: resolvePose,
     resolveGuest: resolveGuest,
+    guestHasPose: guestHasPose,
     guestForUnit: guestForUnit,
     poseSrc: poseSrc,
     altFor: altFor,
+    fallback: fallback,
     art: art,
     wrap: wrap
   };
