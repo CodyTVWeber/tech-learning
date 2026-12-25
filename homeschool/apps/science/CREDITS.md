@@ -18,3 +18,7 @@ No webfonts, stock photo packs, emoji sets, or third-party icon libraries.
 Placeholder slot: `images/ui/placeholder.svg` is reserved if a later wave drops in licensed photographs. Until then the expedition uses these ink plates on purpose — a field guide, not a picture book.
 
 Web Speech API and Web Audio API: platform features, no bundled media files.
+
+## Mascot
+
+Otter lead poses in `assets/mascot/` (sit, wave, cheer, celebrate, encourage, plus field-journal, specimen-jar, binoculars, collecting-shell, measuring-beaker, satchel-rock) are original transparent PNGs. Guest companions under `assets/mascot/guests/`. Poses swap by screen/unit; they are not CSS-animated.

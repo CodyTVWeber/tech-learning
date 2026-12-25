@@ -25,14 +25,14 @@ async function openFresh(page) {
 }
 
 test.describe("science onboarding, winding journey, and celebrations", () => {
-  test("first visit shows skippable onboarding with waving mascot", async ({ page }) => {
+  test("first visit shows skippable onboarding with satchel-rock mascot", async ({ page }) => {
     const errors = [];
     onErrors(page, errors);
     await openFresh(page);
     await expect(page.locator("#onboard")).toBeVisible();
-    await expect(page.locator(".science-buddy.is-wave")).toBeVisible();
-    await expect(page.locator(".science-buddy.is-wave")).toHaveAttribute("src", /assets\/mascot\/wave\.png/);
-    await expect(page.locator(".science-buddy.is-wave")).toHaveAttribute("alt", "Otter field buddy");
+    await expect(page.locator(".science-buddy.is-satchel-rock")).toBeVisible();
+    await expect(page.locator(".science-buddy.is-satchel-rock")).toHaveAttribute("src", /assets\/mascot\/satchel-rock\.png/);
+    await expect(page.locator(".science-buddy.is-satchel-rock")).toHaveAttribute("alt", "Otter field buddy");
     await expect(page.locator("#onboard-skip")).toBeVisible();
     await expect(page.locator("#journey")).toBeHidden();
     await page.locator("#onboard-next").click();
@@ -63,7 +63,7 @@ test.describe("science onboarding, winding journey, and celebrations", () => {
     await page.locator('.goal-card[data-goal="10"]').click();
     await page.locator("#skill-walked").click();
     await expect(page.locator("#celebrate-testout")).toBeVisible();
-    await expect(page.locator("#celebrate-testout .science-buddy.is-wave")).toBeVisible();
+    await expect(page.locator("#celebrate-testout .science-buddy.is-collecting-shell")).toBeVisible();
     await page.locator("#celebrate-testout .btn-primary").click();
     await expect(page.locator("#view-habitat.on, #view-habitats.on")).toBeVisible();
   });
@@ -82,7 +82,7 @@ test.describe("science onboarding, winding journey, and celebrations", () => {
     await expect(page.locator(".journey-unit").first()).toBeVisible();
     await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
     await expect(page.locator(".journey-mascot .science-buddy")).toBeVisible();
-    await expect(page.locator(".journey-mascot .science-buddy")).toHaveAttribute("src", /assets\/mascot\/sit\.png/);
+    await expect(page.locator(".journey-mascot .science-buddy")).toHaveAttribute("src", /assets\/mascot\/field-journal\.png/);
     const mascotBox = await page.locator(".journey-mascot").boundingBox();
     const pastBox = await page.locator("#journey-history").boundingBox();
     const unitBox = await page.locator(".journey-unit[data-unit='0'] .unit-banner").boundingBox();

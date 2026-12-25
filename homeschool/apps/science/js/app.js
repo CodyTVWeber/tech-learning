@@ -131,6 +131,16 @@
     return { guest: guest };
   }
 
+  function poseForScreen(screen) {
+    if (Mascot && Mascot.poseForScreen) return Mascot.poseForScreen(screen);
+    return "sit";
+  }
+
+  function poseForUnit(unitId) {
+    if (Mascot && Mascot.poseForUnit) return Mascot.poseForUnit(unitId);
+    return "sit";
+  }
+
   /* Per-lesson transparent PNGs on the map and lesson headers. Still — no float/wobble. */
   function lessonArtSrc(id) {
     if (!id) return "";
@@ -249,7 +259,9 @@
       return;
     }
     const unitDone = reward && reward.unitFinished;
-    const pose = unitDone ? "celebrate" : (kind === "retry" ? "encourage" : "cheer");
+    const pose = unitDone
+      ? poseForScreen("clearUnit")
+      : (kind === "retry" ? poseForScreen("clearRetry") : poseForScreen("clear"));
     /* Guests cheer/celebrate with the unit; retry encourage stays Otter. */
     let guest = "";
     if (kind !== "retry") {
@@ -416,12 +428,12 @@
     const body = $("#onboard-body");
     let html = "";
     if (step <= 0) {
-      html += mascotHtml("wave", "mascot-hero");
+      html += mascotHtml(poseForScreen("onboard0"), "mascot-hero");
       html += '<p class="onboard-kicker">Hi, I\'m Otter</p>';
       html += '<p class="lede">Your field buddy for this expedition. We walk, look, and stamp.</p>';
       html += '<button type="button" class="btn-primary" id="onboard-next" data-act="onboard-next">Continue</button>';
     } else if (step === 1) {
-      html += mascotHtml("sit");
+      html += mascotHtml(poseForScreen("onboard1"));
       html += '<p class="onboard-kicker">Daily goal</p>';
       html += '<div class="goal-row" role="group" aria-label="Daily goal">';
       [3, 5, 10].forEach(function (mins) {
@@ -430,7 +442,7 @@
       });
       html += "</div>";
     } else {
-      html += mascotHtml("wave");
+      html += mascotHtml(poseForScreen("onboard2"));
       html += '<p class="onboard-kicker">Have you walked a trail before?</p>';
       html += '<div class="skill-row" role="group" aria-label="Skill">';
       html += '<button type="button" class="skill-card" id="skill-new" data-act="onboard-skill" data-skill="new"><strong>Brand new</strong></button>';
@@ -504,7 +516,9 @@
         : (pathProg.done + " of " + pathProg.total + " · " + pathProg.pct + "%");
     }
     $("#journey-lede").textContent = Journey.statsLine(journey);
-    $("#journey-mascot").innerHTML = mascotHtml(journey.introSeen ? "sit" : "wave");
+    $("#journey-mascot").innerHTML = mascotHtml(
+      journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro")
+    );
     const gate = $("#gate-pop");
     if (gate) {
       if (state.gateUnit != null) {
@@ -530,6 +544,9 @@
       if (unitGuest) {
         html += '<div class="unit-guest" aria-hidden="true">' +
           mascotHtml("sit", "mascot-guest", guestOpts(unitGuest)) + "</div>";
+      } else {
+        html += '<div class="unit-guest unit-lead" aria-hidden="true">' +
+          mascotHtml(poseForUnit(unit.id), "mascot-guest") + "</div>";
       }
       html += "</header>";
       html += windSvg(items.length);
@@ -541,10 +558,12 @@
         const stateName = locked ? "locked" : (done ? "completed" : (active ? "active" : "open"));
         const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
         const perch = idx === 1 || (items.length >= 3 && idx === items.length - 1);
-        /* Guest sit/cheer on open/done; locked encourage stays Otter. */
-        const perchPose = done ? "cheer" : (unlocked ? "sit" : "encourage");
+        /* Guest sit/cheer on open/done; locked encourage stays Otter; open lead uses unit pose. */
+        const unitLeadPose = poseForUnit(unit.id);
+        const perchPose = done ? "cheer" : (unlocked ? (unitGuest ? "sit" : unitLeadPose) : "encourage");
         const nodeGuest = (Journey.guestForItem && Journey.guestForItem(item)) || item.guest || unitGuest || "";
-        const perchGuest = perchPose === "encourage" ? "" : nodeGuest;
+        const guestCanPose = !!(Mascot && Mascot.guestPose && Mascot.guestPose(perchPose));
+        const perchGuest = guestCanPose ? nodeGuest : "";
         html += '<li class="journey-node ' + side + " is-" + stateName + '" data-state="' + stateName +
           '" data-id="' + item.id + '" data-unit="' + unit.id + '"' +
           (nodeGuest ? ' data-guest="' + nodeGuest + '"' : "") + ">";
@@ -577,7 +596,9 @@
   function renderHistory() {
     const hist = History ? History.read(progress()) : { recent: [], best: {} };
     const focus = History && History.focus ? History.focus(hist) : null;
-    const pose = focus && focus.run && (!focus.run.passed || focus.run.score < 70) ? "encourage" : "sit";
+    const pose = focus && focus.run && (!focus.run.passed || focus.run.score < 70)
+      ? poseForScreen("historyFocus")
+      : poseForScreen("history");
     $("#history-mascot").innerHTML = mascotHtml(pose);
     let html = "";
     if (focus && focus.run) {
@@ -633,11 +654,10 @@
     if (box) {
       box.innerHTML =
         '<div class="celebrate celebrate-testout" id="celebrate-testout" role="status">' +
-        mascotHtml("wave") +
+        mascotHtml(poseForUnit(unit), "mascot-hero") +
         '<p class="celebrate-kicker">Test out</p>' +
         "<h2>Show Otter you already know Unit " + unit + "</h2>" +
         '<p class="lede">Finish this stop to open the trail.</p>' +
-        mascotHtml("encourage") +
         '<button type="button" class="btn-primary" data-act="journey-open" data-id="' + item.id + '">Start test</button>' +
         '<button type="button" class="btn-secondary" data-act="nav" data-id="journey">Back to map</button>' +
         "</div>";
@@ -971,7 +991,7 @@
       } else {
         const node = Journey && Journey.findNode("trail-" + t.id, state.band);
         recordHistory({ id: node ? node.id : ("trail-" + t.id), title: t.title, kind: "quiz", hit: 0, need: items.length, score: 0, passed: false });
-        box.innerHTML = mascotHtml("encourage", "mascot-retry") +
+        box.innerHTML = mascotHtml(poseForScreen("clearRetry"), "mascot-retry") +
           "<p>No stamp this walk. A stamp follows a true answer.</p>" +
           "<p>Right steps on this walk: 0 of " + items.length + ".</p>" +
           "<div class='row'>" + again + back + "</div>";
@@ -1247,7 +1267,7 @@
         });
         const box = $("#sort-detail");
         if (box && !box.querySelector(".science-buddy")) {
-          box.insertAdjacentHTML("afterbegin", mascotHtml("encourage", "mascot-retry"));
+          box.insertAdjacentHTML("afterbegin", mascotHtml(poseForScreen("clearRetry"), "mascot-retry"));
         }
       }
     } else if (act === "match-tap") {

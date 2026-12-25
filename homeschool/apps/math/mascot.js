@@ -1,10 +1,27 @@
 (function (global) {
   "use strict";
 
-  var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  var CORE_POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  /* Lead-only topical poses (Octopus). Guests never claim these files. */
+  var EXTRA_POSES = [
+    "abacus",
+    "compass",
+    "measuring",
+    "juggling-gems",
+    "spyglass",
+    "charting"
+  ];
+  var POSES = CORE_POSES.concat(EXTRA_POSES);
   /* Topical guests that only ship sit/cheer/celebrate fall back to Octopus for other poses. */
   var GUEST_POSES = ["sit", "cheer", "celebrate"];
-  var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit", hello: "wave" };
+  var ALIAS = {
+    fanfare: "celebrate",
+    idle: "sit",
+    journey: "charting",
+    hello: "wave",
+    gems: "juggling-gems",
+    chart: "charting"
+  };
   var LEAD = "octopus";
   var GUESTS = {
     beaver: { fullPoses: true },
@@ -32,6 +49,49 @@
       times: true
     }
   };
+  /* Distinct lead poses by island topic so the chart rarely reuses one look. */
+  var ISLAND_POSE = {
+    facts: "abacus",
+    count: "abacus",
+    bond: "abacus",
+    measure: "measuring",
+    time: "measuring",
+    money: "juggling-gems",
+    place: "juggling-gems",
+    rows: "juggling-gems",
+    skip: "compass",
+    next: "compass",
+    sense: "compass",
+    peek: "spyglass",
+    story: "spyglass",
+    rock: "spyglass",
+    tide: "spyglass",
+    shape: "charting",
+    regroup: "charting",
+    times: "charting",
+    share: "charting",
+    frac: "charting",
+    dec: "charting",
+    long: "charting",
+    laws: "charting",
+    mix: "charting",
+    match: "charting"
+  };
+  /* Screen poses keep greetings/rewards readable and still use unique extras. */
+  var SCREEN_POSE = {
+    picker: "spyglass",
+    onboard0: "wave",
+    onboard1: "abacus",
+    onboard2: "compass",
+    map: "charting",
+    mapIntro: "wave",
+    gate: "encourage",
+    testout: "measuring",
+    history: "juggling-gems",
+    historyEmpty: "encourage",
+    unit: "celebrate",
+    chest: "cheer"
+  };
   /* Legacy alias kept for callers that still read BEAVER_UNITS. */
   var BEAVER_UNITS = GUEST_UNITS.beaver;
 
@@ -45,7 +105,8 @@
     var meta = GUESTS[character];
     if (!meta) return false;
     pose = resolvePose(pose);
-    if (meta.fullPoses) return POSES.indexOf(pose) >= 0;
+    /* Beaver ships the five core poses only — extras stay Octopus. */
+    if (meta.fullPoses) return CORE_POSES.indexOf(pose) >= 0;
     return GUEST_POSES.indexOf(pose) >= 0;
   }
 
@@ -186,17 +247,44 @@
     return cycle[Math.floor(n / 2) % cycle.length];
   }
 
+  function poseForIsland(island) {
+    var id = !island ? "" : typeof island === "string" ? island : island.id;
+    if (id && ISLAND_POSE[id]) return ISLAND_POSE[id];
+    return "sit";
+  }
+
+  function poseForScreen(screen) {
+    screen = String(screen || "");
+    if (SCREEN_POSE[screen]) return SCREEN_POSE[screen];
+    return "sit";
+  }
+
+  function poseForPerch(island, perchOrdinal) {
+    var n = Number(perchOrdinal);
+    if (isFinite(n) && n >= 0) {
+      return EXTRA_POSES[n % EXTRA_POSES.length];
+    }
+    return poseForIsland(island);
+  }
+
   global.MathMascot = {
     POSES: POSES,
+    CORE_POSES: CORE_POSES,
+    EXTRA_POSES: EXTRA_POSES,
     GUEST_POSES: GUEST_POSES,
     LEAD: LEAD,
     GUESTS: GUESTS,
     GUEST_UNITS: GUEST_UNITS,
     BEAVER_UNITS: BEAVER_UNITS,
+    ISLAND_POSE: ISLAND_POSE,
+    SCREEN_POSE: SCREEN_POSE,
     resolvePose: resolvePose,
     resolveCharacter: resolveCharacter,
     guestHasPose: guestHasPose,
     poseSrc: poseSrc,
+    poseForIsland: poseForIsland,
+    poseForScreen: poseForScreen,
+    poseForPerch: poseForPerch,
     guestForIsland: guestForIsland,
     guestForPerch: guestForPerch,
     fallback: fallback,
