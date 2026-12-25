@@ -3,14 +3,14 @@ import { test, expect } from "@playwright/test";
 const BASE = "/tech-learning/homeschool/";
 
 const APPS = [
-  { id: "art", buddy: ".studio-buddy, .chameleon", manifest: "manifest.webmanifest", cache: /hs-art-v13/ },
+  { id: "art", buddy: ".studio-buddy, .chameleon", manifest: "manifest.webmanifest", cache: /hs-art-v14/ },
   { id: "bible", buddy: ".lion-buddy", manifest: "manifest.webmanifest", cache: /hs-bible-v14/ },
   { id: "drums", buddy: ".drum-buddy", manifest: "manifest.webmanifest", cache: /hs-drums-v32/ },
-  { id: "geography", buddy: ".geo-falcon", manifest: "manifest.webmanifest", cache: /hs-geography-v15/ },
+  { id: "geography", buddy: ".geo-falcon", manifest: "manifest.webmanifest", cache: /hs-geography-v16/ },
   { id: "history", buddy: ".history-buddy", manifest: "manifest.webmanifest", cache: /hs-history-v14/ },
   { id: "math", buddy: ".math-buddy", manifest: "manifest.webmanifest", cache: /hs-math-v16/ },
   { id: "movement", buddy: ".cheetah-buddy", manifest: "manifest.webmanifest", cache: /hs-movement-v15/ },
-  { id: "reading", buddy: ".owl-buddy", manifest: "manifest.webmanifest", cache: /hs-reading-v14/ },
+  { id: "reading", buddy: ".owl-buddy", manifest: "manifest.webmanifest", cache: /hs-reading-v15/ },
   { id: "science", buddy: ".science-buddy", manifest: "manifest.json", cache: /hs-science-v10/ },
   { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v10/ }
 ];

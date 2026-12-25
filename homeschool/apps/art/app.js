@@ -165,9 +165,11 @@
         id: nodeId,
         kicker: "Lesson clear",
         title: opts.title || opts.msg || "Well painted",
-        lede: (unitMeta && unitMeta.guest)
+        lede: (unitMeta && unitMeta.guest === "kingfisher")
           ? "The kingfisher cheers from the pier."
-          : "The chameleon cheers from the studio.",
+          : (unitMeta && unitMeta.guest === "bowerbird")
+            ? "The bowerbird cheers from the postcard rack."
+            : "The chameleon cheers from the studio.",
         guest: (unitMeta && unitMeta.guest) || "",
         showHistory: true
       });

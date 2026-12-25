@@ -1319,8 +1319,10 @@ path[data-feature].glow {
 }
 
 .geo-falcon,
+.geo-guest,
 .mascot-wrap img,
-.mascot-wrap .geo-falcon {
+.mascot-wrap .geo-falcon,
+.mascot-wrap .geo-guest {
   width: 112px;
   height: 112px;
   object-fit: contain;
@@ -1331,6 +1333,7 @@ path[data-feature].glow {
 }
 
 .mascot-hero .geo-falcon,
+.mascot-hero .geo-guest,
 .mascot-wrap.mascot-hero img {
   width: 148px;
   height: 148px;
@@ -1341,6 +1344,20 @@ path[data-feature].glow {
   justify-content: flex-end;
   margin: 8px 4px 0;
   pointer-events: none;
+}
+
+.unit-guest-perch {
+  display: flex;
+  justify-content: center;
+  margin: 0.35rem 0 0.15rem;
+  pointer-events: none;
+}
+
+.unit-guest-perch .geo-falcon,
+.unit-guest-perch .geo-guest,
+.unit-guest-perch .mascot-wrap img {
+  width: 96px;
+  height: 96px;
 }
 
 .journey-path-wrap {
