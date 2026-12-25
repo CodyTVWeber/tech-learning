@@ -449,20 +449,39 @@
       );
     }
 
+    function lessonBedArt(bed, cls, alt) {
+      const slot = (bed && (bed.slot || bed.id)) || "sounds";
+      if (window.GardenArt && GardenArt.bed) {
+        return GardenArt.bed(cls || "lesson-bed", alt || (bed && bed.title) || "Garden plot", slot);
+      }
+      const kind =
+        window.GardenArt && GardenArt.lessonKind ? GardenArt.lessonKind(slot) : String(slot).replace(/^bed-/, "");
+      return (
+        '<img class="lesson-bed ' +
+        (cls || "") +
+        '" src="' +
+        url("assets/lessons/" + kind + ".png") +
+        '" width="128" height="128" alt="' +
+        esc(alt || (bed && bed.title) || "Garden plot") +
+        '" decoding="async">'
+      );
+    }
+
     function nodeIcon(bed, state) {
-      if (state === "locked") {
-        return '<svg class="node-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-      }
-      if (bed.kind === "books") {
-        return '<svg class="node-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v16H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm9 0h7a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-7V4z"/></svg>';
-      }
-      if (bed.kind === "timer") {
-        return '<svg class="node-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v5l3 2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-      }
-      if (state === "completed") {
-        return '<svg class="node-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3c2.5 3 5 4.2 5 7.2A5 5 0 0 1 7 10.2C7 7.2 9.5 6 12 3zm-1 10h2v8h-2z"/></svg>';
-      }
-      return '<svg class="node-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="5" fill="currentColor"/><path d="M12 3v6" stroke="currentColor" stroke-width="2"/></svg>';
+      const badge =
+        state === "locked"
+          ? '<svg class="node-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+          : state === "completed" || state === "done"
+            ? '<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.2 16.6 4.8 12.2l1.4-1.4 3 3 8-8 1.4 1.4z"/></svg>'
+            : "";
+      return (
+        '<span class="node-ico node-ico-bed' +
+        (state === "locked" ? " is-locked-art" : "") +
+        '" aria-hidden="true">' +
+        lessonBedArt(bed, "node-bed-art", bed.title || "Garden plot") +
+        badge +
+        "</span>"
+      );
     }
 
     function openBed(bed) {
@@ -1099,7 +1118,9 @@
           const line = phonemeLine(sounds);
           host.innerHTML =
             chrome("Hear the sounds") +
-            '<div class="garden-prompt"><h2>Blend</h2><p>Tap each seed in order, then blend.</p></div>' +
+            '<div class="garden-prompt">' +
+            lessonBedArt(bed, "lesson-bed-header", bed.title) +
+            "<h2>Blend</h2><p>Tap each seed in order, then blend.</p></div>" +
             '<div class="garden-seeds" id="seeds">' +
             sounds
               .map(function (g, idx) {
@@ -1157,6 +1178,7 @@
         let hearLabel = "Hear it";
         if (isSound) {
           promptHtml =
+            lessonBedArt(bed, "lesson-bed-header", bed.title) +
             img("bee", "garden-bee") +
             "<h2>Find the sound</h2>" +
             "<p>The bee says a sound — not a letter name. Tap the picture.</p>" +
@@ -1170,6 +1192,7 @@
           hearLabel = "Hear the sound";
         } else if (item.kind === "helper" || item.kind === "sight") {
           promptHtml =
+            lessonBedArt(bed, "lesson-bed-header", bed.title) +
             "<h2>Helper word</h2><p>" +
             esc(item.prompt || "Look and say. This word is not sounded out letter by letter.") +
             "</p>";
@@ -1177,6 +1200,7 @@
           hearLabel = "Hear it";
         } else if (item.kind === "vocab" || bed.kind === "vocab") {
           promptHtml =
+            lessonBedArt(bed, "lesson-bed-header", bed.title) +
             "<h2>" +
             esc(item.word || "Vocabulary bloom") +
             "</h2><p>" +
@@ -1185,7 +1209,13 @@
           autoSpeak = item.audioText || item.word;
           hearLabel = "Hear the word";
         } else {
-          promptHtml = "<h2>" + esc(bed.title || "Garden") + "</h2><p>" + esc(item.prompt || "") + "</p>";
+          promptHtml =
+            lessonBedArt(bed, "lesson-bed-header", bed.title) +
+            "<h2>" +
+            esc(bed.title || "Garden") +
+            "</h2><p>" +
+            esc(item.prompt || "") +
+            "</p>";
           autoSpeak = item.audioText || expect;
         }
         const choiceHtml = choices
@@ -1343,7 +1373,9 @@
       host.innerHTML =
         topChrome('<button type="button" id="back-home">Garden</button>') +
         img("hero", "garden-hero") +
-        '<div class="garden-intro"><h1>Garden books</h1><p>The next book is on the path. Tap a word to hear it.</p></div>' +
+        '<div class="garden-intro">' +
+        lessonBedArt({ id: "books", slot: "bed-books", title: "Picture books" }, "lesson-bed-header", "Picture books") +
+        "<h1>Garden books</h1><p>The next book is on the path. Tap a word to hear it.</p></div>" +
         '<div class="garden-path" id="book-list">' +
         plots +
         "</div>" +
@@ -1419,7 +1451,9 @@
             '<button type="button" id="t-books">Books</button>'
           ) +
           img("hero", "garden-hero") +
-          '<div class="garden-intro"><h1>Sundial reading</h1><p class="garden-timer">' +
+          '<div class="garden-intro">' +
+          lessonBedArt(bed || { id: "timer", title: "Sundial reading" }, "lesson-bed-header", "Sundial reading") +
+          "<h1>Sundial reading</h1><p class=\"garden-timer\">" +
           m +
           ":" +
           s +
@@ -1494,6 +1528,11 @@
               '<button type="button" class="garden-hear" id="hear">Hear the story</button>'
           ) +
           '<div class="garden-passage">' +
+          lessonBedArt(
+            { id: "comprehend", slot: "bed-comprehend", title: "Story bench" },
+            "lesson-bed-header",
+            "Story bench"
+          ) +
           img(pas.slot) +
           "<h2>" +
           esc(pas.title) +
