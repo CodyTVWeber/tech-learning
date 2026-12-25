@@ -1291,9 +1291,16 @@ html[data-runner] #app .sheet > .audio-status {
 #app .chrome-title {
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  justify-content: center;
+  flex-wrap: wrap;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px 10px;
+  justify-content: flex-start;
+}
+
+#app .chrome-title .chart-title {
+  flex: 1 1 140px;
+  min-width: 0;
 }
 
 #app .chrome-tools {
@@ -1654,13 +1661,8 @@ html[data-runner] #app .sheet > .audio-status {
     transition: transform var(--base) var(--ease);
   }
   #app .journey-node.is-active .node-badge {
-    animation: active-pulse 0.9s var(--ease) 2;
+    animation: none;
   }
-}
-
-@keyframes active-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.08); opacity: 0.92; }
 }
 
 #app .journey-node.is-locked .node-badge {
@@ -3111,17 +3113,26 @@ html:has(#app[data-screen="history"]) body {
 #app .mascot-wrap .drum-buddy,
 #app .mascot-wrap img,
 #app .journey-mascot .drum-buddy,
-#app .map-buddy .drum-buddy {
+#app .map-buddy .drum-buddy,
+#app img.node-ico-png,
+#app img.lesson-chip {
   flex: none;
   display: block;
-  width: 132px;
-  height: 148px;
   object-fit: contain;
-  object-position: center bottom;
   background: transparent;
   animation: none !important;
   transition: none !important;
   transform: none !important;
+}
+
+#app .drum-buddy,
+#app .mascot-wrap .drum-buddy,
+#app .mascot-wrap img,
+#app .journey-mascot .drum-buddy,
+#app .map-buddy .drum-buddy {
+  width: 132px;
+  height: 148px;
+  object-position: center bottom;
 }
 
 #app .mascot-hero .drum-buddy {
@@ -3643,12 +3654,49 @@ html:has(#app[data-screen="history"]) body {
 }
 
 #app .journey-node .node-badge {
+  position: relative;
   width: 42px;
   height: 42px;
   background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 #app .node-ico { width: 36px; height: 36px; }
+
+#app .node-ico-png,
+#app .lesson-chip {
+  display: block;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+#app .lesson-chip {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+#app .node-state-mark {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 16px;
+  height: 16px;
+  display: block;
+  pointer-events: none;
+}
+
+#app .journey-node.is-locked .node-ico-png {
+  opacity: 0.5;
+}
 
 #app .start-pill {
   position: absolute;
@@ -3746,8 +3794,18 @@ html:has(#app[data-screen="history"]) body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Ring pulse on the button edge only — lesson PNGs stay still (no scale/float). */
   #app .journey-node.is-active .node-btn {
-    animation: node-pulse 1.2s var(--ease) infinite;
+    animation: none;
+  }
+  #app .journey-node.is-active .node-btn::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 2px solid oklch(0.62 0.12 70 / 0.55);
+    pointer-events: none;
+    animation: node-ring-pulse 1.2s var(--ease) infinite;
   }
   #app .path-meter-shine {
     animation: meter-shine 1.8s linear infinite;
@@ -3762,6 +3820,7 @@ html:has(#app[data-screen="history"]) body {
 
 @media (prefers-reduced-motion: reduce) {
   #app .journey-node.is-active .node-btn,
+  #app .journey-node.is-active .node-btn::after,
   #app .path-meter-shine,
   #app .streak-flame,
   #app .start-pill,
@@ -3771,9 +3830,9 @@ html:has(#app[data-screen="history"]) body {
   }
 }
 
-@keyframes node-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
+@keyframes node-ring-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
 }
 @keyframes meter-shine {
   0% { transform: translateX(-120%); }

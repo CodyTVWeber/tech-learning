@@ -21,25 +21,52 @@
     return unit && unit.guest ? unit.guest : "";
   }
 
-  function lockIcon() {
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="14" width="16" height="12" rx="2" fill="#8a8478"/><path d="M11 14 V11 a5 5 0 0 1 10 0 v3" fill="none" stroke="#5c584e" stroke-width="2.4"/></svg>';
+  function assetBase() {
+    var marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    return new URL("./", global.location.href).href;
   }
 
-  function brushIcon() {
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 24 l6-6 4 4 -6 6 z" fill="#c45a3a"/><path d="M14 18 L22 6 l4 4 -8 12 z" fill="#c48a28"/><circle cx="24" cy="8" r="3" fill="#2f5f8a"/></svg>';
+  function lessonIconSrc(id) {
+    return new URL("assets/lessons/" + encodeURIComponent(String(id || "")) + ".png", assetBase()).href;
+  }
+
+  function lessonIcon(id) {
+    return '<img class="node-ico node-ico-png" src="' + lessonIconSrc(id) +
+      '" width="36" height="36" alt="" decoding="async">';
+  }
+
+  function lessonChip(id) {
+    return '<img class="lesson-chip" src="' + lessonIconSrc(id) +
+      '" width="48" height="48" alt="" decoding="async">';
+  }
+
+  function lockIcon() {
+    return '<svg class="node-state-mark" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="#5c584e"/><path d="M5 7 V5 a3 3 0 0 1 6 0 v2" fill="none" stroke="#5c584e" stroke-width="1.8"/></svg>';
+  }
+
+  function checkMark() {
+    return '<svg class="node-state-mark is-check" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#2f6b3a"/><path d="M4.5 8 l2.2 2.2 5-5.5" fill="none" stroke="#f6efe2" stroke-width="1.8" stroke-linecap="round"/></svg>';
   }
 
   function checkIcon() {
     return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="#c48a28"/><path d="M10 16 l4 4 8-9" fill="none" stroke="#f6efe2" stroke-width="2.6" stroke-linecap="round"/></svg>';
   }
 
-  function trophyIcon() {
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true">' +
-      '<path d="M9 5h14v7a7 7 0 0 1-14 0z" fill="#f6efe2"/>' +
-      '<path d="M7 7H4a5 5 0 0 0 5 7" fill="none" stroke="#f6efe2" stroke-width="2"/>' +
-      '<path d="M25 7h3a5 5 0 0 1-5 7" fill="none" stroke="#f6efe2" stroke-width="2"/>' +
-      '<rect x="14" y="18" width="4" height="5" fill="#f6efe2"/>' +
-      '<rect x="10" y="23" width="12" height="3" rx="1" fill="#f6efe2"/></svg>';
+  function skillNewMark() {
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#c48a28" stroke-width="2.2"/><path d="M16 10 v12 M10 16 h12" fill="none" stroke="#c48a28" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  }
+
+  function historyMark() {
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 10 h16 M8 16 h16 M8 22 h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  }
+
+  function nodeBadge(id, state) {
+    var html = '<span class="node-badge">' + lessonIcon(id);
+    if (state === "locked") html += lockIcon();
+    else if (state === "completed") html += checkMark();
+    html += "</span>";
+    return html;
   }
 
   function landmarkSvg(kind, x, y) {
@@ -136,7 +163,7 @@
       '<span class="path-meter-fill" style="--fill-scale:' + esc(pct / 100) + '"></span>' +
       '<span class="path-meter-label">' + esc(label) + "</span></div>" +
       '<button type="button" class="hud-history" id="journey-history" data-act="history" aria-label="Past results">' +
-      trophyIcon() + "</button></div>";
+      historyMark() + "</button></div>";
   }
 
   function onboardHTML(step) {
@@ -161,7 +188,7 @@
       html += '<p class="onboard-kicker">Have you drawn before?</p>';
       html += '<div class="skill-row" role="group" aria-label="Skill">';
       html += '<button type="button" class="skill-card btn-action" data-act="onboard-skill" data-skill="new">' +
-        brushIcon() + "<strong>Brand new</strong></button>";
+        skillNewMark() + "<strong>Brand new</strong></button>";
       html += '<button type="button" class="skill-card btn-action" data-act="onboard-skill" data-skill="played">' +
         checkIcon() + "<strong>I've drawn before</strong></button>";
       html += "</div>";
@@ -218,14 +245,13 @@
         var side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
         var cls = "journey-node " + side + " is-" + state;
         var act = locked ? "lesson-gate" : "pick-node";
-        var icon = locked ? lockIcon() : (done ? checkIcon() : brushIcon());
         html += '<li class="' + cls + '" data-state="' + state + '" data-id="' + esc(ex.id) +
           '" data-unit="' + unit.id + '">';
         html += '<button type="button" class="node-btn" data-act="' + act + '" data-id="' + esc(ex.id) +
           '" data-unit="' + unit.id + '" aria-label="' + esc(ex.title) +
           (locked ? ". Locked" : "") + '">';
         if (state === "active") html += '<span class="start-pill">START</span>';
-        html += '<span class="node-badge">' + icon + "</span>";
+        html += nodeBadge(ex.id, state);
         html += '<span class="node-title">' + esc(ex.title) + "</span>";
         html += "</button></li>";
         /* Guest companions on fitting mid-trail bends; chameleon elsewhere */
@@ -284,6 +310,7 @@
     var html = '<div class="stage celebrate-stage"><div class="sheet celebrate' +
       (opts.unitComplete ? " celebrate-unit" : "") + '" id="celebrate">';
     html += mascotWrap(pose, "mascot-hero", guest);
+    if (opts.id) html += '<div class="lesson-head">' + lessonChip(opts.id) + "</div>";
     html += '<p class="celebrate-kicker">' + esc(opts.kicker || (opts.unitComplete ? "Unit complete" : "Lesson clear")) + "</p>";
     html += '<h1 class="celebrate-title">' + esc(opts.title || "Beautiful work") + "</h1>";
     if (opts.lede) html += '<p class="celebrate-lede">' + esc(opts.lede) + "</p>";
@@ -326,6 +353,9 @@
   global.ArtJourneyUI = {
     esc: esc,
     mascotWrap: mascotWrap,
+    lessonChip: lessonChip,
+    lessonIcon: lessonIcon,
+    lessonIconSrc: lessonIconSrc,
     onboardHTML: onboardHTML,
     journeyHTML: journeyHTML,
     historyHTML: historyHTML,

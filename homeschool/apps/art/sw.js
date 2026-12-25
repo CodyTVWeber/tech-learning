@@ -1,4 +1,4 @@
-const CACHE = "hs-art-v13";
+const CACHE = "hs-art-v14";
 const BASE = new URL("./", self.location);
 
 self.addEventListener("install", function (event) {
