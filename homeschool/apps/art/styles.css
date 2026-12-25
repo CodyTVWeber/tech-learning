@@ -1487,12 +1487,54 @@ body[data-studio="testout"] {
 }
 
 .journey-node .node-badge {
+  position: relative;
   width: 42px;
   height: 42px;
   background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .node-ico { width: 36px; height: 36px; }
+
+.node-ico-png,
+.lesson-chip {
+  display: block;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.lesson-chip {
+  width: 48px;
+  height: 48px;
+}
+
+.lesson-head {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 10px;
+}
+
+.node-state-mark {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 16px;
+  height: 16px;
+  display: block;
+  pointer-events: none;
+}
+
+.journey-node.is-locked .node-ico-png {
+  opacity: 0.5;
+}
 
 .start-pill {
   position: absolute;
@@ -1626,16 +1668,25 @@ body[data-studio="testout"] {
 
 @media (prefers-reduced-motion: no-preference) {
   .journey-node.is-active .node-btn {
-    animation: node-pulse 1.2s var(--ease) infinite;
+    animation: none;
+  }
+  .journey-node.is-active .node-btn::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 2px solid color-mix(in oklch, var(--cadmium) 70%, transparent);
+    pointer-events: none;
+    animation: node-ring-pulse 1.2s var(--ease) infinite;
   }
   .start-pill {
     animation: pill-float 1.2s var(--ease) infinite;
   }
 }
 
-@keyframes node-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.04); }
+@keyframes node-ring-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
 }
 
 @keyframes pill-float {
@@ -1643,7 +1694,7 @@ body[data-studio="testout"] {
   50% { transform: translateX(-50%) translateY(-3px); }
 }
 
-/* Mascot / guest images stay still even when other motion is allowed */
+/* Mascot / guest / lesson images stay still even when other motion is allowed */
 .studio-buddy,
 .chameleon,
 .kingfisher,
@@ -1655,7 +1706,9 @@ body[data-studio="testout"] {
 img.studio-buddy,
 img.chameleon,
 img.kingfisher,
-img.bowerbird {
+img.bowerbird,
+img.node-ico-png,
+img.lesson-chip {
   animation: none !important;
   transform: none !important;
 }
