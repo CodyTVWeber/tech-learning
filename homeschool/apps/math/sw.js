@@ -1,5 +1,5 @@
 /* Cache name must stay in sync with mascot-icons.spec.js + math.spec.js. */
-const CACHE = "hs-math-v18";
+const CACHE = "hs-math-v19";
 const BASE = new URL("./", self.location);
 
 self.addEventListener("install", function (event) {

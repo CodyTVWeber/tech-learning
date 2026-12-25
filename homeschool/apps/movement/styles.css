@@ -1406,7 +1406,7 @@ html[data-runner] .practice-clock { top: 8px; }
   display: block;
   height: 7px;
   width: 100%;
-  border-radius: 999px;
+  border-radius: 0;
   transform-origin: left center;
   transform: scaleX(var(--fill-scale, 0));
   background: linear-gradient(90deg, var(--forest), var(--amber));
@@ -1887,11 +1887,15 @@ html[data-runner] .practice-clock { top: 8px; }
   .mascot-wrap,
   .lesson-art,
   .node-art,
-  .start-pill,
-  .path-meter-fill {
+  .start-pill {
     animation: none !important;
     transition: none !important;
     transform: none !important;
+  }
+  /* Keep scaleX(--fill-scale); transform:none would force a 100% full bar. */
+  .path-meter-fill {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
