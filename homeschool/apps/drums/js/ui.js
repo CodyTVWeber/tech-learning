@@ -372,14 +372,6 @@
     html += '<button type="button" id="fs-toggle-menu" class="fs-btn" data-act="fullscreen" aria-pressed="' +
       (fsOn ? "true" : "false") + '" aria-label="' + (fsOn ? "Exit fullscreen" : "Enter fullscreen") + '">' +
       (fsOn ? "Exit full screen" : "Full screen") + "</button>";
-    if (s.exercise && s.exercise.id !== "import" && s.screen === "play") {
-      html += '<details class="menu-fold" id="menu-example">' +
-        "<summary>Practice help</summary>" +
-        '<button type="button" id="hear-example" class="hear-example-btn" data-act="hear-example">' +
-        (s.phase === "demo" ? "Stop example" : "Hear example") + "</button>" +
-        '<p class="hear-example-hint">Plays the line once. Hearing it means two Silver+ passes to lock the lesson.</p>' +
-        "</details>";
-    }
     html += '<details class="menu-fold" id="menu-settings"' + (s.practiceOpen ? " open" : "") + ">" +
       '<summary id="practice">Settings</summary>' +
       audioStatusButton(false, "audio-status") +
@@ -464,7 +456,15 @@
     var dLabel = (global.DrumScore && global.DrumScore.dynLiveLabel)
       ? global.DrumScore.dynLiveLabel(s.liveDyn) : "";
     var blurb = s.phase === "done" ? "" : '<p class="blurb">' + esc(ex.blurb) + "</p>";
-    var chart = blurb +
+    var hear = "";
+    if (ex.id !== "import" && s.phase !== "run" && s.phase !== "done") {
+      hear = '<button type="button" id="hear-example" class="hear-example-quiet" data-act="hear-example"' +
+        ' aria-label="' + (s.phase === "demo"
+          ? "Stop example"
+          : "Hear example once. Hearing it means two Silver-plus passes to lock the lesson.") + '">' +
+        (s.phase === "demo" ? "Stop example" : "Hear example") + "</button>";
+    }
+    var chart = blurb + hear +
       '<div class="live-strip" id="live-strip">' +
       '<div id="live-hud" class="live-hud"' + (liveHidden ? " hidden" : "") + ' role="status">' +
       '<p id="live-timing" class="live-chip live-timing" data-state="' + esc((s.liveTiming || "").toLowerCase()) + '">' +
