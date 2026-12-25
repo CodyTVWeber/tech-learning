@@ -3,8 +3,8 @@
     "name": "Treasure Voyage",
     "id": "math"
   },
-  "vibe": "Pirate treasure voyage chart table on deep harbor water \u2014 teak cabin, brass, rope, island chart. No skulls.",
-  "personality": "Steady first mate guiding a chart table, not a cartoon pirate party.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed as a pirate treasure voyage chart on deep harbor water — teak cabin, brass, rope, island chart, Red Fox buddy. No skulls. Duolingo-level delight with a scenic winding map, compact HUD, and expressive still mascot poses.",
+  "personality": "Warm playful Red Fox first mate on the chart table. Charm and cheer lead; harbor brass/teak styling follows. Icon-first path, short titles, uncluttered drills.",
   "tokens": {
     "palette": {
       "abyss": "#041c24",
@@ -19,39 +19,67 @@
     "surfaces": {
       "water": "var(--abyss)",
       "chart": "var(--chart)",
-      "cabin": "var(--teak)"
+      "cabin": "var(--teak)",
+      "path": "var(--chart)"
     },
     "accent": "#c9a227",
     "typography": {
       "chart": "Palatino, Georgia, serif",
       "body": "system-ui, sans-serif"
     },
-    "radius": 10,
+    "radius": {
+      "inner": 14,
+      "panel": 16,
+      "node": 999
+    },
     "elevation": {
-      "cabin": "teak panels over abyss"
+      "cabin": "teak panels over abyss; chunky brass pressables on the chart path"
     },
     "motion": {
       "fast": "150ms",
-      "base": "300ms"
+      "base": "300ms",
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "reduced": "honor prefers-reduced-motion",
+      "mascot": "static PNG pose swaps only — no CSS bounce, wobble, or float on mascot images"
     },
     "light": {
       "brass": "#c9a227"
-    }
+    },
+    "priority": "Lovable and enjoyable FIRST, then harbor voyage colors and styling"
   },
   "chrome": {
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
-    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts."
+    "targets": "Tap targets at least 56px for kit/chrome; primary CTAs at least 44px; relative same-origin assets only; no CDN webfonts.",
+    "play": "Active drill screens stay uncluttered — Red Fox mascot stays off play/cabin practice. Journey map is the scenic home path with compact HUD.",
+    "priority": "Warmth, charm, playful mascot, and Duolingo-level delight outrank a stiff chart-table look. Keep the voyage vibe as the dressing, never as a damper."
   },
   "avoid": [
     "kid-friendly or kid-tested claims",
     "grade labels (K, 1st, upper elementary)",
     "duplicate mute or second header in the runner",
     "CDN, analytics, webfonts, or runtime network calls",
+    "Duolingo green or owl IP",
     "purple-on-white generic AI theme",
     "bolted-on modal chrome that fights kit nav",
     "skulls",
     "drum shed maple/steel",
-    "garden letterpress desk"
+    "garden letterpress desk",
+    "CSS bounce/wobble/float animations on mascot PNG images",
+    "mascot covering active practice/drill screens",
+    "stacked menu-like island lists instead of a scenic winding map",
+    "full-width boxy CTA bars",
+    "stiff or overly serious chart chrome that dampens warmth, charm, or delight",
+    "letting voyage styling outrank lovable, enjoyable play"
+  ],
+  "critics": [
+    "era",
+    "anti-ai-slop",
+    "lovability",
+    "motion",
+    "journey-progress",
+    "peak-end",
+    "audio-craft",
+    "progressive-learning"
   ]
 }

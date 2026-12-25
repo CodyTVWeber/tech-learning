@@ -112,6 +112,7 @@ node_modules/
 /.agents/skills/ui-craft
 /.agents/skills/ui-design
 /.agents/skills/ui-interaction
+/.agents/skills/ui-lovability
 /.agents/skills/update-dependencies
 /.agents/skills/verify
 /.agents/skills/verify-change
@@ -230,6 +231,7 @@ node_modules/
 /.claude/skills/ui-craft
 /.claude/skills/ui-design
 /.claude/skills/ui-interaction
+/.claude/skills/ui-lovability
 /.claude/skills/update-dependencies
 /.claude/skills/verify
 /.claude/skills/verify-change
@@ -348,6 +350,7 @@ node_modules/
 /.cursor/skills/ui-craft
 /.cursor/skills/ui-design
 /.cursor/skills/ui-interaction
+/.cursor/skills/ui-lovability
 /.cursor/skills/update-dependencies
 /.cursor/skills/verify
 /.cursor/skills/verify-change

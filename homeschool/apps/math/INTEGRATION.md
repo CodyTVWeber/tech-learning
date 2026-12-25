@@ -1,6 +1,6 @@
 # Math — Treasure Voyage
 
-Theme: pirate treasure voyage (deep water, rope, brass, island chart, crew, chests). No skulls. Band via `HS.getBand` (`?band=` then `hs.band`); standalone shows a picker if both are unset. Progress: `HS.progressKey('math')` (`hs.progress.<folder>.math`). Art is original SVG/CSS in `art.js` (coins, islands, ship, crew, compass). Placeholder PNGs stay in `images.json` for the later picture wave. Visual identity is a chart table on deep water (Palatino chart type, brass accent, teak cabin) — not the drum shed and not the garden.
+Theme: pirate treasure voyage (deep water, rope, brass, island chart, crew, chests) with a lovable-first Duolingo-style scenic Journey map and Red Fox mascot poses. No skulls. Band via `HS.getBand` (`?band=` then `hs.band`); standalone shows a picker if both are unset. Progress: `HS.progressKey('math')` (`hs.progress.<folder>.math`). Art is original SVG/CSS in `art.js` (coins, islands, ship, crew, compass) plus static mascot PNGs in `assets/mascot/`. Placeholder PNGs stay in `images.json` for the later picture wave. Visual identity is harbor water + brass/teak chart path — not the drum shed and not the garden.
 
 ## Bands
 
@@ -23,11 +23,13 @@ Standalone installs `HS.getBand`, `HS.setBand`, `HS.speak`, `HS.playCue`, `HS.re
 
 `HS.progressKey('math')` (`hs.progress.<folder>.math`):
 
-- `by.<learnerFolder>` — chests, crew, tables, lastItem for that home (`Joey`, `Hanna`, or `standalone`). Not a shared lifetime pile.
+- `by.<learnerFolder>` — chests, crew, tables, lastItem, journey, history for that home (`Joey`, `Hanna`, or `standalone`). Not a shared lifetime pile.
 - Visit doubloons live in memory for this page load only, labeled **This visit**.
 - `chests` (`{ "<band>:<islandId>": true }`)
 - `crew` (first-name ids aboard)
 - `tablesMul` / `tablesDiv` (completed 0–12 crates)
+- `journey` — `{ xp, streak, lastDay, introSeen, placed }` (day streak + XP; `placed` unlocks islands via Test out)
+- `history` — bounded recent clears / test-outs for Past results (no names or ages)
 - `band`, `lastItem`, `updatedAt`
 
 No last names, ages, or grades.
