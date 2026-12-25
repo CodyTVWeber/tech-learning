@@ -122,6 +122,8 @@ test.describe("drums hear example and two-pass mastery", () => {
     expect(first.report.passProgress.have).toBe(1);
     expect(first.report.passProgress.need).toBe(2);
     await expect(page.locator("#pass-progress")).toContainText(/1 of 2/);
+    await expect(page.locator("#again")).toContainText(/lock it in/);
+    await expect(page.locator("#next")).toHaveClass(/btn-secondary/);
 
     const mid = await page.evaluate(() => {
       const j = window.DrumJourney.read(JSON.parse(localStorage.getItem("hs.progress.drums")));

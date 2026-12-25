@@ -225,8 +225,9 @@
     html += catRow("stick-line", "⇄", "Sticking", r.stickStars, r.stickHit, r.stickNeed, "score-stick");
     html += catRow("dyn-line", "𝑓", "Dynamics", r.dynStars, r.dynHit, r.dynNeed, "score-dyn");
     html += "</ul>";
-    if (r.failed) {
-      html += '<button type="button" id="again" class="btn-primary" data-act="start">Again</button>';
+    if (r.failed || deferredPass) {
+      html += '<button type="button" id="again" class="btn-primary" data-act="start">' +
+        (deferredPass ? "Again — lock it in" : "Again") + "</button>";
       if (seq.status === "next" && seq.nextTitle) {
         html += '<button type="button" id="next" class="btn-secondary" data-act="next">Next: ' +
           esc(seq.nextTitle) + "</button>";
