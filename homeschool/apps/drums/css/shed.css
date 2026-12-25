@@ -2191,43 +2191,86 @@ html[data-runner] #app .sheet > .audio-status {
   color: #173a72;
 }
 
+/* Results: unlock document scroll. Pads leave the fixed dock. */
+html.is-results-scroll,
+html.is-results-scroll body {
+  height: auto !important;
+  max-height: none !important;
+  min-height: 100%;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#app[data-phase="done"] {
+  height: auto;
+  max-height: none;
+  min-height: 100dvh;
+  overflow: visible;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+#app[data-phase="done"] .shell,
+#app[data-phase="done"] .stage,
+#app[data-phase="done"] .play-stage {
+  flex: none;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  overflow: visible;
+}
+
+#app[data-phase="done"] .staff-pane {
+  flex: none;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  overflow: visible;
+  margin-bottom: var(--space-3);
+}
+
+#app[data-phase="done"] .report {
+  flex: none;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  overflow: visible;
+}
+
 #app[data-phase="done"] .staff-view {
-  flex: 0 1 28%;
-  min-height: 72px;
-  max-height: 28%;
+  flex: none;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  overflow: visible;
 }
 
 #app[data-phase="done"] .staff-preview,
 #app[data-phase="done"] .live-strip,
-#app[data-phase="done"] .live-hud {
+#app[data-phase="done"] .live-hud,
+#app[data-phase="done"] .pad-dock {
   display: none;
 }
 
-#app[data-phase="done"] .report {
-  flex: 1 1 auto;
+#app[data-phase="done"] .details-body {
+  display: block;
+  height: auto;
   min-height: 0;
   max-height: none;
-  overflow-y: auto;
+  overflow: visible;
+  padding: 4px 0 10px;
 }
 
-#app[data-phase="done"] .staff-pane {
-  overflow-y: auto;
-  min-height: 0;
+#app[data-phase="done"] .details-body > * + * {
+  margin-top: 6px;
 }
 
-#app[data-phase="done"].is-details-open .staff-view {
-  display: none;
-}
-
-#app[data-phase="done"].is-details-open .report {
-  flex: 1 1 auto;
+#app[data-phase="done"] #staff-host,
+#app[data-phase="done"] #staff-host svg {
   max-height: none;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-#app[data-phase="done"].is-details-open .report-details {
-  min-height: 0;
+  height: auto;
+  overflow: visible;
 }
 
 #app .journey-intro {
@@ -2254,13 +2297,9 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 @media (max-height: 760px) {
-  #app .report {
+  #app:not([data-phase="done"]) .report {
     max-height: min(36dvh, 260px);
     padding: 4px 8px 6px;
-  }
-  #app[data-phase="done"] .report,
-  #app[data-phase="done"].is-details-open .report {
-    max-height: none;
   }
   #app .score-line { font-size: 1.15rem; }
   #app .star-row { font-size: 1.15rem; }
@@ -2320,14 +2359,6 @@ html[data-runner] #app .sheet > .audio-status {
   #app .staff-pane {
     margin: 4px 6px 0;
     padding: 4px;
-  }
-  #app[data-phase="done"] .staff-view {
-    flex-basis: 18%;
-    min-height: 48px;
-    max-height: 22%;
-  }
-  #app[data-phase="done"] .report {
-    max-height: none;
   }
   #app .live-strip {
     padding: 0 4px;
