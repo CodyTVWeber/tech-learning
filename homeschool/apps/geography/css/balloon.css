@@ -793,6 +793,121 @@ h2 { font-size: 1.25rem; }
   box-shadow: var(--edge);
 }
 
+.flight-art-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+}
+
+.flight-art-wrap .node-art,
+.flight-art-wrap .lesson-art {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.flight-art-wrap .week-chip {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  min-width: 28px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--terra-deep);
+  color: var(--foam);
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  box-shadow: var(--edge);
+  pointer-events: none;
+}
+
+.flight-art-wrap .node-check {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--foam);
+  box-shadow: var(--edge);
+  pointer-events: none;
+}
+
+.flight-art-wrap.is-locked .node-art {
+  opacity: 0.42;
+  filter: grayscale(0.35);
+}
+
+.lesson-art,
+.node-art,
+.seal-art,
+.lesson-head-art,
+.lesson-clear-png {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.lesson-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0 0 12px;
+}
+
+.lesson-head-art {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+}
+
+.lesson-head > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.lesson-head h1 {
+  margin-top: 0;
+}
+
+.lesson-clear-art {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 8px;
+}
+
+.seal-art {
+  width: 40px;
+  height: 40px;
+}
+
+.seal-week {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+}
+
+.seal-title {
+  font-size: 0.68rem;
+  line-height: 1.15;
+  max-width: 100%;
+}
+
 .flight-btn.stamped {
   background: var(--ok-wash);
   box-shadow:
@@ -993,24 +1108,30 @@ path[data-feature].glow {
 
 .seal {
   aspect-ratio: 1;
-  border-radius: 50%;
+  border-radius: 16px;
   background: var(--vellum-edge);
   color: var(--ink-soft);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   text-align: center;
   font-size: 11px;
-  padding: 8px;
+  padding: 8px 6px;
   opacity: 0.38;
   box-shadow: var(--ring);
 }
 
 .seal.got {
   opacity: 1;
-  background: var(--terra);
-  color: var(--foam);
-  box-shadow: var(--lift), var(--edge);
+  background: var(--vellum-lit);
+  color: var(--ink);
+  box-shadow: var(--lift), var(--edge), 0 0 0 2px var(--sea);
+}
+
+.seal.got .seal-week {
+  color: var(--terra-deep);
 }
 
 .lyrics {
@@ -1291,21 +1412,6 @@ path[data-feature].glow {
   opacity: 0.7;
 }
 
-.trail-landmark {
-  display: inline-flex;
-  width: 22px;
-  height: 22px;
-  color: var(--terra);
-  opacity: 0.9;
-  pointer-events: none;
-}
-
-.trail-landmark svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 .journey-unit.is-locked .unit-banner {
   opacity: 0.78;
 }
@@ -1363,6 +1469,19 @@ path[data-feature].glow {
     border-radius: 50%;
     font-size: 1rem;
   }
+  .flight-btn .flight-art-wrap {
+    width: 84px;
+    height: 84px;
+  }
+  .flight-btn .flight-art-wrap .node-art,
+  .flight-btn .flight-art-wrap .lesson-art {
+    width: 84px;
+    height: 84px;
+  }
+  .flight-btn[aria-current="true"] .flight-art-wrap {
+    box-shadow: 0 0 0 3px var(--brass-lit);
+    border-radius: 18px;
+  }
   .flight-btn .flight-copy {
     max-width: 100%;
   }
@@ -1374,6 +1493,15 @@ path[data-feature].glow {
   }
   .flight-btn[aria-current="true"] .week {
     box-shadow: 0 0 0 3px var(--brass-lit), var(--edge);
+  }
+  .lesson-head {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .lesson-head-art {
+    width: 112px;
+    height: 112px;
   }
   .mascot-perch {
     justify-content: center;
@@ -1562,4 +1690,17 @@ path[data-feature].glow {
   .menu-btn[aria-expanded="true"] .menu-bars span:nth-child(2) {
     opacity: 1;
   }
+}
+
+/* Lesson and mascot PNGs stay still even when other UI motion is allowed. */
+img.lesson-art,
+img.node-art,
+img.seal-art,
+img.lesson-head-art,
+img.lesson-clear-png,
+.mascot-wrap img,
+.mascot-wrap .geo-falcon {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
