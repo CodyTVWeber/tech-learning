@@ -682,6 +682,13 @@
     return "";
   }
 
+  function poseForUnit(unitId) {
+    if (global.DrumJourney && global.DrumJourney.poseForUnit) {
+      return global.DrumJourney.poseForUnit(unitId) || "woodpecker-listening";
+    }
+    return "woodpecker-listening";
+  }
+
   function guestForItem(item) {
     if (global.DrumJourney && global.DrumJourney.guestForItem) {
       return global.DrumJourney.guestForItem(item) || "";
@@ -695,6 +702,17 @@
     }
     return "";
   }
+
+  /* Journey HUD / node badges: transparent UI PNGs (no SVG/emoji icons on the map). */
+  var SCREEN_POSES = {
+    onboardHello: "woodpecker-bowing",
+    onboardGoal: "woodpecker-stretching",
+    onboardSkill: "woodpecker-nodding-beat",
+    journeyIntro: "woodpecker-marching",
+    gate: "woodpecker-tuning",
+    grooveCheck: "woodpecker-reading-chart",
+    history: "woodpecker-resting-perch"
+  };
 
   /* Catalog + journey lesson ids with shipped assets/lessons/<id>.png stills (71). */
   var LESSON_ART = {
@@ -745,28 +763,46 @@
       '" width="40" height="40" alt="" decoding="async">';
   }
 
+  function uiSrc(name) {
+    return new URL("assets/ui/" + encodeURIComponent(String(name || "")) + ".png", assetBase()).href;
+  }
+
+  function uiIcon(name, cls, size) {
+    var dim = size || 36;
+    return '<img class="' + (cls || "node-ico") + ' ui-ico" src="' + uiSrc(name) +
+      '" width="' + dim + '" height="' + dim + '" alt="" decoding="async">';
+  }
+
   function lockMark() {
-    return '<svg class="node-state-mark" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="#5c584e"/><path d="M5 7 V5 a3 3 0 0 1 6 0 v2" fill="none" stroke="#5c584e" stroke-width="1.8"/></svg>';
+    return uiIcon("ui-lock", "node-state-mark ui-ico", 16);
   }
 
   function lockIcon() {
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="14" width="16" height="12" rx="2" fill="#8a8478"/><path d="M11 14 V11 a5 5 0 0 1 10 0 v3" fill="none" stroke="#5c584e" stroke-width="2.4"/></svg>';
+    return uiIcon("ui-lock", "node-ico ui-ico", 36);
   }
 
   function checkMark() {
-    return '<svg class="node-state-mark is-check" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#2f6b3a"/><path d="M4.5 8 l2.2 2.2 5-5.5" fill="none" stroke="#fbf6ea" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    return uiIcon("ui-check-badge", "node-state-mark is-check ui-ico", 16);
   }
 
   function historyMark() {
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 10 h16 M8 16 h16 M8 22 h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    return uiIcon("ui-list", "node-ico ui-ico", 18);
   }
 
   function skillNewMark() {
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#c4a15a" stroke-width="2.2"/><path d="M16 10 v12 M10 16 h12" fill="none" stroke="#c4a15a" stroke-width="2.2" stroke-linecap="round"/></svg>';
+    return uiIcon("ui-plus", "node-ico ui-ico", 36);
   }
 
   function skillCheckMark() {
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="#2f6b3a"/><path d="M10 16 l4 4 8-9" fill="none" stroke="#fbf6ea" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    return uiIcon("ui-check-badge", "node-ico ui-ico", 36);
+  }
+
+  function trophyMark() {
+    return uiIcon("ui-trophy", "unit-trophy ui-ico", 22);
+  }
+
+  function flameMark() {
+    return uiIcon("ui-flame", "streak-ico ui-ico", 18);
   }
 
   function nodeBadge(id, state) {
@@ -817,11 +853,11 @@
     html += homeChrome(ctx, "Drum Line Shed");
     html += '<button type="button" class="onboard-skip" id="onboard-skip" data-act="onboard-skip">Skip</button>';
     if (step <= 0) {
-      html += mascotWrap("wave", "mascot-hero");
+      html += mascotWrap(SCREEN_POSES.onboardHello, "mascot-hero");
       html += '<p class="onboard-kicker">Hi</p>';
       html += '<button type="button" class="btn-primary" id="onboard-next" data-act="onboard-next">Continue</button>';
     } else if (step === 1) {
-      html += mascotWrap("sit");
+      html += mascotWrap(SCREEN_POSES.onboardGoal);
       html += '<p class="onboard-kicker">Daily goal</p>';
       html += '<div class="goal-row" role="group" aria-label="Daily goal">';
       [3, 5, 10].forEach(function (mins) {
@@ -830,7 +866,7 @@
       });
       html += "</div>";
     } else {
-      html += mascotWrap("wave");
+      html += mascotWrap(SCREEN_POSES.onboardSkill);
       html += '<p class="onboard-kicker">Skill</p>';
       html += '<div class="skill-row" role="group" aria-label="Skill">';
       html += '<button type="button" class="skill-card" id="skill-new" data-act="onboard-skill" data-skill="new">' +
@@ -959,8 +995,8 @@
     var html = '<div class="stage journey-stage"><div class="sheet" id="journey">';
     html += homeChrome(ctx, "Snare Journey");
     html += '<div class="journey-hud map-hud">';
-    html += '<span class="streak-flame" id="streak-flame" aria-label="Day streak ' + esc(journey.streak || 0) + '">🔥 ' +
-      esc(journey.streak || 0) + "</span>";
+    html += '<span class="streak-flame" id="streak-flame" aria-label="Day streak ' + esc(journey.streak || 0) + '">' +
+      flameMark() + '<span class="streak-n">' + esc(journey.streak || 0) + "</span></span>";
     html += '<span class="xp-chip" id="xp-chip">XP ' + esc(journey.xp || 0) + "</span>";
     if (pathProg.total) {
       var meterLabel = pathProg.endowed
@@ -984,14 +1020,14 @@
       esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
     if (!journey.introSeen) {
       html += '<div class="journey-intro" id="journey-intro">';
-      html += mascotWrap("wave", "mascot-inline");
+      html += mascotWrap(SCREEN_POSES.journeyIntro, "mascot-inline");
       html += '<button type="button" class="btn-primary" id="journey-howto" data-act="journey-howto">Try the pads</button>';
       html += "</div>";
     }
     html += '<div class="journey-path-wrap">';
     if (ctx.state.gateHint) {
       html += '<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">';
-      html += mascotWrap(ctx.state.gateUnit != null ? "wave" : "encourage", "mascot-inline");
+      html += mascotWrap(SCREEN_POSES.gate, "mascot-inline");
       html += '<p class="gate-hint" id="gate-hint" role="status">' + esc(ctx.state.gateHint) + "</p>";
       if (ctx.state.gateUnit != null) {
         html += '<button type="button" class="testout-btn" data-act="unit-testout" data-unit="' +
@@ -1001,7 +1037,7 @@
     }
     if (rec && rec.review && rec.review.exercises && rec.review.exercises.length) {
       html += '<div class="groove-check" id="groove-check">';
-      html += mascotWrap("sit", "mascot-inline");
+      html += mascotWrap(SCREEN_POSES.grooveCheck, "mascot-inline");
       html += '<p class="unit-banner-kicker">Groove Check</p>';
       rec.review.exercises.forEach(function (ex, i) {
         html += '<button type="button" class="journey-node is-review node-btn" data-act="pick-line" data-id="' +
@@ -1022,31 +1058,28 @@
         ? global.DrumJourney.itemsForUnit(unit.id, band)
         : [];
       var perch = unit.id === activeUnit;
-      var checkpoint = !perch && (unit.id % 2 === 1 || tally.done === tally.total && tally.total);
-      var unitGuest = guestForUnit(unit.id);
+      var unitDone = !!(tally.total && tally.done === tally.total);
+      var checkpoint = !perch && (unit.id % 2 === 1 || unitDone);
+      var unitPose = poseForUnit(unit.id);
       html += '<section class="journey-unit map-zone unit-tone-' + (unit.id % 4) +
         (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '"' +
-        (unitGuest ? ' data-guest="' + esc(unitGuest) + '"' : "") + ">";
+        ' data-pose="' + esc(unitPose) + '">';
       html += '<header class="unit-banner unit-tone-' + (unit.id % 4) + '">';
       html += '<span class="unit-post" aria-hidden="true"></span>';
       html += '<span class="unit-num">' + unit.id + "</span>";
       html += "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>";
+      if (unitDone) html += trophyMark();
       html += '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>";
       html += "</header>";
       html += windSvg(items.length, unit.id);
       html += mapScenery(items.length, unit.id);
       if (perch) {
-        /* wave falls back to Woodpecker; sit can show the topical guest. */
-        html += '<div class="journey-mascot map-buddy is-perch' +
-          (unitGuest && journey.introSeen ? " is-guest" : "") + '">' +
-          mascotWrap(journey.introSeen ? "sit" : "wave", "", journey.introSeen ? unitGuest : "") +
+        /* Distinct Woodpecker pose per unit — keep guests on celebrate screens only. */
+        html += '<div class="journey-mascot map-buddy is-perch">' +
+          mascotWrap(unitPose, "") +
           "</div>";
       } else if (checkpoint) {
-        html += mapBuddy(
-          unlocked ? "sit" : "encourage",
-          "is-checkpoint",
-          unlocked ? unitGuest : ""
-        );
+        html += mapBuddy(unitPose, "is-checkpoint", "");
       }
       html += '<ol class="unit-nodes">';
       items.forEach(function (ex, idx) {
@@ -1129,7 +1162,7 @@
     var html = '<div class="stage history-stage"><div class="sheet" id="history"' +
       (lessonId ? ' data-lesson="' + esc(lessonId) + '"' : "") + ">";
     html += '<button type="button" id="back" data-act="back">Back to the drum</button>';
-    html += mascotWrap(focus && focus.run ? "encourage" : "sit", "mascot-inline");
+    html += mascotWrap(SCREEN_POSES.history, "mascot-inline");
     html += "<h1>" + (lessonId ? "Previous results" : "Past results") + "</h1>";
     if (lessonId && lessonTitle) {
       html += '<p class="lede" id="hist-lesson-title">' + esc(lessonTitle) + "</p>";

@@ -767,7 +767,15 @@ test("drums PWA manifest, icons, and service worker cache the app shell", async 
     "assets/mascot/wave.png",
     "assets/mascot/cheer.png",
     "assets/mascot/celebrate.png",
-    "assets/mascot/encourage.png"
+    "assets/mascot/encourage.png",
+    "assets/mascot/woodpecker-listening.png",
+    "assets/mascot/woodpecker-bowing.png",
+    "assets/ui/ui-lock.png",
+    "assets/ui/ui-check-badge.png",
+    "assets/ui/ui-list.png",
+    "assets/ui/ui-plus.png",
+    "assets/ui/ui-flame.png",
+    "assets/ui/ui-trophy.png"
   ].forEach((f) => expect(manifest.files, f + " in assets.json").toContain(f));
   await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));

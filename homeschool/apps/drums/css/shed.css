@@ -3037,6 +3037,48 @@ html:has(#app[data-screen="history"]) body {
   box-shadow: 0 3px 0 var(--wood);
 }
 
+#app .streak-flame {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#app .streak-flame .streak-ico,
+#app .map-history .ui-ico,
+#app .unit-trophy,
+#app img.ui-ico {
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+#app .streak-flame .streak-ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+#app .unit-banner .unit-trophy {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin-inline: 4px;
+}
+
+#app .node-state-mark.ui-ico {
+  width: 16px;
+  height: 16px;
+}
+
+#app .skill-card .ui-ico.node-ico {
+  width: 36px;
+  height: 36px;
+}
+
 #app .top-meter,
 #app .path-meter {
   position: relative;
@@ -3113,7 +3155,7 @@ html:has(#app[data-screen="history"]) body {
     inset 0 1px 0 rgb(255 255 255 / 0.4);
 }
 
-/* Mascot: static PNG poses only — never float, wobble, bob, or bounce via CSS. */
+/* Mascot / lesson / UI PNGs: static only — never float, wobble, bob, or bounce via CSS. */
 #app .mascot-wrap,
 #app .journey-mascot,
 #app .map-buddy,
@@ -3137,7 +3179,8 @@ html:has(#app[data-screen="history"]) body {
 #app .journey-mascot .drum-buddy,
 #app .map-buddy .drum-buddy,
 #app img.node-ico-png,
-#app img.lesson-chip {
+#app img.lesson-chip,
+#app img.ui-ico {
   flex: none;
   display: block;
   object-fit: contain;
