@@ -112,16 +112,95 @@ test.describe("drums journey payoff and fuzz fixes", () => {
       window.__drums.setBpm(last.bpmTarget || last.bpm);
       const done = window.__drums.finishNow();
       const next = document.getElementById("next");
+      const pause = document.getElementById("pause-journey");
+      const unitGate = document.getElementById("unit-gate");
       return {
         text: next ? next.textContent : "",
+        pause: pause ? pause.textContent : "",
+        hasGate: !!unitGate,
+        unitComplete: document.getElementById("report")
+          ? document.getElementById("report").getAttribute("data-unit-complete")
+          : null,
         nextId: done.sequence && done.sequence.nextId,
         nextUnit: done.sequence && done.sequence.nextUnit,
-        unlocked: done.report && done.report.unlockedUnit && done.report.unlockedUnit.id
+        unlocked: done.report && done.report.unlockedUnit && done.report.unlockedUnit.id,
+        finished: done.report && done.report.unitFinished && done.report.unitFinished.id
       };
     });
     expect(label.nextUnit).toBe(1);
-    expect(label.text).toMatch(/Open Unit 1:/);
+    expect(label.unlocked).toBe(1);
+    expect(label.finished).toBe(0);
+    expect(label.hasGate).toBe(true);
+    expect(label.unitComplete).toBe("1");
+    expect(label.text).toMatch(/Continue to Unit 1/);
     expect(label.text).not.toMatch(/Up Stroke/);
+    expect(label.pause).toMatch(/Pause \/ Back to Journey/);
+  });
+
+  test("journey nodes show completed, active, and locked states", async ({ page }) => {
+    await openPlay(page, "upper");
+    const states = await page.evaluate(() => {
+      const items = window.DrumJourney.itemsForUnit(0, "upper");
+      const prog = {
+        band: "upper",
+        journey: window.DrumJourney.empty()
+      };
+      prog.journey.introSeen = true;
+      items.forEach((ex) => { prog.journey.tiers[ex.id] = "silver"; });
+      localStorage.setItem("hs.progress.drums", JSON.stringify(prog));
+      window.__drums.openJourney();
+      const nodes = Array.from(document.querySelectorAll(".journey-node"));
+      return nodes.map((n) => ({
+        state: n.getAttribute("data-state"),
+        cls: n.className,
+        hasBar: !!n.querySelector(".node-progress"),
+        label: (n.querySelector(".node-state") || {}).textContent || ""
+      }));
+    });
+    expect(states[0].state).toBe("completed");
+    expect(states[0].cls).toMatch(/is-done/);
+    expect(states[0].label).toMatch(/Completed/i);
+    expect(states[0].hasBar).toBe(true);
+    expect(states.some((s) => s.state === "active" || s.cls.includes("is-active"))).toBe(true);
+    expect(states.some((s) => s.state === "locked")).toBe(true);
+  });
+
+  test("lesson pass shows celebration meter without unit-complete gate", async ({ page }) => {
+    await openPlay(page, "upper");
+    const out = await page.evaluate(() => {
+      const items = window.DrumJourney.itemsForUnit(0, "upper");
+      const prog = {
+        band: "upper",
+        journey: window.DrumJourney.empty()
+      };
+      localStorage.setItem("hs.progress.drums", JSON.stringify(prog));
+      const first = items[0];
+      window.__drums.choose(first.id);
+      window.__drums.notes().forEach((n) => {
+        if (n.rest) return;
+        n.judge = "Perfect";
+        n.hitHand = n.hand || "R";
+        n.hitVel = n.dynamic || "mf";
+        n.offsetMs = 0;
+      });
+      window.__drums.setBpm(first.bpmTarget || first.bpm || 80);
+      const done = window.__drums.finishNow();
+      const report = document.getElementById("report");
+      return {
+        lessonPass: report ? report.getAttribute("data-lesson-pass") : null,
+        unitComplete: report ? report.getAttribute("data-unit-complete") : null,
+        celebrate: !!document.getElementById("celebrate-lesson"),
+        gate: !!document.getElementById("unit-gate"),
+        tier: done.report && done.report.tier,
+        pct: done.report && done.report.unitProgress && done.report.unitProgress.pct
+      };
+    });
+    expect(out.tier).toMatch(/silver|gold/);
+    expect(out.lessonPass).toBe("1");
+    expect(out.unitComplete).toBeNull();
+    expect(out.celebrate).toBe(true);
+    expect(out.gate).toBe(false);
+    expect(out.pct).toBeGreaterThan(0);
   });
 
   test("0% fail flow makes Again primary and Next secondary", async ({ page }) => {

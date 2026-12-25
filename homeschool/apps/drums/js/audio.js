@@ -213,51 +213,69 @@
       t = playWhen(c, when);
     }
     var peak = peakFor(dynamic);
-    var snap = dynamic === "ff" || dynamic === "f" ? 1 : dynamic === "p" || dynamic === "pp" ? 0 : 0.5;
-    var bodyHz = 132 + snap * 110;
-    var noiseHz = 620 + snap * 1600;
-    var rattleHz = 1600 + snap * 3400;
-    var bodyDrop = 48 + snap * 28;
-    var bodyDur = 0.1 + (1 - snap) * 0.16;
-
+    var dyn = dynamic || "mf";
+    var snap = dyn === "ff" ? 1 : dyn === "f" ? 0.82 : dyn === "mf" ? 0.55 : dyn === "mp" ? 0.38 : dyn === "p" ? 0.18 : 0;
+    /* Drumhead body — warm membrane thump that drops with loudness. */
+    var bodyHz = 168 + snap * 95;
+    var bodyDrop = 72 + snap * 40;
+    var bodyDur = 0.14 + (1 - snap) * 0.18;
     var body = c.createOscillator();
-    body.type = snap > 0.7 ? "triangle" : "sine";
+    body.type = "sine";
     body.frequency.setValueAtTime(bodyHz, t);
-    body.frequency.exponentialRampToValueAtTime(Math.max(40, bodyHz - bodyDrop), t + bodyDur);
-    var bg = env(t, 0.002, 0.012 + snap * 0.008, bodyDur, peak);
-    body.connect(bg);
+    body.frequency.exponentialRampToValueAtTime(Math.max(38, bodyHz - bodyDrop), t + bodyDur);
+    var bodyLp = c.createBiquadFilter();
+    bodyLp.type = "lowpass";
+    bodyLp.frequency.setValueAtTime(420 + snap * 380, t);
+    bodyLp.Q.setValueAtTime(0.7, t);
+    var bg = env(t, 0.0015, 0.018 + snap * 0.01, bodyDur, peak * (0.55 + snap * 0.35));
+    body.connect(bodyLp);
+    bodyLp.connect(bg);
     bg.connect(master);
     body.start(t);
-    body.stop(t + 0.22);
+    body.stop(t + 0.28);
     track(body);
-
-    var noise = c.createBufferSource();
-    noise.buffer = noiseBuffer(c, 0.1);
-    var hp = c.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.setValueAtTime(noiseHz, t);
-    var ng = env(t, 0.001, 0.008, 0.05 + snap * 0.05, peak * (0.35 + snap * 0.6));
-    noise.connect(hp);
-    hp.connect(ng);
-    ng.connect(master);
-    noise.start(t);
-    noise.stop(t + 0.1);
-    track(noise);
-
-    var rattle = c.createBufferSource();
-    rattle.buffer = noiseBuffer(c, 0.055);
-    var hp2 = c.createBiquadFilter();
-    hp2.type = "highpass";
-    hp2.frequency.setValueAtTime(rattleHz, t);
-    var rg = env(t, 0.001, 0.004 + snap * 0.004, 0.025 + snap * 0.03, peak * (0.08 + snap * 0.55));
-    rattle.connect(hp2);
-    hp2.connect(rg);
-    rg.connect(master);
-    rattle.start(t);
-    rattle.stop(t + 0.055);
-    track(rattle);
+    /* Soft shell resonance for ghost notes; brighter for accents. */
+    var shell = c.createOscillator();
+    shell.type = "triangle";
+    shell.frequency.setValueAtTime(240 + snap * 180, t);
+    shell.frequency.exponentialRampToValueAtTime(90 + snap * 40, t + 0.08);
+    var sg = env(t, 0.001, 0.01, 0.07 + snap * 0.04, peak * (0.12 + snap * 0.22));
+    shell.connect(sg);
+    sg.connect(master);
+    shell.start(t);
+    shell.stop(t + 0.12);
+    track(shell);
+    /* Snare-wire buzz — band-passed noise, longer and brighter when loud. */
+    var wires = c.createBufferSource();
+    wires.buffer = noiseBuffer(c, 0.14);
+    var bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1800 + snap * 3200, t);
+    bp.Q.setValueAtTime(0.55 + snap * 0.35, t);
+    var wg = env(t, 0.0008, 0.012 + snap * 0.01, 0.06 + snap * 0.07, peak * (0.28 + snap * 0.55));
+    wires.connect(bp);
+    bp.connect(wg);
+    wg.connect(master);
+    wires.start(t);
+    wires.stop(t + 0.14);
+    track(wires);
+    /* Attack crack / rim sheen on f–ff. */
+    if (snap >= 0.7) {
+      var crack = c.createBufferSource();
+      crack.buffer = noiseBuffer(c, 0.03);
+      var hp = c.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.setValueAtTime(4500 + snap * 2500, t);
+      var cg = env(t, 0.0004, 0.003, 0.018, peak * (0.2 + snap * 0.35));
+      crack.connect(hp);
+      hp.connect(cg);
+      cg.connect(master);
+      crack.start(t);
+      crack.stop(t + 0.03);
+      track(crack);
+    }
     soundCount += 1;
-    var row = { when: t, dynamic: dynamic || "mf", role: opts.role || "stroke" };
+    var row = { when: t, dynamic: dyn, role: opts.role || "stroke" };
     scheduledSnares.push(row);
     return row;
   }
@@ -321,26 +339,66 @@
     track(noise);
   }
 
-  function scheduleClick(when, bus) {
+  function scheduleClick(when, bus, opts) {
     var c = ctx || unlockSync();
     if (!c) return false;
     if (c.state !== "running") unlockSync();
     if (muted()) return false;
+    opts = opts || {};
     var t = when;
     if (!isFinite(t)) return false;
     // Skip late events. Never retarget onto currentTime — that shifts the grid.
     if (t < c.currentTime - 0.02) return false;
-    var osc = c.createOscillator();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(bus === "count" ? 1320 : 1040, t);
-    var g = env(t, 0.002, 0.008, 0.04, bus === "count" ? 0.42 : 0.32);
-    osc.connect(g);
-    g.connect(bus === "metro" ? metroBus : countBus);
-    osc.start(t);
-    osc.stop(t + 0.06);
-    track(osc);
+    var accent = bus === "count" || !!opts.accent;
+    var dest = bus === "count" ? countBus : metroBus;
+    /* Warm studio woodblock / rim click — soft body + short noise tip. */
+    var body = c.createOscillator();
+    body.type = "triangle";
+    body.frequency.setValueAtTime(accent ? 880 : 620, t);
+    body.frequency.exponentialRampToValueAtTime(accent ? 420 : 310, t + 0.05);
+    var bg = env(t, 0.001, 0.008, 0.045, accent ? 0.38 : 0.24);
+    body.connect(bg);
+    bg.connect(dest);
+    body.start(t);
+    body.stop(t + 0.07);
+    track(body);
+    var tip = c.createBufferSource();
+    tip.buffer = noiseBuffer(c, 0.025);
+    var bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(accent ? 2400 : 1700, t);
+    bp.Q.setValueAtTime(1.2, t);
+    var tg = env(t, 0.0005, 0.004, 0.02, accent ? 0.28 : 0.16);
+    tip.connect(bp);
+    bp.connect(tg);
+    tg.connect(dest);
+    tip.start(t);
+    tip.stop(t + 0.025);
+    track(tip);
     clickCount += 1;
-    scheduledClicks.push({ when: t, bus: bus || "metro" });
+    scheduledClicks.push({ when: t, bus: bus || "metro", accent: accent });
+    return true;
+  }
+
+  function playFanfare() {
+    var c = unlockSync();
+    if (!c || muted()) return false;
+    var t0 = c.currentTime + 0.05;
+    var notes = [392, 523.25, 659.25, 784];
+    notes.forEach(function (hz, i) {
+      var o = c.createOscillator();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(hz, t0 + i * 0.09);
+      var g = env(t0 + i * 0.09, 0.004, 0.04, 0.18, 0.22);
+      o.connect(g);
+      g.connect(master);
+      o.start(t0 + i * 0.09);
+      o.stop(t0 + i * 0.09 + 0.28);
+      track(o);
+    });
+    playKick(t0);
+    playHat(t0 + 0.18);
+    playSnare(t0 + 0.36, "f", { exact: true });
     return true;
   }
 
@@ -506,6 +564,7 @@
     scheduleClick: scheduleClick,
     scheduleGroove: scheduleGroove,
     playPayoff: playPayoff,
+    playFanfare: playFanfare,
     playBuffer: playBuffer,
     decodeArrayBuffer: decodeArrayBuffer,
     setMetro: setMetro,
