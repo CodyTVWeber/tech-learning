@@ -1,4 +1,4 @@
-const CACHE = "hs-singing-v10";
+const CACHE = "hs-singing-v11";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async function () {

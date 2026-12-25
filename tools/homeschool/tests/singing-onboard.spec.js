@@ -176,10 +176,61 @@ test.describe("singing onboarding, scenic journey, and mascot", () => {
     await expect(page.locator("#celebrate")).toHaveClass(/show/);
     await expect(page.locator("#celebrate-lesson")).toBeVisible();
     await expect(page.locator("#celebrate-lesson .choir-buddy.is-cheer")).toBeVisible();
-    /* Pitch rail uses Mockingbird guest cheer when that pose ships. */
+    /* Pitch rail clears with Mockingbird guest cheer (Batch 4e). */
     await expect(page.locator("#celebrate-lesson .choir-buddy")).toHaveAttribute(
       "src",
-      /assets\/mascot\/(?:guests\/mockingbird\/)?cheer\.png/
+      /assets\/mascot\/guests\/mockingbird\/cheer\.png/
     );
+    await expect(page.locator("#celebrate-lesson .singing-guest[data-guest='mockingbird']")).toBeVisible();
+  });
+
+  test("topical guests perch on matching units and fall back for wave", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem("hs.progress.standalone.singing", JSON.stringify({
+          band: "early",
+          journey: {
+            onboarded: true,
+            introSeen: true,
+            dailyGoal: 5,
+            skill: "new",
+            done: { "loft-start": true },
+            placed: 1
+          },
+        }));
+      } catch (e) {}
+    });
+    await openFresh(page);
+    const guests = await page.evaluate(() => Object.keys(window.SingingMascot.GUESTS).sort());
+    expect(guests).toEqual(["humpback-whale", "mockingbird", "tree-frog"]);
+    expect(await page.evaluate(() => window.SingingJourney.guestForUnit(1))).toBe("mockingbird");
+    expect(await page.evaluate(() => window.SingingJourney.guestForUnit(2))).toBe("tree-frog");
+    expect(await page.evaluate(() => window.SingingJourney.guestForUnit(3))).toBe("humpback-whale");
+    expect(await page.evaluate(() => window.SingingJourney.guestForUnit(4))).toBe("tree-frog");
+    await expect(page.locator('.journey-unit[data-unit="1"]')).toHaveAttribute("data-guest", "mockingbird");
+    await expect(page.locator('.journey-unit[data-unit="2"]')).toHaveAttribute("data-guest", "tree-frog");
+    await expect(page.locator('.journey-unit[data-unit="3"]')).toHaveAttribute("data-guest", "humpback-whale");
+    const bird = page.locator('.journey-unit[data-unit="1"] .singing-guest[data-guest="mockingbird"]').first();
+    await expect(bird).toBeVisible();
+    await expect(bird).toHaveAttribute("src", /assets\/mascot\/guests\/mockingbird\//);
+    const still = await bird.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { animationName: s.animationName, transform: s.transform };
+    });
+    expect(still.animationName === "none" || still.animationName === "").toBeTruthy();
+    expect(still.transform === "none" || still.transform === "matrix(1, 0, 0, 1, 0, 0)").toBeTruthy();
+    const waveMarkup = await page.evaluate(() =>
+      window.SingingMascot.wrap("wave", "", { guest: "humpback-whale" })
+    );
+    expect(waveMarkup).toMatch(/assets\/mascot\/wave\.png/);
+    expect(waveMarkup).not.toMatch(/singing-guest/);
+    const encourageMarkup = await page.evaluate(() =>
+      window.SingingMascot.wrap("encourage", "", { guest: "tree-frog" })
+    );
+    expect(encourageMarkup).toMatch(/assets\/mascot\/encourage\.png/);
+    expect(encourageMarkup).not.toMatch(/singing-guest/);
+    expect(errors).toEqual([]);
   });
 });

@@ -3,16 +3,28 @@
 
   var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
   var GUEST_POSES = ["sit", "cheer", "celebrate"];
-  var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit" };
+  var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit", retry: "encourage" };
 
   /* Optional per-unit guests. Art: assets/mascot/guests/<id>/{sit,cheer,celebrate}.png */
   var GUESTS = {
+    "humpback-whale": {
+      id: "humpback-whale",
+      label: "Humpback whale loft companion",
+      topics: "long breath / low resonance / sustained phrases / pitch glides"
+    },
+    "tree-frog": {
+      id: "tree-frog",
+      label: "Tree frog loft companion",
+      topics: "chorus / harmony / rhythm / pitch calls"
+    },
     mockingbird: {
       id: "mockingbird",
-      label: "Mockingbird companion",
+      label: "Mockingbird loft companion",
       topics: "echo / mimic / melody-copy"
     }
   };
+
+  var LEAD_ALT = "Northern Cardinal choir buddy";
 
   function resolvePose(pose) {
     pose = String(pose || "sit");
@@ -48,7 +60,7 @@
       if (raw.id) {
         return {
           id: String(raw.id),
-          label: raw.label || "Choir companion",
+          label: raw.label || "Loft companion",
           topics: raw.topics || ""
         };
       }
@@ -68,7 +80,7 @@
     }
     if (GUESTS[id]) return GUESTS[id];
     if (!id) return null;
-    return { id: id, label: "Choir companion", topics: "" };
+    return { id: id, label: "Loft companion", topics: "" };
   }
 
   function guestRelPath(guest, pose) {
@@ -85,7 +97,7 @@
     return new URL(rel, assetBase()).href;
   }
 
-  /* When a guest PNG is missing, swap back to the Cardinal / Meadowlark lead pose. */
+  /* When a guest PNG is missing, swap back to the Northern Cardinal pose for this wrap. */
   function fallback(img) {
     var wrap;
     var pose;
@@ -95,7 +107,7 @@
     wrap = img.closest(".mascot-wrap");
     pose = resolvePose((wrap && wrap.getAttribute("data-pose")) || img.getAttribute("data-pose") || "sit");
     img.src = poseSrc(pose);
-    img.alt = "Northern Cardinal choir buddy";
+    img.alt = LEAD_ALT;
     img.classList.remove("singing-guest", "is-guest");
     img.classList.add("is-" + pose);
     img.removeAttribute("data-guest");
@@ -107,7 +119,7 @@
     return opts;
   }
 
-  /* Static PNG poses only — callers re-render to change pose; no CSS bounce. */
+  /* Static PNG poses only — CSS must not bounce/wobble/float these images. */
   function art(pose, extraClass, opts) {
     var guest;
     var gPose;
@@ -116,32 +128,19 @@
     opts = attrsFromOpts(opts);
     guest = resolveGuest(opts.guest);
     gPose = guest ? guestPose(pose) : null;
-    /* Guests only ship sit/cheer/celebrate; wave/encourage stay the lead. */
+    /* Guests only ship sit/cheer/celebrate; wave/encourage stay Northern Cardinal. */
     if (guest && gPose) {
       cls = "choir-buddy singing-guest is-guest is-" + gPose +
         (extraClass ? " " + extraClass : "");
-      return (
-        '<img class="' +
-        cls +
-        '" src="' +
-        guestSrc(guest, gPose) +
-        '" width="132" height="132" alt="' +
-        guest.label +
-        '" decoding="async" data-guest="' +
-        guest.id +
-        '" data-pose="' +
-        gPose +
-        '" onerror="window.SingingMascot&&SingingMascot.fallback(this)">'
-      );
+      return '<img class="' + cls + '" src="' + guestSrc(guest, gPose) +
+        '" width="132" height="132" alt="' + guest.label +
+        '" decoding="async" data-guest="' + guest.id +
+        '" data-pose="' + gPose +
+        '" onerror="window.SingingMascot&&SingingMascot.fallback(this)">';
     }
     cls = "choir-buddy is-" + pose + (extraClass ? " " + extraClass : "");
-    return (
-      '<img class="' +
-      cls +
-      '" src="' +
-      poseSrc(pose) +
-      '" width="132" height="132" alt="Northern Cardinal choir buddy" decoding="async">'
-    );
+    return '<img class="' + cls + '" src="' + poseSrc(pose) +
+      '" width="132" height="132" alt="' + LEAD_ALT + '" decoding="async">';
   }
 
   function wrap(pose, extraClass, opts) {
@@ -153,19 +152,12 @@
     guest = resolveGuest(opts.guest);
     gPose = guest ? guestPose(pose) : null;
     useGuest = !!(guest && gPose);
-    return (
-      '<div class="mascot-wrap is-' +
-      (useGuest ? gPose : pose) +
+    return '<div class="mascot-wrap is-' + (useGuest ? gPose : pose) +
       (useGuest ? " is-guest" : "") +
       (extraClass ? " " + extraClass : "") +
-      '" data-pose="' +
-      (useGuest ? gPose : pose) +
-      '"' +
+      '" data-pose="' + (useGuest ? gPose : pose) + '"' +
       (useGuest ? ' data-guest="' + guest.id + '"' : "") +
-      ">" +
-      art(pose, extraClass, opts) +
-      "</div>"
-    );
+      ">" + art(pose, extraClass, opts) + "</div>";
   }
 
   global.SingingMascot = {

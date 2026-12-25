@@ -1024,7 +1024,7 @@ body.band-early .dock button {
   }
 }
 
-/* Journey map, Cardinal mascot, centered loft buttons */
+/* Journey map, Cardinal lead + guest companions, centered loft buttons */
 .app.is-home,
 .app.is-onboard,
 .app.is-history,
@@ -1072,8 +1072,11 @@ body.band-early .dock button {
 }
 
 .choir-buddy,
+.singing-guest,
 .mascot-wrap .choir-buddy,
-img.choir-buddy {
+.mascot-wrap .singing-guest,
+img.choir-buddy,
+img.singing-guest {
   display: block;
   width: 132px;
   height: 132px;
@@ -1090,7 +1093,8 @@ img.choir-buddy {
   justify-content: center;
   margin: 8px 0;
 }
-.mascot-hero .choir-buddy {
+.mascot-hero .choir-buddy,
+.mascot-hero .singing-guest {
   width: 168px;
   height: 168px;
 }
@@ -1099,6 +1103,10 @@ img.choir-buddy {
 .app.is-rhythm .choir-buddy,
 .app.is-solfege .choir-buddy,
 .app.is-song .choir-buddy,
+.app.is-pitch .singing-guest,
+.app.is-rhythm .singing-guest,
+.app.is-solfege .singing-guest,
+.app.is-song .singing-guest,
 .app.is-pitch .mascot-wrap,
 .app.is-rhythm .mascot-wrap,
 .app.is-solfege .mascot-wrap,
@@ -1106,10 +1114,12 @@ img.choir-buddy {
   display: none !important;
 }
 .celebrate .choir-buddy,
+.celebrate .singing-guest,
 .celebrate .mascot-wrap {
   display: flex !important;
 }
-.celebrate .choir-buddy { display: block !important; margin: 0 auto 8px; }
+.celebrate .choir-buddy,
+.celebrate .singing-guest { display: block !important; margin: 0 auto 8px; }
 
 .journey-map { position: relative; }
 .map-hud {
@@ -1186,7 +1196,18 @@ img.choir-buddy {
   bottom: 18px;
 }
 .map-buddy .mascot-wrap { width: auto; margin: 0; }
-.map-buddy .choir-buddy { width: 72px; height: 72px; }
+.map-buddy .choir-buddy,
+.map-buddy .singing-guest { width: 72px; height: 72px; }
+.map-buddy.is-unit-guest {
+  right: 2%;
+  top: 96px;
+  width: 56px;
+}
+.map-buddy.is-unit-guest .choir-buddy,
+.map-buddy.is-unit-guest .singing-guest {
+  width: 56px;
+  height: 56px;
+}
 
 .map-link {
   display: block;
@@ -1454,5 +1475,9 @@ body.band-early .journey-node .node-btn {
 
 @media (max-width: 719px) {
   .map-buddy { width: 72px; }
-  .map-buddy .choir-buddy { width: 72px; height: 72px; }
+  .map-buddy .choir-buddy,
+  .map-buddy .singing-guest { width: 72px; height: 72px; }
+  .map-buddy.is-unit-guest { width: 56px; }
+  .map-buddy.is-unit-guest .choir-buddy,
+  .map-buddy.is-unit-guest .singing-guest { width: 56px; height: 56px; }
 }
