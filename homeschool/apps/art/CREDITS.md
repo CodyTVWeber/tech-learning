@@ -1,5 +1,8 @@
 # Harbor Studio — credits
 
+## Mascot
+Kingfisher studio buddy poses in `assets/mascot/` (`sit`, `wave`, `cheer`, `celebrate`, `encourage`) are transparent 512×512 PNG stills made for this app. The app swaps poses by state; it does not animate the PNG with CSS motion.
+
 ## Original pictures
 Generated for this app (working-studio photographs, not clipart):
 
