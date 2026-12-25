@@ -371,6 +371,14 @@
     html += '<button type="button" id="fs-toggle-menu" class="fs-btn" data-act="fullscreen" aria-pressed="' +
       (fsOn ? "true" : "false") + '" aria-label="' + (fsOn ? "Exit fullscreen" : "Enter fullscreen") + '">' +
       (fsOn ? "Exit full screen" : "Full screen") + "</button>";
+    if (s.exercise && s.exercise.id !== "import" && s.screen === "play") {
+      html += '<details class="menu-fold" id="menu-example">' +
+        "<summary>Practice help</summary>" +
+        '<button type="button" id="hear-example" class="hear-example-btn" data-act="hear-example">' +
+        (s.phase === "demo" ? "Stop example" : "Hear example") + "</button>" +
+        '<p class="hear-example-hint">Plays the line once. Hearing it means two Silver+ passes to lock the lesson.</p>' +
+        "</details>";
+    }
     html += '<details class="menu-fold" id="menu-settings"' + (s.practiceOpen ? " open" : "") + ">" +
       '<summary id="practice">Settings</summary>' +
       audioStatusButton(false, "audio-status") +
@@ -391,11 +399,6 @@
       '<label class="file-btn">Load chart<input type="file" accept="application/json,.json" data-act="song-chart" class="sr-file"></label>' +
       "</div>";
     if (s.importMsg) html += '<p class="lede" id="import-msg">' + esc(s.importMsg) + "</p>";
-    if (s.exercise && s.exercise.id !== "import" && s.screen === "play") {
-      html += '<button type="button" id="hear-example" class="hear-example-btn" data-act="hear-example">' +
-        (s.phase === "demo" ? "Stop example" : "Hear example") + "</button>";
-      html += '<p class="hear-example-hint">Plays the line once. Hearing it means two Silver+ passes to lock the lesson.</p>';
-    }
     html += "</details>";
     html += "</div>";
     return html;

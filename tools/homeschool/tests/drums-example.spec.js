@@ -40,7 +40,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("drums hear example and two-pass mastery", () => {
-  test("Hear example is tucked in Extras menu, not beside Start", async ({ page }) => {
+  test("Hear example is tucked in Practice help menu, not beside Start", async ({ page }) => {
     const errors = [];
     onErrors(page, errors);
     await openPlay(page, "upper");
@@ -54,16 +54,18 @@ test.describe("drums hear example and two-pass mastery", () => {
     await page.locator("#menu").click();
     await expect(page.locator("#menu-drawer")).toBeVisible();
     await expect(page.locator("#hear-example")).toBeHidden();
-    await page.locator("#menu-extras summary").click();
+    await page.locator("#menu-example summary").click();
     await expect(page.locator("#hear-example")).toBeVisible();
     await expect(page.locator("#hear-example")).toHaveText(/Hear example/);
-    const inExtras = await page.evaluate(() => {
+    const tucked = await page.evaluate(() => {
       const hear = document.getElementById("hear-example");
-      const extras = document.getElementById("menu-extras");
+      const fold = document.getElementById("menu-example");
       const start = document.getElementById("start");
-      return !!(hear && extras && extras.contains(hear) && start && !start.parentElement.contains(hear));
+      const chrome = document.querySelector(".play-chrome");
+      return !!(hear && fold && fold.contains(hear) && chrome && !chrome.contains(hear) &&
+        start && !start.parentElement.contains(hear));
     });
-    expect(inExtras).toBe(true);
+    expect(tucked).toBe(true);
     expect(errors).toEqual([]);
   });
 
