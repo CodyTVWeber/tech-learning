@@ -24,7 +24,7 @@ No Classical Conversations songs. No copyrighted movie solfege lyrics.
 The studio-hour G-clef uses the public-domain Wikimedia Commons `GClef.svg` path (ineligible for copyright; common-property musical symbol). The loft banner’s mini staff uses the same path.
 
 ## Mascot
-Northern Cardinal choir-buddy poses (`assets/mascot/sit.png`, `wave.png`, `cheer.png`, `celebrate.png`, `encourage.png`) are generated transparent PNGs made for this app. They are static stills; the page swaps the file for each state and does not animate the bird with CSS.
+Northern Cardinal choir-buddy poses (`assets/mascot/sit.png`, `wave.png`, `cheer.png`, `celebrate.png`, `encourage.png`) are generated transparent PNGs made for this app. Supporting Humpback whale and Tree frog companions live under `assets/mascot/guests/{humpback-whale,tree-frog}/` (`sit`, `cheer`, `celebrate` only; `wave` / `encourage` fall back to Cardinal). They are static stills; the page swaps the file for each state and does not animate the images with CSS.
 
 ## Pictures
 Photorealistic stills generated for this app (Cursor image generation, 2026-11-13). Wildlife / forest documentary look, no people, no text in frame. The app shows these JPGs. `images/*.png` are kit placeholder slots the asset builder may repaint; they are not the pictures on screen. The choir-loft stage banner is an original inline SVG.

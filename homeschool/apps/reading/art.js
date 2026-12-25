@@ -472,140 +472,55 @@
     return wrap(svg, cls || "garden-hero", alt || "A kitchen garden in morning light, seen from a reading desk");
   }
 
-  function bedSoil() {
-    return (
-      '<path d="M8 78 C 48 62, 96 70, 132 64 C 176 56, 214 68, 232 78 L 232 88 L 8 88 Z" fill="' +
-      SOIL +
-      '"/>' +
-      '<path d="M16 78 C 60 68, 110 74, 160 66 C 196 62, 220 72, 228 78" fill="none" stroke="#5a331c" stroke-width="1.1" opacity="0.4"/>'
-    );
+  var LESSON_KINDS = [
+    "sounds",
+    "blends",
+    "books",
+    "cvc",
+    "helpers",
+    "digraphs",
+    "silent-e",
+    "teams",
+    "vocab",
+    "r-controlled",
+    "multisyllable",
+    "timer",
+    "comprehend",
+  ];
+
+  function lessonKind(slotOrId) {
+    var s = String(slotOrId || "")
+      .replace(/^bed-/, "")
+      .toLowerCase();
+    if (s === "rcontrolled" || s === "r_controlled") s = "r-controlled";
+    if (s === "multi" || s === "multisyllable") s = "multisyllable";
+    if (s === "silent_e" || s === "silente") s = "silent-e";
+    return LESSON_KINDS.indexOf(s) >= 0 ? s : "sounds";
   }
 
-  function bedFrame(id, inner) {
-    return (
-      '<svg viewBox="0 0 240 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
-      "<defs>" +
-      '<linearGradient id="gb-' +
-      id +
-      '-wash" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="#f3e7c2"/><stop offset="1" stop-color="#e7f0df"/>' +
-      "</linearGradient></defs>" +
-      '<rect width="240" height="90" fill="url(#gb-' +
-      id +
-      '-wash)"/>' +
-      '<circle cx="208" cy="18" r="10" fill="#e6b33a" opacity="0.55"/>' +
-      bedSoil() +
-      inner +
-      "</svg>"
-    );
+  function assetBase() {
+    var marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    return new URL("./", global.location.href).href;
   }
 
-  function bedScene(kind) {
-    const scenes = {
-      sounds:
-        '<path d="M52 70 C 62 40, 86 38, 94 70" fill="#2c5a32"/>' +
-        '<circle cx="74" cy="36" r="11" fill="' +
-        SUN +
-        '"/><circle cx="74" cy="36" r="4" fill="#5c3b22"/>' +
-        '<ellipse cx="132" cy="42" rx="12" ry="7" fill="#f3eee0" stroke="' +
-        WALNUT +
-        '"/><ellipse cx="118" cy="54" rx="16" ry="9" fill="' +
-        SUN +
-        '"/>' +
-        '<ellipse cx="176" cy="66" rx="10" ry="14" fill="#6b8f4e"/>',
-      cvc:
-        '<path d="M54 72 C 58 48, 70 48, 74 72" fill="#3f7a45"/>' +
-        '<path d="M108 74 C 114 42, 130 42, 136 74" fill="#2c5a32"/>' +
-        '<path d="M164 72 C 170 50, 182 50, 188 72" fill="#6b8f4e"/>' +
-        '<circle cx="64" cy="46" r="4" fill="' +
-        CLAY +
-        '"/><circle cx="122" cy="40" r="4" fill="' +
-        SUN +
-        '"/><circle cx="176" cy="48" r="4" fill="#78405e"/>',
-      helpers:
-        '<rect x="58" y="36" width="8" height="40" fill="#8a6239"/>' +
-        '<rect x="48" y="28" width="28" height="16" rx="2" fill="#e7d7a8" stroke="' +
-        WALNUT +
-        '"/>' +
-        '<rect x="118" y="40" width="8" height="36" fill="#8a6239"/>' +
-        '<rect x="108" y="30" width="28" height="16" rx="2" fill="#f6eedc" stroke="' +
-        WALNUT +
-        '"/>' +
-        '<rect x="176" y="44" width="8" height="32" fill="#8a6239"/>',
-      blends:
-        '<path d="M70 74 C 86 36, 118 34, 132 74" fill="#2c5a32"/>' +
-        '<path d="M118 74 C 136 40, 168 38, 184 74" fill="#3f7a45" opacity="0.92"/>' +
-        '<circle cx="104" cy="42" r="6" fill="' +
-        CLAY +
-        '"/><circle cx="150" cy="40" r="6" fill="' +
-        SUN +
-        '"/>',
-      digraphs:
-        '<path d="M86 30 v48" stroke="#8a6239" stroke-width="5"/>' +
-        '<path d="M154 30 v48" stroke="#8a6239" stroke-width="5"/>' +
-        '<path d="M86 42 H154" stroke="#6b8f4e" stroke-width="3"/>' +
-        '<path d="M86 58 H154" stroke="#6b8f4e" stroke-width="3"/>' +
-        '<circle cx="112" cy="36" r="6" fill="#78405e"/><circle cx="132" cy="50" r="6" fill="#5c364e"/>',
-      "silent-e":
-        '<rect x="116" y="48" width="6" height="28" fill="#2c5a32"/>' +
-        '<circle cx="119" cy="42" r="12" fill="' +
-        CLAY +
-        '"/><circle cx="119" cy="42" r="6" fill="#e08a6a"/>' +
-        '<path d="M90 70 Q 119 22 150 70" fill="none" stroke="#2c5a32" stroke-width="3"/>',
-      teams:
-        '<ellipse cx="86" cy="52" rx="8" ry="20" fill="#e6b33a"/>' +
-        '<ellipse cx="118" cy="48" rx="8" ry="22" fill="#d4a017"/>' +
-        '<ellipse cx="150" cy="54" rx="8" ry="18" fill="#e6b33a"/>' +
-        '<path d="M70 70 H166" stroke="#2c5a32" stroke-width="3"/>',
-      books:
-        '<path d="M78 38 l40 -8 40 8 v34 l-40 8 -40 -8z" fill="#f6eedc" stroke="' +
-        WALNUT +
-        '"/>' +
-        '<path d="M118 30 v42" stroke="' +
-        WALNUT +
-        '" stroke-width="1.6"/>' +
-        '<path d="M90 44 h20 M90 52 h18" stroke="#cbb392" stroke-width="1.2"/>',
-      vocab:
-        '<circle cx="86" cy="40" r="10" fill="' +
-        SUN +
-        '"/><circle cx="124" cy="34" r="12" fill="' +
-        CLAY +
-        '"/><circle cx="162" cy="42" r="9" fill="#78405e"/>' +
-        '<rect x="84" y="48" width="4" height="24" fill="#2c5a32"/>' +
-        '<rect x="122" y="44" width="4" height="28" fill="#2c5a32"/>' +
-        '<rect x="160" y="50" width="4" height="22" fill="#2c5a32"/>',
-      "r-controlled":
-        '<rect x="94" y="50" width="6" height="26" fill="#2c5a32"/>' +
-        '<circle cx="97" cy="44" r="11" fill="#b04a32"/><circle cx="97" cy="44" r="5" fill="#e08a6a"/>' +
-        '<rect x="136" y="54" width="6" height="22" fill="#2c5a32"/>' +
-        '<circle cx="139" cy="48" r="9" fill="#b04a32"/>',
-      multisyllable:
-        '<rect x="116" y="40" width="6" height="38" fill="#2c5a32"/>' +
-        '<circle cx="119" cy="28" r="16" fill="' +
-        SUN +
-        '"/><circle cx="119" cy="28" r="6" fill="#5c3b22"/>' +
-        '<path d="M92 52 Q 119 40 146 56" fill="none" stroke="#3f7a45" stroke-width="4"/>',
-      timer:
-        '<ellipse cx="120" cy="48" rx="28" ry="10" fill="#c4b07a"/>' +
-        '<circle cx="120" cy="40" r="18" fill="#e7d7a8" stroke="' +
-        WALNUT +
-        '"/>' +
-        '<path d="M120 40 L120 28 M120 40 L132 46" stroke="' +
-        WALNUT +
-        '" stroke-width="2" stroke-linecap="round"/>',
-      comprehend:
-        '<path d="M70 70 H176" stroke="#8a6239" stroke-width="6" stroke-linecap="round"/>' +
-        '<path d="M84 70 v-16 h20 v16 M140 70 v-16 h20 v16" fill="#a07040"/>' +
-        '<ellipse cx="120" cy="48" rx="22" ry="8" fill="#6b8f4e"/>',
-    };
-    return scenes[kind] || scenes.sounds;
+  function lessonSrc(slotOrId) {
+    return new URL("assets/lessons/" + lessonKind(slotOrId) + ".png", assetBase()).href;
   }
 
+  /* Still PNG map beds — pose/kind swaps only; no CSS float/wobble. */
   function bed(cls, alt, slot) {
-    const kind = String(slot || "").replace(/^bed-/, "") || "sounds";
-    const id = kind.replace(/[^a-z0-9-]/g, "");
-    const svg = bedFrame(id, bedScene(kind));
-    return wrap(svg, cls || "garden-bed-art", alt || "A soil bed");
+    var kind = lessonKind(slot);
+    var label = alt || "A soil bed";
+    return (
+      '<img class="lesson-bed ' +
+      (cls || "garden-bed-art") +
+      '" src="' +
+      lessonSrc(kind) +
+      '" width="128" height="128" alt="' +
+      esc(label) +
+      '" decoding="async">'
+    );
   }
 
   function motif(slot) {
@@ -832,5 +747,16 @@
     return scene(s, cls, alt);
   }
 
-  global.GardenArt = { flower: flower, bee: bee, lamp: lamp, hero: hero, bed: bed, scene: scene, forSlot: forSlot };
+  global.GardenArt = {
+    flower: flower,
+    bee: bee,
+    lamp: lamp,
+    hero: hero,
+    bed: bed,
+    scene: scene,
+    forSlot: forSlot,
+    lessonKind: lessonKind,
+    lessonSrc: lessonSrc,
+    LESSON_KINDS: LESSON_KINDS,
+  };
 })(window);

@@ -2,9 +2,13 @@
 
 ## Mascots
 - **Lead — Panther Chameleon** poses in `assets/mascot/` (`sit`, `wave`, `cheer`, `celebrate`, `encourage`) are transparent 512×512 PNG stills (four legs; five different art-tool sets across poses). Default guide on onboard, Journey, clears, and history.
-- **Guest — Belted Kingfisher** poses in `assets/mascot/guests/kingfisher/` appear on selected nature / line / looking map zones (Pier Lessons, Looking Wall, Studio Challenges), with fallback to the chameleon.
+- **Guest — Belted Kingfisher** poses in `assets/mascot/guests/kingfisher/` (full pose set) appear on selected nature / line / looking map zones (Pier Lessons, Looking Wall, Studio Challenges), with fallback to the chameleon.
+- **Guest — Bowerbird** poses in `assets/mascot/guests/bowerbird/` (`sit`, `cheer`, `celebrate`) appear on Mix Pan and Postcard Rack; missing poses fall back to the chameleon.
 
 The app swaps poses (and guest vs lead) by state; it does not animate the PNGs with CSS motion.
+
+## Lesson map art
+Per-activity stills in `assets/lessons/<id>.png` (`colors`, `shapes`, `mix`, `lesson`, `looking`, `artists`, `studio`, `canvas`, `collection`) mark journey nodes and activity headers. Original transparent PNGs; no CSS float/wobble/bounce.
 
 ## Original pictures
 Generated for this app (working-studio photographs, not clipart):

@@ -7,17 +7,31 @@
 
   /* Optional per-unit guests. Art: assets/mascot/guests/<id>/{sit,cheer,celebrate}.png */
   var GUESTS = {
+    hedgehog: {
+      id: "hedgehog",
+      label: "Hedgehog garden companion",
+      topics: "word plots / hedges"
+    },
     raven: {
       id: "raven",
       label: "Raven reading companion",
-      topics: "words / books / stories"
+      topics: "books / stories"
     }
   };
 
-  /* Unit titles from ReadingJourney.unitGroups where Raven may perch or cheer. */
-  var RAVEN_UNIT_TITLES = {
-    "Word plots": true,
-    "Books and bench": true
+  /* Word-plot beds where the hedgehog may perch or cheer. */
+  var GUEST_BEDS = {
+    hedgehog: {
+      cvc: true,
+      helpers: true,
+      blends: true,
+      digraphs: true,
+      "silent-e": true,
+      teams: true,
+      "r-controlled": true,
+      multisyllable: true,
+      vocab: true
+    }
   };
 
   function resolvePose(pose) {
@@ -51,7 +65,7 @@
       if (raw.id) {
         return {
           id: String(raw.id),
-          label: raw.label || "Reading companion",
+          label: raw.label || "Garden companion",
           topics: raw.topics || ""
         };
       }
@@ -71,7 +85,7 @@
     }
     if (GUESTS[id]) return GUESTS[id];
     if (!id) return null;
-    return { id: id, label: "Reading companion", topics: "" };
+    return { id: id, label: "Garden companion", topics: "" };
   }
 
   function guestRelPath(guest, pose) {
@@ -88,14 +102,29 @@
     return new URL(rel, assetBase()).href;
   }
 
-  function guestForUnit(unit) {
-    if (!unit) return "";
-    if (unit.guest) return String(unit.guest);
-    if (unit.title && RAVEN_UNIT_TITLES[unit.title]) return "raven";
+  function guestForBed(bed) {
+    var id;
+    var key;
+    if (!bed) return "";
+    id = String(bed.id || bed || "");
+    if (!id) return "";
+    for (key in GUEST_BEDS) {
+      if (Object.prototype.hasOwnProperty.call(GUEST_BEDS, key) && GUEST_BEDS[key][id]) {
+        return key;
+      }
+    }
     return "";
   }
 
-  /* When a guest PNG is missing, swap back to the Great Horned Owl pose. */
+  function guestForUnit(unit) {
+    if (!unit) return "";
+    if (unit.guest) return String(unit.guest);
+    if (String(unit.title || "") === "Word plots") return "hedgehog";
+    if (String(unit.title || "") === "Books and bench") return "raven";
+    return "";
+  }
+
+  /* When a guest PNG is missing, swap back to the Great Horned Owl pose for this wrap. */
   function fallback(img) {
     var wrap;
     var pose;
@@ -103,13 +132,11 @@
     img.dataset.fallen = "1";
     img.onerror = null;
     wrap = img.closest(".mascot-wrap");
-    pose = resolvePose(
-      (wrap && wrap.getAttribute("data-pose")) || img.getAttribute("data-pose") || "sit"
-    );
+    pose = resolvePose((wrap && wrap.getAttribute("data-pose")) || img.getAttribute("data-pose") || "sit");
     img.src = poseSrc(pose);
     img.alt = "Great Horned Owl reading buddy";
-    img.classList.remove("owl-guest", "is-guest");
-    img.classList.add("is-" + pose);
+    img.classList.remove("reading-guest", "owl-guest", "is-guest");
+    img.classList.add("owl-buddy", "is-" + pose);
     img.removeAttribute("data-guest");
     if (wrap) wrap.classList.remove("is-guest");
   }
@@ -128,10 +155,10 @@
     opts = attrsFromOpts(opts);
     guest = resolveGuest(opts.guest);
     gPose = guest ? guestPose(pose) : null;
-    /* Guests only ship sit/cheer/celebrate; wave/encourage stay Owl. */
+    /* Guests only ship sit/cheer/celebrate; wave/encourage stay Great Horned Owl. */
     if (guest && gPose) {
       cls =
-        "owl-buddy owl-guest is-guest is-" +
+        "owl-buddy reading-guest is-guest is-" +
         gPose +
         (extraClass ? " " + extraClass : "");
       return (
@@ -186,13 +213,14 @@
     POSES: POSES,
     GUEST_POSES: GUEST_POSES,
     GUESTS: GUESTS,
-    RAVEN_UNIT_TITLES: RAVEN_UNIT_TITLES,
+    GUEST_BEDS: GUEST_BEDS,
     resolvePose: resolvePose,
     guestPose: guestPose,
     resolveGuest: resolveGuest,
-    guestForUnit: guestForUnit,
     poseSrc: poseSrc,
     guestSrc: guestSrc,
+    guestForBed: guestForBed,
+    guestForUnit: guestForUnit,
     fallback: fallback,
     art: art,
     wrap: wrap

@@ -182,9 +182,9 @@
           esc(r.unitProgress.total) + '" aria-valuenow="' + esc(r.unitProgress.done) +
           '" aria-label="Unit progress">';
         html += '<span class="celebrate-meter-fill is-full" style="--fill-scale:1"></span>';
+        html += "</div>";
         html += '<span class="celebrate-meter-label">' + esc(r.unitProgress.done) + " of " +
           esc(r.unitProgress.total) + " Silver+</span>";
-        html += "</div>";
       }
       html += "</div>";
     } else if (lessonPass) {
@@ -198,9 +198,9 @@
           '" aria-label="Unit progress">';
         html += '<span class="celebrate-meter-fill" style="--fill-scale:' +
           esc((Number(r.unitProgress.pct) || 0) / 100) + '"></span>';
+        html += "</div>";
         html += '<span class="celebrate-meter-label">' + esc(r.unitProgress.done) + " of " +
           esc(r.unitProgress.total) + " Silver+</span>";
-        html += "</div>";
       }
       html += "</div>";
     }
@@ -429,6 +429,7 @@
       '<span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>' +
       "</button>" +
       '<div class="chrome-title">' +
+      (ex && ex.id ? lessonChip(ex.id) : "") +
       '<h1 class="chart-title"><span>' + esc(ex.title) + "</span><span>" + esc(s.bpm || ex.bpm) + " BPM</span></h1>" +
       (path && path.label
         ? '<p class="path-crumb chrome-path" id="chrome-path">' + esc(path.label) + "</p>"
@@ -691,25 +692,90 @@
     return "";
   }
 
-  function drumIcon() {
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="20" rx="11" ry="6" fill="#c4a15a"/><rect x="5" y="10" width="22" height="11" rx="2" fill="#f3e2c0"/><ellipse cx="16" cy="10" rx="11" ry="4.5" fill="#fbf6ea" stroke="#c4a15a" stroke-width="1.6"/></svg>';
+  /* Journey-map lesson ids with shipped assets/lessons/<id>.png stills. */
+  var LESSON_ART = {
+    "accent-grid": 1, "backbeat-door": 1, "bucks": 1, "buzz-eights": 1,
+    "double-drag-paradiddle": 1, "double-drag-tap": 1, "double-paradiddle": 1,
+    "double-ratamacue": 1, "double-stroke": 1, "drag": 1, "drag-paradiddle": 1,
+    "five-stroke": 1, "flam": 1, "flam-accent": 1, "flam-paradiddle": 1,
+    "flam-paradiddle-diddle": 1, "flam-tap": 1, "flamacue": 1, "four-bar-house": 1,
+    "ghost-hall": 1, "grip-matched": 1, "how-to-dynamics": 1, "how-to-hands": 1,
+    "how-to-ready": 1, "inverted-paradiddle": 1, "lesson-25": 1, "nine-stroke": 1,
+    "paradiddle": 1, "paradiddle-diddle": 1, "roll-groove-check": 1, "seven-stroke": 1,
+    "seventeen-stroke": 1, "single-drag-tap": 1, "single-ratamacue": 1,
+    "single-stroke": 1, "single-stroke-four": 1, "single-stroke-seven": 1,
+    "soft-then-loud": 1, "spool-press": 1, "stop-and-punch": 1, "stroke-down": 1,
+    "stroke-full": 1, "stroke-tap": 1, "stroke-up": 1, "swiss-army": 1,
+    "thirteen-stroke": 1, "time-weak-lead": 1, "triple-paradiddle": 1,
+    "triple-ratamacue": 1, "two-then-four": 1
+  };
+
+  function assetBase() {
+    var marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    return new URL("./", global.location.href).href;
+  }
+
+  function hasLessonArt(id) {
+    return !!(id && LESSON_ART[String(id)]);
+  }
+
+  function lessonIconSrc(id) {
+    return new URL("assets/lessons/" + encodeURIComponent(String(id || "")) + ".png", assetBase()).href;
+  }
+
+  function lessonIcon(id) {
+    if (!hasLessonArt(id)) return "";
+    return '<img class="node-ico node-ico-png" src="' + lessonIconSrc(id) +
+      '" width="36" height="36" alt="" decoding="async">';
+  }
+
+  function lessonChip(id) {
+    if (!hasLessonArt(id)) return "";
+    return '<img class="lesson-chip" src="' + lessonIconSrc(id) +
+      '" width="40" height="40" alt="" decoding="async">';
+  }
+
+  function lockMark() {
+    return '<svg class="node-state-mark" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="#5c584e"/><path d="M5 7 V5 a3 3 0 0 1 6 0 v2" fill="none" stroke="#5c584e" stroke-width="1.8"/></svg>';
   }
 
   function lockIcon() {
     return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="14" width="16" height="12" rx="2" fill="#8a8478"/><path d="M11 14 V11 a5 5 0 0 1 10 0 v3" fill="none" stroke="#5c584e" stroke-width="2.4"/></svg>';
   }
 
-  function trophyIcon() {
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 6 h12 v6 a6 6 0 0 1 -12 0 z" fill="#d4a24a"/><path d="M8 8 h-3 a4 4 0 0 0 4 6" fill="none" stroke="#c4a15a" stroke-width="2"/><path d="M24 8 h3 a4 4 0 0 1 -4 6" fill="none" stroke="#c4a15a" stroke-width="2"/><rect x="14" y="18" width="4" height="5" fill="#b57438"/><rect x="10" y="23" width="12" height="3" rx="1" fill="#7a4318"/></svg>';
+  function checkMark() {
+    return '<svg class="node-state-mark is-check" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#2f6b3a"/><path d="M4.5 8 l2.2 2.2 5-5.5" fill="none" stroke="#fbf6ea" stroke-width="1.8" stroke-linecap="round"/></svg>';
   }
 
-  function sparkIcon() {
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 l2.2 7.2 H26 l-6 4.4 2.2 7.2 L16 18.4 9.8 22.8 12 15.6 6 11.2 h7.8 z" fill="#d4a24a"/></svg>';
+  function historyMark() {
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 10 h16 M8 16 h16 M8 22 h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   }
 
-  function medalIcon(tier) {
-    var fill = tier === "gold" ? "#d4a24a" : (tier === "silver" ? "#c9c3b6" : "#b57438");
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="14" r="9" fill="' + fill + '"/><path d="M12 22 l-3 7 7-3 7 3 -3-7" fill="#7a4318"/><path d="M12 14 l3 3 6-6" fill="none" stroke="#1b2a4a" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  function skillNewMark() {
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#c4a15a" stroke-width="2.2"/><path d="M16 10 v12 M10 16 h12" fill="none" stroke="#c4a15a" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  }
+
+  function skillCheckMark() {
+    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="#2f6b3a"/><path d="M10 16 l4 4 8-9" fill="none" stroke="#fbf6ea" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  }
+
+  function nodeBadge(id, state) {
+    var art = lessonIcon(id);
+    var html = '<span class="node-badge">';
+    if (art) {
+      html += art;
+      if (state === "locked") html += lockMark();
+      else if (state === "completed" || state === "done") html += checkMark();
+    } else if (state === "locked") {
+      html += lockIcon();
+    } else if (state === "completed" || state === "done") {
+      html += skillCheckMark();
+    } else {
+      html += skillNewMark();
+    }
+    html += "</span>";
+    return html;
   }
 
   function homeChrome(ctx, title) {
@@ -725,10 +791,14 @@
   }
 
   function topMeter(done, total, pct, label) {
+    var scale = (Number(pct) || 0) / 100;
     return '<div class="path-meter top-meter" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
-      esc(total) + '" aria-valuenow="' + esc(done) + '" aria-label="' + esc(label || "Journey progress") + '">' +
-      '<span class="path-meter-fill" style="--fill-scale:' + esc((Number(pct) || 0) / 100) + '"></span>' +
+      esc(total) + '" aria-valuenow="' + esc(done) + '" aria-label="' + esc(label || "Journey progress") + '"' +
+      ' data-fill="' + (scale <= 0 ? "0" : (scale >= 1 ? "1" : "partial")) + '">' +
+      '<span class="path-meter-track">' +
+      '<span class="path-meter-fill" style="--fill-scale:' + esc(scale) + '"></span>' +
       '<span class="path-meter-shine" aria-hidden="true"></span>' +
+      "</span>" +
       '<span class="path-meter-label">' + esc(label || "") + "</span></div>";
   }
 
@@ -755,9 +825,9 @@
       html += '<p class="onboard-kicker">Skill</p>';
       html += '<div class="skill-row" role="group" aria-label="Skill">';
       html += '<button type="button" class="skill-card" id="skill-new" data-act="onboard-skill" data-skill="new">' +
-        drumIcon() + "<strong>Brand new</strong></button>";
+        skillNewMark() + "<strong>Brand new</strong></button>";
       html += '<button type="button" class="skill-card" id="skill-played" data-act="onboard-skill" data-skill="played">' +
-        trophyIcon() + "<strong>I've drummed before</strong></button>";
+        skillCheckMark() + "<strong>I've drummed before</strong></button>";
       html += "</div>";
     }
     html += "</div></div>";
@@ -887,15 +957,19 @@
       var meterLabel = pathProg.endowed
         ? ("Head start credited · " + pathProg.done + " of " + pathProg.total)
         : (pathProg.done + " of " + pathProg.total + " Silver+ · " + pathProg.pct + "%");
+      var mapScale = (Number(pathProg.pct) || 0) / 100;
       html += '<div class="path-meter top-meter map-progress" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
-        esc(pathProg.total) + '" aria-valuenow="' + esc(pathProg.done) + '" aria-label="' + esc(meterLabel) + '">' +
-        '<span class="path-meter-fill" style="--fill-scale:' + esc((Number(pathProg.pct) || 0) / 100) + '"></span>' +
+        esc(pathProg.total) + '" aria-valuenow="' + esc(pathProg.done) + '" aria-label="' + esc(meterLabel) + '"' +
+        ' data-fill="' + (mapScale <= 0 ? "0" : (mapScale >= 1 ? "1" : "partial")) + '">' +
+        '<span class="path-meter-track">' +
+        '<span class="path-meter-fill" style="--fill-scale:' + esc(mapScale) + '"></span>' +
         '<span class="path-meter-shine" aria-hidden="true"></span>' +
+        "</span>" +
         '<span class="path-meter-short" aria-hidden="true">' + esc(pathProg.done) + "/" + esc(pathProg.total) + "</span>" +
         '<span class="path-meter-label sr-only">' + esc(meterLabel) + "</span></div>";
     }
     html += '<button type="button" class="history-link map-history" id="journey-history" data-act="history" aria-label="Past results">' +
-      trophyIcon() + '<span>History</span></button>';
+      historyMark() + '<span>History</span></button>';
     html += "</div>";
     html += '<p class="journey-stats sr-only" id="journey-stats">' +
       esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
@@ -923,7 +997,7 @@
       rec.review.exercises.forEach(function (ex, i) {
         html += '<button type="button" class="journey-node is-review node-btn" data-act="pick-line" data-id="' +
           esc(ex.id) + '" data-state="review" aria-label="Groove Check ' + esc(ex.title) + '">' +
-          sparkIcon() + '<span class="node-title">' + esc(ex.title) + "</span></button>";
+          lessonIcon(ex.id) + '<span class="node-title">' + esc(ex.title) + "</span></button>";
       });
       html += "</div>";
     } else if (journey.introSeen && pathProg.done >= 2) {
@@ -972,16 +1046,13 @@
         var finale = ex.unitFinale != null && ex.unitFinale !== "";
         var cls = "journey-node " + side + " is-" + info.state + (finale ? " is-finale" : "");
         var act = info.state === "locked" ? "lesson-gate" : "pick-line";
-        var icon = info.state === "locked" ? lockIcon()
-          : (finale ? trophyIcon()
-            : (info.done ? medalIcon(info.tier || "silver") : drumIcon()));
         html += '<li class="' + cls + '" data-state="' + info.state + '" data-id="' + esc(ex.id) +
           '" data-unit="' + unit.id + '">';
         html += '<button type="button" class="node-btn" data-act="' + act + '" data-id="' + esc(ex.id) +
           '" data-unit="' + unit.id + '" aria-label="' + esc(ex.title) +
           (info.state === "locked" ? ". Locked" : "") + '">';
         if (info.state === "active") html += '<span class="start-pill">START</span>';
-        html += '<span class="node-badge">' + icon + "</span>";
+        html += nodeBadge(ex.id, info.state);
         html += '<span class="node-title">' + esc(ex.title) + "</span>";
         html += '<span class="node-state sr-only">' +
           (info.state === "locked" ? "Locked" : (info.done ? "Completed" : "In progress")) + "</span>";

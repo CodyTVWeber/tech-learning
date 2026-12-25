@@ -1,12 +1,13 @@
 (function (global) {
   "use strict";
 
+  /* guest: optional SingingMascot guest id under assets/mascot/guests/ (Cardinal if missing). */
   var UNITS = [
-    { id: 0, title: "Loft start", blurb: "Meet Cardinal · open the score", landmark: "sign" },
-    { id: 1, title: "Pitch rail", blurb: "Match a call · find the tone", landmark: "flag" },
-    { id: 2, title: "Pulse", blurb: "Keep the beat · tap the pad", landmark: "sign" },
-    { id: 3, title: "Solfege", blurb: "Climb Do–Re–Mi", landmark: "flag" },
-    { id: 4, title: "Hymn shelf", blurb: "Public-domain hymns & songs", landmark: "sign" }
+    { id: 0, title: "Loft start", blurb: "Meet Cardinal · open the score", landmark: "sign", guest: "" },
+    { id: 1, title: "Pitch rail", blurb: "Match a call · find the tone", landmark: "flag", guest: "humpback-whale" },
+    { id: 2, title: "Pulse", blurb: "Keep the beat · tap the pad", landmark: "sign", guest: "tree-frog" },
+    { id: 3, title: "Solfege", blurb: "Climb Do–Re–Mi", landmark: "flag", guest: "humpback-whale" },
+    { id: 4, title: "Hymn shelf", blurb: "Public-domain hymns & songs", landmark: "sign", guest: "tree-frog" }
   ];
 
   var XP_NODE = 15;
@@ -177,8 +178,19 @@
     return null;
   }
 
-  function node(id, title, unit, open) {
-    return { id: id, title: title, unit: unit, open: open };
+  function node(id, title, unit, open, guest) {
+    return { id: id, title: title, unit: unit, open: open, guest: guest || "" };
+  }
+
+  function guestForUnit(unitId) {
+    var meta = unitMeta(unitId);
+    return (meta && meta.guest) || "";
+  }
+
+  function guestForItem(item) {
+    if (!item) return "";
+    if (item.guest) return String(item.guest);
+    return guestForUnit(item.unit);
   }
 
   function itemsForUnit(unit, band) {
@@ -187,31 +199,31 @@
     var list;
     var i;
     if (unit === 0) {
-      items.push(node("loft-start", "Open the loft", 0, { act: "intro", id: "loft-start" }));
+      items.push(node("loft-start", "Open the loft", 0, { act: "intro", id: "loft-start" }, guestForUnit(0)));
       return items;
     }
     if (unit === 1) {
       list = (D.pitches || []).filter(function (p) { return ok(p, band); });
       for (i = 0; i < list.length; i++) {
-        items.push(node("pitch-" + list[i].id, list[i].label, 1, { act: "pitch", id: list[i].id }));
+        items.push(node("pitch-" + list[i].id, list[i].label, 1, { act: "pitch", id: list[i].id }, guestForUnit(1)));
       }
       return items;
     }
     if (unit === 2) {
       list = (D.rhythm || []).filter(function (r) { return ok(r, band); });
       for (i = 0; i < list.length; i++) {
-        items.push(node("rhythm-" + list[i].id, list[i].name, 2, { act: "rhythm", id: list[i].id }));
+        items.push(node("rhythm-" + list[i].id, list[i].name, 2, { act: "rhythm", id: list[i].id }, guestForUnit(2)));
       }
       return items;
     }
     if (unit === 3) {
-      items.push(node("solfege-scale", "Climb the scale", 3, { act: "solfege", id: "scale" }));
+      items.push(node("solfege-scale", "Climb the scale", 3, { act: "solfege", id: "scale" }, guestForUnit(3)));
       return items;
     }
     if (unit === 4) {
       list = (D.songs || []).filter(function (s) { return ok(s, band); });
       for (i = 0; i < list.length; i++) {
-        items.push(node("song-" + list[i].id, list[i].title, 4, { act: "song", id: list[i].id }));
+        items.push(node("song-" + list[i].id, list[i].title, 4, { act: "song", id: list[i].id }, guestForUnit(4)));
       }
       return items;
     }
@@ -473,6 +485,8 @@
     statsLine: statsLine,
     todayStamp: todayStamp,
     testOutChallenge: testOutChallenge,
-    firstOpenInUnit: firstOpenInUnit
+    firstOpenInUnit: firstOpenInUnit,
+    guestForUnit: guestForUnit,
+    guestForItem: guestForItem
   };
 })(window);

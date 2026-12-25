@@ -1,4 +1,4 @@
-var CACHE = "hs-geography-v14";
+var CACHE = "hs-geography-v16";
 var ASSETS = [
   "./",
   "../../kit/pwa-install.css",
@@ -25,11 +25,44 @@ var ASSETS = [
   "./images/lakes-aerial.jpg",
   "./images/us-chart.svg",
   "./assets/svg/us-chart.svg",
+  "./assets/lessons/bays.png",
+  "./assets/lessons/canals.png",
+  "./assets/lessons/deserts.png",
+  "./assets/lessons/far-west.png",
+  "./assets/lessons/features-a.png",
+  "./assets/lessons/features-b.png",
+  "./assets/lessons/great-lakes.png",
+  "./assets/lessons/gulf-east.png",
+  "./assets/lessons/mid-north.png",
+  "./assets/lessons/mid-south.png",
+  "./assets/lessons/midwest.png",
+  "./assets/lessons/n-appalachians.png",
+  "./assets/lessons/native-regions.png",
+  "./assets/lessons/new-england.png",
+  "./assets/lessons/north-plains.png",
+  "./assets/lessons/northwest.png",
+  "./assets/lessons/nw-mtns.png",
+  "./assets/lessons/ohio-valley.png",
+  "./assets/lessons/rivers-east.png",
+  "./assets/lessons/rivers-west.png",
+  "./assets/lessons/s-appalachians.png",
+  "./assets/lessons/south-central.png",
+  "./assets/lessons/trails.png",
+  "./assets/lessons/west-mtns.png",
   "./assets/mascot/sit.png",
   "./assets/mascot/wave.png",
   "./assets/mascot/cheer.png",
   "./assets/mascot/celebrate.png",
-  "./assets/mascot/encourage.png"
+  "./assets/mascot/encourage.png",
+  "./assets/mascot/guests/sea-turtle/sit.png",
+  "./assets/mascot/guests/sea-turtle/cheer.png",
+  "./assets/mascot/guests/sea-turtle/celebrate.png",
+  "./assets/mascot/guests/monarch-butterfly/sit.png",
+  "./assets/mascot/guests/monarch-butterfly/cheer.png",
+  "./assets/mascot/guests/monarch-butterfly/celebrate.png",
+  "./assets/mascot/guests/camel/sit.png",
+  "./assets/mascot/guests/camel/cheer.png",
+  "./assets/mascot/guests/camel/celebrate.png"
 ];
 
 self.addEventListener("install", function (event) {
