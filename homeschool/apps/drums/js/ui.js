@@ -166,7 +166,7 @@
       html += '<div class="celebrate celebrate-unit" id="celebrate-unit" role="status">';
       html += '<span class="celebrate-burst" aria-hidden="true"></span>';
       html += '<span class="celebrate-ribbon" aria-hidden="true"></span>';
-      html += mascotWrap("fanfare");
+      html += mascotWrap("celebrate");
       html += '<p class="celebrate-kicker">Unit complete</p>';
       html += "<h2 class=\"celebrate-title\">Unit " + esc(r.unitFinished.id) + " · " +
         esc(r.unitFinished.title) + "</h2>";

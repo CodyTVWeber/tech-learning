@@ -3303,6 +3303,8 @@ html:has(#app[data-screen="history"]) body {
   #app .mascot-wrap.is-cheer .drum-buddy {
     animation: buddy-bounce 0.55s var(--ease) 3;
   }
+  #app .drum-buddy.is-celebrate,
+  #app .mascot-wrap.is-celebrate .drum-buddy,
   #app .drum-buddy.is-fanfare,
   #app .mascot-wrap.is-fanfare .drum-buddy {
     animation: buddy-jump 0.7s var(--ease) 4;

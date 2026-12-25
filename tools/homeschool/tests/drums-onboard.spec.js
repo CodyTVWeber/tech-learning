@@ -150,7 +150,7 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     });
     expect(out.report && out.report.unitFinished && out.report.unitFinished.id).toBe(0);
     await expect(page.locator("#celebrate-unit")).toBeVisible();
-    await expect(page.locator("#celebrate-unit .drum-buddy")).toBeVisible();
+    await expect(page.locator("#celebrate-unit .drum-buddy.is-celebrate")).toBeVisible();
     await expect(page.locator("#next")).toContainText(/Continue/);
     await expect(page.locator("#pause-journey")).toBeVisible();
   });
