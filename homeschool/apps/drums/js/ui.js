@@ -255,6 +255,7 @@
     } else if (seq.status === "complete") {
       html += '<button type="button" id="next" data-act="patterns">Sequence complete</button>';
     }
+    html += '<button type="button" class="history-link" id="report-history" data-act="history">Past results</button>';
     html += '<details class="report-details" id="report-details">';
     html += '<summary id="details-toggle">Details</summary>';
     html += '<div class="details-body" id="details-body">';
@@ -356,6 +357,7 @@
     html += '<div class="menu-head"><p>Menu</p><button type="button" data-act="menu-close">Close</button></div>';
     html += '<div data-hs-pwa-slot class="hs-pwa-slot"></div>';
     html += '<button type="button" id="journey-menu" class="journey-menu-btn" data-act="journey">Snare Journey</button>';
+    html += '<button type="button" id="history-menu" data-act="history">Past results</button>';
     html += '<button type="button" id="patterns" data-act="patterns">Patterns and units</button>';
     html += '<button type="button" data-act="lineup">Line up taps</button>';
     html += '<button type="button" id="fs-toggle-menu" class="fs-btn" data-act="fullscreen" aria-pressed="' +
@@ -654,6 +656,7 @@
     if (ctx.state.gateHint) {
       html += '<p class="gate-hint" id="gate-hint" role="status">' + esc(ctx.state.gateHint) + "</p>";
     }
+    html += '<button type="button" class="history-link" id="journey-history" data-act="history">Past results</button>';
     /* Path highlight = first unlocked incomplete unit (ignore groove-check reviews). */
     var activeUnitId = null;
     units.some(function (unit) {
@@ -721,9 +724,94 @@
     return html;
   }
 
+  function historyRunRow(run, best, opts) {
+    opts = opts || {};
+    var weak = run.weak
+      ? (global.DrumHistory && global.DrumHistory.areaLabel
+        ? global.DrumHistory.areaLabel(run.weak)
+        : run.weak)
+      : "";
+    var bestMark = best && best.composite > run.composite
+      ? (' · best ' + best.composite + "%")
+      : (best && best.at === run.at ? " · best" : "");
+    var trend = "";
+    if (opts.trend && opts.trend.label && opts.trend.label !== "—") {
+      trend = ' <span class="hist-trend">' + esc(opts.trend.label) + "</span>";
+    }
+    var html = '<li class="hist-row' + (opts.focus ? " is-focus" : "") + '">';
+    html += '<button type="button" class="hist-btn" data-act="pick-line" data-id="' + esc(run.id) + '">';
+    html += '<span class="hist-top"><strong>' + esc(run.title) + "</strong>";
+    html += '<span class="hist-score">' + esc(run.composite) + "%" + trend + "</span></span>";
+    html += '<span class="hist-meta">' + esc(run.day) + " · " + esc(run.bpm) + " BPM";
+    if (run.tier) {
+      html += ' · <span class="stamp stamp-' + esc(run.tier) + '">' +
+        (run.tier === "bronze" ? "tried" : esc(run.tier)) + "</span>";
+    }
+    html += esc(bestMark) + "</span>";
+    html += '<span class="hist-legs">';
+    html += '<span>Timing ' + (run.timing && run.timing.hit != null
+      ? (run.timing.hit + "/" + run.timing.need)
+      : "—") + "</span>";
+    html += "<span>Sticking " + (run.sticking
+      ? (run.sticking.hit + "/" + run.sticking.need)
+      : "—") + "</span>";
+    html += "<span>Dynamics " + (run.dynamics
+      ? (run.dynamics.hit + "/" + run.dynamics.need)
+      : "—") + "</span>";
+    html += "</span>";
+    if (weak) html += '<span class="hist-weak">Work on ' + esc(weak) + "</span>";
+    html += "</button></li>";
+    return html;
+  }
+
+  function historyStage(ctx) {
+    var hist = ctx.history || { recent: [], best: {} };
+    var focus = ctx.focus;
+    var html = '<div class="stage history-stage"><div class="sheet" id="history">';
+    html += '<button type="button" id="back" data-act="back">Back to the drum</button>';
+    html += "<h1>Past results</h1>";
+    html += '<p class="lede">See how you did, what needs work, and jump back into practice.</p>';
+    if (focus && focus.run) {
+      html += '<div class="hist-focus" id="hist-focus" role="status">';
+      html += '<p class="celebrate-kicker">What to work on</p>';
+      html += '<h2 class="hist-focus-title">' + esc(focus.label || "Practice") + "</h2>";
+      html += "<p>" + esc(focus.run.title) + " · " + esc(focus.run.composite) + "%";
+      if (focus.best && focus.best.composite != null) {
+        html += " · best " + esc(focus.best.composite) + "%";
+      }
+      html += "</p>";
+      html += '<p class="hist-focus-reason">' + esc(focus.reason) + "</p>";
+      html += '<button type="button" class="btn-primary" id="hist-practice" data-act="pick-line" data-id="' +
+        esc(focus.run.id) + '">Practice ' + esc(focus.run.title) + "</button>";
+      html += "</div>";
+    } else {
+      html += '<p class="hist-empty" id="hist-empty">Play a lesson to start building your history.</p>';
+    }
+    html += '<h2 class="hist-list-title">Recent runs</h2>';
+    if (!hist.recent || !hist.recent.length) {
+      html += '<p class="lede">No runs saved yet.</p>';
+    } else {
+      html += '<ol class="hist-list" id="hist-list">';
+      hist.recent.slice(0, 20).forEach(function (run) {
+        var tr = global.DrumHistory && global.DrumHistory.trend
+          ? global.DrumHistory.trend(hist, run.id)
+          : null;
+        html += historyRunRow(run, hist.best[run.id], {
+          focus: !!(focus && focus.run && focus.run.at === run.at && focus.run.id === run.id),
+          trend: tr
+        });
+      });
+      html += "</ol>";
+    }
+    html += "</div></div>";
+    return html;
+  }
+
   function html(ctx) {
     var s = ctx.state;
-    var skip = s.screen === "pick" ? "#bands" : (s.screen === "journey" ? "#journey" : "#pad");
+    var skip = s.screen === "pick" ? "#bands"
+      : (s.screen === "journey" ? "#journey"
+        : (s.screen === "history" ? "#history" : "#pad"));
     var body = "";
     body += '<a class="skip" href="' + skip + '">Skip to the drum</a>';
     body += '<p id="live" class="sr-only" aria-live="polite"></p>';
@@ -732,6 +820,7 @@
     else if (s.screen === "patterns") body += patternStage(ctx);
     else if (s.screen === "lineup") body += lineupStage(ctx);
     else if (s.screen === "journey") body += journeyStage(ctx);
+    else if (s.screen === "history") body += historyStage(ctx);
     else body += playStage(ctx);
     body += "</div>";
     return body;
