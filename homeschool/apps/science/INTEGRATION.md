@@ -1,11 +1,30 @@
 # Science — Field Expedition
 
-Theme: naturalist's field expedition — herbarium notebook on a slate lab bench (olive canvas tape, verdigris lens, pressed-leaf stamps). Distinct from Drum Line Shed (maple/steel), Treasure Voyage (abyss/brass), and Garden reading (sunlit letterpress desk).
+Theme: lovable Otter field-buddy expedition first, then a naturalist's herbarium notebook on a slate lab bench (olive canvas tape, verdigris lens, pressed-leaf stamps). Distinct from Drum Line Shed (maple/steel), Treasure Voyage (abyss/brass), and Garden reading (sunlit letterpress desk).
 
 Band via `?band=` or `hs.band`. If neither is set, a trail picker. Allowed: `baby | toddler | preschool | early | primary | upper`. No grade labels, no exact ages, no family names.
 
 Progress: `HS.progressKey('science')` (`hs.progress.<folder>.science`)
-Shape: `{ band, stars, stamps[], specimens[], experiments[], trails{}, journal[], babyPlates[], updated, updatedAt }`. Stars and stamps are collectibles, not grades.
+Shape: `{ band, stars, stamps[], specimens[], experiments[], trails{}, journal[], babyPlates[], journey, history, updated, updatedAt }`. Stars and stamps are collectibles, not grades.
+
+`journey` stores `{ xp, streak, lastDay, done, playedAt, introSeen, placed, onboarded, dailyGoal, skill }`. `history` stores a bounded `{ recent[≤40], best{id→run} }` of field walks. `journey.lastDay` is a local date stamp only.
+
+## Journey (Units 0–9)
+
+Winding scenic trail persisted in `journey`. First visit runs skippable onboarding (daily goal + skill) with a waving Otter; returning visits land on the Journey map. Compact map-HUD shows streak, XP, daily goal, progress, and History. Path nodes open the existing field views. Baby band keeps Nest plates and skips the Journey.
+
+- **Unit 0:** Trail start
+- **Unit 1:** Habitats
+- **Unit 2:** Tin and lens
+- **Unit 3:** Lab tent
+- **Unit 4:** Body station
+- **Unit 5:** Machines
+- **Unit 6:** Weather hill
+- **Unit 7:** Sort table
+- **Unit 8:** Lookout and topic trails
+- **Unit 9:** Journal
+
+Empty units for a band are skipped. Completing every stop in a unit unlocks the next. `journey.placed` records test-out unlocks. Otter poses (`sit`, `wave`, `cheer`, `celebrate`, `encourage`) are transparent PNGs in `assets/mascot/`, wired by `js/mascot.js` (`ScienceMascot`). Otter is the main field guide (onboarding, HUD, `wave`/`encourage`). Units and topic nodes may set an optional `guest` id; guest art lives under `assets/mascot/guests/<id>/{sit,cheer,celebrate}.png` (`bombardier-beetle`, `firefly`, `cuttlefish`, `pistol-shrimp`, `electric-eel`). Guests appear on matching Journey banners/perches and lesson/unit clear screens. Missing guest PNGs fall back to the Otter pose via `ScienceMascot.fallback`. Guest and Otter images stay still (no CSS bounce, wobble, or float); pose or guest changes with state only. Otter stays off active practice screens.
 
 ## Runner
 
@@ -13,7 +32,7 @@ When `document.documentElement.dataset.runner === "1"`, **do not** register `sw.
 
 ## Small screens
 
-At `max-width: 760px` (including 390×844), field posts **Habitats, Tin, Lab, Body, Journal**, plus **Read** and **Trail**, live in an accessible hamburger (`#btn-menu` → `#field-menu`). **Map** stays on the chrome. Extra stamp counts and print links sit in `<details class="fold extras">` so the trail cards stay in the fold. Desktop keeps the full tab row and opens those folds.
+At `max-width: 760px` (including 390×844), field posts **Journey, History, Habitats, Tin, Lab, Body, Journal**, plus **Read** and **Trail**, live in an accessible hamburger (`#btn-menu` → `#field-menu`). **Map** stays on the chrome. Desktop keeps the full tab row.
 
 ## Untested
 
@@ -21,7 +40,7 @@ The colophon keeps **Untested, awaiting parent test.** Science hides its own top
 
 ## Precache
 
-`assets.json` lists every runtime file. `images.json` lists slots (`file`, `width`, `height`, `alt`, `themeNotes`, `slot`). Original SVG plates ship now; `images/ui/placeholder.svg` is reserved for a later photograph wave. Do not list this file (`INTEGRATION.md`) in `assets.json`.
+`assets.json` lists every runtime file, including `js/mascot.js`, `js/journey.js`, `js/history.js`, the five Otter PNGs, and the fifteen guest pose PNGs under `assets/mascot/guests/<id>/`. Standalone cache name is `hs-science-v9`. If a guest file is missing, the service worker skips the failed precache fetch and `ScienceMascot.fallback` swaps that slot to Otter. `images.json` lists slots (`file`, `width`, `height`, `alt`, `themeNotes`, `slot`). Original SVG plates ship now; `images/ui/placeholder.svg` is reserved for a later photograph wave. Do not list this file (`INTEGRATION.md`) in `assets.json`.
 
 ## Sounds
 

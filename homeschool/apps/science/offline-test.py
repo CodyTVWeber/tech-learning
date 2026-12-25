@@ -36,7 +36,11 @@ def main() -> int:
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(start + "?band=early", wait_until="networkidle")
-        page.wait_for_selector("#view-camp.on, #view-baby.on, #view-picker.on")
+        page.wait_for_selector("#view-onboard.on, #view-journey.on, #view-baby.on, #view-picker.on")
+        skip = page.locator("#onboard-skip")
+        if skip.count() and skip.first.is_visible():
+            skip.first.click()
+        page.wait_for_selector("#view-journey.on, #view-baby.on")
         mark = page.locator("footer.colophon")
         mark.wait_for()
         if not re.search(r"Untested, awaiting parent test", mark.inner_text() or ""):
@@ -51,19 +55,26 @@ def main() -> int:
         page.wait_for_timeout(800)
         context.set_offline(True)
         page.reload(wait_until="domcontentloaded")
-        page.wait_for_selector("#view-camp.on, #view-baby.on")
+        page.wait_for_selector("#view-journey.on, #view-baby.on, #view-onboard.on")
         title = page.locator("h1").first.text_content() or ""
         if "Field Expedition" not in title:
             raise SystemExit("title missing offline: %s" % title)
+        menu = page.locator("#btn-menu")
+        if menu.count() and menu.first.is_visible():
+            menu.first.click()
         page.locator(".tabs button[data-id='habitats']").click()
         page.wait_for_selector("#view-habitats.on")
         page.locator("#habitat-grid button.card").first.click()
         page.wait_for_selector("#view-habitat.on")
+        if menu.count() and menu.first.is_visible():
+            menu.first.click()
         page.locator(".tabs button[data-id='lab']").click()
         page.wait_for_selector("#view-lab.on")
         lab_count = page.locator("#lab-grid button.card").count()
         if lab_count < 3:
             raise SystemExit("expected labs offline, got %s" % lab_count)
+        if menu.count() and menu.first.is_visible():
+            menu.first.click()
         page.locator(".tabs button[data-id='journal']").click()
         page.wait_for_selector("#view-journal.on")
         if errors:

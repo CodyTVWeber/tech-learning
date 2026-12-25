@@ -1,5 +1,5 @@
-/* Field Expedition — herbarium notebook on a slate lab bench.
-   Not maple/steel, not abyss/brass, not a letterpress desk. */
+/* Field Expedition — lovable Otter trail first, then herbarium field colors.
+   Not maple/steel, not abyss/brass, not a letterpress desk, not drums navy. */
 html {
   --slate: #3a4540;
   --slate-lit: #4a5850;
@@ -25,8 +25,9 @@ html {
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
-  --r: 10px;
-  --r-in: 3px;
+  --r: 16px;
+  --r-in: 14px;
+  --btn-w: 272px;
   --fast: 150ms;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --journal-face: Palatino, "Palatino Linotype", "Book Antiqua", Baskerville, "Iowan Old Style", Georgia, "Times New Roman", serif;
@@ -158,8 +159,9 @@ header.mast {
 
 .mast-copy {
   order: 1;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 220px;
   padding: var(--space-2) var(--space-2) var(--space-2) 0;
 }
 .mast-copy .kicker { color: oklch(0.86 0.06 130); }
@@ -167,11 +169,11 @@ header.mast {
 
 header.mast h1 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   letter-spacing: -0.018em;
   line-height: 1.1;
   font-weight: 700;
-  text-wrap: balance;
+  white-space: nowrap;
 }
 
 header.mast p {
@@ -213,6 +215,8 @@ header.mast p {
   box-shadow: var(--ring), var(--edge);
   touch-action: manipulation;
   text-decoration: none;
+  text-align: center;
+  justify-content: center;
 }
 .app a.btn {
   display: inline-flex;
@@ -1067,9 +1071,16 @@ html[data-science-band="preschool"] .app .btn {
 @media (min-width: 761px) {
   .tabs-home { margin-left: auto; }
   .tabs {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     justify-content: flex-end;
+    min-width: 0;
   }
+  .tabs button {
+    font-size: 0.78rem;
+    padding: 4px 8px;
+  }
+  .mast-copy .kicker,
+  header.mast p { display: none; }
   .fold.extras > summary {
     position: absolute;
     width: 1px;
@@ -1150,6 +1161,546 @@ html[data-runner="1"] .field-hero svg {
 }
 html[data-runner="1"] .baby-stage,
 html[data-runner="1"] .baby-plate { min-height: 0; }
+
+/* --- Scenic Journey, Otter mascot, onboarding --- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+body.is-journey {
+  background:
+    radial-gradient(ellipse 90% 42% at 50% -8%, oklch(0.86 0.06 145 / 0.55), transparent 62%),
+    radial-gradient(ellipse 70% 36% at 100% 100%, oklch(0.72 0.07 85 / 0.28), transparent 58%),
+    linear-gradient(180deg, #6f8a62 0%, #5c6b3a 38%, #3a4540 100%);
+}
+
+body.is-journey .field-hero { display: none; }
+
+/* Compact chrome on journey/onboard — map-HUD carries streak/XP */
+body.is-journey .mast-copy .kicker,
+body.is-journey header.mast p,
+body.is-journey .mast-actions {
+  display: none;
+}
+body.is-journey header.mast {
+  min-height: 0;
+  padding-block: 4px;
+}
+body.is-journey header.mast h1 {
+  font-size: 1rem;
+  margin: 0;
+}
+body.is-journey .field-chrome {
+  margin-bottom: 4px;
+}
+
+body.is-journey .app {
+  background:
+    radial-gradient(ellipse 80% 30% at 50% 0%, oklch(0.93 0.04 95 / 0.7), transparent 70%),
+    linear-gradient(180deg, #e7f0d8 0%, var(--herb) 28%, #efe6d2 100%);
+}
+
+.field-hero[hidden] { display: none; }
+
+.app .btn-primary,
+.app .btn-secondary,
+.app .onboard-stage .btn-primary,
+.app .celebrate-actions button,
+.app .hist-focus .btn-primary,
+.app .testout-btn {
+  display: flex;
+  width: min(100%, var(--btn-w));
+  margin-left: auto;
+  margin-right: auto;
+  min-height: 56px;
+  border-radius: 15px;
+  justify-content: center;
+  text-align: center;
+}
+
+.app .btn-primary {
+  background: linear-gradient(180deg, #4ea08c, var(--verdigris));
+  color: var(--herb);
+  box-shadow: 0 5px 0 var(--verdigris-deep), var(--edge);
+}
+
+.app .btn-secondary {
+  background: var(--herb);
+  color: var(--ink);
+  box-shadow: 0 4px 0 oklch(0.48 0.04 85 / 0.35);
+}
+
+.app .row > button,
+.app .row > .btn {
+  width: min(100%, var(--btn-w));
+  border-radius: 15px;
+  justify-content: center;
+  text-align: center;
+}
+
+.mascot-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: var(--space-2) 0;
+}
+
+.science-buddy,
+.science-buddy.science-guest,
+.science-guest {
+  flex: none;
+  display: block;
+  width: 132px;
+  height: 148px;
+  object-fit: contain;
+  object-position: center bottom;
+  background: transparent;
+  /* Still PNGs only — never bounce, wobble, or float. */
+  animation: none !important;
+  transform: none !important;
+}
+
+.mascot-hero .science-buddy {
+  width: 196px;
+  height: 220px;
+}
+
+.onboard-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  padding-bottom: var(--space-5);
+}
+
+.onboard-skip {
+  align-self: flex-end;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+}
+
+.onboard-kicker {
+  margin: var(--space-3) 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--chlorophyll);
+}
+
+.goal-row,
+.skill-row {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.goal-card,
+.skill-card {
+  min-height: 72px;
+  width: min(100%, var(--btn-w));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #f7f1e2, #e4edd4);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--canvas-deep);
+}
+
+.goal-card strong { font-size: 1.6rem; }
+
+.map-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.streak-flame,
+.xp-chip,
+.goal-chip {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--herb);
+  color: var(--ink);
+  font-weight: 800;
+  font-family: var(--label-face);
+  box-shadow: 0 3px 0 var(--canvas);
+}
+
+.history-link {
+  margin-left: auto;
+  min-height: 56px;
+  min-width: 56px;
+  border-radius: 15px;
+}
+
+.path-meter {
+  position: relative;
+  overflow: hidden;
+  height: 18px;
+  margin: 0 0 var(--space-3);
+  border-radius: 999px;
+  background: oklch(0.86 0.03 95);
+  box-shadow: inset 0 1px 2px oklch(0.38 0.04 145 / 0.18);
+}
+
+.path-meter-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--fill-scale, 0));
+  background: linear-gradient(90deg, var(--verdigris), var(--chlorophyll));
+}
+
+.path-meter-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--label-face);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.journey-lead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.journey-mascot {
+  flex: none;
+  width: 108px;
+  pointer-events: none;
+}
+
+.journey-mascot .mascot-wrap { width: auto; margin: 0; }
+.journey-mascot .science-buddy { width: 108px; height: 108px; }
+
+.journey-path-wrap { position: relative; }
+
+.journey-path {
+  position: relative;
+  padding: 8px 0 32px;
+}
+
+.journey-unit { position: relative; }
+
+.unit-wind {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 58px;
+  width: 100%;
+  height: calc(100% - 58px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.unit-wind path {
+  fill: none;
+  stroke: #c4b48a;
+  stroke-width: 18;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.unit-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-3);
+  padding: 10px 14px;
+  border-radius: 16px;
+  color: var(--herb);
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.16);
+}
+
+.unit-tone-0 { background: var(--verdigris); }
+.unit-tone-1 { background: var(--canvas); }
+.unit-tone-2 { background: var(--chlorophyll); }
+.unit-tone-3 { background: var(--pin); }
+
+.unit-num {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.22);
+  font-weight: 800;
+}
+
+.unit-tally { margin-left: auto; font-weight: 800; }
+
+.unit-guest {
+  flex: none;
+  width: 52px;
+  margin-left: var(--space-1);
+  pointer-events: none;
+}
+.unit-guest .mascot-wrap {
+  width: auto;
+  margin: 0;
+}
+.unit-guest .science-buddy,
+.unit-guest .mascot-guest {
+  width: 52px;
+  height: 58px;
+  animation: none !important;
+  transform: none !important;
+}
+
+.unit-nodes {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.journey-node {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 84px;
+  position: relative;
+}
+
+.journey-node.is-left { justify-content: flex-start; padding-left: 6%; }
+.journey-node.is-right { justify-content: flex-end; padding-right: 6%; }
+.journey-node.is-mid { justify-content: center; }
+
+.landmark {
+  position: absolute;
+  width: 18px;
+  height: 28px;
+  pointer-events: none;
+}
+.journey-node.is-left .landmark { right: 18%; }
+.journey-node.is-right .landmark { left: 18%; }
+.landmark-flag::before {
+  content: "";
+  display: block;
+  width: 3px;
+  height: 28px;
+  background: var(--pin);
+}
+.landmark-flag::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 3px;
+  border: 7px solid transparent;
+  border-left-color: var(--verdigris);
+}
+.path-perch {
+  position: absolute;
+  top: -6px;
+  width: 64px;
+  pointer-events: none;
+  z-index: 2;
+}
+.path-perch.is-left { right: 4%; }
+.path-perch.is-right { left: 4%; }
+.path-perch.is-mid { right: 8%; }
+.path-perch .mascot-wrap { width: auto; margin: 0; }
+.path-perch .science-buddy,
+.path-perch .science-buddy.science-guest,
+.path-perch .mascot-perch {
+  width: 64px;
+  height: 72px;
+  animation: none !important;
+  transform: none !important;
+}
+
+.landmark-sign::before {
+  content: "";
+  display: block;
+  width: 3px;
+  height: 28px;
+  background: var(--canvas-deep);
+}
+.landmark-sign::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 14px;
+  height: 10px;
+  background: var(--herb);
+  box-shadow: 0 0 0 2px var(--pin);
+  border-radius: 2px;
+}
+
+.journey-node .node-btn {
+  position: relative;
+  width: 92px;
+  min-width: 84px;
+  height: auto;
+  min-height: 84px;
+  padding: 10px 8px 8px;
+  border-radius: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: linear-gradient(180deg, #f4efe0, #d7e4c4);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--canvas-deep);
+}
+
+.journey-node .node-title {
+  position: static;
+  width: auto;
+  max-width: 84px;
+  height: auto;
+  overflow: hidden;
+  font-family: var(--label-face);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.journey-node .node-badge {
+  font-family: var(--label-face);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.start-pill {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--verdigris);
+  color: var(--herb);
+  font-size: 0.68rem;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--verdigris-deep);
+}
+
+.journey-node.is-active .node-btn {
+  box-shadow:
+    0 0 0 4px oklch(0.72 0.08 165 / 0.7),
+    0 6px 0 var(--verdigris-deep);
+}
+
+.journey-node.is-completed .node-btn,
+.journey-node.is-done .node-btn {
+  background: linear-gradient(180deg, #dcecc8, #8fbf7a);
+}
+
+.journey-node.is-locked .node-btn {
+  background: linear-gradient(180deg, #e4ddd0, #c5c0b2);
+  box-shadow: inset 0 4px 8px rgb(40 50 40 / 0.16);
+}
+
+.gate-pop {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: 16px;
+  background: var(--herb);
+  box-shadow: 0 5px 0 var(--canvas);
+  text-align: center;
+}
+
+.celebrate {
+  text-align: center;
+  padding: var(--space-4) 0 var(--space-5);
+}
+
+.celebrate-kicker {
+  font-family: var(--label-face);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--verdigris-deep);
+}
+
+.celebrate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.hist-list { list-style: none; padding: 0; margin: 0; }
+.hist-row { margin: 0 0 var(--space-2); }
+.hist-btn {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 15px;
+}
+
+body.is-practice .science-buddy.mascot-retry,
+body.is-practice .mascot-retry .science-buddy {
+  display: block;
+}
+
+.is-practice .journey-mascot,
+.view.on.is-practice .mascot-wrap:not(.mascot-retry) {
+  display: none;
+}
+
+#view-habitat .mascot-wrap,
+#view-specimen .mascot-wrap,
+#view-exp .mascot-wrap,
+#view-sort .mascot-wrap:not(.mascot-retry),
+#view-trail .mascot-wrap:not(.mascot-retry),
+#view-magnify .mascot-wrap,
+#view-habitats .mascot-wrap,
+#view-lab .mascot-wrap {
+  display: none;
+}
+
+#quiz-box .mascot-retry,
+#sort-detail .mascot-retry {
+  display: flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .science-buddy,
+  .mascot-wrap,
+  .start-pill,
+  .path-meter-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 html[data-runner="1"] .baby-mode #main img.hero-plate,
 html[data-runner="1"] .baby-plate img.hero-plate {
   flex: 0 1 auto;
