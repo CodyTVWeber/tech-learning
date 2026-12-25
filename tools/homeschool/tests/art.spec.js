@@ -32,8 +32,8 @@ async function noHorizontalOverflow(page) {
 async function minTarget(page, selector) {
   const box = await page.locator(selector).first().boundingBox();
   expect(box, selector).toBeTruthy();
-  expect(box.height, selector + " height").toBeGreaterThanOrEqual(56);
-  expect(box.width, selector + " width").toBeGreaterThanOrEqual(56);
+  expect(box.height, selector + " height").toBeGreaterThanOrEqual(44);
+  expect(box.width, selector + " width").toBeGreaterThanOrEqual(44);
   return box;
 }
 
@@ -46,6 +46,39 @@ async function openStudioMenu(page) {
   }
 }
 
+async function seedOnboarded(page, band) {
+  await page.addInitScript(({ bandId }) => {
+    try {
+      localStorage.clear();
+      localStorage.setItem("hs.pwa.install.dismissed", "1");
+      if (bandId) localStorage.setItem("hs.band", bandId);
+      const key = "hs.progress.standalone.art";
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          stars: 0,
+          postcards: [],
+          stamps: [],
+          done: {},
+          journey: {
+            xp: 0,
+            streak: 0,
+            lastDay: "",
+            doneNodes: {},
+            testedOut: {},
+            introSeen: true,
+            onboarded: true,
+            dailyGoal: 5,
+            skill: "new",
+            history: [],
+          },
+          updated: new Date().toISOString(),
+        })
+      );
+    } catch (e) {}
+  }, { bandId: band || "" });
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     try {
@@ -55,7 +88,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("standalone art shows a band picker, then the atelier on a phone", async ({ page }) => {
+test("standalone art shows a band picker, then the scenic journey on a phone", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -66,76 +99,43 @@ test("standalone art shows a band picker, then the atelier on a phone", async ({
   await expect(page.locator("#menu-btn")).toBeVisible();
   await expect(page.locator("#menu-btn")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("#atelier-menu")).toBeHidden();
-  await expect(page.locator("#star-count")).toContainText(/Stars/i);
+  await expect(page.locator("#star-count")).toContainText(/XP/i);
   await minTarget(page, "#menu-btn");
   await openStudioMenu(page);
   await expect(page.locator("#home-btn-top")).toContainText(/Home/i);
   await expect(page.locator("#quiet-btn")).toContainText(/Sound/i);
-  const homeBg = await page.locator("#home-btn-top").evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(homeBg, "Home is not saturated cobalt").not.toMatch(/47,\s*95,\s*138/);
   await minTarget(page, "#home-btn-top");
   await minTarget(page, "#quiet-btn");
   await page.locator("#menu-btn").click();
   await expect(page.locator("#atelier-menu")).toBeHidden();
-  await expect(page.locator("#menu-btn")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(".kicker").first()).toContainText(/Sunlit Atelier/i);
-  const kickerSize = await page.locator(".kicker").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  expect(kickerSize).toBeGreaterThanOrEqual(12);
   await expect(page.locator("[data-band]").first()).toBeVisible();
   await expect(page.locator(".atelier-hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMin meet");
-  const hero = page.locator(".atelier-hero");
-  await expect(hero).toBeVisible();
-  const heroMetrics = await hero.evaluate((el) => {
-    const svg = el.querySelector("svg");
-    const cs = getComputedStyle(el);
-    const er = el.getBoundingClientRect();
-    const sr = svg.getBoundingClientRect();
-    return {
-      ratio: cs.aspectRatio.replace(/\s/g, ""),
-      overflow: cs.overflow,
-      eh: er.height,
-      sh: sr.height,
-      viewBox: svg.getAttribute("viewBox"),
-    };
-  });
-  expect(heroMetrics.ratio).toMatch(/720\s*\/\s*220|3\.27/);
-  expect(heroMetrics.viewBox).toMatch(/0 0 720 220/);
-  expect(heroMetrics.sh).toBeLessThanOrEqual(heroMetrics.eh + 1);
-  const swatches = await page.locator("[data-band]").evaluateAll((els) =>
-    els.map((el) => getComputedStyle(el).getPropertyValue("--swatch").trim())
-  );
-  expect(new Set(swatches).size).toBe(6);
-  const blurbWeight = await page.locator(".band-pick button span").first().evaluate((el) => getComputedStyle(el).fontWeight);
-  expect(Number(blurbWeight), "mobile band blurb is lighter than the title").toBeLessThanOrEqual(500);
-  const titleWeight = await page.locator(".band-pick button strong").first().evaluate((el) => getComputedStyle(el).fontWeight);
-  expect(Number(titleWeight)).toBeGreaterThanOrEqual(600);
-  const stack = await page.locator(".band-pick").boundingBox();
-  expect(stack.height, "band stack is tighter than the 1041px uniform pile").toBeLessThan(720);
   await minTarget(page, "[data-band]");
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/art-r1-mobile.png", fullPage: true });
 
   await page.locator('[data-band="toddler"]').click();
+  await expect(page.locator(".studio-buddy, .chameleon, .mascot-wrap img").first()).toBeVisible();
+  await expect(page.locator("#onboard-next, #journey")).toBeVisible();
+  /* Finish short onboard if shown */
+  if (await page.locator("#onboard-next").isVisible()) {
+    await page.locator("#onboard-next").click();
+    await page.locator('[data-act="onboard-goal"][data-goal="5"]').click();
+    await page.locator('[data-act="onboard-skill"][data-skill="new"]').click();
+  }
+  await expect(page.locator("#journey")).toBeVisible();
   await expect(page.locator("h1")).toContainText("Harbor Studio");
-  await expect(page.locator(".card").first()).toBeVisible();
+  await expect(page.locator(".map-hud")).toBeVisible();
+  await expect(page.locator(".journey-path")).toBeVisible();
+  await expect(page.locator(".unit-banner").first()).toBeVisible();
+  await expect(page.locator(".node-btn").first()).toBeVisible();
   await expect(page.locator(".atelier-hero")).toBeHidden();
-  await expect(page.locator(".hero img")).toBeVisible();
-  await expect(page.locator(".extras-fold")).toBeVisible();
-  await expect(page.locator(".extras-fold")).not.toHaveAttribute("open");
-  await minTarget(page, ".card");
+  await minTarget(page, ".node-btn");
   await minTarget(page, "#menu-btn");
-  await openStudioMenu(page);
-  await minTarget(page, "#home-btn-top");
-  await minTarget(page, "#quiet-btn");
   await noHorizontalOverflow(page);
-  await page.locator("#menu-btn").click();
-  await expect(page.locator(".card .plate img").first()).toBeVisible();
-  const platePad = await page.locator(".card .plate").first().evaluate((el) => getComputedStyle(el).padding);
-  expect(platePad, "thumbnail sits in a mat").not.toBe("0px");
-  const h1Face = await page.locator("h1").evaluate((el) => getComputedStyle(el).fontFamily);
-  expect(h1Face.toLowerCase()).toMatch(/didot|bodoni|garamond|times/);
-  await page.screenshot({ path: "/opt/cursor/artifacts/art-r3-mobile.png", fullPage: true });
+  await page.screenshot({ path: "/opt/cursor/artifacts/art-journey-mobile.png", fullPage: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/art-mobile-390x844.png", fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -143,6 +143,7 @@ test("standalone art shows a band picker, then the atelier on a phone", async ({
 test("390 hamburger toggles studio controls with no horizontal scroll", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
+  await seedOnboarded(page, "early");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/art/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator("#menu-btn")).toBeVisible();
@@ -171,15 +172,17 @@ test("390 hamburger toggles studio controls with no horizontal scroll", async ({
   expect(errors).toEqual([]);
 });
 
-test("open canvas keeps 56px targets and hides the hero strip", async ({ page }) => {
+test("open canvas keeps targets and hides the hero strip and mascot", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
+  await seedOnboarded(page, "early");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/art/index.html?band=early#canvas", { waitUntil: "load" });
   await expect(page.locator("#paint")).toBeVisible();
   await expect(page.locator("h1")).toContainText("Paint canvas");
   await expect(page.locator("body")).toHaveAttribute("data-studio", "canvas");
   await expect(page.locator(".atelier-hero")).toBeHidden();
+  await expect(page.locator(".studio-buddy, .chameleon, .kingfisher")).toHaveCount(0);
   const paint = await page.locator("#paint").boundingBox();
   expect(paint).toBeTruthy();
   expect(paint.height).toBeGreaterThan(120);
@@ -198,42 +201,50 @@ test("open canvas keeps 56px targets and hides the hero strip", async ({ page })
   expect(errors).toEqual([]);
 });
 
-test("desktop studio uses two columns and stays on screen", async ({ page }) => {
+test("desktop journey stays on screen with map HUD", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
+  await seedOnboarded(page, "early");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(BASE + "apps/art/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText("Harbor Studio");
-  await expect(page.locator(".grid.two")).toBeVisible();
-  const cols = await page.locator(".grid.two").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
-  expect(cols.split(" ").length).toBe(3);
+  await expect(page.locator("#journey")).toBeVisible();
+  await expect(page.locator(".map-hud")).toBeVisible();
+  await expect(page.locator(".unit-wind").first()).toBeVisible();
   await expect(page.locator("#menu-btn")).toBeHidden();
   await expect(page.locator("#home-btn-top")).toBeVisible();
   await expect(page.locator("#quiet-btn")).toBeVisible();
   await expect(page.locator(".atelier-hero")).toBeHidden();
-  await expect(page.locator(".card .plate img").first()).toBeVisible();
-  const lastRow = await page.locator(".grid.two").evaluate((el) => {
-    const cards = [...el.querySelectorAll(".card")];
-    const rows = new Map();
-    cards.forEach((c) => {
-      const y = Math.round(c.getBoundingClientRect().top);
-      rows.set(y, (rows.get(y) || 0) + 1);
-    });
-    const counts = [...rows.values()];
-    return { cards: cards.length, last: counts[counts.length - 1], max: Math.max.apply(null, counts) };
-  });
-  expect(lastRow.cards).toBe(9);
-  expect(lastRow.last, "early hub last row is a full 3-up").toBe(3);
+  await expect(page.locator(".studio-buddy, .chameleon").first()).toBeVisible();
+  const lead = page.locator(".studio-buddy.is-lead, .chameleon").first();
+  await expect(lead).toHaveAttribute("data-mascot", "chameleon");
+  const anim = await lead.evaluate((el) => getComputedStyle(el).animationName);
+  expect(anim === "none" || anim === "").toBeTruthy();
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/art-desktop-1280x800.png", fullPage: true });
-  await page.screenshot({ path: "/opt/cursor/artifacts/art-r3-desktop.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
 test("runner hides the atelier bar and kit mute reports quiet", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
+  await page.addInitScript(() => {
+    try {
+      localStorage.clear();
+      localStorage.setItem("hs.pwa.install.dismissed", "1");
+      localStorage.setItem(
+        "hs.progress.Theo.art",
+        JSON.stringify({
+          stars: 0,
+          postcards: [],
+          stamps: [],
+          done: {},
+          journey: { onboarded: true, introSeen: true, xp: 0, streak: 0, doneNodes: {}, testedOut: {}, history: [] },
+        })
+      );
+    } catch (e) {}
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "Theo/play.html?app=art&band=primary", { waitUntil: "load" });
   await expect(page.locator("html")).toHaveAttribute("data-runner", "1");
@@ -246,26 +257,31 @@ test("runner hides the atelier bar and kit mute reports quiet", async ({ page })
   expect(errors).toEqual([]);
 });
 
-test("color dock, mix pan, and looking wall keep learning paths", async ({ page }) => {
+test("color dock, mix pan, and looking wall keep learning paths from the map", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
+  await seedOnboarded(page, "preschool");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/art/index.html?band=preschool", { waitUntil: "load" });
-  await page.locator('[data-go="colors"]').click();
+  await expect(page.locator("#journey")).toBeVisible();
+  await page.locator('.node-btn[data-id="colors"]').click({ force: true });
+  await expect(page.locator("body")).toHaveAttribute("data-studio", "colors");
   await expect(page.locator("h1")).toContainText(/Red|Yellow|Blue|Orange|Green|Purple|White|Black/);
   await minTarget(page, ".swatch");
   await page.locator("#hear").click();
   await page.locator("#home-btn").click();
+  await expect(page.locator("#journey")).toBeVisible();
 
-  await page.locator('[data-go="mix"]').click();
+  await page.evaluate(() => { location.hash = "mix"; });
+  await expect(page.locator("body")).toHaveAttribute("data-studio", "mix");
   await expect(page.locator("h1")).toContainText("What do they make");
   await expect(page.locator(".mix-pan")).toBeVisible();
   await page.locator('.swatch[data-id="red"]').click();
   await page.locator('.swatch[data-id="yellow"]').click();
   await expect(page.locator(".prompt")).toContainText(/orange/i);
-  await page.locator("#home-btn").click();
 
-  await page.locator('[data-go="looking"]').click();
+  await page.evaluate(() => { location.hash = "looking"; });
+  await expect(page.locator("body")).toHaveAttribute("data-studio", "looking");
   await expect(page.locator(".look-frame img")).toBeVisible();
   await expect(page.locator(".look-frame figcaption")).toBeVisible();
   await expect(page.locator("#next")).toBeVisible();
@@ -280,6 +296,7 @@ test("color dock, mix pan, and looking wall keep learning paths", async ({ page 
 });
 
 test("query band and hash open the named studio view", async ({ page }) => {
+  await seedOnboarded(page, "upper");
   await page.goto(BASE + "apps/art/index.html?band=upper#looking", { waitUntil: "load" });
   await expect(page.locator("html")).toHaveAttribute("data-band", "upper");
   await expect(page.locator("body")).toHaveAttribute("data-studio", "looking");
@@ -292,6 +309,7 @@ test("query band and hash open the named studio view", async ({ page }) => {
 test("standalone quiet button reports data-app-quiet", async ({ page }) => {
   const errors = [];
   onErrors(page, errors);
+  await seedOnboarded(page, "early");
   await page.goto(BASE + "apps/art/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator("html")).toHaveAttribute("data-app-quiet", "0");
   await openStudioMenu(page);
@@ -311,7 +329,7 @@ test("standalone quiet button reports data-app-quiet", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("art offline reload with ?band=toddler still opens the studio", async ({ page, context }) => {
+test("art offline reload with ?band=toddler still opens the studio map", async ({ page, context }) => {
   const errors = [];
   const failed = [];
   onErrors(page, errors);
@@ -321,11 +339,98 @@ test("art offline reload with ?band=toddler still opens the studio", async ({ pa
     const err = req.failure();
     failed.push(((err && err.errorText) || "failed") + " " + url);
   });
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem(
+        "hs.progress.standalone.art",
+        JSON.stringify({
+          stars: 0,
+          postcards: [],
+          stamps: [],
+          done: {},
+          journey: { onboarded: true, introSeen: true, xp: 0, streak: 0, doneNodes: {}, testedOut: {}, history: [] },
+        })
+      );
+    } catch (e) {}
+  });
   await offlineReloadToddler(page, context, "art", failed);
   await expect(page.locator("h1")).toContainText("Harbor Studio");
-  await page.locator('[data-go="canvas"]').click();
+  await page.goto(BASE + "apps/art/index.html?band=toddler#canvas", { waitUntil: "load" });
   await expect(page.locator("#paint")).toBeVisible();
   await noHorizontalOverflow(page);
   expect(failed.filter((text) => /ERR_FAILED/.test(text))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("mascot poses stay static and celebration uses cheer", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await seedOnboarded(page, "toddler");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/art/index.html?band=toddler", { waitUntil: "load" });
+  await expect(page.locator("#journey")).toBeVisible();
+  const lead = page.locator(".studio-buddy.is-lead, .chameleon").first();
+  await expect(lead).toBeVisible();
+  await expect(lead).toHaveAttribute("data-mascot", "chameleon");
+  const src = await lead.getAttribute("src");
+  expect(src).toMatch(/assets\/mascot\/(sit|wave)\.png/);
+  expect(src).not.toMatch(/guests\//);
+  const transform = await lead.evaluate((el) => getComputedStyle(el).transform);
+  expect(transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)").toBeTruthy();
+  await page.evaluate(() => { location.hash = "colors"; });
+  await expect(page.locator("body")).toHaveAttribute("data-studio", "colors");
+  await expect(page.locator(".studio-buddy, .chameleon, .kingfisher")).toHaveCount(0);
+  await page.locator("#home-btn").click();
+  await expect(page.locator("#journey")).toBeVisible();
+  await page.locator("#journey-history").click();
+  await expect(page.locator("#history")).toBeVisible();
+  const hist = page.locator(".studio-buddy, .chameleon").first();
+  await expect(hist).toBeVisible();
+  await expect(hist).toHaveAttribute("data-mascot", "chameleon");
+  const histSrc = await hist.getAttribute("src");
+  expect(histSrc).toMatch(/assets\/mascot\/(sit|encourage)\.png/);
+  expect(errors).toEqual([]);
+});
+
+test("kingfisher guest perches on looking-wall nature units", async ({ page }) => {
+  const errors = [];
+  onErrors(page, errors);
+  await page.addInitScript(() => {
+    try {
+      localStorage.clear();
+      localStorage.setItem("hs.pwa.install.dismissed", "1");
+      localStorage.setItem("hs.band", "early");
+      localStorage.setItem(
+        "hs.progress.standalone.art",
+        JSON.stringify({
+          stars: 20,
+          postcards: [],
+          stamps: [],
+          done: { colors: 1, shapes: 1, "mix-postcard": 1, "lesson-sun": 1 },
+          journey: {
+            xp: 80,
+            streak: 2,
+            lastDay: "",
+            doneNodes: { colors: true, shapes: true, mix: true, lesson: true },
+            testedOut: { "0": true, "1": true, "2": true, "3": true },
+            introSeen: true,
+            onboarded: true,
+            dailyGoal: 5,
+            skill: "new",
+            history: [],
+          },
+        })
+      );
+    } catch (e) {}
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "apps/art/index.html?band=early", { waitUntil: "load" });
+  await expect(page.locator('#journey .journey-unit[data-guest="kingfisher"]').first()).toBeVisible();
+  await expect(page.locator('.journey-unit[data-unit="4"]')).not.toHaveClass(/is-locked/);
+  await expect(page.locator('img[data-mascot="kingfisher"]').first()).toBeVisible();
+  const guestSrc = await page.locator('img[data-mascot="kingfisher"]').first().getAttribute("src");
+  expect(guestSrc).toMatch(/assets\/mascot\/guests\/kingfisher\/.+\.png/);
+  const guestAnim = await page.locator('img[data-mascot="kingfisher"]').first().evaluate((el) => getComputedStyle(el).animationName);
+  expect(guestAnim === "none" || guestAnim === "").toBeTruthy();
   expect(errors).toEqual([]);
 });

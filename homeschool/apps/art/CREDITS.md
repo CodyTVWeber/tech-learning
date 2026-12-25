@@ -1,5 +1,11 @@
 # Harbor Studio — credits
 
+## Mascots
+- **Lead — Chameleon** poses in `assets/mascot/` (`sit`, `wave`, `cheer`, `celebrate`, `encourage`) are transparent 512×512 PNG stills. Default guide on onboard, Journey, clears, and history.
+- **Guest — Belted Kingfisher** poses in `assets/mascot/guests/kingfisher/` appear on selected nature / line / looking map zones (Pier Lessons, Looking Wall, Studio Challenges), with fallback to the chameleon.
+
+The app swaps poses (and guest vs lead) by state; it does not animate the PNGs with CSS motion.
+
 ## Original pictures
 Generated for this app (working-studio photographs, not clipart):
 
