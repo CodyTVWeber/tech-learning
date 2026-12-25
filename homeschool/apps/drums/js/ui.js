@@ -637,6 +637,18 @@
     html += "<h1>Snare Journey</h1>";
     html += '<p class="journey-stats" id="journey-stats">' +
       esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
+    var pathProg = global.DrumJourney && global.DrumJourney.pathProgress
+      ? global.DrumJourney.pathProgress(journey, band)
+      : { done: 0, total: 0, pct: 0 };
+    if (pathProg.total) {
+      html += '<div class="path-meter" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+        esc(pathProg.total) + '" aria-valuenow="' + esc(pathProg.done) +
+        '" aria-label="Snare Journey progress">';
+      html += '<span class="path-meter-fill" style="--fill:' + esc(pathProg.pct) + '%"></span>';
+      html += '<span class="path-meter-label">' + esc(pathProg.done) + " of " +
+        esc(pathProg.total) + " Silver+ · " + esc(pathProg.pct) + "%</span>";
+      html += "</div>";
+    }
     if (!journey.introSeen) {
       html += '<div class="journey-intro" id="journey-intro">';
       html += "<p><strong>How to play</strong></p>";
@@ -656,6 +668,8 @@
           esc(ex.id) + '"><strong>' + esc(ex.title) + "</strong><small>Review</small></button>";
       });
       html += "</div>";
+    } else if (journey.introSeen && pathProg.done >= 2) {
+      html += '<p class="review-teaser" id="review-teaser">Groove checks return past lessons after a day away (1 · 3 · 7).</p>';
     }
     if (rec && rec.exercise && journey.introSeen) {
       var pathStep = global.DrumJourney && global.DrumJourney.pathMeta
@@ -1168,13 +1182,16 @@
   function setMarker(i, word) {
     var text = document.querySelector('#app .marker[data-i="' + i + '"]');
     if (text) {
-      var fill = word === "Perfect" ? "#2c6b4c" : word === "Good" ? "#8a4e12" : "#8a3333";
+      var fill = word === "Perfect" ? "#2c6b4c"
+        : word === "Good" ? "#8a4e12"
+        : (word === "Soft" || word === "Loud") ? "#b56a24"
+        : "#8a3333";
       text.textContent = word === "Hand" ? "Hand" : word;
       text.setAttribute("fill", fill);
       text.setAttribute("data-judge", word);
     }
     var head = document.querySelector('#app .head[data-i="' + i + '"]');
-    if (head && (word === "Perfect" || word === "Good")) {
+    if (head && (word === "Perfect" || word === "Good" || word === "Soft" || word === "Loud")) {
       var hf = word === "Perfect" ? "#2c6b4c" : "#b56a24";
       head.setAttribute("fill", hf);
       head.setAttribute("stroke", hf);

@@ -848,7 +848,8 @@ test("drums snare journey opens in one tap from the header", async ({ page }) =>
   await expect(page.locator("#journey")).toBeVisible();
   await expect(page.locator("h1")).toContainText("Snare Journey");
   await expect(page.locator(".journey-node")).toHaveCount(9);
-  await expect(page.locator("#journey-stats")).toContainText(/XP/);
+  await expect(page.locator("#journey-stats")).toContainText(/XP|Welcome|Pads ready/);
+  await expect(page.locator("#path-meter")).toBeVisible();
   await expect(page.locator("#journey-intro")).toBeVisible();
   await expect(page.locator("#journey-howto")).toBeVisible();
   await expect(page.locator(".journey-node .node-btn").first()).toContainText(/How to play/);

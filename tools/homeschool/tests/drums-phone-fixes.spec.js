@@ -80,8 +80,10 @@ test.describe("drums phone fixes, intro, and test-out", () => {
       window.__drums.notes().forEach((n) => {
         if (n.rest) return;
         n.judge = "Perfect";
-        n.hitHand = n.hand || "R";
-        n.hitVel = n.dynamic || "mf";
+        n.hand = n.stick || n.hand || "R";
+        n.vel = n.dynamic || "mf";
+        n.hitHand = n.hand;
+        n.hitVel = n.vel;
       });
       window.__drums.finishNow();
       await new Promise((r) => setTimeout(r, 50));
@@ -186,8 +188,10 @@ test.describe("drums phone fixes, intro, and test-out", () => {
       window.__drums.notes().forEach((n) => {
         if (n.rest) return;
         n.judge = "Perfect";
-        n.hitHand = n.hand || "R";
-        n.hitVel = n.dynamic || "mf";
+        n.hand = n.stick || n.hand || "R";
+        n.vel = n.dynamic || "mf";
+        n.hitHand = n.hand;
+        n.hitVel = n.vel;
       });
       window.__drums.setBpm(ex.bpmTarget || ex.bpm);
       const done = window.__drums.finishNow();

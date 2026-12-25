@@ -1634,7 +1634,7 @@ html[data-runner] #app .sheet > .audio-status {
     animation: path-fill var(--base) var(--ease) both;
   }
   #app .journey-node.is-active .node-badge {
-    animation: active-pulse 2.4s var(--ease) infinite;
+    animation: active-pulse 0.9s var(--ease) 2;
   }
 }
 
@@ -1669,9 +1669,15 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 #app .journey-node.is-done .node-btn {
+  background: linear-gradient(180deg in oklch, oklch(0.97 0.03 145), oklch(0.93 0.04 145));
   box-shadow:
     0 0 0 1px oklch(0.55 0.1 145 / 0.4),
+    0 6px 14px oklch(0.55 0.08 145 / 0.18),
     inset 0 1px 0 rgb(255 255 255 / 0.55);
+}
+
+#app .journey-node.is-locked .node-progress {
+  opacity: 0;
 }
 
 #app .journey-node.is-open .node-btn {
@@ -1827,6 +1833,51 @@ html[data-runner] #app .sheet > .audio-status {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
+}
+
+#app .path-meter {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--panel, 10px);
+  background: linear-gradient(180deg in oklch, oklch(0.96 0.03 85), oklch(0.92 0.04 80));
+  box-shadow:
+    0 0 0 1px oklch(0.5 0.06 70 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.55);
+}
+
+#app .path-meter-fill {
+  display: block;
+  height: 10px;
+  width: var(--fill, 0%);
+  max-width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--maple), var(--worklight, #d4a24a));
+  box-shadow: inset 0 0 0 1px oklch(0.45 0.08 70 / 0.2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #app .path-meter-fill {
+    animation: path-fill var(--base) var(--ease) both;
+  }
+}
+
+#app .path-meter-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--maple-deep);
+}
+
+#app .review-teaser {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: var(--panel, 10px);
+  background: oklch(0.94 0.03 85);
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  box-shadow: 0 0 0 1px oklch(0.55 0.06 70 / 0.2);
 }
 
 #app .stamp-bronze { background: #b57438; color: var(--paper); }
@@ -2113,6 +2164,15 @@ html[data-runner] #app .sheet > .audio-status {
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--ink-soft);
+}
+
+#app .celebrate-unit {
+  position: relative;
+  overflow: hidden;
+}
+
+#app .celebrate-unit .celebrate-title {
+  color: var(--maple-deep);
 }
 
 #app .celebrate-burst {
