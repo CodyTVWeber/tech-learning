@@ -1,0 +1,167 @@
+import { test, expect } from "@playwright/test";
+
+const BASE = "/tech-learning/homeschool/";
+
+function onErrors(page, bucket) {
+  page.on("pageerror", (err) => bucket.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") bucket.push(msg.text());
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    try {
+      localStorage.clear();
+      localStorage.setItem("hs.pwa.install.dismissed", "1");
+    } catch (e) {}
+  });
+});
+
+async function openFresh(page) {
+  await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await page.waitForFunction(() => window.__drumsReady);
+}
+
+test.describe("drums onboarding, winding journey, and celebrations", () => {
+  test("first visit shows skippable onboarding with waving mascot", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await openFresh(page);
+    await expect(page.locator("#onboard")).toBeVisible();
+    await expect(page.locator(".drum-buddy.is-wave")).toBeVisible();
+    await expect(page.locator(".drum-buddy.is-wave")).toHaveAttribute("src", /assets\/mascot\/wave\.png/);
+    await expect(page.locator("#onboard-skip")).toBeVisible();
+    await expect(page.locator("#pad")).toHaveCount(0);
+    await page.locator("#onboard-next").click();
+    await expect(page.locator(".goal-card")).toHaveCount(3);
+    await page.locator('.goal-card[data-goal="5"]').click();
+    await expect(page.locator("#skill-new")).toBeVisible();
+    await expect(page.locator("#skill-played")).toBeVisible();
+    await page.locator("#onboard-skip").click();
+    await expect(page.locator("#journey")).toBeVisible();
+    const stored = await page.evaluate(() => window.DrumJourney.read(JSON.parse(localStorage.getItem("hs.progress.drums") || "{}")));
+    expect(stored.onboarded).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test("brand new skill starts How to play", async ({ page }) => {
+    await openFresh(page);
+    await page.locator("#onboard-next").click();
+    await page.locator('.goal-card[data-goal="3"]').click();
+    await page.locator("#skill-new").click();
+    await expect(page.locator("#pad")).toBeVisible();
+    await expect(page.locator("h1")).toContainText(/Left and Right|How to/i);
+    await expect(page.locator(".play-stage .drum-buddy")).toHaveCount(0);
+  });
+
+  test("drummed-before skill starts placement test-out", async ({ page }) => {
+    await openFresh(page);
+    await page.locator("#onboard-next").click();
+    await page.locator('.goal-card[data-goal="10"]').click();
+    await page.locator("#skill-played").click();
+    const started = await page.evaluate(() => ({
+      id: window.__drums.exerciseId(),
+      screen: window.__drums.screen()
+    }));
+    expect(started.screen).toBe("play");
+    expect(started.id).toBeTruthy();
+    await expect(page.locator("#pad")).toBeVisible();
+  });
+
+  test("returning visit lands on winding Journey with mascot", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("hs.progress.drums", JSON.stringify({
+        band: "upper",
+        journey: { onboarded: true, introSeen: true, dailyGoal: 5, skill: "new", tiers: {} }
+      }));
+    });
+    await openFresh(page);
+    await expect(page.locator("#journey")).toBeVisible();
+    await expect(page.locator("#onboard")).toHaveCount(0);
+    await expect(page.locator(".journey-path")).toBeVisible();
+    await expect(page.locator(".journey-unit").first()).toBeVisible();
+    await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
+    await expect(page.locator(".journey-mascot .drum-buddy")).toBeVisible();
+    await expect(page.locator(".journey-mascot .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/sit\.png/);
+    const mascotBox = await page.locator(".journey-mascot").boundingBox();
+    const pastBox = await page.locator("#journey-history").boundingBox();
+    const unitBox = await page.locator(".journey-unit[data-unit='0'] .unit-banner").boundingBox();
+    expect(mascotBox && pastBox && unitBox).toBeTruthy();
+    expect(mascotBox.x).toBeGreaterThanOrEqual(pastBox.x + pastBox.width - 1);
+    expect(mascotBox.y + mascotBox.height).toBeLessThanOrEqual(unitBox.y + 1);
+    await expect(page.locator(".journey-node.is-locked").first()).toBeVisible();
+    await page.locator(".journey-node.is-locked .node-btn").first().click();
+    await expect(page.locator("#gate-hint")).toBeVisible();
+    await expect(page.locator("#gate-hint")).toContainText(/Silver\+/);
+    await expect(page.locator(".testout-btn").first()).toBeVisible();
+  });
+
+  test("active play stays uncluttered and lesson pass cheers", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("hs.progress.drums", JSON.stringify({
+        band: "upper",
+        journey: { onboarded: true, introSeen: true, tiers: {} }
+      }));
+    });
+    await openFresh(page);
+    await page.evaluate(() => window.__drums.choose("how-to-hands"));
+    await expect(page.locator("#pad")).toBeVisible();
+    await expect(page.locator(".play-stage .drum-buddy")).toHaveCount(0);
+    await page.evaluate(() => {
+      window.__drums.notes().forEach((n) => {
+        if (n.rest) return;
+        n.judge = "Perfect";
+        n.hand = n.stick || n.hand || "R";
+        n.vel = n.dynamic || "mf";
+        n.hitHand = n.hand;
+        n.hitVel = n.vel;
+      });
+      window.__drums.setBpm(60);
+      window.__drums.finishNow();
+    });
+    await expect(page.locator("#celebrate-lesson")).toBeVisible();
+    await expect(page.locator("#celebrate-lesson .drum-buddy.is-cheer")).toBeVisible();
+    await expect(page.locator("#celebrate-lesson .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/cheer\.png/);
+    await expect(page.locator("#pad")).toBeHidden();
+  });
+
+  test("unit complete shows fanfare with Continue and Pause", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("hs.progress.drums", JSON.stringify({
+        band: "upper",
+        journey: { onboarded: true, introSeen: true, tiers: {} }
+      }));
+    });
+    await openFresh(page);
+    const out = await page.evaluate(() => {
+      const items = window.DrumJourney.itemsForUnit(0, "upper");
+      const prog = JSON.parse(localStorage.getItem("hs.progress.drums") || "{}");
+      prog.journey = prog.journey || {};
+      items.forEach((ex, i) => {
+        if (i < items.length - 1) prog.journey.tiers[ex.id] = "silver";
+      });
+      prog.journey.onboarded = true;
+      localStorage.setItem("hs.progress.drums", JSON.stringify(prog));
+      const last = items[items.length - 1];
+      window.__drums.choose(last.id);
+      window.__drums.notes().forEach((n) => {
+        if (n.rest) return;
+        n.judge = "Perfect";
+        n.hand = n.stick || n.hand || "R";
+        n.vel = n.dynamic || "mf";
+        n.hitHand = n.hand;
+        n.hitVel = n.vel;
+      });
+      window.__drums.setBpm(last.bpmTarget || last.bpm);
+      return window.__drums.finishNow();
+    });
+    expect(out.report && out.report.unitFinished && out.report.unitFinished.id).toBe(0);
+    await expect(page.locator("#celebrate-unit")).toBeVisible();
+    await expect(page.locator("#celebrate-unit .drum-buddy.is-celebrate")).toBeVisible();
+    await expect(page.locator("#celebrate-unit .drum-buddy")).toHaveAttribute("src", /assets\/mascot\/celebrate\.png/);
+    await expect(page.locator("#next")).toContainText(/Continue/);
+    await expect(page.locator("#pause-journey")).toBeVisible();
+  });
+});

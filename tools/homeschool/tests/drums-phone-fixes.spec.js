@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { enterPlayIfNeeded, seedOnboarded } from "./drums-helpers.js";
 
 const BASE = "/tech-learning/homeschool/";
 const DYN = ["pp", "p", "mp", "mf", "f", "ff"];
@@ -12,7 +13,7 @@ function onErrors(page, bucket) {
 
 async function openPlay(page, band) {
   await page.goto(BASE + "apps/drums/index.html?band=" + (band || "upper"), { waitUntil: "load" });
-  await page.waitForFunction(() => window.__drumsReady);
+  await enterPlayIfNeeded(page);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -23,6 +24,7 @@ test.beforeEach(async ({ page }) => {
       localStorage.setItem("hs.pwa.install.dismissed", "1");
     } catch (e) {}
   });
+  await seedOnboarded(page);
 });
 
 test.describe("drums phone fixes, intro, and test-out", () => {
@@ -226,6 +228,6 @@ test.describe("drums phone fixes, intro, and test-out", () => {
     });
     await page.locator("#menu").click();
     await page.locator("#journey-menu").click();
-    await expect(page.locator('.journey-node.is-open .node-badge, .journey-node.is-done .node-badge').filter({ hasText: "2" }).first()).toBeVisible();
+    await expect(page.locator('.journey-unit[data-unit="2"] .unit-num')).toBeVisible();
   });
 });

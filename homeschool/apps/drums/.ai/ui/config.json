@@ -3,61 +3,75 @@
     "name": "Drum Line Shed",
     "id": "drums"
   },
-  "vibe": "Drum-line practice shed: cool steel walls, maple frame, bone chart paper, black rubber floor, wide snare pads.",
-  "personality": "Exacting shed coach \u2014 clear stickings, quiet confidence, no circus glitter.",
+  "vibe": "Lovable and enjoyable FIRST, then dressed in warm drum-shed colors. Duolingo-level delight with a transparent Woodpecker mascot, winding icon-first stepping-stone path, chunky tactile buttons, and expressive celebrations. Shed brass/wood/navy/cream never goes stiff, muted, or overly serious.",
+  "personality": "Warm playful Woodpecker drum-buddy coach. Charm, cheer, and delight lead; shed styling follows. Icon-first, short titles, calm pads while playing.",
   "tokens": {
     "palette": {
+      "navy": "#1b2a4a",
       "steel": "#24343c",
       "steelHi": "#314650",
       "steelLo": "#1c2a31",
       "maple": "#b57438",
       "mapleDeep": "#7a4318",
+      "brass": "#c4a15a",
+      "wood": "#8a6230",
       "paper": "#fbf6ea",
+      "cream": "#f3e2c0",
       "ink": "#1a1814",
       "rubber": "#121416",
       "worklight": "#d4a24a"
     },
     "surfaces": {
-      "wall": "var(--steel)",
+      "wall": "var(--navy)",
       "chart": "var(--paper)",
-      "pad": "var(--rubber)"
+      "pad": "var(--rubber)",
+      "path": "var(--cream)"
     },
-    "accent": "#b57438",
+    "accent": "#d4a24a",
     "typography": {
       "face": "\"Trebuchet MS\", \"Segoe UI\", Roboto, sans-serif",
       "chart": "Georgia, \"Palatino Linotype\", Palatino, serif"
     },
     "radius": {
-      "inner": 2,
-      "panel": 10
+      "inner": 12,
+      "panel": 18,
+      "node": 999
     },
     "elevation": {
-      "shade": "oklch steel/maple washes on shed wall"
+      "shade": "chunky 3D lip on bright brass/navy pressables; warm cream path stones"
     },
     "motion": {
       "fast": "150ms",
       "base": "300ms",
-      "ease": "cubic-bezier(0.22, 1, 0.36, 1)"
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "reduced": "honor prefers-reduced-motion"
     },
     "light": {
       "worklight": "#d4a24a"
-    }
+    },
+    "priority": "Lovable and enjoyable FIRST, then drum-shed colors and styling"
   },
   "chrome": {
     "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
     "standalone": "Standalone may keep app header, band picker, and install affordances.",
     "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts.",
-    "play": "Hamburger + Start primary; Journey/Full fold on narrow phones; pad dock uses safe-area."
+    "play": "Live sheet and pads stay crisp; mascot stays off the active playfield. Journey is the winding home path. Hamburger keeps Journey, history, and settings.",
+    "priority": "Warmth, charm, playful mascot, and Duolingo-level delight outrank a stiff or muted shed look. Keep the shed vibe as the dressing, never as a damper."
   },
   "avoid": [
     "kid-friendly or kid-tested claims",
     "grade labels (K, 1st, upper elementary)",
     "duplicate mute or second header in the runner",
     "CDN, analytics, webfonts, or runtime network calls",
+    "Duolingo green or owl IP",
     "purple-on-white generic AI theme",
     "bolted-on modal chrome that fights kit nav",
     "circus, ship, or forest looks",
-    "zone text painted on pad faces"
+    "zone text painted on pad faces",
+    "mascot or celebration chrome covering the live staff or pads",
+    "text-heavy unit lists instead of the winding icon path",
+    "stiff, muted, or overly serious shed chrome that dampens warmth, charm, or delight",
+    "letting drum-shed styling outrank lovable, enjoyable play"
   ],
   "critics": [
     "era",

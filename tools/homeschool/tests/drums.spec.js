@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { enterPlayIfNeeded, seedOnboarded } from "./drums-helpers.js";
 
 const BASE = "/tech-learning/homeschool/";
 
@@ -92,11 +93,13 @@ test.beforeEach(async ({ page }) => {
       localStorage.setItem("hs.pwa.install.dismissed", "1");
     } catch (e) {}
   });
+  await seedOnboarded(page);
 });
 
 test("drums chart shows more than one measure above dual pads on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await expect(page.locator("#pad")).toBeVisible();
   expect(await page.locator("#staff .measure").count()).toBeGreaterThanOrEqual(2);
   const pad = await page.locator("#pad").boundingBox();
@@ -126,6 +129,7 @@ test("drums page loads, judges a pad tap, and stays within the screen", async ({
   await noHorizontalOverflow(page);
 
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await expect(page.locator(".untested-banner")).toHaveCount(0);
   await expect(page.locator("#pad")).toBeVisible();
   await expect(page.locator("#pad-l")).toBeVisible();
@@ -190,6 +194,7 @@ test("drums offline reload with ?band=toddler still accepts a tap", async ({ pag
   });
 
   await page.goto(BASE + "apps/drums/index.html?band=toddler", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await expect(page.locator("#pad")).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
@@ -201,6 +206,7 @@ test("drums offline reload with ?band=toddler still accepts a tap", async ({ pag
     navError = String(e);
   }
   expect(navError, "offline reload of ?band=toddler").not.toMatch(/ERR_FAILED|net::/);
+  await enterPlayIfNeeded(page);
   await expect(page.locator("#pad")).toBeVisible();
   await expect(page.locator("h1")).toContainText("Four Steady");
   const sounds = await tapPad(page);
@@ -214,6 +220,7 @@ test("runner hides the app bar, fits the pad, and kit mute silences the snare", 
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "Joey/play.html?app=drums&band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await expect(page.locator("#pad")).toBeVisible();
   await expect(page.locator(".app-bar")).toBeHidden();
   await expect(page.locator(".hs-banner")).toContainText(/Untested, awaiting parent test/);
@@ -243,6 +250,7 @@ test("drums metronome toggles clicks, changes BPM, and pulses", async ({ page })
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await expect(page.locator("#metro-pulse")).toBeVisible();
   await openSettings(page);
   const metro = page.locator("#metro");
@@ -271,6 +279,7 @@ test("drums rudiments show sticking and song lessons stay on the set list", asyn
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await openMenu(page);
   await page.locator("#patterns").click();
   await expect(page.locator("h2", { hasText: /Unit 1/ })).toBeVisible();
@@ -297,6 +306,7 @@ test("drums post-run report stores a privacy-safe mastery mark", async ({ page }
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await openSettings(page);
   await page.locator("#metro").click();
   await closeMenu(page);
@@ -322,6 +332,7 @@ test("drums post-run report stores a privacy-safe mastery mark", async ({ page }
 
 test("drums catalog check and score helper stay on the page", async ({ page }) => {
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   const info = await page.evaluate(() => {
     window.DrumCatalog.checkAll();
     const groups = window.DrumCatalog.grouped("upper");
@@ -396,6 +407,7 @@ test("drums audio unlocks on a gesture with audible default gain", async ({ page
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await expect(page.locator("#start")).toBeVisible();
   const locked = await page.evaluate(() => {
     const st = window.DrumAudio && window.DrumAudio.status && window.DrumAudio.status();
@@ -434,6 +446,7 @@ test("drums page staff peeks the incoming page beyond four measures", async ({ p
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await openMenu(page);
   await page.locator("#patterns").click();
   await page.locator('[data-act="pick-line"][data-id="four-bar-house"]').click();
@@ -485,6 +498,7 @@ test("drums dual pads split hands, rings set dynamics, and practice tools live i
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await openMenu(page);
   await page.locator("#patterns").click();
   await page.locator('[data-act="pick-line"][data-id="paradiddle"]').click();
@@ -551,6 +565,7 @@ test("drums single-stroke roll plays once and stops when loop is off", async ({ 
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await openMenu(page);
   await page.locator("#patterns").click();
   await page.locator('[data-act="pick-line"][data-id="single-stroke"]').click();
@@ -659,6 +674,7 @@ test("drums PWA manifest, icons, and service worker cache the app shell", async 
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   const head = await page.evaluate(() => {
     const icons = Array.from(document.querySelectorAll('link[rel="icon"]')).map((el) => ({
       href: el.getAttribute("href"),
@@ -746,7 +762,12 @@ test("drums PWA manifest, icons, and service worker cache the app shell", async 
     "icons/icon-512.png",
     "icons/maskable-192.png",
     "icons/maskable-512.png",
-    "icons/apple-touch-icon.png"
+    "icons/apple-touch-icon.png",
+    "assets/mascot/sit.png",
+    "assets/mascot/wave.png",
+    "assets/mascot/cheer.png",
+    "assets/mascot/celebrate.png",
+    "assets/mascot/encourage.png"
   ].forEach((f) => expect(manifest.files, f + " in assets.json").toContain(f));
   await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
@@ -762,6 +783,7 @@ test("drums pads map quiet at the bottom and loud at the top", async ({ page }) 
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await expect(page.locator("#pad-l")).toBeVisible();
   await expect(page.locator("#pad .zone-ring")).toHaveCount(0);
   await expect(page.locator("#pad-l .pad-zone-accent")).toHaveAttribute("data-dyn", "ff");
@@ -812,6 +834,7 @@ test("drums fullscreen toggle sits in the play chrome", async ({ page }) => {
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await expect(page.locator(".play-chrome #start")).toBeVisible();
   await expect(page.locator(".play-chrome #menu")).toBeVisible();
   await expect(page.locator(".play-chrome #fs-toggle")).toBeHidden();
@@ -841,21 +864,24 @@ test("drums snare journey opens in one tap from the header", async ({ page }) =>
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await expect(page.locator(".play-chrome #journey-open")).toBeHidden();
   await openMenu(page);
   await expect(page.locator("#journey-menu")).toBeVisible();
   await page.locator("#journey-menu").click();
   await expect(page.locator("#journey")).toBeVisible();
   await expect(page.locator("h1")).toContainText("Snare Journey");
-  await expect(page.locator(".journey-node")).toHaveCount(9);
+  await expect(page.locator(".journey-unit")).toHaveCount(9);
+  await expect(page.locator(".journey-node").first()).toBeVisible();
   await expect(page.locator("#journey-stats")).toContainText(/XP|Welcome|Pads ready/);
   await expect(page.locator("#path-meter")).toBeVisible();
   await expect(page.locator(".path-meter-label")).toContainText(/Head start credited|Silver\+/);
   await expect(page.locator(".path-meter-fill")).toHaveCSS("transform", /matrix|scale/);
   await expect(page.locator("#journey-intro")).toBeVisible();
-  await expect(page.locator(".journey-node[data-state='active'] .node-progress-fill, .journey-node .node-progress-fill").first()).toHaveCSS("transform", /matrix|scale/);
+  await expect(page.locator(".journey-node[data-state='active'] .start-pill")).toBeVisible();
   await expect(page.locator("#journey-howto")).toBeVisible();
-  await expect(page.locator(".journey-node .node-btn").first()).toContainText(/How to play/);
+  await expect(page.locator(".journey-unit").first()).toContainText(/How to play/);
+  await expect(page.locator(".drum-buddy").first()).toBeVisible();
   await page.locator("#back").click();
   await expect(page.locator("#pad")).toBeVisible();
   await openMenu(page);
@@ -886,6 +912,7 @@ test("drums staff does not jump on same-page bars, page turns, or streak", async
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   await openMenu(page);
   await page.locator("#patterns").click();
   await page.locator('[data-act="pick-line"][data-id="four-bar-house"]').click();
@@ -983,6 +1010,7 @@ test("drums rest glyphs are distinct and sextuplets stay two bars", async ({ pag
   const errors = [];
   onErrors(page, errors);
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
 
   const engraving = await page.evaluate(() => {
     const split = {
@@ -1047,6 +1075,7 @@ test("drums mobile header keeps the title and Start primary", async ({ page }) =
   onErrors(page, errors);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
   const chrome = await page.evaluate(() => {
     const title = document.querySelector(".play-chrome .chart-title span:first-child");
     const pulse = document.getElementById("metro-pulse");
@@ -1091,6 +1120,7 @@ test.describe("drums pad surface and sticking", () => {
     onErrors(page, errors);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
     await expect(page.locator("#pad-l")).toBeVisible();
     await expect(page.locator("#pad-r")).toBeVisible();
 
@@ -1173,6 +1203,7 @@ test.describe("drums pad surface and sticking", () => {
     const errors = [];
     onErrors(page, errors);
     await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
     await openMenu(page);
     await page.locator("#patterns").click();
     await page.locator('[data-act="pick-line"][data-id="paradiddle"]').click();
@@ -1248,6 +1279,7 @@ test.describe("drums pad surface and sticking", () => {
     async function assertFit(width, height) {
       await page.setViewportSize({ width: width, height: height });
       await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
       const box = await page.evaluate((h) => {
         const staff = document.getElementById("staff").getBoundingClientRect();
         const start = document.getElementById("start").getBoundingClientRect();
@@ -1281,6 +1313,7 @@ test.describe("drums pad surface and sticking", () => {
     onErrors(page, errors);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(BASE + "apps/drums/index.html?band=upper", { waitUntil: "load" });
+  await enterPlayIfNeeded(page);
     await openMenu(page);
     await page.locator("#patterns").click();
     await page.locator('[data-act="pick-line"][data-id="single-stroke"]').click();
