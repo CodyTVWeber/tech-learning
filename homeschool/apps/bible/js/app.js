@@ -482,38 +482,38 @@
     return html;
   }
 
-  function windSvg(count) {
-    const n = Math.max(1, Number(count) || 1);
-    const h = 28 + n * 108;
-    const pts = [];
-    let i;
-    for (i = 0; i < n; i++) {
-      const side = i % 4;
-      const x = side === 0 ? 72 : (side === 2 ? 228 : 150);
-      const y = 46 + i * 108;
-      pts.push([x, y]);
+  /* Painted band trail lives in assets/img/bg-unit-N.webp — no SVG road or roadside landmarks.
+     --unit-art is set on the unit section so desktop gutter ::before/::after can reuse it.
+     Runner play.html?app=bible resolves via dataset.appBase (same as HS.url). */
+  function assetBase() {
+    const marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    if (window.HS && typeof window.HS.url === "function") {
+      return new URL(".", HS.url("index.html")).href;
     }
-    let d = "M " + pts[0][0] + " " + pts[0][1];
-    for (i = 1; i < pts.length; i++) {
-      const prev = pts[i - 1];
-      const cur = pts[i];
-      const cy = (prev[1] + cur[1]) / 2;
-      d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
-    }
-    return '<svg class="unit-wind" viewBox="0 0 300 ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/></svg>';
+    return new URL("./", location.href).href;
   }
 
-  function mapLandmarks() {
-    return `<div class="map-landmarks" aria-hidden="true">
-      <svg class="landmark landmark-hills" viewBox="0 0 360 120" preserveAspectRatio="none">
-        <path d="M0 90 Q40 40 90 70 T180 50 T270 75 T360 40 V120 H0 Z" fill="#3f4a32" opacity="0.35"/>
-        <path d="M0 100 Q60 55 120 85 T240 60 T360 90 V120 H0 Z" fill="#4a3424" opacity="0.28"/>
-      </svg>
-      <svg class="signpost sign-a" viewBox="0 0 24 24" width="18" height="18"><path d="M12 2l2.2 6.8H21l-5.4 4 2.1 6.7L12 15.8 6.3 19.5l2.1-6.7L3 8.8h6.8z" fill="#8a6a32"/></svg>
-      <svg class="signpost sign-b" viewBox="0 0 24 24" width="18" height="18"><path d="M6 3v18M6 4h10l-2 3 2 3H6" fill="none" stroke="#8a6a32" stroke-width="2"/><circle cx="6" cy="21" r="1.5" fill="#8a6a32"/></svg>
-      <span class="map-flag flag-a"></span>
-      <span class="map-flag flag-b"></span>
-    </div>`;
+  function unitBgIndex(unitId) {
+    if (unitId === "review") return 5;
+    const n = Number(unitId);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  }
+
+  function unitBgSrc(unitId) {
+    return new URL("assets/img/bg-unit-" + unitBgIndex(unitId) + ".webp", assetBase()).href;
+  }
+
+  function unitArtVar(unitId) {
+    return "--unit-art:url('" + esc(unitBgSrc(unitId)) + "')";
+  }
+
+  function unitBg(unitId) {
+    return (
+      '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+      esc(unitBgSrc(unitId)) +
+      "'))\"></div>"
+    );
   }
 
   /* Per-lesson transparent PNGs on the map and lesson headers. Still — no float/wobble. */
@@ -707,7 +707,8 @@
     const activeId = rec && rec.item ? rec.item.id : "";
     let reviewHtml = "";
     if (review && review.items && review.items.length) {
-      reviewHtml = `<section class="journey-unit is-review" data-unit="review" aria-label="Fold check">
+      reviewHtml = `<section class="journey-unit is-review" data-unit="review" aria-label="Fold check" style="${unitArtVar("review")}">
+        ${unitBg("review")}
         <header class="unit-banner unit-tone-1">
           <span class="unit-num">↻</span>
           <strong>Fold check</strong>
@@ -734,13 +735,13 @@
       const tally = BibleJourney.unitTally(j, unit.id, b, p);
       const items = BibleJourney.itemsForUnit(unit.id, b);
       const unitGuest = guestForUnit(unit.id);
-      unitsHtml += `<section class="journey-unit${unlocked ? "" : " is-locked"}" data-unit="${unit.id}"${unitGuest ? ` data-guest="${esc(unitGuest)}"` : ""}>
+      unitsHtml += `<section class="journey-unit${unlocked ? "" : " is-locked"}" data-unit="${unit.id}"${unitGuest ? ` data-guest="${esc(unitGuest)}"` : ""} style="${unitArtVar(unit.id)}">
+        ${unitBg(unit.id)}
         <header class="unit-banner unit-tone-${unit.tone != null ? unit.tone : (unit.id % 4)}">
           <span class="unit-num">${unit.id}</span>
           <strong>${esc(unit.title)}</strong>
           <span class="unit-tally">${tally.done}/${tally.total}</span>
         </header>
-        ${windSvg(items.length)}
         <ol class="unit-nodes">`;
       items.forEach((item, idx) => {
         const done = BibleJourney.isCleared(j, item, p);
@@ -787,7 +788,6 @@
       <main id="stage" class="journey-stage">
         <div class="journey-sheet sheet" id="journey">
           ${menuBtn("dock")}
-          ${mapLandmarks()}
           <div class="journey-lead">
             <button type="button" class="history-link" data-go="history">Past results</button>
             <div class="journey-mascot">${journeyBuddy(j.introSeen ? "sit" : "wave")}</div>

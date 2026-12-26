@@ -287,54 +287,37 @@
     return result;
   }
 
-  function windSvg(count) {
-    var n = Math.max(1, Number(count) || 1);
-    var h = 28 + n * 108;
-    var pts = [];
-    var i;
-    var side;
-    var x;
-    var y;
-    var d;
-    var prev;
-    var cur;
-    var cy;
-    for (i = 0; i < n; i++) {
-      side = i % 4;
-      x = side === 0 ? 72 : (side === 2 ? 228 : 150);
-      y = 46 + i * 108;
-      pts.push([x, y]);
+  /* Painted band trail lives in assets/img/bg-unit-N.webp — no SVG road or roadside landmarks.
+     --unit-art is set on the unit section so desktop gutter ::before/::after can reuse it.
+     Runner play.html?app=history resolves via dataset.appBase (same as HS.url). */
+  function assetBase() {
+    var marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    if (window.HS && typeof window.HS.url === "function") {
+      return new URL(".", window.HS.url("index.html")).href;
     }
-    d = "M " + pts[0][0] + " " + pts[0][1];
-    for (i = 1; i < pts.length; i++) {
-      prev = pts[i - 1];
-      cur = pts[i];
-      cy = (prev[1] + cur[1]) / 2;
-      d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
-    }
-    return '<svg class="unit-wind" viewBox="0 0 300 ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
-      '<path d="' + d + '"/></svg>';
+    return new URL("./", location.href).href;
   }
 
-  function landmarkSvg(kind) {
-    var art = {
-      depot: '<svg class="map-landmark" viewBox="0 0 64 48" aria-hidden="true"><rect x="8" y="18" width="48" height="24" fill="#243056"/><polygon points="6,18 32,6 58,18" fill="#8c2e32"/><rect x="26" y="26" width="12" height="16" fill="#f3ead6"/><rect x="14" y="24" width="8" height="8" fill="#d4a85a"/></svg>',
-      ship: '<svg class="map-landmark" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 32 h48 l-6 8 h-36 z" fill="#243056"/><path d="M32 8 v24" stroke="#8a6428" stroke-width="2"/><path d="M32 10 l16 10 h-16 z" fill="#f3ead6"/><path d="M32 14 l-14 8 h14 z" fill="#d4a85a"/></svg>',
-      bell: '<svg class="map-landmark" viewBox="0 0 64 48" aria-hidden="true"><path d="M32 8 c10 0 16 10 16 20 h-32 c0-10 6-20 16-20z" fill="#b8893a"/><rect x="28" y="28" width="8" height="6" fill="#8a6428"/><circle cx="32" cy="38" r="3" fill="#8c2e32"/></svg>',
-      river: '<svg class="map-landmark" viewBox="0 0 64 48" aria-hidden="true"><path d="M4 18 q12 10 24 0 t24 0 t12 0" fill="none" stroke="#243056" stroke-width="4"/><path d="M4 30 q12 10 24 0 t24 0 t12 0" fill="none" stroke="#b8893a" stroke-width="3"/></svg>',
-      flag: '<svg class="map-landmark" viewBox="0 0 64 48" aria-hidden="true"><path d="M18 8 v34" stroke="#8a6428" stroke-width="3"/><path d="M20 10 h28 l-6 8 6 8 h-28 z" fill="#8c2e32"/><rect x="20" y="10" width="10" height="8" fill="#243056"/></svg>',
-      gear: '<svg class="map-landmark" viewBox="0 0 64 48" aria-hidden="true"><circle cx="32" cy="24" r="10" fill="#b8893a"/><circle cx="32" cy="24" r="4" fill="#f3ead6"/><g fill="#8a6428"><rect x="29" y="6" width="6" height="8"/><rect x="29" y="34" width="6" height="8"/><rect x="12" y="21" width="8" height="6"/><rect x="44" y="21" width="8" height="6"/></g></svg>',
-      scroll: '<svg class="map-landmark" viewBox="0 0 64 48" aria-hidden="true"><rect x="14" y="10" width="36" height="28" rx="3" fill="#f3ead6" stroke="#8a6428"/><path d="M20 18 h24 M20 24 h20 M20 30 h16" stroke="#8c2e32" stroke-width="1.6"/></svg>'
-    };
-    return art[kind] || art.depot;
+  function unitBgIndex(unitId) {
+    var n = Number(unitId);
+    return isFinite(n) && n >= 0 ? n : 0;
   }
 
-  function signpostSvg() {
-    return '<svg class="map-signpost" viewBox="0 0 36 48" aria-hidden="true"><rect x="16" y="10" width="4" height="34" fill="#8a6428"/><path d="M6 12 h24 l-4 7 4 7 h-24 z" fill="#243056"/><path d="M10 16 h14" stroke="#d4a85a" stroke-width="1.4"/></svg>';
+  function unitBgSrc(unitId) {
+    return new URL("assets/img/bg-unit-" + unitBgIndex(unitId) + ".webp", assetBase()).href;
   }
 
-  function flagSvg() {
-    return '<svg class="map-flag" viewBox="0 0 28 36" aria-hidden="true"><path d="M6 4 v30" stroke="#8a6428" stroke-width="2.4"/><path d="M8 6 h16 l-4 6 4 6 h-16 z" fill="#8c2e32"/></svg>';
+  function unitArtVar(unitId) {
+    return "--unit-art:url('" + esc(unitBgSrc(unitId)) + "')";
+  }
+
+  function unitBg(unitId) {
+    return (
+      '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+      esc(unitBgSrc(unitId)) +
+      "'))\"></div>"
+    );
   }
 
   /* Per-stop transparent museum PNGs on the map and lesson headers. Still — no float/wobble. */
@@ -839,14 +822,14 @@
         );
       }).join("");
       return (
-        '<section class="journey-unit' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '">' +
+        '<section class="journey-unit' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id +
+          '" style="' + unitArtVar(unit.id) + '">' +
+          unitBg(unit.id) +
           '<header class="unit-banner unit-tone-' + (unit.id % 4) + '">' +
             '<span class="unit-num">' + unit.id + "</span>" +
             "<strong>" + esc(unit.title) + "</strong>" +
             '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>" +
           "</header>" +
-          '<div class="unit-scenery" aria-hidden="true">' + landmarkSvg(unit.landmark) + signpostSvg() + flagSvg() + "</div>" +
-          windSvg(items.length) +
           '<ol class="unit-nodes">' + nodes + "</ol>" +
         "</section>"
       );

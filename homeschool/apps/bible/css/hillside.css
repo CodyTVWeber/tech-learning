@@ -1219,43 +1219,21 @@ html[data-runner="1"] .desk-hero {
   overflow: hidden;
 }
 
-.map-landmarks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
+/* Painted trail: let gutters extend past the sheet; keep chrome centered. */
+.journey-app .journey-sheet {
+  max-width: none;
+  overflow-x: clip;
 }
 
-.landmark-hills {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 140px;
-  opacity: 0.85;
+.journey-app .journey-sheet > .journey-lead,
+.journey-app .journey-sheet > .journey-lede,
+.journey-app .journey-sheet > .gate-pop,
+.journey-app .journey-sheet > .fold,
+.journey-app .journey-sheet > .colophon {
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
 }
-
-.signpost,
-.map-flag {
-  position: absolute;
-  font-size: 1.1rem;
-  color: var(--gold-deep);
-  opacity: 0.55;
-}
-
-.sign-a { top: 18%; left: 8%; }
-.sign-b { top: 42%; right: 10%; }
-.flag-a,
-.flag-b {
-  width: 10px;
-  height: 28px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--gold), var(--olive));
-  box-shadow: 2px 0 0 var(--cedar-deep);
-}
-.flag-a { top: 28%; right: 18%; }
-.flag-b { top: 58%; left: 14%; }
 
 .journey-lead {
   position: relative;
@@ -1278,31 +1256,145 @@ html[data-runner="1"] .desk-hero {
 .journey-path {
   position: relative;
   z-index: 1;
+  padding: 4px 0 0;
+  background: transparent;
 }
 
-.journey-unit {
+#app .journey-unit {
   position: relative;
-  margin: 0 0 var(--space-5);
+  /* Short units fill a 9:16 portrait frame; taller content still grows naturally. */
+  aspect-ratio: 9 / 16;
+  /* Overlap neighbors so painted trail anchors melt (≈56px seam). */
+  margin: 0 0 -56px;
+  padding: 8px 0 68px;
+  border-radius: 0;
+  overflow: visible;
+  isolation: isolate;
 }
 
-.unit-wind {
+#app .journey-unit:last-child {
+  margin-bottom: 0;
+  padding-bottom: 28px;
+}
+
+/* Full-bleed painted trail; alpha-mask seams for unit-to-unit melt. */
+#app .unit-bg {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 58px;
-  width: 100%;
-  height: calc(100% - 58px);
-  pointer-events: none;
+  inset: 0;
   z-index: 0;
+  pointer-events: none;
+  background-image: var(--unit-art);
+  background-repeat: no-repeat;
+  background-position: center;
+  /* Cover: never stretch. Tall units crop left/right; trail stays centered. */
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
 }
 
-.unit-wind path {
-  fill: none;
-  stroke: var(--gold);
-  stroke-width: 16;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.72;
+#app .journey-unit:first-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+}
+
+#app .journey-unit:last-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+}
+
+/* Single band tile: do not fade the only painted trail. */
+#app .journey-unit:only-child .unit-bg {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+#app .journey-unit .unit-banner,
+#app .journey-unit .unit-nodes,
+#app .journey-unit .review-teaser {
+  position: relative;
+  z-index: 2;
+}
+
+/* Desktop/tablet: portrait journey column + blurred side gutters of each unit's art. */
+@media (min-width: 720px) {
+  #app .journey-stage .journey-path {
+    position: relative;
+    width: min(430px, 100%);
+    margin-inline: auto;
+  }
+
+  /* Soft inset fade so the 430px column blends into blurred gutters. */
+  #app .journey-stage .journey-path::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow:
+      inset 28px 0 32px -20px rgb(0 0 0 / 0.38),
+      inset -28px 0 32px -20px rgb(0 0 0 / 0.38);
+  }
+
+  /* Gutters live on the unit (outside masked .unit-bg) so seam masks do not clip them. */
+  #app .journey-unit::before,
+  #app .journey-unit::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: max(0px, calc((100vw - min(430px, 100%)) / 2 + 8px));
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--unit-art);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    filter: blur(18px);
+    transform: scale(1.06);
+    opacity: 0.92;
+  }
+
+  #app .journey-unit::before {
+    right: 100%;
+    transform-origin: right center;
+  }
+
+  #app .journey-unit::after {
+    left: 100%;
+    transform-origin: left center;
+  }
 }
 
 .unit-banner {

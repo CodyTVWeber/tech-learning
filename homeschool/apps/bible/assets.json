@@ -1,7 +1,7 @@
 {
   "id": "bible",
   "title": "Shepherd\u2019s Hillside",
-  "version": "15",
+  "version": "16",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -59,6 +59,12 @@
     "assets/mascot/guests/dove/celebrate.png",
     "assets/ui/ui-check-badge.png",
     "assets/ui/ui-lock.png",
+    "assets/img/bg-unit-0.webp",
+    "assets/img/bg-unit-1.webp",
+    "assets/img/bg-unit-2.webp",
+    "assets/img/bg-unit-3.webp",
+    "assets/img/bg-unit-4.webp",
+    "assets/img/bg-unit-5.webp",
     "assets/lessons/book-1-chronicles.png",
     "assets/lessons/book-1-samuel.png",
     "assets/lessons/book-2-kings.png",

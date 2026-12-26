@@ -1,5 +1,5 @@
 /* Standalone cache for Time-Travel Train. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-history-v26";
+const CACHE = "hs-history-v27";
 const CACHE_PREFIX = "hs-history-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;

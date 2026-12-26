@@ -1,5 +1,5 @@
 /* Standalone cache for Hillside Bible. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-bible-v27";
+const CACHE = "hs-bible-v28";
 const CACHE_PREFIX = "hs-bible-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;

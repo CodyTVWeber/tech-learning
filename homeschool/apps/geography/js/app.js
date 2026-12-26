@@ -348,14 +348,36 @@
     );
   }
 
-  function windSvg(count) {
-    var h = Math.max(72, (count || 3) * 28);
-    var mid = Math.round(h * 0.5);
-    var d = "M36 10 C 250 10, 250 " + mid + ", 48 " + mid + " S 250 " + (h - 12) + ", 160 " + (h - 12);
+  /* Painted band trail lives in assets/img/bg-unit-N.webp — no SVG road.
+     --unit-art is set on the unit section so desktop gutter ::before/::after can reuse it.
+     Runner play.html?app=geography resolves via dataset.appBase (same as HS.url). */
+  function assetBase() {
+    var marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    if (window.HS && typeof window.HS.url === "function") {
+      return new URL(".", window.HS.url("index.html")).href;
+    }
+    return new URL("./", location.href).href;
+  }
+
+  function unitBgIndex(unitId) {
+    var n = Number(unitId);
+    return isFinite(n) && n >= 0 ? n : 0;
+  }
+
+  function unitBgSrc(unitId) {
+    return new URL("assets/img/bg-unit-" + unitBgIndex(unitId) + ".webp", assetBase()).href;
+  }
+
+  function unitArtVar(unitId) {
+    return "--unit-art:url('" + esc(unitBgSrc(unitId)) + "')";
+  }
+
+  function unitBg(unitId) {
     return (
-      '<svg class="unit-wind" viewBox="0 0 300 ' + h + '" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
-        '<path d="' + d + '"/>' +
-      "</svg>"
+      '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+      esc(unitBgSrc(unitId)) +
+      "'))\"></div>"
     );
   }
 
@@ -581,13 +603,14 @@
       return (
         '<section class="journey-unit map-zone' + (unlocked ? "" : " is-locked") +
           (unitGuest ? " has-guest" : "") + '" data-unit="' + u.id + '"' +
-          (unitGuest ? ' data-guest="' + esc(unitGuest) + '"' : "") + ">" +
+          (unitGuest ? ' data-guest="' + esc(unitGuest) + '"' : "") +
+          ' style="' + unitArtVar(u.id) + '">' +
+          unitBg(u.id) +
           '<header class="unit-banner unit-tone-' + (u.tone || 0) + '">' +
             "<strong>" + esc(u.title) + "</strong>" +
             '<span class="unit-blurb">' + esc(u.blurb || "") + "</span>" +
             '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>" +
           "</header>" +
-          windSvg(u.flights.length) +
           (!unlocked
             ? '<button type="button" class="brass-btn secondary touch testout-btn" data-act="testout" data-unit="' +
               u.id + '">Test out</button>'
@@ -597,7 +620,7 @@
               mascotHtml("sit", "unit-perch", unitGuest) +
               "</div>"
             : "") +
-          nodes +
+          '<div class="unit-nodes">' + nodes + "</div>" +
         "</section>"
       );
     }).join("");

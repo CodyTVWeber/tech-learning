@@ -131,6 +131,11 @@ test("standalone history shows a band picker, then the desk on a phone", async (
   await expect(page.locator("#journey-history")).toBeVisible();
   await expect(page.locator(".station-stop").first()).toBeVisible();
   await expect(page.locator(".station-stop .sign").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .unit-scenery, .map-landmark")).toHaveCount(0);
+  await expect(page.locator(".bend-mascot .history-buddy, .journey-mascot .history-buddy").first()).toBeVisible();
   await expect(page.locator(".untested-banner")).toBeHidden();
   await expect(page.locator("#desk-menu-btn")).toBeVisible();
   await expect(page.locator("#desk-menu")).toBeHidden();
@@ -159,13 +164,19 @@ test("desktop desk keeps the railway on screen", async ({ page }) => {
   await skipOnboardIfPresent(page);
   await expect(page.locator("#journey")).toBeVisible();
   await expect(page.locator(".journey-path")).toBeVisible();
-  await expect(page.locator(".unit-wind").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .unit-scenery, .map-landmark")).toHaveCount(0);
   await expect(page.locator(".station-stop").first()).toBeVisible();
   await expect(page.locator(".journey-mascot .history-buddy.is-elephant")).toBeVisible();
   await expect(page.locator(".journey-mascot .history-buddy.is-elephant")).toHaveAttribute(
     "src",
     /assets\/mascot\/(?:sit|wave|lantern-walk|chronicle-book)\.png/
   );
+  const pathBox = await page.locator(".journey-stage .journey-path").boundingBox();
+  expect(pathBox).toBeTruthy();
+  expect(Math.round(pathBox.width)).toBe(430);
   const cols = await page.locator(".photo-row").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
   await minTarget(page, ".topbar-tools .icon-btn");
@@ -312,5 +323,10 @@ test("topical elephant poses are listed and cached", async () => {
     expect(fs.existsSync(root + "homeschool/apps/history/" + rel)).toBe(true);
   }
   const sw = fs.readFileSync(root + "homeschool/apps/history/sw.js", "utf8");
-  expect(sw).toMatch(/hs-history-v26/);
+  expect(sw).toMatch(/hs-history-v27/);
+  for (let i = 0; i <= 6; i++) {
+    const rel = "assets/img/bg-unit-" + i + ".webp";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(root + "homeschool/apps/history/" + rel)).toBe(true);
+  }
 });
