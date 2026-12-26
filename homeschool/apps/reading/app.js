@@ -498,9 +498,9 @@
     function nodeIcon(bed, state) {
       const badge =
         state === "locked"
-          ? '<svg class="node-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+          ? '<img class="node-lock" src="' + url("assets/ui/ui-lock.png") + '" width="16" height="16" alt="" decoding="async">'
           : state === "completed" || state === "done"
-            ? '<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.2 16.6 4.8 12.2l1.4-1.4 3 3 8-8 1.4 1.4z"/></svg>'
+            ? '<img class="node-check" src="' + url("assets/ui/ui-check-badge.png") + '" width="28" height="28" alt="" decoding="async">'
             : "";
       return (
         '<span class="node-ico node-ico-bed' +

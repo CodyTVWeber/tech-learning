@@ -269,23 +269,20 @@
 
   function nodeCheckMark() {
     return (
-      '<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-        '<path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-      "</svg>"
+      '<img class="node-check" src="' + assetUrl("assets/ui/ui-check-badge.png") +
+      '" width="28" height="28" alt="" decoding="async">'
     );
   }
 
   function nodeLockMark() {
     return (
-      '<svg class="node-lock" viewBox="0 0 32 32" aria-hidden="true" focusable="false">' +
-        '<rect x="8" y="14" width="16" height="12" rx="2" fill="#8a6428"/>' +
-        '<path d="M12 14 v-3 a4 4 0 0 1 8 0 v3" fill="none" stroke="#243056" stroke-width="2"/>' +
-      "</svg>"
+      '<img class="node-lock" src="' + assetUrl("assets/ui/ui-lock.png") +
+      '" width="16" height="16" alt="" decoding="async">'
     );
   }
 
   function nodeBadgeHtml(item, info) {
-    var art = lessonArtImg(item.id, "node-art", 64);
+    var art = lessonArtImg(item.id, "node-art", 60);
     if (!art) {
       if (info.state === "locked") return '<span class="node-badge is-locked">' + nodeLockMark() + "</span>";
       return '<span class="node-badge">' + (info.done ? "✓" : "★") + "</span>";
