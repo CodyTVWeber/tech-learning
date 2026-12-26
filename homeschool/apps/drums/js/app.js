@@ -1758,9 +1758,15 @@
   function loadAudioFile(file) {
     if (!file) return;
     global.DrumAudio.unlockSync();
+    var load = (global.HS && HS.loading) || null;
+    var token = load
+      ? load.begin({ id: "drums-audio", label: "Reading audio…", timeoutMs: 60000 })
+      : null;
     file.arrayBuffer().then(function (buf) {
+      if (load && token) load.update(token, { label: "Decoding audio…" });
       return global.DrumAudio.decodeArrayBuffer(buf);
     }).then(function (audioBuf) {
+      if (load && token) load.end(token);
       state.importBuffer = audioBuf;
       if (!state.importChart) {
         adoptExercise(global.DrumSongs.fromAudio(audioBuf.duration, state.bpm || 90));
@@ -1770,6 +1776,7 @@
       state.phase = "ready";
       paint();
     }).catch(function () {
+      if (load && token) load.end(token);
       state.importMsg = "That audio file could not be read on this phone.";
       paint();
     });
@@ -2037,9 +2044,22 @@
         return navigator.serviceWorker.ready;
       })
       .then(function () {
+        var load = (window.HS && window.HS.loading) || null;
+
+        if (load && typeof load.trackServiceWorkerFill === "function") {
+
+          load.trackServiceWorkerFill({ label: "Caching offline assets…", type: "ensure-apps" });
+
+          return;
+
+        }
+
         var ctl = navigator.serviceWorker.controller;
+
         if (!ctl) return;
+
         var ch = new MessageChannel();
+
         ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
       })
       .catch(function () {});

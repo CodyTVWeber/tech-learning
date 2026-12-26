@@ -1,13 +1,22 @@
 /* Standalone cache for Time-Travel Train. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-history-v24";
+const CACHE = "hs-history-v26";
 const CACHE_PREFIX = "hs-history-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;
 
 let fillPromise = null;
+let fillPorts = [];
 
 function toUrl(rel) {
   return new URL(rel, BASE).href;
+}
+
+function postFill(msg) {
+  for (let i = 0; i < fillPorts.length; i++) {
+    try {
+      fillPorts[i].postMessage(msg);
+    } catch (e) {}
+  }
 }
 
 function isShellRel(rel) {
@@ -16,6 +25,7 @@ function isShellRel(rel) {
   if (/(^|\/)icons\//i.test(path)) return true;
   if (/pwa-install\.(css|js)$/i.test(path)) return true;
   if (/mascot-session\.(css|js)$/i.test(path)) return true;
+  if (/loading\.(css|js)$/i.test(path)) return true;
   if (/(^|\/)mascot\/(sit|wave|encourage)\.png$/i.test(path)) return true;
   return false;
 }
@@ -48,8 +58,10 @@ async function shellUrls() {
   return Array.from(new Set(files));
 }
 
-async function cacheUrls(urls) {
+async function cacheUrls(urls, onProgress) {
   const cache = await caches.open(CACHE);
+  let done = 0;
+  const total = urls.length;
   for (let i = 0; i < urls.length; i += BATCH) {
     const chunk = urls.slice(i, i + BATCH);
     await Promise.all(
@@ -57,6 +69,12 @@ async function cacheUrls(urls) {
         return putOne(cache, u);
       })
     );
+    done = Math.min(total, i + chunk.length);
+    if (typeof onProgress === "function") {
+      try {
+        onProgress({ done: done, total: total });
+      } catch (e) {}
+    }
   }
 }
 
@@ -70,18 +88,39 @@ async function missingUrls(all) {
   return missing;
 }
 
-async function fillRemaining() {
+async function fillRemaining(progressPort) {
+  if (progressPort) fillPorts.push(progressPort);
   if (fillPromise) return fillPromise;
   fillPromise = (async function () {
     try {
       const all = await loadAssetList();
       const missing = await missingUrls(all);
-      if (missing.length) await cacheUrls(missing);
-      return { ok: true, total: all.length, filled: missing.length };
+      function report(done, total) {
+        postFill({
+          type: "fill-progress",
+          done: done,
+          total: total,
+        });
+      }
+      if (missing.length) {
+        report(0, missing.length);
+        await cacheUrls(missing, function (p) {
+          report(p.done, p.total);
+        });
+      } else {
+        report(all.length, all.length);
+      }
+      const result = { ok: true, total: all.length, filled: missing.length };
+      /* Final result must post before ports are cleared in finally. */
+      postFill(result);
+      return result;
     } catch (e) {
-      return { ok: false };
+      const result = { ok: false };
+      postFill(result);
+      return result;
     } finally {
       fillPromise = null;
+      fillPorts = [];
     }
   })();
   return fillPromise;
@@ -157,10 +196,7 @@ self.addEventListener("message", function (event) {
     return;
   }
   if (data.type === "ensure-apps" || data.type === "fill-assets") {
-    event.waitUntil(
-      fillRemaining().then(function (result) {
-        if (event.ports && event.ports[0]) event.ports[0].postMessage(result || { ok: true });
-      })
-    );
+    const port = event.ports && event.ports[0] ? event.ports[0] : null;
+    event.waitUntil(fillRemaining(port));
   }
 });

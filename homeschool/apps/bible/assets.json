@@ -1,13 +1,15 @@
 {
   "id": "bible",
-  "title": "Shepherd’s Hillside",
-  "version": "14",
+  "title": "Shepherd\u2019s Hillside",
+  "version": "15",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
     "../../kit/mascot-session.css",
     "../../kit/pwa-install.js",
     "../../kit/mascot-session.js",
+    "../../kit/loading.css",
+    "../../kit/loading.js",
     "../kit/buddy-picker.css",
     "../kit/buddy-picker.js",
     "manifest.webmanifest",

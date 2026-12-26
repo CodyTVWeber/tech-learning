@@ -3,16 +3,16 @@ import { test, expect } from "@playwright/test";
 const BASE = "/tech-learning/homeschool/";
 
 const APPS = [
-  { id: "art", buddy: ".studio-buddy, .chameleon", manifest: "manifest.webmanifest", cache: /hs-art-v25/ },
-  { id: "bible", buddy: ".lion-buddy", manifest: "manifest.webmanifest", cache: /hs-bible-v25/ },
-  { id: "drums", buddy: ".drum-buddy", manifest: "manifest.webmanifest", cache: /hs-drums-v50/ },
-  { id: "geography", buddy: ".geo-falcon", manifest: "manifest.webmanifest", cache: /hs-geography-v25/ },
-  { id: "history", buddy: ".history-buddy", manifest: "manifest.webmanifest", cache: /hs-history-v24/ },
-  { id: "math", buddy: ".math-buddy", manifest: "manifest.webmanifest", cache: /hs-math-v28/ },
-  { id: "movement", buddy: ".cheetah-buddy", manifest: "manifest.webmanifest", cache: /hs-movement-v25/ },
-  { id: "reading", buddy: ".owl-buddy", manifest: "manifest.webmanifest", cache: /hs-reading-v26/ },
-  { id: "science", buddy: ".science-buddy", manifest: "manifest.json", cache: /hs-science-v21/ },
-  { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v22/ }
+  { id: "art", buddy: ".studio-buddy, .chameleon", manifest: "manifest.webmanifest", cache: /hs-art-v27/ },
+  { id: "bible", buddy: ".lion-buddy", manifest: "manifest.webmanifest", cache: /hs-bible-v27/ },
+  { id: "drums", buddy: ".drum-buddy", manifest: "manifest.webmanifest", cache: /hs-drums-v52/ },
+  { id: "geography", buddy: ".geo-falcon", manifest: "manifest.webmanifest", cache: /hs-geography-v27/ },
+  { id: "history", buddy: ".history-buddy", manifest: "manifest.webmanifest", cache: /hs-history-v26/ },
+  { id: "math", buddy: ".math-buddy", manifest: "manifest.webmanifest", cache: /hs-math-v30/ },
+  { id: "movement", buddy: ".cheetah-buddy", manifest: "manifest.webmanifest", cache: /hs-movement-v27/ },
+  { id: "reading", buddy: ".owl-buddy", manifest: "manifest.webmanifest", cache: /hs-reading-v28/ },
+  { id: "science", buddy: ".science-buddy", manifest: "manifest.json", cache: /hs-science-v23/ },
+  { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v24/ }
 ];
 
 test.beforeEach(async ({ page }) => {

@@ -109,8 +109,10 @@ export async function waitForStandaloneAssetFill(page) {
         resolve({ ok: false, reason: "timeout" });
       }, 120000);
       ch.port1.onmessage = function (ev) {
+        const data = ev.data || {};
+        if (data.type === "fill-progress") return;
         clearTimeout(t);
-        resolve(ev.data || { ok: false, reason: "empty" });
+        resolve(data.ok != null ? data : { ok: false, reason: "empty" });
       };
       ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
     });

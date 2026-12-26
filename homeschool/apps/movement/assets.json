@@ -4,7 +4,7 @@
   "shortTitle": "Movement",
   "theme": "circus parade",
   "subject": "movement",
-  "version": "14",
+  "version": "15",
   "cache": "hs-movement-v25",
   "files": [
     "index.html",
@@ -12,6 +12,8 @@
     "../../kit/mascot-session.css",
     "../../kit/pwa-install.js",
     "../../kit/mascot-session.js",
+    "../../kit/loading.css",
+    "../../kit/loading.js",
     "../kit/buddy-picker.css",
     "../kit/buddy-picker.js",
     "manifest.webmanifest",

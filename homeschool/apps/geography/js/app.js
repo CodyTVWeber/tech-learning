@@ -1248,9 +1248,22 @@
           return navigator.serviceWorker.ready;
         })
         .then(function () {
+          var load = (window.HS && window.HS.loading) || null;
+
+          if (load && typeof load.trackServiceWorkerFill === "function") {
+
+            load.trackServiceWorkerFill({ label: "Caching offline assets…", type: "ensure-apps" });
+
+            return;
+
+          }
+
           var ctl = navigator.serviceWorker.controller;
+
           if (!ctl) return;
+
           var ch = new MessageChannel();
+
           ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
         })
         .catch(function () {});

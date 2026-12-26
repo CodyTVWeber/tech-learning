@@ -354,9 +354,18 @@
     });
   }
 
+  function loadingApi() {
+    return (global.HS && global.HS.loading) || null;
+  }
+
   function refreshPwa() {
     setBusy(true);
+    var load = loadingApi();
+    var token = load
+      ? load.begin({ id: "hs-pwa-refresh", label: "Refreshing app…", timeoutMs: 30000 })
+      : null;
     var done = function () {
+      if (load && token) load.end(token);
       reloadPage();
     };
     if (!("serviceWorker" in navigator)) {
@@ -366,6 +375,7 @@
     return navigator.serviceWorker
       .getRegistrations()
       .then(function (regs) {
+        if (load && token) load.update(token, { label: "Checking for updates…" });
         return Promise.all(
           (regs || []).map(function (reg) {
             var update = reg.update ? reg.update() : Promise.resolve();
@@ -382,6 +392,7 @@
       })
       .catch(function () {})
       .then(function () {
+        if (load && token) load.update(token, { label: "Reloading…" });
         done();
       });
   }
@@ -464,6 +475,14 @@
   function resumeAssetFill() {
     if (inRunner()) return;
     if (!global.navigator || !global.navigator.serviceWorker) return;
+    var load = loadingApi();
+    if (load && typeof load.trackServiceWorkerFill === "function") {
+      load.trackServiceWorkerFill({
+        label: "Caching offline assets…",
+        type: "ensure-apps"
+      });
+      return;
+    }
     global.navigator.serviceWorker.ready
       .then(function () {
         var ctl = global.navigator.serviceWorker.controller;

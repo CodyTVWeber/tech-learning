@@ -55,13 +55,32 @@
             return reg;
           }
           return new Promise(function (resolve) {
+            const load = HS.loading;
+            const token = load
+              ? load.begin({
+                  id: "hs-pwa-register-fill",
+                  label: "Preparing offline lessons…",
+                  timeoutMs: 9000,
+                })
+              : null;
             const ch = new MessageChannel();
             const t = setTimeout(function () {
+              if (load && token) load.end(token);
               clearTimeout(failOpen);
               markReady();
               resolve(reg);
             }, 8000);
-            ch.port1.onmessage = function () {
+            ch.port1.onmessage = function (ev) {
+              const data = (ev && ev.data) || {};
+              if (data.type === "fill-progress" && load && token) {
+                load.update(token, {
+                  label: "Preparing offline lessons…",
+                  done: data.done,
+                  total: data.total,
+                });
+                return;
+              }
+              if (load && token) load.end(token);
               clearTimeout(t);
               clearTimeout(failOpen);
               markReady();

@@ -32,8 +32,10 @@ async function ensureAssetsFilled(page) {
         resolve({ ok: false, reason: "timeout" });
       }, 120000);
       ch.port1.onmessage = function (ev) {
+        const data = ev.data || {};
+        if (data.type === "fill-progress") return;
         clearTimeout(t);
-        resolve(ev.data || { ok: false, reason: "empty" });
+        resolve(data.ok != null ? data : { ok: false, reason: "empty" });
       };
       ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
     });
@@ -122,7 +124,7 @@ test("app service workers install shell without blocking on every PNG", async ({
   expect(drums).toContain("isShellRel");
   expect(drums).toContain("fillRemaining");
   expect(drums).toContain("BATCH");
-  expect(drums).toMatch(/hs-drums-v50/);
+  expect(drums).toMatch(/hs-drums-v52/);
   // Install waits on shellUrls, not a bare assets.files map of every PNG.
   expect(drums).toMatch(/shellUrls\(\)/);
 });
