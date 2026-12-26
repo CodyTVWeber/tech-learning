@@ -4,9 +4,10 @@
   var TIMING_WEIGHT = 50;
   var STICK_WEIGHT = 25;
   var DYN_WEIGHT = 25;
-  var STAR_THREE = 85;
-  var STAR_TWO = 70;
-  var STAR_ONE = 40;
+  /* Pass bar: 1★ ≥75, 2★ ≥85, 3★ ≥92. Below 75 does not pass. */
+  var STAR_THREE = 92;
+  var STAR_TWO = 85;
+  var STAR_ONE = 75;
   var BUCKET_RANK = { p: 0, mf: 1, f: 2 };
 
   function playable(notes) {
@@ -31,8 +32,8 @@
   }
 
   function markWord(hitRate) {
-    if (hitRate >= 0.85) return "mastered";
-    if (hitRate >= 0.5) return "steady";
+    if (hitRate >= 0.92) return "mastered";
+    if (hitRate >= 0.75) return "steady";
     return "trying";
   }
 
@@ -104,11 +105,34 @@
     return 0;
   }
 
+  function letterGrade(composite) {
+    var n = Number(composite);
+    if (!isFinite(n)) n = 0;
+    if (n >= 97) return "A+";
+    if (n >= 92) return "A";
+    if (n >= 89) return "B+";
+    if (n >= 85) return "B";
+    if (n >= 80) return "C+";
+    if (n >= 75) return "C";
+    return "";
+  }
+
+  function passed(composite) {
+    return starRating(composite) >= 1;
+  }
+
   function starWord(stars) {
     if (stars === 1) return "one star";
     if (stars === 2) return "two stars";
     if (stars === 3) return "three stars";
     return "zero stars";
+  }
+
+  function tierFromStars(stars) {
+    if (stars >= 3) return "gold";
+    if (stars >= 2) return "silver";
+    if (stars >= 1) return "bronze";
+    return "";
   }
 
   function summarize(notes, extras, bestStreak) {
@@ -159,6 +183,8 @@
     };
     summary.composite = compositeScore(summary);
     summary.stars = starRating(summary.composite);
+    summary.grade = letterGrade(summary.composite);
+    summary.passed = passed(summary.composite);
     summary.timingStars = starRating(Math.round((summary.timingRate || 0) * 100));
     summary.stickStars = summary.stickNeed ? starRating(Math.round((summary.stickRate || 0) * 100)) : null;
     summary.dynStars = summary.dynNeed ? starRating(Math.round((summary.dynRate || 0) * 100)) : null;
@@ -191,8 +217,11 @@
     if (summary.miss >= 3 && kind === "lesson") {
       return "Keep the backbeat on two and four.";
     }
-    if (summary.hitRate >= 0.85) {
+    if (summary.hitRate >= 0.92) {
       return "Locked in. Try a hair faster, or the next piece.";
+    }
+    if (!summary.passed) {
+      return "Aim for 75% or better to pass. Tap the bright notes again.";
     }
     return "Tap the bright notes again. Leave the rests.";
   }
@@ -221,9 +250,10 @@
   function ttsSummary(summary, sequence) {
     var parts = [
       "Score " + (summary.composite || 0) + " percent.",
-      starWord(summary.stars || 0) + ".",
-      (summary.landed || 0) + " of " + (summary.need || 0) + " notes."
+      starWord(summary.stars || 0) + "."
     ];
+    if (summary.grade) parts.push("Grade " + summary.grade + ".");
+    parts.push((summary.landed || 0) + " of " + (summary.need || 0) + " notes.");
     if (sequence && sequence.status === "next" && sequence.nextTitle) {
       parts.push("Next: " + sequence.nextTitle + ".");
     } else if (sequence && sequence.status === "complete") {
@@ -248,6 +278,9 @@
     liveAria: liveAria,
     compositeScore: compositeScore,
     starRating: starRating,
+    letterGrade: letterGrade,
+    passed: passed,
+    tierFromStars: tierFromStars,
     starWord: starWord,
     STAR_THREE: STAR_THREE,
     STAR_TWO: STAR_TWO,

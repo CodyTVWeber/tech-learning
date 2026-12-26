@@ -896,7 +896,10 @@
       : (global.DrumJourney && global.DrumJourney.pathMeta
         ? global.DrumJourney.pathMeta(state.exercise, state.band)
         : null);
-    var failed = !summary.landed || summary.composite <= 0 || !((reward && reward.tier) || summary.tier);
+    var starsN = summary.stars != null
+      ? summary.stars
+      : (global.DrumScore ? global.DrumScore.starRating(summary.composite) : 0);
+    var failed = !summary.landed || starsN < 1;
     var unlockUnit = reward && reward.unlockedUnit ? reward.unlockedUnit : null;
     var unitFinished = reward && reward.unitFinished ? reward.unitFinished : null;
     var opens = sequence.opensUnit;
@@ -928,6 +931,8 @@
       lean: summary.lean,
       composite: summary.composite,
       stars: summary.stars,
+      grade: summary.grade || (global.DrumScore && global.DrumScore.letterGrade
+        ? global.DrumScore.letterGrade(summary.composite) : ""),
       timingStars: summary.timingStars,
       stickStars: summary.stickStars,
       dynStars: summary.dynStars,
@@ -987,13 +992,20 @@
     if (mastery && mastery.reward && mastery.reward.payoff) {
       try {
         /* One-shot cue only — never leave a loop or metro on results. */
+        var starCue = summary.stars || 0;
         if (mastery.reward.unitFinished && global.DrumAudio.playFanfare) {
           global.DrumAudio.playFanfare();
+        } else if (starCue >= 3 && global.DrumAudio.playGradeChime) {
+          global.DrumAudio.playGradeChime(3);
+        } else if (starCue >= 2 && global.DrumAudio.playGradeChime) {
+          global.DrumAudio.playGradeChime(2);
+        } else if (starCue >= 1 && global.DrumAudio.playGradeChime) {
+          global.DrumAudio.playGradeChime(1);
         } else if (global.DrumAudio.playPayoff) {
           global.DrumAudio.playPayoff(state.notes, state.bpm, 1);
         }
         var beat = 60 / Math.max(40, Number(state.bpm) || 80);
-        var ms = Math.ceil((mastery.reward.unitFinished ? 1.2 : (4 * beat + 0.35)) * 1000);
+        var ms = Math.ceil((mastery.reward.unitFinished || starCue >= 3 ? 1.2 : (4 * beat + 0.35)) * 1000);
         clearPayoffTimer();
         payoffTimer = setTimeout(function () {
           payoffTimer = 0;
@@ -1006,6 +1018,9 @@
     }
     paint();
     hookResultsChrome();
+    if (global.DrumUI && global.DrumUI.revealResultStars) {
+      global.DrumUI.revealResultStars();
+    }
   }
 
   var resultsChromeBound = false;

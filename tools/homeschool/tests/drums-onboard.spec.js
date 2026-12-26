@@ -144,7 +144,7 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator(".journey-node.is-locked").first()).toBeVisible();
     await page.locator(".journey-node.is-locked .node-btn").first().click();
     await expect(page.locator("#gate-hint")).toBeVisible();
-    await expect(page.locator("#gate-hint")).toContainText(/Silver\+/);
+    await expect(page.locator("#gate-hint")).toContainText(/pass|1★|75%/i);
     await expect(page.locator(".testout-btn").first()).toBeVisible();
     await expect(page.locator("#gate-pop .drum-buddy")).toBeVisible();
   });

@@ -232,8 +232,45 @@ test("pitch rail keeps a large meter and 56px targets", async ({ page }) => {
   await expect(page.locator("#celebrate")).toHaveClass(/show/);
   await expect(page.locator("#celebrate-lesson")).toBeVisible();
   await expect(page.locator("#celebrate .choir-buddy.is-cheer")).toBeVisible();
+  await expect(page.locator("#celebrate")).toHaveAttribute("data-stars", "3");
+  await expect(page.locator("#celebrate-grade")).toContainText("A+");
+  await expect(page.locator("#celebrate-stars")).toHaveAttribute("data-stars", "3");
+  await expect(page.locator("#celebrate .choir-buddy")).toHaveCSS("animation-name", "none");
   await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
+});
+
+test("singing score thresholds and letter grades match the music pass bar", async ({ page }) => {
+  await page.goto(BASE + "apps/singing/index.html?band=early", { waitUntil: "load" });
+  const math = await page.evaluate(() => {
+    const S = window.SingingScore;
+    const rows = [
+      { n: 74, stars: 0, grade: "" },
+      { n: 75, stars: 1, grade: "C" },
+      { n: 80, stars: 1, grade: "C+" },
+      { n: 85, stars: 2, grade: "B" },
+      { n: 89, stars: 2, grade: "B+" },
+      { n: 92, stars: 3, grade: "A" },
+      { n: 97, stars: 3, grade: "A+" }
+    ];
+    return {
+      cuts: { three: S.STAR_THREE, two: S.STAR_TWO, one: S.STAR_ONE },
+      table: rows.map((row) => ({
+        n: row.n,
+        stars: S.starRating(row.n),
+        wantStars: row.stars,
+        grade: S.letterGrade(row.n),
+        wantGrade: row.grade,
+        passed: S.passed(row.n)
+      }))
+    };
+  });
+  expect(math.cuts).toEqual({ three: 92, two: 85, one: 75 });
+  math.table.forEach((row) => {
+    expect(row.stars, "stars for " + row.n).toBe(row.wantStars);
+    expect(row.grade, "grade for " + row.n).toBe(row.wantGrade);
+    expect(row.passed).toBe(row.wantStars >= 1);
+  });
 });
 
 test("desktop loft uses the journey map and stays on screen", async ({ page }) => {
@@ -349,7 +386,7 @@ test("topical cardinal poses are listed and cached", async () => {
     expect(fs.existsSync(root + "homeschool/apps/singing/" + rel)).toBe(true);
   }
   const sw = fs.readFileSync(root + "homeschool/apps/singing/sw.js", "utf8");
-  expect(sw).toMatch(/hs-singing-v16/);
+  expect(sw).toMatch(/hs-singing-v19/);
 });
 
 test("offline reload with ?band=toddler still renders the loft", async ({ page, context }) => {

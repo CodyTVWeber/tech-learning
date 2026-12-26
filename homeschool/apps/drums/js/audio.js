@@ -404,6 +404,53 @@
     return true;
   }
 
+  function playTone(when, freq, dur, gain) {
+    var c = unlockSync();
+    if (!c || muted()) return;
+    var o = c.createOscillator();
+    var g = c.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(freq, when);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(gain || 0.08, when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + (dur || 0.18));
+    o.connect(g);
+    g.connect(master || c.destination);
+    o.start(when);
+    o.stop(when + (dur || 0.18) + 0.02);
+    track(o);
+  }
+
+  function playGradeChime(stars) {
+    var c = unlockSync();
+    if (!c || muted()) return false;
+    var t0 = c.currentTime + 0.03;
+    var n = Math.max(0, Math.min(3, Number(stars) || 0));
+    if (n >= 3) {
+      /* Joyful fanfare chime for 3★ */
+      playTone(t0, 523.25, 0.14, 0.07);
+      playTone(t0 + 0.1, 659.25, 0.14, 0.07);
+      playTone(t0 + 0.2, 783.99, 0.18, 0.08);
+      playTone(t0 + 0.34, 1046.5, 0.28, 0.09);
+      playSnare(t0 + 0.38, "f", { exact: true });
+      return true;
+    }
+    if (n >= 2) {
+      /* Pleasant upbeat chime for 2★ */
+      playTone(t0, 523.25, 0.14, 0.06);
+      playTone(t0 + 0.12, 659.25, 0.16, 0.07);
+      playTone(t0 + 0.24, 783.99, 0.2, 0.07);
+      return true;
+    }
+    if (n >= 1) {
+      /* Soft encouraging chime for 1★ pass */
+      playTone(t0, 392, 0.16, 0.05);
+      playTone(t0 + 0.14, 523.25, 0.2, 0.06);
+      return true;
+    }
+    return false;
+  }
+
   function scheduleGroove(t0, beatDur, totalBeats) {
     var b;
     var steps = Math.round(totalBeats * 2);
@@ -567,6 +614,7 @@
     scheduleGroove: scheduleGroove,
     playPayoff: playPayoff,
     playFanfare: playFanfare,
+    playGradeChime: playGradeChime,
     playBuffer: playBuffer,
     decodeArrayBuffer: decodeArrayBuffer,
     setMetro: setMetro,

@@ -13,8 +13,8 @@ Theme: a balloon over a U.S. expedition chart, framed as an **atlas cartographer
 - Chart fetch: `HS.url('images/us-chart.svg')` (inline SVG for hit-testing)
 - Visible banner: kit chrome in the runner. Geography’s own yellow banner is hidden in `css/balloon.css` so standalone landing is not a 2010s alert strip. The phrase remains in `index.html` for the parent-test mark.
 - Phone chrome (`max-width: 879px`): Log / Sound / Band live in an accessible hamburger (`aria-label="Menu"`, `aria-expanded`, `aria-controls="geo-menu"`). Notes, photos, and song tabs sit in `<details class="extras-fold">`. The hub is a scenic Journey map with a compact HUD; primary flights stay `.flight-btn` nodes with per-flight PNGs from `assets/lessons/<id>.png`.
-- Standalone SW cache `hs-geography-v20`.
-- Mascot PNGs under `assets/mascot/` (core sit/wave/cheer/celebrate/encourage plus topical compass, spyglass, rolled-map, globe-perch, mountain-watch, gliding-map; guests under `assets/mascot/guests/<id>/`) — static pose swaps only; units/screens map to distinct lead poses; keep mascot off active quiz / drop-pin / chart practice screens. Lesson PNGs stay still too (no CSS float/wobble/bounce).
+- Standalone SW cache `hs-geography-v22`.
+- Mascot PNGs under `assets/mascot/` (guests under `assets/mascot/guests/<id>/`) — static pose swaps only; keep mascot off active quiz / drop-pin / chart practice screens. Lesson PNGs stay still too (no CSS float/wobble/bounce).
 
 ## Bands
 
