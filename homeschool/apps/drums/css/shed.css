@@ -3738,6 +3738,8 @@ html:has(#app[data-screen="history"]) body {
 
 #app .journey-unit {
   position: relative;
+  /* Short units fill a 9:16 portrait frame; taller content still grows naturally. */
+  aspect-ratio: 9 / 16;
   /* Overlap neighbors so painted trail anchors melt (≈56px seam). */
   margin: 0 0 -56px;
   padding: 8px 0 68px;
@@ -3752,10 +3754,19 @@ html:has(#app[data-screen="history"]) body {
 }
 
 #app .map-zone {
-  margin: 0;
+  /* Do not reset margin here — same specificity as .journey-unit would kill seam overlap. */
   padding: 8px 0 68px;
   border-radius: 0;
   background: transparent;
+}
+
+/* Explicit seam overlap beats any later .map-zone margin reset. */
+#app .journey-unit.map-zone {
+  margin-bottom: -56px;
+}
+
+#app .journey-unit.map-zone:last-child {
+  margin-bottom: 0;
 }
 
 #app .map-zone.unit-tone-1 {
@@ -3768,10 +3779,11 @@ html:has(#app[data-screen="history"]) body {
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  background-image: var(--unit-art);
   background-repeat: no-repeat;
-  background-position: center top;
-  /* Stretch to the unit box so top/bottom trail anchors meet neighbor seams. */
-  background-size: 100% 100%;
+  background-position: center;
+  /* Cover: never stretch. Tall units crop left/right; trail stays centered. */
+  background-size: cover;
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0,
@@ -3821,6 +3833,60 @@ html:has(#app[data-screen="history"]) body {
 #app .journey-unit:only-child .unit-bg {
   -webkit-mask-image: none;
   mask-image: none;
+}
+
+/* Desktop/tablet: portrait journey column + blurred side gutters of each unit's art. */
+@media (min-width: 720px) {
+  #app .journey-stage .sheet {
+    overflow-x: clip;
+  }
+
+  #app .journey-stage .journey-path {
+    position: relative;
+    width: min(430px, 100%);
+    margin-inline: auto;
+  }
+
+  /* Soft inset fade so the 430px column blends into blurred gutters. */
+  #app .journey-stage .journey-path::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow:
+      inset 28px 0 32px -20px rgb(0 0 0 / 0.38),
+      inset -28px 0 32px -20px rgb(0 0 0 / 0.38);
+  }
+
+  /* Gutters live on the unit (outside masked .unit-bg) so seam masks do not clip them. */
+  #app .journey-unit::before,
+  #app .journey-unit::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: max(0px, calc((100vw - min(430px, 100%)) / 2 + 8px));
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--unit-art);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    filter: blur(18px);
+    transform: scale(1.06);
+    opacity: 0.92;
+  }
+
+  #app .journey-unit::before {
+    right: 100%;
+    transform-origin: right center;
+  }
+
+  #app .journey-unit::after {
+    left: 100%;
+    transform-origin: left center;
+  }
 }
 
 #app .unit-banner {
@@ -3886,7 +3952,8 @@ html:has(#app[data-screen="history"]) body {
 #app .unit-nodes {
   list-style: none;
   margin: 0;
-  padding: 4px 0 12px;
+  /* Extra top padding so the START pill clears the unit banner. */
+  padding: 28px 0 12px;
   display: flex;
   flex-direction: column;
   gap: 24px;
