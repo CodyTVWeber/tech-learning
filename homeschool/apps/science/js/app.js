@@ -160,14 +160,13 @@
 
   function nodeCheckMark() {
     return (
-      '<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-        '<path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-      "</svg>"
+      '<img class="node-check" src="' + asset("assets/ui/ui-check-badge.png") +
+      '" width="28" height="28" alt="" decoding="async">'
     );
   }
 
   function nodeBadgeHtml(item, locked, done) {
-    const art = lessonArtImg(item && item.id, "node-art", 56);
+    const art = lessonArtImg(item && item.id, "node-art", 60);
     if (!art) {
       return '<span class="node-badge">' + (locked ? "·" : (done ? "✓" : "·")) + "</span>";
     }

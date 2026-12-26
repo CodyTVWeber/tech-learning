@@ -479,16 +479,16 @@
   }
 
   function nodeCheckMark() {
-    return `<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    return `<img class="node-check" src="${url("assets/ui/ui-check-badge.png")}" width="28" height="28" alt="" decoding="async">`;
   }
 
   function nodeLockMark() {
-    return `<svg class="node-lock" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="8" y="14" width="16" height="12" rx="2" fill="#8a8478"/><path d="M11 14 V11 a5 5 0 0 1 10 0 v3" fill="none" stroke="#5c584e" stroke-width="2.4"/></svg>`;
+    return `<img class="node-lock" src="${url("assets/ui/ui-lock.png")}" width="16" height="16" alt="" decoding="async">`;
   }
 
   function nodeBadgeHtml(item, done, locked) {
     const state = locked ? "locked" : (done ? "done" : "open");
-    const art = lessonArtImg(item && item.id, "node-art", 56);
+    const art = lessonArtImg(item && item.id, "node-art", 60);
     if (!art) {
       if (state === "locked") return `<span class="node-badge is-locked">${nodeLockMark()}</span>`;
       return `<span class="node-badge">${state === "done" ? nodeCheckMark() : "·"}</span>`;

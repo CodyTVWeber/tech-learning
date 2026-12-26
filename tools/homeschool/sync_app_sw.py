@@ -16,16 +16,16 @@ APPS = ROOT / "homeschool" / "apps"
 
 # Bump targets for this change (current main pins + 1).
 CACHE_NAMES = {
-    "art": "hs-art-v18",
-    "bible": "hs-bible-v18",
+    "art": "hs-art-v19",
+    "bible": "hs-bible-v19",
     "drums": "hs-drums-v41",
-    "geography": "hs-geography-v18",
-    "history": "hs-history-v17",
-    "math": "hs-math-v22",
-    "movement": "hs-movement-v18",
-    "reading": "hs-reading-v20",
-    "science": "hs-science-v15",
-    "singing": "hs-singing-v14",
+    "geography": "hs-geography-v19",
+    "history": "hs-history-v18",
+    "math": "hs-math-v23",
+    "movement": "hs-movement-v19",
+    "reading": "hs-reading-v21",
+    "science": "hs-science-v16",
+    "singing": "hs-singing-v15",
 }
 
 SW_TEMPLATE = r"""/* Standalone cache for __TITLE__. Shell on install; full assets.json fills in background. */

@@ -5,7 +5,7 @@
   "theme": "circus parade",
   "subject": "movement",
   "version": "11",
-  "cache": "hs-movement-v18",
+  "cache": "hs-movement-v19",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -36,6 +36,8 @@
     "assets/mascot/guests/gibbon/sit.png",
     "assets/mascot/guests/gibbon/cheer.png",
     "assets/mascot/guests/gibbon/celebrate.png",
+    "assets/ui/ui-check-badge.png",
+    "assets/ui/ui-lock.png",
     "assets/lessons/peek.png",
     "assets/lessons/rhymes.png",
     "assets/lessons/collection.png",
