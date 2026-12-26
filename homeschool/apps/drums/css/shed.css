@@ -1598,9 +1598,6 @@ html[data-runner] #app .sheet > .audio-status {
   padding-left: 0;
 }
 
-#app .journey-node.is-right { padding-left: 12px; }
-#app .journey-node.is-left { padding-right: 12px; }
-
 #app .path-stem {
   position: absolute;
   left: 27px;
@@ -3395,11 +3392,44 @@ html:has(#app[data-screen="history"]) body {
     radial-gradient(ellipse 70% 40% at 100% 100%, oklch(0.62 0.1 70 / 0.28), transparent 60%);
 }
 
-#app .onboard-stage .sheet,
-#app .journey-stage .sheet {
+#app .onboard-stage .sheet {
   background:
     radial-gradient(ellipse 90% 46% at 50% 0%, oklch(0.9 0.08 85 / 0.85), transparent 72%),
     var(--paper);
+}
+
+/* Journey map: painted unit trails are the background; keep chrome on paper. */
+#app .journey-stage .sheet {
+  background: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+#app .journey-stage .home-chrome,
+#app .journey-stage .map-hud,
+#app .journey-stage .journey-intro,
+#app .journey-stage .gate-pop,
+#app .journey-stage .groove-check {
+  margin-left: var(--space-3);
+  margin-right: var(--space-3);
+}
+
+#app .journey-stage .home-chrome {
+  padding: 6px 8px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgb(255 246 223 / 0.94), rgb(240 215 160 / 0.9));
+  box-shadow: 0 3px 0 var(--wood);
+}
+
+#app .journey-stage .map-hud {
+  background: linear-gradient(180deg, #fff6df, #f0d7a0);
+}
+
+#app .journey-stage .journey-intro {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgb(255 246 223 / 0.94), rgb(240 215 160 / 0.9));
+  box-shadow: 0 3px 0 var(--wood);
 }
 
 #app .onboard-stage .sheet {
@@ -3628,6 +3658,7 @@ html:has(#app[data-screen="history"]) body {
   pointer-events: none;
   z-index: 1;
   overflow: hidden;
+  animation: none !important;
 }
 
 #app .map-hill {
@@ -3701,87 +3732,95 @@ html:has(#app[data-screen="history"]) body {
 
 #app .journey-path {
   position: relative;
-  padding: 4px 0 32px;
-  background:
-    radial-gradient(ellipse 46% 10% at 16% 18%, oklch(0.78 0.08 85 / 0.22), transparent 70%),
-    radial-gradient(ellipse 40% 12% at 86% 42%, oklch(0.7 0.07 70 / 0.16), transparent 72%),
-    radial-gradient(ellipse 50% 10% at 22% 78%, oklch(0.74 0.06 95 / 0.18), transparent 70%);
+  padding: 4px 0 0;
+  background: transparent;
 }
 
 #app .journey-unit {
   position: relative;
+  /* Overlap neighbors so painted trail anchors melt (≈56px seam). */
+  margin: 0 0 -56px;
+  padding: 8px 0 68px;
+  border-radius: 0;
+  overflow: visible;
+  isolation: isolate;
+}
+
+#app .journey-unit:last-child {
+  margin-bottom: 0;
+  padding-bottom: 28px;
 }
 
 #app .map-zone {
   margin: 0;
-  padding: 6px 4px 4px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, oklch(0.96 0.03 85 / 0.55), oklch(0.92 0.04 80 / 0.28));
-}
-
-#app .map-link {
-  display: block;
-  width: 100%;
-  height: 36px;
-  overflow: visible;
-  pointer-events: none;
-}
-
-#app .map-link .trail-bed,
-#app .map-link .trail-road,
-#app .map-link .trail-dash {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-#app .map-link .trail-bed { stroke: #8a6230; stroke-width: 26; }
-#app .map-link .trail-road { stroke: #e0b45a; stroke-width: 18; }
-#app .map-link .trail-dash {
-  stroke: #fbf6ea;
-  stroke-width: 3;
-  stroke-dasharray: 8 12;
-  opacity: 0.7;
+  padding: 8px 0 68px;
+  border-radius: 0;
+  background: transparent;
 }
 
 #app .map-zone.unit-tone-1 {
-  background: linear-gradient(180deg, oklch(0.9 0.03 250 / 0.18), oklch(0.94 0.03 85 / 0.22));
+  background: transparent;
 }
 
-#app .unit-wind {
+/* Full-bleed painted Style-G trail; alpha-mask seams for unit-to-unit melt. */
+#app .unit-bg {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+  inset: 0;
   z-index: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: center top;
+  /* Stretch to the unit box so top/bottom trail anchors meet neighbor seams. */
+  background-size: 100% 100%;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
 }
 
-#app .unit-wind .trail-bed,
-#app .unit-wind .trail-road,
-#app .unit-wind .trail-dash {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+#app .journey-unit:first-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
 }
 
-#app .unit-wind .trail-bed {
-  stroke: #8a6230;
-  stroke-width: 26;
+#app .journey-unit:last-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
 }
 
-#app .unit-wind .trail-road {
-  stroke: #e0b45a;
-  stroke-width: 18;
-}
-
-#app .unit-wind .trail-dash {
-  stroke: #fbf6ea;
-  stroke-width: 3;
-  stroke-dasharray: 8 12;
-  opacity: 0.7;
+#app .journey-unit:only-child .unit-bg {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 #app .unit-banner {
@@ -3790,11 +3829,15 @@ html:has(#app[data-screen="history"]) body {
   gap: var(--space-2);
   position: relative;
   z-index: 2;
-  margin: 4px 10px var(--space-3);
+  margin: 8px 12px var(--space-3);
   padding: 10px 14px 10px 10px;
-  border-radius: 14px 20px 20px 14px;
+  border-radius: 999px;
   color: var(--paper);
-  box-shadow: 0 5px 0 rgb(0 0 0 / 0.18);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.35),
+    0 5px 0 rgb(0 0 0 / 0.18),
+    0 10px 22px rgb(0 0 0 / 0.22);
+  backdrop-filter: saturate(1.1) blur(2px);
 }
 
 #app .unit-post {
@@ -3854,13 +3897,27 @@ html:has(#app[data-screen="history"]) body {
 #app .journey-node {
   margin: 0;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 84px;
+  padding-left: 0;
+  padding-right: 0;
 }
 
-#app .journey-node.is-left { justify-content: flex-start; padding-left: 6%; }
-#app .journey-node.is-right { justify-content: flex-end; padding-right: 6%; }
-#app .journey-node.is-mid { justify-content: center; }
+/* Node centers sit on the painted S-curve: ~40% / 50% / 60%. */
+#app .journey-node.is-left {
+  padding-left: calc(40% - 42px);
+  padding-right: 0;
+}
+
+#app .journey-node.is-mid {
+  padding-left: calc(50% - 42px);
+  padding-right: 0;
+}
+
+#app .journey-node.is-right {
+  padding-left: calc(60% - 42px);
+  padding-right: 0;
+}
 
 #app .journey-node .node-btn {
   position: relative;
@@ -3876,6 +3933,10 @@ html:has(#app[data-screen="history"]) body {
   justify-content: center;
   background: linear-gradient(180deg, #ffe9b8, #e8c36a);
   color: var(--navy);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 4px 14px rgb(0 0 0 / 0.28),
+    0 6px 0 var(--maple-deep);
 }
 
 #app .journey-node .node-title {
@@ -3967,7 +4028,9 @@ html:has(#app[data-screen="history"]) body {
 
 #app .journey-node.is-active .node-btn {
   box-shadow:
-    0 0 0 4px oklch(0.78 0.12 85 / 0.7),
+    0 0 0 3px #fff,
+    0 0 0 6px oklch(0.78 0.12 85 / 0.7),
+    0 4px 14px rgb(0 0 0 / 0.28),
     0 6px 0 var(--maple-deep);
 }
 
@@ -3975,14 +4038,19 @@ html:has(#app[data-screen="history"]) body {
 #app .journey-node.is-completed .node-btn {
   background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
   box-shadow:
-    0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+    0 0 0 3px #fff,
+    0 0 0 5px oklch(0.55 0.12 145 / 0.55),
+    0 4px 14px rgb(0 0 0 / 0.28),
     0 6px 0 #1f4d36,
     inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
 #app .journey-node.is-locked .node-btn {
   background: linear-gradient(180deg, #e4d5b8, #c4b08a);
-  box-shadow: inset 0 4px 8px rgb(90 60 20 / 0.16);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 4px 14px rgb(0 0 0 / 0.22),
+    inset 0 4px 8px rgb(90 60 20 / 0.16);
   opacity: 1;
   filter: none;
 }
