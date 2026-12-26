@@ -1601,8 +1601,10 @@
     host.innerHTML = frameHtml(rollFrom);
     var win = host.querySelector(".staff-window");
     var locked = false;
+    /* Always size the window to pageSize rows so peek/end padding keeps a
+       stable staff geometry across measure switches and page turns. */
+    if (win) win.setAttribute("data-fit-rows", String(ps));
     if (win && pageTurn && rollFrom != null) {
-      win.setAttribute("data-fit-rows", String(ps));
       if (lockW >= 8 && lockH >= 8) {
         win.style.width = lockW + "px";
         win.style.height = lockH + "px";
@@ -1690,19 +1692,19 @@
       }
       var rail = el.querySelector(".now-rail");
       if (rail) {
-        if (isNow) rail.setAttribute("opacity", "1");
-        else rail.parentNode.removeChild(rail);
-      } else if (isNow && bg) {
+        rail.setAttribute("opacity", isNow ? "1" : "0");
+      } else if (!endSlot && bg) {
         var ns = "http://www.w3.org/2000/svg";
         var rect = document.createElementNS(ns, "rect");
         rect.setAttribute("class", "now-rail");
-        rect.setAttribute("x", "10");
+        rect.setAttribute("x", bg.getAttribute("x") || "10");
         rect.setAttribute("y", bg.getAttribute("y") || "6");
         rect.setAttribute("width", "7");
         rect.setAttribute("height", bg.getAttribute("height") || "112");
         rect.setAttribute("rx", "3");
         rect.setAttribute("fill", "#e06b1a");
-        el.insertBefore(rect, el.firstChild);
+        rect.setAttribute("opacity", isNow ? "1" : "0");
+        el.insertBefore(rect, bg.nextSibling);
       }
       if (global.DrumStaff.applyMeasureTag) {
         global.DrumStaff.applyMeasureTag(el, tag, { isNow: isNow, endSlot: endSlot });
