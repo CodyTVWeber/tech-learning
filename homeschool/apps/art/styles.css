@@ -1490,8 +1490,8 @@ body[data-studio="testout"] {
 
 .journey-node .node-badge {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 72px;
+  height: 72px;
   background: transparent;
   display: flex;
   align-items: center;
@@ -1513,6 +1513,12 @@ body[data-studio="testout"] {
   transform: none !important;
 }
 
+/* Journey step circles: lesson PNGs fill ~71% of the 84px node. */
+.journey-node .node-ico-png {
+  width: 60px;
+  height: 60px;
+}
+
 .lesson-chip {
   width: 48px;
   height: 48px;
@@ -1532,6 +1538,21 @@ body[data-studio="testout"] {
   height: 16px;
   display: block;
   pointer-events: none;
+}
+
+.journey-node .node-state-mark.is-check {
+  width: 28px;
+  height: 28px;
+  right: -6px;
+  bottom: -6px;
+  border-radius: 50%;
+  background: #fff6e4;
+  box-shadow:
+    0 0 0 2px #1f4d36,
+    0 2px 0 #1f4d36;
+  padding: 2px;
+  box-sizing: border-box;
+  object-fit: contain;
 }
 
 .journey-node.is-locked .node-ico-png {
@@ -1560,7 +1581,11 @@ body[data-studio="testout"] {
 }
 
 .journey-node.is-completed .node-btn {
-  background: linear-gradient(180deg, #f3e2c0, #c48a28);
+  background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
+  box-shadow:
+    0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+    0 6px 0 #1f4d36,
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
 .journey-node.is-locked .node-btn {

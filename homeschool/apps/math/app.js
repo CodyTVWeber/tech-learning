@@ -854,18 +854,15 @@
 
     function nodeCheckMark() {
       return (
-        '<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-        '<path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-        "</svg>"
+        '<img class="node-check" src="' + url("assets/ui/ui-check-badge.png") +
+        '" width="28" height="28" alt="" decoding="async">'
       );
     }
 
     function nodeLockMark() {
       return (
-        '<svg class="node-lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-        '<rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/>' +
-        '<path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/>' +
-        "</svg>"
+        '<img class="node-lock" src="' + url("assets/ui/ui-lock.png") +
+        '" width="16" height="16" alt="" decoding="async">'
       );
     }
 

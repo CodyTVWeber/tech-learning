@@ -105,17 +105,22 @@
     );
   }
 
+  function nodeCheckMark() {
+    return (
+      '<img class="node-check" src="' + u("assets/ui/ui-check-badge.png") +
+      '" width="28" height="28" alt="" decoding="async">'
+    );
+  }
+
   function nodeBadgeHtml(item, locked, done) {
-    var art = lessonArtImg(item.id, "node-art", 56);
+    var art = lessonArtImg(item.id, "node-art", 60);
     if (!art) {
       return '<span class="node-badge">' + (locked ? "·" : (done ? "✓" : "★")) + "</span>";
     }
     return (
       '<span class="node-badge' + (locked ? " is-locked" : "") + (done ? " is-done" : "") + '">' +
         art +
-        (done
-          ? '<svg class="node-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-          : "") +
+        (done ? nodeCheckMark() : "") +
       "</span>"
     );
   }

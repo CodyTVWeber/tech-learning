@@ -1383,16 +1383,16 @@ img.singing-guest {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 72px;
   font-size: 1.1rem;
   line-height: 1;
 }
 .journey-node .node-badge .node-art,
 .journey-node .node-badge .lesson-art {
   display: block;
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
@@ -1406,31 +1406,37 @@ img.singing-guest {
 }
 .journey-node .node-badge .node-check {
   position: absolute;
-  right: -4px;
-  bottom: -2px;
-  width: 18px;
-  height: 18px;
+  right: -6px;
+  bottom: -6px;
+  width: 28px;
+  height: 28px;
   padding: 2px;
   border-radius: 50%;
-  background: var(--maple-deep, #6e4220);
-  color: var(--ivory, #fbf6ea);
-  box-shadow: 0 1px 0 #3a2412;
+  background: #fff6e4;
+  box-shadow:
+    0 0 0 2px #1f4d36,
+    0 2px 0 #1f4d36;
+  box-sizing: border-box;
+  object-fit: contain;
 }
 .journey-node .node-badge .node-lock-chip {
   position: absolute;
-  right: -4px;
-  bottom: -2px;
-  width: 18px;
-  height: 18px;
+  right: -6px;
+  bottom: -6px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
-  background: var(--ivory, #fbf6ea);
+  background: #fff6e4;
   border-radius: 50%;
-  box-shadow: 0 1px 0 #3a2412;
+  box-shadow:
+    0 0 0 2px #1f4d36,
+    0 2px 0 #1f4d36;
 }
 .journey-node .node-badge .node-lock-chip .node-lock {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
 }
 .lesson-art,
 .node-art,
@@ -1493,8 +1499,13 @@ img.singing-guest {
 .journey-node.is-active .node-btn {
   box-shadow: 0 0 0 4px rgb(240 192 96 / 0.7), 0 6px 0 var(--maple-deep);
 }
-.journey-node.is-done .node-btn {
-  background: linear-gradient(180deg, #e8dfcc, #c48a4a);
+.journey-node.is-done .node-btn,
+.journey-node.is-completed .node-btn {
+  background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
+  box-shadow:
+    0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+    0 6px 0 #1f4d36,
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
 .journey-node.is-locked .node-btn {
   background: linear-gradient(180deg, #c5c0b4, #8a8478);
@@ -1586,7 +1597,7 @@ body.band-early .journey-node .node-btn {
   .lesson-head-art { width: 72px; height: 72px; }
   .journey-node .node-badge .node-art,
   .journey-node .node-badge .lesson-art {
-    width: 48px;
-    height: 48px;
+    width: 60px;
+    height: 60px;
   }
 }

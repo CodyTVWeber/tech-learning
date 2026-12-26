@@ -1,5 +1,5 @@
 /* Standalone cache for Choir Loft. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-singing-v14";
+const CACHE = "hs-singing-v15";
 const CACHE_PREFIX = "hs-singing-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;

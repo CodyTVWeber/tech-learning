@@ -829,11 +829,14 @@ h2 { font-size: 1.25rem; }
 .flight-art-wrap .node-art,
 .flight-art-wrap .lesson-art {
   display: block;
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 60px;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 .flight-art-wrap .week-chip {
@@ -855,16 +858,28 @@ h2 { font-size: 1.25rem; }
 
 .flight-art-wrap .node-check {
   position: absolute;
-  right: -4px;
-  bottom: -2px;
-  width: 18px;
-  height: 18px;
+  right: -6px;
+  bottom: -6px;
+  width: 28px;
+  height: 28px;
   padding: 2px;
   border-radius: 50%;
-  background: var(--ok);
-  color: var(--foam);
-  box-shadow: var(--edge);
+  background: #fff6e4;
+  box-shadow:
+    0 0 0 2px #1f4d36,
+    0 2px 0 #1f4d36;
+  box-sizing: border-box;
+  object-fit: contain;
   pointer-events: none;
+}
+
+.flight-art-wrap.is-stamped {
+  border-radius: 50%;
+  background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
+  box-shadow:
+    0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+    0 6px 0 #1f4d36,
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
 .flight-art-wrap.is-locked .node-art {
@@ -932,11 +947,11 @@ h2 { font-size: 1.25rem; }
 }
 
 .flight-btn.stamped {
-  background: var(--ok-wash);
+  background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
   box-shadow:
-    var(--lift),
-    var(--edge),
-    0 0 0 2px var(--sea);
+    0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+    0 6px 0 #1f4d36,
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
 .flight-btn[aria-current="true"] {
@@ -1515,8 +1530,17 @@ path[data-feature].glow {
   }
   .flight-btn .flight-art-wrap .node-art,
   .flight-btn .flight-art-wrap .lesson-art {
-    width: 84px;
-    height: 84px;
+    width: 60px;
+    height: 60px;
+  }
+  .flight-btn.stamped .flight-art-wrap,
+  .flight-art-wrap.is-stamped {
+    border-radius: 50%;
+    background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
+    box-shadow:
+      0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+      0 6px 0 #1f4d36,
+      inset 0 1px 0 rgb(255 255 255 / 0.35);
   }
   .flight-btn[aria-current="true"] .flight-art-wrap {
     box-shadow: 0 0 0 3px var(--brass-lit);
@@ -1529,7 +1553,7 @@ path[data-feature].glow {
   .flight-btn.is-mid { align-self: center; }
   .flight-btn.is-right { align-self: flex-end; }
   .flight-btn.stamped .week {
-    background: var(--ok);
+    background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
   }
   .flight-btn[aria-current="true"] .week {
     box-shadow: 0 0 0 3px var(--brass-lit), var(--edge);

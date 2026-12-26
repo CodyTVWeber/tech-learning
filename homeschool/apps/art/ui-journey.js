@@ -33,7 +33,7 @@
 
   function lessonIcon(id) {
     return '<img class="node-ico node-ico-png" src="' + lessonIconSrc(id) +
-      '" width="36" height="36" alt="" decoding="async">';
+      '" width="60" height="60" alt="" decoding="async">';
   }
 
   function lessonChip(id) {
@@ -41,16 +41,26 @@
       '" width="48" height="48" alt="" decoding="async">';
   }
 
+  function uiSrc(name) {
+    return new URL("assets/ui/" + encodeURIComponent(String(name || "")) + ".png", assetBase()).href;
+  }
+
+  function uiIcon(name, cls, size) {
+    var dim = size || 36;
+    return '<img class="' + (cls || "node-ico") + ' ui-ico" src="' + uiSrc(name) +
+      '" width="' + dim + '" height="' + dim + '" alt="" decoding="async">';
+  }
+
   function lockIcon() {
-    return '<svg class="node-state-mark" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="#5c584e"/><path d="M5 7 V5 a3 3 0 0 1 6 0 v2" fill="none" stroke="#5c584e" stroke-width="1.8"/></svg>';
+    return uiIcon("ui-lock", "node-state-mark ui-ico", 16);
   }
 
   function checkMark() {
-    return '<svg class="node-state-mark is-check" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#2f6b3a"/><path d="M4.5 8 l2.2 2.2 5-5.5" fill="none" stroke="#f6efe2" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    return uiIcon("ui-check-badge", "node-state-mark is-check ui-ico", 28);
   }
 
   function checkIcon() {
-    return '<svg class="node-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="#c48a28"/><path d="M10 16 l4 4 8-9" fill="none" stroke="#f6efe2" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    return uiIcon("ui-check-badge", "node-ico ui-ico", 36);
   }
 
   function skillNewMark() {
