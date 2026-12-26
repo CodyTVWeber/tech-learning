@@ -767,6 +767,10 @@
     return new URL("assets/ui/" + encodeURIComponent(String(name || "")) + ".png", assetBase()).href;
   }
 
+  function landmarkSrc(file) {
+    return new URL("assets/scenery/" + encodeURIComponent(String(file || "")), assetBase()).href;
+  }
+
   function uiIcon(name, cls, size) {
     var dim = size || 36;
     return '<img class="' + (cls || "node-ico") + ' ui-ico" src="' + uiSrc(name) +
@@ -933,12 +937,53 @@
       '<path class="trail-dash" d="M 150 0 C 176 12, 124 24, 150 36"/></svg>';
   }
 
-  function mapScenery(count, unitId) {
+  /* Roadside scenic landmarks per unit (transparent PNGs in assets/scenery/). */
+  var UNIT_LANDMARKS = {
+    0: ["landmark-wood-signpost.png", "landmark-camp-campfire.png"],
+    1: ["landmark-stick-rack.png", "landmark-practice-shed.png"],
+    2: ["landmark-metronome-post.png", "landmark-stone-milestone.png"],
+    3: ["landmark-drum-crate.png", "landmark-percussion-bench.png"],
+    4: ["landmark-pennant-flag.png", "landmark-brass-bell-post.png"],
+    5: ["landmark-acoustic-tree.png"],
+    6: ["landmark-marching-arch.png"],
+    7: ["landmark-stage-lantern.png", "landmark-music-pavilion.png"],
+    8: ["landmark-gong-gate.png", "landmark-concert-curtain.png"]
+  };
+
+  function landmarkRow(count, markIndex, markTotal) {
     var n = Math.max(1, Number(count) || 1);
+    if (markTotal <= 1) return n >= 2 ? 1 : 0;
+    if (markIndex === 0) return n >= 2 ? 1 : 0;
+    if (n >= 4) return 3;
+    if (n >= 3) return 2;
+    return Math.max(0, n - 1);
+  }
+
+  function landmarkSideForRow(row) {
+    var lane = row % 4;
+    if (lane === 0) return "is-right";
+    if (lane === 2) return "is-left";
+    /* Mid-path rows: alternate left/right so paired landmarks flank the road. */
+    return lane === 1 ? "is-left" : "is-right";
+  }
+
+  function mapScenery(count, unitId) {
+    var uid = Number(unitId) || 0;
+    var marks = UNIT_LANDMARKS[uid] || [];
     var html = '<div class="map-scenery" aria-hidden="true">';
     html += '<span class="map-hill"></span><span class="map-hill is-far"></span>';
-    if (n >= 2) html += '<span class="map-sign' + ((Number(unitId) || 0) % 2 ? " is-right" : "") + '"></span>';
-    if (n >= 3) html += '<span class="map-flag' + ((Number(unitId) || 0) % 2 ? "" : " is-right") + '"></span>';
+    marks.forEach(function (file, i) {
+      var n = Math.max(1, Number(count) || 1);
+      var row = landmarkRow(n, i, marks.length);
+      var side = landmarkSideForRow(row);
+      /* Checkpoint buddies sit bottom-right — keep lower roadside marks on the left. */
+      if (side === "is-right" && row >= Math.max(0, n - 2)) side = "is-left";
+      /* Match unit-nodes rhythm: 4px pad + 84px node + 24px gap. */
+      var top = 4 + row * 108 + 18;
+      html += '<img class="map-landmark ' + side +
+        '" src="' + esc(landmarkSrc(file)) + '" width="48" height="48" alt=""' +
+        ' decoding="async" draggable="false" style="top:' + top + 'px">';
+    });
     html += "</div>";
     return html;
   }

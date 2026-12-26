@@ -3449,6 +3449,7 @@ html:has(#app[data-screen="history"]) body {
   inset: 52px 0 8px;
   pointer-events: none;
   z-index: 1;
+  overflow: hidden;
 }
 
 #app .map-hill {
@@ -3471,53 +3472,41 @@ html:has(#app[data-screen="history"]) body {
   background: oklch(0.7 0.07 70 / 0.28);
 }
 
-#app .map-sign,
-#app .map-flag {
+/* Scenic roadside PNG landmarks — still, crisp, no motion.
+   Vertical slots aim at mid-path rows so left/right gutters stay clear of stepping stones. */
+#app .map-landmark,
+#app img.map-landmark {
   position: absolute;
-  width: 36px;
-  height: 42px;
+  width: clamp(48px, 12vw, 64px);
+  height: auto;
+  max-width: 64px;
+  object-fit: contain;
+  object-position: bottom center;
+  background: transparent;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  filter: none;
+  pointer-events: none;
+  z-index: 0;
 }
 
-#app .map-sign {
-  left: 5%;
-  top: 124px;
-  background: linear-gradient(#7a4318, #7a4318) 16px 16px / 4px 26px no-repeat;
-}
-
-#app .map-sign::after {
-  content: "";
-  position: absolute;
+#app .map-landmark.is-left {
   left: 0;
-  top: 0;
-  width: 34px;
-  height: 16px;
-  background: linear-gradient(180deg, #e0b45a, #c4a15a);
-  clip-path: polygon(0 0, 78% 0, 100% 50%, 78% 100%, 0 100%);
-  box-shadow: inset 0 0 0 1px #7a4318;
+  right: auto;
 }
 
-#app .map-sign.is-right,
-#app .map-flag.is-right {
+#app .map-landmark.is-right {
+  right: 0;
   left: auto;
-  right: 5%;
 }
 
-#app .map-flag {
-  left: 7%;
-  top: 228px;
-  background: linear-gradient(#7a4318, #7a4318) 2px 0 / 3px 36px no-repeat;
-}
-
-#app .map-flag::after {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 2px;
-  width: 20px;
-  height: 14px;
-  background: linear-gradient(180deg, #f0c86a, #d4a24a);
-  clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%);
-  box-shadow: inset 0 0 0 1px #7a4318;
+@media (max-width: 400px) {
+  #app .map-landmark,
+  #app img.map-landmark {
+    width: 48px;
+    max-width: 48px;
+  }
 }
 
 #app .journey-mascot .mascot-wrap,
