@@ -51,7 +51,9 @@ function pageProbe() {
   const pad = document.getElementById("pad");
   const svg = document.getElementById("staff");
   const now = document.querySelector("#staff .measure.is-now");
+  const peekEl = document.querySelector("#staff .measure.is-peek");
   const nowPaper = now && (now.querySelector(".measure-paper") || now.querySelector(".measure-bg"));
+  const peekPaper = peekEl && (peekEl.querySelector(".measure-paper") || peekEl.querySelector(".measure-bg"));
   const staffLine = now && now.querySelector(".staff-line");
   const ph = document.getElementById("playhead");
   const hostBox = box(host);
@@ -59,6 +61,7 @@ function pageProbe() {
   const previewBox = box(preview);
   const padBox = box(pad);
   const nowBox = box(nowPaper || now);
+  const peekBox = box(peekPaper || peekEl);
   const lineBox = box(staffLine);
   const phBox = box(ph);
   const playBottom = Math.min(
@@ -92,6 +95,7 @@ function pageProbe() {
     && phBox.b <= nowBox.b + 2);
   const rows = Number(svg && svg.getAttribute("data-rows")) || 0;
   const pageSize = Number(svg && svg.getAttribute("data-page-size")) || rows;
+  const pageStep = Number(svg && svg.getAttribute("data-page-step")) || Math.max(1, pageSize - 1);
   const apiSize = window.__drums && window.__drums.barsPerPage
     ? window.__drums.barsPerPage()
     : pageSize;
@@ -101,13 +105,26 @@ function pageProbe() {
   const peek = window.__drums && window.__drums.previewBar
     ? window.__drums.previewBar()
     : null;
+  const peekTag = peekEl && peekEl.querySelector(".measure-tag");
+  const nowTag = now && now.querySelector(".measure-tag");
+  const peekUnclipped = !!(peekBox && winBox
+    && peekBox.h >= 40
+    && peekBox.b <= winBox.b + 1
+    && peekBox.b <= playBottom + 1);
   return {
     bar: window.__drums && window.__drums.bar(),
     rows: rows,
     pageSize: pageSize,
+    pageStep: pageStep,
     apiSize: apiSize,
     slots: slots,
     peek: peek,
+    peekM: peekEl ? Number(peekEl.getAttribute("data-m")) : null,
+    peekTag: peekTag ? peekTag.textContent : null,
+    nowM: now ? Number(now.getAttribute("data-m")) : null,
+    nowTag: nowTag ? nowTag.textContent : null,
+    peekUnclipped: peekUnclipped,
+    peekH: peekBox ? peekBox.h : null,
     clippedMeasures: clippedMeasures,
     nowClipped: nowClipped,
     nowHeads: nowHeads.length,
@@ -116,7 +133,9 @@ function pageProbe() {
     phVsStaff: phCenter != null && lineY != null ? Math.abs(phCenter - lineY) : null,
     playBottom: playBottom,
     now: nowBox,
-    ph: phBox
+    peekBox: peekBox,
+    ph: phBox,
+    footerLabel: (document.getElementById("preview-label") || {}).textContent || ""
   };
 }
 
@@ -187,10 +206,13 @@ test.describe("drums dynamic barsPerPage + playhead", () => {
       expect(base.apiSize).toBeGreaterThanOrEqual(1);
       expect(base.rows).toBe(base.apiSize);
 
-      const first = base.slots[0] + 1;
-      const mid = base.slots[Math.floor(base.slots.length / 2)] + 1;
-      const last = base.slots[base.slots.length - 1] + 1;
-      const checkBars = Array.from(new Set([first, mid, last]));
+      const playable = base.peek >= 0
+        ? base.slots.filter((m) => m !== base.peek)
+        : base.slots.slice();
+      const first = playable[0] + 1;
+      const mid = playable[Math.floor(playable.length / 2)] + 1;
+      const lastPlayable = playable[playable.length - 1] + 1;
+      const checkBars = Array.from(new Set([first, mid, lastPlayable]));
 
       for (const bar of checkBars) {
         await waitBarSettled(page, bar);
@@ -204,16 +226,76 @@ test.describe("drums dynamic barsPerPage + playhead", () => {
         expect(probe.phVsStaff, phone.width + " drift bar " + bar).toBeLessThanOrEqual(10);
       }
 
-      if (base.peek >= 0) {
+      if (base.peek >= 0 && base.apiSize >= 2) {
+        await waitBarSettled(page, lastPlayable);
+        const beforeTurn = await page.evaluate(pageProbe);
+        expect(beforeTurn.peek, "peek bar before turn").toBe(base.peek);
+        expect(beforeTurn.peekM, "peek measure in staff").toBe(base.peek);
+        expect(beforeTurn.peekTag, "peek badge").toMatch(/Next page|On deck/);
+        expect(beforeTurn.peekUnclipped, "full-size unclipped peek " + JSON.stringify(beforeTurn)).toBe(true);
+        expect(beforeTurn.footerLabel, "footer label").toMatch(new RegExp("Next page.*bar " + (base.peek + 1), "i"));
+
         await waitBarSettled(page, base.peek + 1);
         const turned = await page.evaluate(pageProbe);
+        expect(turned.bar, "turned onto peek bar").toBe(base.peek + 1);
+        expect(turned.nowM, "peek became Now").toBe(base.peek);
+        expect(turned.nowTag, "Now badge after turn").toMatch(/Now/);
         expect(turned.clippedMeasures, "after page turn").toBe(0);
-        expect(turned.phInStaff, "playhead after page turn").toBe(true);
+        expect(turned.phInStaff, "playhead after page turn " + JSON.stringify(turned)).toBe(true);
+        expect(turned.phVsStaff, "playhead drift after turn").toBeLessThanOrEqual(10);
       }
 
-      await waitBarSettled(page, last);
+      await waitBarSettled(page, lastPlayable);
       await page.screenshot({
         path: "/opt/cursor/artifacts/drums-backbeat-" + phone.width + "x" + phone.height + "-bar-last.png",
+        fullPage: false
+      });
+      expect(errors).toEqual([]);
+    });
+  }
+});
+
+test.describe("drums look-ahead preview measure before page turn", () => {
+  for (const phone of PHONES) {
+    test("full-size peek promotes to Now on turn at "
+      + phone.width + "x" + phone.height, async ({ page }) => {
+      const errors = [];
+      onErrors(page, errors);
+      await page.setViewportSize(phone);
+      await openBackbeatDoor(page);
+      await waitBarSettled(page, 1);
+      const base = await page.evaluate(pageProbe);
+      expect(base.apiSize).toBeGreaterThanOrEqual(1);
+      test.skip(base.apiSize < 2 || !(base.peek >= 0), "viewport fits the whole chart or one-bar pages");
+
+      const step = Math.max(1, base.apiSize - 1);
+      expect(base.pageStep).toBe(step);
+      expect(base.slots.length).toBe(base.apiSize);
+      expect(base.slots[base.slots.length - 1]).toBe(base.peek);
+      expect(base.peekM).toBe(base.peek);
+      expect(base.peekUnclipped, JSON.stringify(base)).toBe(true);
+      expect(base.peekH).toBeGreaterThanOrEqual(40);
+      expect(base.peekTag).toMatch(/Next page|On deck/);
+      expect(base.footerLabel).toMatch(/Next page/i);
+
+      /* 1-based bar equal to peek index is the last playable row on this page. */
+      await waitBarSettled(page, base.peek);
+      const pre = await page.evaluate(pageProbe);
+      expect(pre.peekM).toBe(base.peek);
+      expect(pre.peekUnclipped, "pre-turn peek " + JSON.stringify(pre)).toBe(true);
+      expect(pre.clippedMeasures).toBe(0);
+
+      await waitBarSettled(page, base.peek + 1);
+      const post = await page.evaluate(pageProbe);
+      expect(post.nowM).toBe(base.peek);
+      expect(post.nowTag).toMatch(/Now/);
+      expect(post.slots[0]).toBe(base.peek);
+      expect(post.phInStaff, "post-turn playhead " + JSON.stringify(post)).toBe(true);
+      expect(post.phVsStaff).toBeLessThanOrEqual(10);
+      expect(post.clippedMeasures).toBe(0);
+
+      await page.screenshot({
+        path: "/opt/cursor/artifacts/drums-lookahead-" + phone.width + "x" + phone.height + "-after-turn.png",
         fullPage: false
       });
       expect(errors).toEqual([]);

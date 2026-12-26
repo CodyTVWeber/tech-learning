@@ -620,9 +620,9 @@ img.voyage-isle.voyage-island-pic {
 
 .voyage-isle.voyage-island-pic,
 .voyage-island-btn .voyage-island-pic {
-  width: 52px;
-  height: 52px;
-  flex: 0 0 52px;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
   margin: 0;
 }
 
@@ -2177,39 +2177,43 @@ html[data-runner] .voyage-picker .voyage-hero-art {
 
 .voyage-map-home .voyage-island-btn .node-badge {
   position: relative;
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 72px;
   display: grid;
   place-items: center;
 }
 
 .voyage-map-home .voyage-island-btn .voyage-island-pic {
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   margin: 0;
 }
 
 .voyage-map-home .node-badge .node-check,
 .voyage-map-home .node-badge .node-lock {
   position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 18px;
-  height: 18px;
+  right: -6px;
+  bottom: -6px;
+  width: 28px;
+  height: 28px;
   padding: 2px;
   border-radius: 50%;
-  box-shadow: 0 1px 0 var(--teak);
+  background: #fff6e4;
+  box-shadow:
+    0 0 0 2px #1f4d36,
+    0 2px 0 #1f4d36;
+  box-sizing: border-box;
+  object-fit: contain;
   pointer-events: none;
 }
 
 .voyage-map-home .node-badge .node-check {
-  background: var(--ok, #2f6b45);
-  color: var(--foam, #f4ead4);
+  color: inherit;
 }
 
 .voyage-map-home .node-badge .node-lock {
-  background: var(--teak, #5c3317);
-  color: var(--foam, #f4ead4);
+  width: 28px;
+  height: 28px;
 }
 
 .voyage-map-home .node-badge.is-locked .voyage-island-pic {
@@ -2233,7 +2237,11 @@ html[data-runner] .voyage-picker .voyage-hero-art {
 
 .voyage-map-home .voyage-island-btn.is-stowed,
 .voyage-map-home .journey-node.is-completed .node-btn {
-  background: linear-gradient(180deg, #e8f4f2, #c9a227);
+  background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
+  box-shadow:
+    0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+    0 6px 0 #1f4d36,
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
 .voyage-map-home .voyage-island-btn.is-now,

@@ -5,7 +5,7 @@
   "theme": "sunlit atelier — artist's harbor studio",
   "subject": "art",
   "version": "15",
-  "cache": "hs-art-v20",
+  "cache": "hs-art-v21",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -76,6 +76,8 @@
     "images/masters/whistlers-mother.jpg",
     "images/masters/girl-reading.jpg",
     "images/masters/sargent-carnation.jpg",
+    "assets/ui/ui-check-badge.png",
+    "assets/ui/ui-lock.png",
     "assets/lessons/artists.png",
     "assets/lessons/canvas.png",
     "assets/lessons/collection.png",

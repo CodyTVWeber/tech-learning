@@ -1,5 +1,5 @@
 /* Standalone cache for Field Expedition. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-science-v17";
+const CACHE = "hs-science-v18";
 const CACHE_PREFIX = "hs-science-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;
