@@ -147,6 +147,75 @@
     return "";
   }
 
+  const SUBJECT = "bible";
+  const LEAD_ID = "lion";
+
+  function buddyRoster() {
+    if (!window.HSBuddy || !window.BibleMascot) return [];
+    const M = BibleMascot;
+    const names = {
+      lion: "Lion",
+      lamb: "Lamb",
+      donkey: "Donkey",
+      dove: "Dove"
+    };
+    const guests = Object.keys(M.GUESTS || {}).map((id) => ({
+      id: id,
+      label: names[id] || id,
+      defaultName: names[id] || id,
+      sitSrc: M.guestSrc(id, "sit")
+    }));
+    return HSBuddy.makeRoster(
+      {
+        id: LEAD_ID,
+        label: names[LEAD_ID],
+        defaultName: names[LEAD_ID],
+        sitSrc: M.poseSrc("sit")
+      },
+      guests
+    );
+  }
+  function journeyPick() {
+    if (!window.HSBuddy || !window.BibleMascot) {
+      return { characterId: LEAD_ID, name: "Lion", isLead: true };
+    }
+    return HSBuddy.resolve(SUBJECT, buddyRoster(), LEAD_ID);
+  }
+  /* Chosen journey buddy for greetings, map lead, and celebrations (not live play). */
+  function journeyBuddy(pose, extra) {
+    const pick = journeyPick();
+    if (pick.isLead) return mascot(pose, extra);
+    let usePose = pose;
+    if (BibleMascot.guestPose && !BibleMascot.guestPose(pose)) usePose = "sit";
+    return mascot(usePose, extra, { guest: pick.characterId });
+  }
+  function companionBadge() {
+    if (!window.HSBuddy || !window.BibleMascot) return "";
+    const pick = journeyPick();
+    const src = pick.isLead
+      ? BibleMascot.poseSrc("sit")
+      : BibleMascot.guestSrc(pick.characterId, "sit");
+    return HSBuddy.badgeHTML({
+      src: src,
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Hillside buddy"
+    });
+  }
+  let buddyRedraw = null;
+  function openBuddyPicker() {
+    if (!window.HSBuddy || !window.BibleMascot) return;
+    HSBuddy.openSheet({
+      appId: SUBJECT,
+      roster: buddyRoster(),
+      leadId: LEAD_ID,
+      cssHref: new URL("../kit/buddy-picker.css", location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+
   function guestOpts(guest) {
     if (!guest) return undefined;
     return { guest: guest };
@@ -188,8 +257,7 @@
     $("#celebrate-title").textContent = title;
     $("#celebrate-sub").textContent = sub || "";
     const host = el.querySelector(".celebrate-mascot");
-    /* Guests cheer/celebrate with the unit; retry encourage stays Golden Lion. */
-    if (host) host.innerHTML = mascot(pose || "cheer", "", guestOpts(opts.retry ? "" : opts.guest));
+    if (host) host.innerHTML = journeyBuddy(pose || "cheer") + companionBadge();
     const artHost = $("#celebrate-art");
     if (artHost) {
       const art = (!opts.retry && opts.lessonId) ? lessonArtImg(opts.lessonId, "lesson-clear-png", 96) : "";
@@ -349,6 +417,7 @@
         <button type="button" data-go="character">Heart</button>
         <button type="button" data-go="history">Past results</button>
         <button type="button" data-act="reband">Change path${label ? " · " + esc(label) : ""}</button>
+        ${window.HSBuddy ? HSBuddy.menuButtonHTML("bible-buddy-pick", "Pick your character") : ""}
       </nav>`;
   }
 
@@ -565,14 +634,20 @@
 
   function onboard() {
     const step = onboardStep;
+    const pick = journeyPick();
+    const greetCta =
+      window.HSBuddy && step <= 0
+        ? HSBuddy.greetingCTAHTML("bible-buddy-greet")
+        : "";
     let body = "";
     if (step <= 0) {
-      body = `${mascot("wave", "mascot-hero")}
+      body = `${journeyBuddy("wave", "mascot-hero")}
         <p class="onboard-kicker">Hi</p>
-        <p class="lead">Walk the hillside with the Golden Lion. Hide a verse. Gather sheep. Light lanterns.</p>
+        <p class="lead">Walk the hillside with ${esc(pick.name)}. Hide a verse. Gather sheep. Light lanterns.</p>
+        ${greetCta}
         <button type="button" class="btn-primary" data-act="onboard-next">Continue</button>`;
     } else if (step === 1) {
-      body = `${mascot("sit")}
+      body = `${journeyBuddy("sit")}
         <p class="onboard-kicker">Daily goal</p>
         <div class="goal-row" role="group" aria-label="Daily goal">
           <button type="button" class="goal-card" data-act="onboard-goal" data-goal="3"><strong>3</strong><small>min</small></button>
@@ -580,9 +655,9 @@
           <button type="button" class="goal-card" data-act="onboard-goal" data-goal="10"><strong>10</strong><small>min</small></button>
         </div>`;
     } else {
-      body = `${mascot("wave")}
+      body = `${journeyBuddy("wave")}
         <p class="onboard-kicker">Ready?</p>
-        <p class="lead">Start on the scenic map. The lion waits at the bends.</p>
+        <p class="lead">Start on the scenic map. ${esc(pick.name)} waits at the bends.</p>
         <button type="button" class="btn-primary" data-act="onboard-done">Open the map</button>`;
     }
     appEl.innerHTML = `<div class="app">
@@ -713,7 +788,8 @@
           ${mapLandmarks()}
           <div class="journey-lead">
             <button type="button" class="history-link" data-go="history">Past results</button>
-            <div class="journey-mascot">${mascot(j.introSeen ? "sit" : "wave")}</div>
+            <div class="journey-mascot">${journeyBuddy(j.introSeen ? "sit" : "wave")}</div>
+            ${companionBadge()}
           </div>
           <h2 class="visually-hidden">Come, gather the sheep</h2>
           <p class="lead journey-lede">Walk the winding path. Hide a verse. A sheep comes home.</p>
@@ -761,7 +837,8 @@
       <main id="stage" class="history-stage">
         <div class="sheet journey-sheet" id="history">
           <button type="button" class="btn-secondary" data-go="journey">Back to map</button>
-          ${mascot(pose)}
+          ${journeyBuddy(pose)}
+          ${companionBadge()}
           <h1>Past results</h1>
           <p class="lede">See how you did and jump back onto the path.</p>
           ${focus && focus.run ? `<div class="hist-focus" role="status">
@@ -1162,6 +1239,12 @@
   }
 
   document.body.addEventListener("click", (e) => {
+    const buddyHit = e.target.closest("#bible-buddy-pick, #bible-buddy-greet");
+    if (buddyHit) {
+      if (buddyHit.id === "bible-buddy-pick") setMenu(false);
+      openBuddyPicker();
+      return;
+    }
     const t = e.target.closest("[data-band],[data-go],[data-act],[data-tr],[data-speak],[data-pick],[data-sheep],[data-mem],[data-reveal],[data-story],[data-storydone],[data-nextstory],[data-book],[data-bookdone],[data-nextbook],[data-qual],[data-qualpick]");
     if (!t) return;
     if (t.dataset.band) {
@@ -1368,5 +1451,6 @@
       })
       .catch(() => {});
   }
+  buddyRedraw = render;
   render();
 })();

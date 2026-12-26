@@ -8,6 +8,8 @@
     "index.html",
     "../../kit/pwa-install.css",
     "../../kit/pwa-install.js",
+    "../kit/buddy-picker.css",
+    "../kit/buddy-picker.js",
     "manifest.webmanifest",
     "css/shed.css",
     "js/exercises.js",

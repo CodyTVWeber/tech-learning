@@ -287,6 +287,83 @@
     return "";
   }
 
+  var READING_LEAD = "owl";
+
+  function buddyRoster() {
+    if (!window.HSBuddy || !window.ReadingMascot) return [];
+    var M = ReadingMascot;
+    var names = {
+      owl: "Owl",
+      hedgehog: "Hedgehog",
+      raven: "Raven"
+    };
+    var guests = Object.keys(M.GUESTS || {}).map(function (id) {
+      return {
+        id: id,
+        label: names[id] || id,
+        defaultName: names[id] || id,
+        sitSrc: M.guestSrc ? M.guestSrc(id, "sit") : "assets/mascot/guests/" + id + "/sit.png"
+      };
+    });
+    return HSBuddy.makeRoster(
+      {
+        id: READING_LEAD,
+        label: names.owl,
+        defaultName: names.owl,
+        sitSrc: M.poseSrc("sit")
+      },
+      guests
+    );
+  }
+
+  function journeyPick() {
+    if (!window.HSBuddy || !window.ReadingMascot) {
+      return { characterId: READING_LEAD, name: "Owl", isLead: true };
+    }
+    return HSBuddy.resolve(SUBJECT, buddyRoster(), READING_LEAD);
+  }
+
+  /* Chosen journey buddy for greetings, map lead, and celebrations (not live play). */
+  function journeyBuddy(pose, extra) {
+    var pick = journeyPick();
+    if (pick.isLead) return mascotWrap(pose, extra);
+    var usePose = pose;
+    if (window.ReadingMascot && ReadingMascot.guestPose && !ReadingMascot.guestPose(pose)) {
+      usePose = "sit";
+    }
+    return mascotWrap(usePose, extra, pick.characterId);
+  }
+
+  function companionBadge() {
+    if (!window.HSBuddy || !window.ReadingMascot) return "";
+    var pick = journeyPick();
+    var src = pick.isLead
+      ? ReadingMascot.poseSrc("sit")
+      : ReadingMascot.guestSrc
+        ? ReadingMascot.guestSrc(pick.characterId, "sit")
+        : "assets/mascot/guests/" + pick.characterId + "/sit.png";
+    return HSBuddy.badgeHTML({
+      src: src,
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Garden buddy"
+    });
+  }
+
+  var buddyRedraw = null;
+  function openBuddyPicker() {
+    if (!window.HSBuddy || !window.ReadingMascot) return;
+    HSBuddy.openSheet({
+      appId: SUBJECT,
+      roster: buddyRoster(),
+      leadId: READING_LEAD,
+      cssHref: new URL("../kit/buddy-picker.css", location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+
   function poseForScreen(screen) {
     if (window.ReadingMascot && ReadingMascot.poseForScreen) return ReadingMascot.poseForScreen(screen);
     return "sit";
@@ -406,6 +483,7 @@
         ? ReadingJourney.read(progress)
         : { xp: 0, streak: 0, onboarded: true, introSeen: true, history: [], placed: {}, dailyGoal: 5 };
     if (window.ReadingJourney && ReadingJourney.writeInto) ReadingJourney.writeInto(progress, journey);
+    let lastClearOpts = null;
 
     function save() {
       if (window.ReadingJourney && ReadingJourney.writeInto) ReadingJourney.writeInto(progress, journey);
@@ -550,18 +628,26 @@
 
     function showOnboard() {
       const step = Number(host.dataset.onboardStep) || 0;
+      const pick = journeyPick();
+      const greetCta =
+        window.HSBuddy && step <= 0
+          ? HSBuddy.greetingCTAHTML("reading-buddy-greet")
+          : "";
       host.className = "garden band-" + b + " onboard-stage";
       host.dataset.screen = "onboard";
       let body = "";
       if (step <= 0) {
         body =
-          mascotWrap(poseForScreen("onboard0"), "mascot-hero") +
+          journeyBuddy(poseForScreen("onboard0"), "mascot-hero") +
           '<p class="onboard-kicker">Hi</p>' +
-          "<p>Garden reading with a Great Horned Owl guide. Sounds first — then books.</p>" +
+          "<p>Garden reading with " +
+          esc(pick.name) +
+          ". Sounds first — then books.</p>" +
+          greetCta +
           '<button type="button" class="btn-primary" id="onboard-next">Continue</button>';
       } else if (step === 1) {
         body =
-          mascotWrap(poseForScreen("onboard1")) +
+          journeyBuddy(poseForScreen("onboard1")) +
           '<p class="onboard-kicker">Daily goal</p>' +
           '<div class="goal-row">' +
           [3, 5, 10]
@@ -578,7 +664,7 @@
           "</div>";
       } else {
         body =
-          mascotWrap(poseForScreen("onboard2")) +
+          journeyBuddy(poseForScreen("onboard2")) +
           '<p class="onboard-kicker">Starting point</p>' +
           '<div class="skill-row">' +
           '<button type="button" class="skill-card" id="skill-new" data-skill="new"><strong>Brand new</strong><span>Start at the first plot</span></button>' +
@@ -626,6 +712,12 @@
         skillPlayed.onclick = function () {
           finishOnboard("played");
         };
+      const greetBuddy = document.getElementById("reading-buddy-greet");
+      if (greetBuddy) {
+        greetBuddy.onclick = function () {
+          openBuddyPicker();
+        };
+      }
     }
 
     function showHistory() {
@@ -655,7 +747,8 @@
       host.innerHTML =
         '<div class="stage history-stage"><div class="sheet" id="history">' +
         topChrome('<button type="button" class="home-back btn-secondary" id="hist-back">Map</button>') +
-        mascotWrap(emptyPose) +
+        journeyBuddy(emptyPose) +
+        companionBadge() +
         "<h1>Past results</h1>" +
         list +
         '<button type="button" class="btn-primary" id="hist-home">Back to Journey</button>' +
@@ -674,8 +767,7 @@
           : poseForScreen("clear");
       const title = opts.title || (unitDone ? "Unit complete" : "Plot clear");
       const msg = opts.msg || "That plot is tended.";
-      /* encourage falls back to Owl; cheer/celebrate can show a topical guest. */
-      const clearGuest = opts.encourage ? "" : opts.guest || "";
+      lastClearOpts = opts;
       host.className = "garden band-" + b + " celebrate-stage";
       host.dataset.screen = "celebrate";
       host.innerHTML =
@@ -684,7 +776,8 @@
         (unitDone ? "celebrate-unit" : opts.encourage ? "celebrate-retry" : "celebrate-lesson") +
         '" role="status">' +
         (unitDone ? '<span class="celebrate-burst" aria-hidden="true"></span>' : "") +
-        mascotWrap(pose, opts.encourage ? "mascot-retry" : "", clearGuest) +
+        journeyBuddy(pose, opts.encourage ? "mascot-retry" : "") +
+        companionBadge() +
         "<h1>" +
         esc(title) +
         "</h1><p>" +
@@ -834,6 +927,7 @@
       const sw = switchPlotBtn();
       if (mute) bits.push(mute);
       if (sw) bits.push(sw);
+      if (window.HSBuddy) bits.push(HSBuddy.menuButtonHTML("reading-buddy-pick", "Pick your character"));
       if (more) bits.push(more);
       return bits.join("");
     }
@@ -914,10 +1008,27 @@
         btn.textContent = muted() ? "Sound off" : "Sound on";
       };
     }
+    function bindBuddyPick() {
+      const btn = document.getElementById("reading-buddy-pick");
+      if (!btn) return;
+      btn.onclick = function () {
+        const drawer = document.getElementById("garden-menu-drawer");
+        const menuBtn = document.getElementById("garden-menu");
+        if (drawer && !drawer.hidden) {
+          drawer.hidden = true;
+          if (menuBtn) {
+            menuBtn.setAttribute("aria-expanded", "false");
+            menuBtn.setAttribute("aria-label", "Open menu");
+          }
+        }
+        openBuddyPicker();
+      };
+    }
     function bindDeskChrome() {
       bindMenu();
       bindMute();
       bindSwitch();
+      bindBuddyPick();
     }
 
     function home() {
@@ -1093,8 +1204,10 @@
         '<div class="journey-path-wrap">' +
         '<div class="journey-lead">' +
         '<div class="journey-mascot">' +
-        mascotWrap(pose) +
-        "</div></div>" +
+        journeyBuddy(pose) +
+        "</div>" +
+        companionBadge() +
+        "</div>" +
         '<div class="journey-map">' +
         mapLandmarks() +
         '<div class="garden-path journey-path" id="journey-path">' +
@@ -1664,6 +1777,13 @@
       showPassage();
     }
 
+    buddyRedraw = function () {
+      const screen = host.dataset.screen;
+      if (screen === "onboard") showOnboard();
+      else if (screen === "history") showHistory();
+      else if (screen === "celebrate" && lastClearOpts) showClear(lastClearOpts);
+      else home();
+    };
     home();
   }
 

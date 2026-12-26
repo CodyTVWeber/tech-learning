@@ -126,6 +126,128 @@
     return "";
   }
 
+  const BUDDY_APP = "science";
+  const BUDDY_LEAD = "otter";
+  const BUDDY_NAMES = {
+    otter: "Otter",
+    "bombardier-beetle": "Bombardier Beetle",
+    firefly: "Firefly",
+    cuttlefish: "Cuttlefish",
+    "pistol-shrimp": "Pistol Shrimp",
+    "electric-eel": "Electric Eel"
+  };
+
+  function buddySitSrc(id) {
+    if (!Mascot) return "";
+    if (!id || id === BUDDY_LEAD) return Mascot.poseSrc("sit");
+    return Mascot.guestSrc ? Mascot.guestSrc(id, "sit") : "";
+  }
+
+  function buddyRoster() {
+    if (!window.HSBuddy || !Mascot) return [];
+    const guests = Object.keys(Mascot.GUESTS || {}).map(function (id) {
+      return {
+        id: id,
+        label: BUDDY_NAMES[id] || id,
+        defaultName: BUDDY_NAMES[id] || id,
+        sitSrc: buddySitSrc(id)
+      };
+    });
+    return HSBuddy.makeRoster(
+      {
+        id: BUDDY_LEAD,
+        label: BUDDY_NAMES[BUDDY_LEAD],
+        defaultName: BUDDY_NAMES[BUDDY_LEAD],
+        sitSrc: buddySitSrc(BUDDY_LEAD)
+      },
+      guests
+    );
+  }
+
+  function journeyPick() {
+    if (!window.HSBuddy || !Mascot) {
+      return { characterId: BUDDY_LEAD, name: BUDDY_NAMES[BUDDY_LEAD], isLead: true };
+    }
+    return HSBuddy.resolve(BUDDY_APP, buddyRoster(), BUDDY_LEAD);
+  }
+
+  function journeyBuddy(pose, extra) {
+    const pick = journeyPick();
+    if (pick.isLead) return mascotHtml(pose, extra);
+    return mascotHtml(pose, extra, { guest: pick.characterId });
+  }
+
+  function companionBadge() {
+    if (!window.HSBuddy || !Mascot) return "";
+    const pick = journeyPick();
+    return HSBuddy.badgeHTML({
+      src: buddySitSrc(pick.characterId),
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Journey buddy"
+    });
+  }
+
+  let buddyRedraw = null;
+  function openBuddyPicker() {
+    if (!window.HSBuddy || !Mascot) return;
+    HSBuddy.openSheet({
+      appId: BUDDY_APP,
+      roster: buddyRoster(),
+      leadId: BUDDY_LEAD,
+      cssHref: new URL("../kit/buddy-picker.css", location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+
+  function buddyMenuButton() {
+    if (!window.HSBuddy) return "";
+    return HSBuddy.menuButtonHTML("science-buddy-pick", "Pick your character");
+  }
+
+  function buddyGreetingCTA() {
+    if (!window.HSBuddy) return "";
+    return HSBuddy.greetingCTAHTML("science-buddy-greet");
+  }
+
+  function bindBuddyControls() {
+    const pickBtn = $("#science-buddy-pick");
+    if (pickBtn) {
+      pickBtn.onclick = function () {
+        closeMenu();
+        openBuddyPicker();
+      };
+    }
+    const greet = $("#science-buddy-greet");
+    if (greet) {
+      greet.onclick = function () {
+        openBuddyPicker();
+      };
+    }
+  }
+
+  function mountBuddyMenu() {
+    const menu = $("#field-menu");
+    const trail = menu && menu.querySelector('[data-id="picker"]');
+    if (!menu || !trail || $("#science-buddy-pick") || !window.HSBuddy) return;
+    trail.insertAdjacentHTML("afterend", buddyMenuButton());
+    bindBuddyControls();
+  }
+
+  function redrawCurrentBuddyView() {
+    if (state.view === "onboard") renderOnboard();
+    else if (state.view === "history") renderHistory();
+    else if (state.view === "celebrate" && state.lastCelebrate) {
+      showCelebrate(state.lastCelebrate.kind, state.lastCelebrate.reward, state.lastCelebrate.item);
+    } else if (state.band === "baby") renderBaby();
+    else if (state.band) {
+      if (!journeyOf().onboarded) renderOnboard();
+      else renderJourney();
+    } else renderPicker();
+  }
+
   function guestOpts(guest) {
     if (!guest) return undefined;
     return { guest: guest };
@@ -261,14 +383,7 @@
     const pose = unitDone
       ? poseForScreen("clearUnit")
       : (kind === "retry" ? poseForScreen("clearRetry") : poseForScreen("clear"));
-    /* Guests cheer/celebrate with the unit; retry encourage stays Otter. */
-    let guest = "";
-    if (kind !== "retry") {
-      if (item && Journey && Journey.guestForItem) guest = Journey.guestForItem(item) || "";
-      if (!guest && unitDone && reward.unitFinished && Journey && Journey.guestForUnit) {
-        guest = Journey.guestForUnit(reward.unitFinished.id) || "";
-      }
-    }
+    state.lastCelebrate = { kind: kind, reward: reward, item: item };
     const title = unitDone
       ? ("Unit " + reward.unitFinished.id + " · " + reward.unitFinished.title)
       : (kind === "retry" ? "Try this stop again" : "Lesson clear");
@@ -279,7 +394,7 @@
     box.innerHTML =
       '<div class="celebrate ' + (unitDone ? "celebrate-unit" : (kind === "retry" ? "celebrate-retry" : "celebrate-lesson")) +
       '" id="' + (unitDone ? "celebrate-unit" : (kind === "retry" ? "celebrate-retry" : "celebrate-lesson")) + '" role="status">' +
-      mascotHtml(pose, "", guestOpts(guest)) +
+      (kind === "retry" ? mascotHtml(pose, "") : journeyBuddy(pose, "") + companionBadge()) +
       clearArt +
       '<p class="celebrate-kicker">' + kicker + "</p>" +
       "<h2 class=\"celebrate-title\">" + title + "</h2>" +
@@ -426,13 +541,17 @@
     const step = Number(state.onboardStep) || 0;
     const body = $("#onboard-body");
     let html = "";
+    const pick = journeyPick();
     if (step <= 0) {
-      html += mascotHtml(poseForScreen("onboard0"), "mascot-hero");
-      html += '<p class="onboard-kicker">Hi, I\'m Otter</p>';
+      html += journeyBuddy(poseForScreen("onboard0"), "mascot-hero");
+      html += '<p class="onboard-kicker">Hi, I\'m ' + String(pick.name).replace(/[&<>"]/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+      }) + "</p>";
       html += '<p class="lede">Your field buddy for this expedition. We walk, look, and stamp.</p>';
+      html += buddyGreetingCTA();
       html += '<button type="button" class="btn-primary" id="onboard-next" data-act="onboard-next">Continue</button>';
     } else if (step === 1) {
-      html += mascotHtml(poseForScreen("onboard1"));
+      html += journeyBuddy(poseForScreen("onboard1"));
       html += '<p class="onboard-kicker">Daily goal</p>';
       html += '<div class="goal-row" role="group" aria-label="Daily goal">';
       [3, 5, 10].forEach(function (mins) {
@@ -441,7 +560,7 @@
       });
       html += "</div>";
     } else {
-      html += mascotHtml(poseForScreen("onboard2"));
+      html += journeyBuddy(poseForScreen("onboard2"));
       html += '<p class="onboard-kicker">Have you walked a trail before?</p>';
       html += '<div class="skill-row" role="group" aria-label="Skill">';
       html += '<button type="button" class="skill-card" id="skill-new" data-act="onboard-skill" data-skill="new"><strong>Brand new</strong></button>';
@@ -450,7 +569,8 @@
     }
     if (body) body.innerHTML = html;
     show("onboard");
-    say("Field expedition. Hi from Otter.");
+    bindBuddyControls();
+    say("Field expedition. Hi from " + pick.name + ".");
   }
 
   function finishOnboard(skill) {
@@ -515,9 +635,9 @@
         : (pathProg.done + " of " + pathProg.total + " · " + pathProg.pct + "%");
     }
     $("#journey-lede").textContent = Journey.statsLine(journey);
-    $("#journey-mascot").innerHTML = mascotHtml(
+    $("#journey-mascot").innerHTML = journeyBuddy(
       journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro")
-    );
+    ) + companionBadge();
     const gate = $("#gate-pop");
     if (gate) {
       if (state.gateUnit != null) {
@@ -598,7 +718,7 @@
     const pose = focus && focus.run && (!focus.run.passed || focus.run.score < 70)
       ? poseForScreen("historyFocus")
       : poseForScreen("history");
-    $("#history-mascot").innerHTML = mascotHtml(pose);
+    $("#history-mascot").innerHTML = journeyBuddy(pose) + companionBadge();
     let html = "";
     if (focus && focus.run) {
       html += '<div class="hist-focus" id="hist-focus" role="status">';
@@ -1396,6 +1516,8 @@
     });
     closeMenu();
     syncFolds();
+    mountBuddyMenu();
+    buddyRedraw = redrawCurrentBuddyView;
     bindLens();
     bootSW();
     paintStats();

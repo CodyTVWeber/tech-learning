@@ -8,6 +8,8 @@
     "index.html",
     "../../kit/pwa-install.css",
     "../../kit/pwa-install.js",
+    "../kit/buddy-picker.css",
+    "../kit/buddy-picker.js",
     "style.css",
     "app.js",
     "audio.js",

@@ -38,6 +38,8 @@ SKIP_DIRS = {
 }
 # Shared PWA overlay lives in kit/; every standalone app must list and cache it.
 SHARED_PWA_FILES = ["../../kit/pwa-install.css", "../../kit/pwa-install.js"]
+# Shared buddy picker under apps/kit/; every standalone app must list and cache it.
+SHARED_BUDDY_FILES = ["../kit/buddy-picker.css", "../kit/buddy-picker.js"]
 
 APP_TINTS = {
     "math": (14, 74, 87),
@@ -211,7 +213,7 @@ def validate_app(app_dir: Path) -> list[str]:
     listed = set(files)
     if assets.get("id") != app_dir.name:
         errors.append(f"{app_dir.name}: assets.json id must match folder")
-    for shared in SHARED_PWA_FILES:
+    for shared in SHARED_PWA_FILES + SHARED_BUDDY_FILES:
         if shared not in listed:
             errors.append(f"{app_dir.name}: {shared} not in assets.json")
         elif not (app_dir / shared).is_file():

@@ -1324,6 +1324,23 @@
     if (state.screen === "play") global.DrumUI.mountStaff(state);
     if (state.phase === "done") hookResultsChrome();
     if (global.HsPwa && typeof global.HsPwa.fillSlots === "function") global.HsPwa.fillSlots();
+    bindBuddyControls();
+  }
+
+  function bindBuddyControls() {
+    var pickBtn = document.getElementById("drums-buddy-pick");
+    if (pickBtn) {
+      pickBtn.onclick = function () {
+        toggleMenu(false);
+        if (global.DrumUI.openBuddyPicker) global.DrumUI.openBuddyPicker();
+      };
+    }
+    var greet = document.getElementById("drums-buddy-greet");
+    if (greet) {
+      greet.onclick = function () {
+        if (global.DrumUI.openBuddyPicker) global.DrumUI.openBuddyPicker();
+      };
+    }
   }
 
   function onStart() {
@@ -2097,6 +2114,7 @@
       global.DrumAudio.stopAll();
       cancelSpeech();
     });
+    if (global.DrumUI.setBuddyRedraw) global.DrumUI.setBuddyRedraw(paint);
     var band = readBand();
     if (band) adoptBand(band);
     else state.screen = "pick";

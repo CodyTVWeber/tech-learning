@@ -1428,8 +1428,14 @@ html[data-runner] .practice-clock { top: 8px; }
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin: 0 0 var(--space-3);
+}
+
+.mast-actions .hs-buddy-menu-btn {
+  width: auto;
+  max-width: none;
 }
 
 .journey-mascot {

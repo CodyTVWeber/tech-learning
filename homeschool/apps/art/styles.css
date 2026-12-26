@@ -921,6 +921,7 @@ html[data-app-quiet="1"] #quiet-btn {
   #band-chip { order: 2; }
   #star-count { order: 3; }
   #quiet-btn { order: 4; }
+  #art-buddy-pick { order: 5; }
   .atelier-hero { border-radius: 0; }
   .grid.two { grid-template-columns: 1fr 1fr; }
   #view { padding: 20px 20px 56px; }
@@ -1301,11 +1302,25 @@ body[data-studio="testout"] {
   position: relative;
 }
 
+.journey-lead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
 .journey-mascot-perch {
   display: flex;
   justify-content: flex-end;
   margin: 0 4px 8px;
   pointer-events: none;
+}
+
+.atelier-menu .hs-buddy-menu-btn {
+  width: auto;
+  max-width: none;
 }
 
 .journey-mascot-perch .studio-buddy,

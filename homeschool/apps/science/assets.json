@@ -7,6 +7,8 @@
   "files": [
     "../../kit/pwa-install.css",
     "../../kit/pwa-install.js",
+    "../kit/buddy-picker.css",
+    "../kit/buddy-picker.js",
     "assets.json",
     "assets/mascot/celebrate.png",
     "assets/mascot/cheer.png",
