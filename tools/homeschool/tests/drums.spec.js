@@ -374,10 +374,20 @@ test("drums catalog check and score helper stay on the page", async ({ page }) =
       stars: summary.stars,
       mixedComposite: mixed.composite,
       mixedStars: mixed.stars,
-      star0: window.DrumScore.starRating(39),
-      star1: window.DrumScore.starRating(40),
-      star2: window.DrumScore.starRating(70),
-      star3: window.DrumScore.starRating(85),
+      star0: window.DrumScore.starRating(74),
+      star1: window.DrumScore.starRating(75),
+      star1b: window.DrumScore.starRating(80),
+      star2: window.DrumScore.starRating(85),
+      star2b: window.DrumScore.starRating(89),
+      star3: window.DrumScore.starRating(92),
+      star3b: window.DrumScore.starRating(97),
+      grade74: window.DrumScore.letterGrade(74),
+      grade75: window.DrumScore.letterGrade(75),
+      grade80: window.DrumScore.letterGrade(80),
+      grade85: window.DrumScore.letterGrade(85),
+      grade89: window.DrumScore.letterGrade(89),
+      grade92: window.DrumScore.letterGrade(92),
+      grade97: window.DrumScore.letterGrade(97),
       dynSoft: window.DrumScore.dynWord("ff", "pp"),
       dynLoud: window.DrumScore.dynWord("pp", "ff"),
       dynMatch: window.DrumScore.dynWord("f", "ff")
@@ -389,21 +399,31 @@ test("drums catalog check and score helper stay on the page", async ({ page }) =
   expect(info.songs).toBeGreaterThanOrEqual(1);
   expect(info.yardBars).toBeGreaterThanOrEqual(8);
   expect(info.landed).toBe(2);
-  expect(info.mark).toBe("steady");
+  expect(info.mark).toBe("trying");
   expect(info.rudimentSticks).toBe(true);
   expect(info.unit0Sticks).toBe(true);
   expect(info.lineFree).toBe(true);
   expect(info.composite).toBe(67);
-  expect(info.stars).toBe(1);
+  expect(info.stars).toBe(0);
   expect(info.star0).toBe(0);
   expect(info.star1).toBe(1);
+  expect(info.star1b).toBe(1);
   expect(info.star2).toBe(2);
+  expect(info.star2b).toBe(2);
   expect(info.star3).toBe(3);
+  expect(info.star3b).toBe(3);
+  expect(info.grade74).toBe("");
+  expect(info.grade75).toBe("C");
+  expect(info.grade80).toBe("C+");
+  expect(info.grade85).toBe("B");
+  expect(info.grade89).toBe("B+");
+  expect(info.grade92).toBe("A");
+  expect(info.grade97).toBe("A+");
   expect(info.dynSoft).toBe("soft");
   expect(info.dynLoud).toBe("loud");
   expect(info.dynMatch).toBe("match");
   expect(info.mixedComposite).toBe(75);
-  expect(info.mixedStars).toBe(2);
+  expect(info.mixedStars).toBe(1);
 });
 
 test("drums audio unlocks on a gesture with audible default gain", async ({ page }) => {

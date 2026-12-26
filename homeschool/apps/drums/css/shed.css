@@ -2103,9 +2103,158 @@ html[data-runner] #app .sheet > .audio-status {
   letter-spacing: 0.08em;
   line-height: 1;
   color: var(--maple-deep);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 #app .star.is-off { opacity: 0.35; }
+
+#app .grade-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.1rem;
+  height: 1.55rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  background: oklch(0.78 0.08 85);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px oklch(0.55 0.08 70 / 0.35);
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+#app .grade-pill.is-shown,
+#app .report.is-stars-done .grade-pill,
+#app .report:not([data-star-reveal]) .grade-pill {
+  opacity: 1;
+  transform: scale(1);
+}
+
+#app .report[data-stars="1"] .grade-pill {
+  background: oklch(0.78 0.08 70);
+}
+
+#app .report[data-stars="2"] .grade-pill {
+  background: oklch(0.86 0.04 95);
+  color: oklch(0.28 0.02 70);
+}
+
+#app .report[data-stars="3"] .grade-pill {
+  background: linear-gradient(135deg in oklch, oklch(0.9 0.12 90), oklch(0.78 0.14 75));
+  color: oklch(0.28 0.04 70);
+  box-shadow:
+    0 0 0 1px oklch(0.72 0.14 80 / 0.55),
+    0 0 18px oklch(0.82 0.14 85 / 0.55);
+}
+
+#app .report[data-stars="3"] .report-head {
+  border-radius: 10px;
+  box-shadow: 0 0 24px oklch(0.82 0.14 85 / 0.35);
+}
+
+#app .celebrate-sparkle,
+#app .celebrate-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#app .celebrate-sparkle::before,
+#app .celebrate-sparkle::after,
+#app .celebrate-confetti::before,
+#app .celebrate-confetti::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: oklch(0.86 0.14 85);
+  opacity: 0.85;
+}
+
+#app .celebrate-sparkle::before { top: 18%; left: 16%; transform: rotate(18deg); }
+#app .celebrate-sparkle::after { top: 22%; right: 18%; transform: rotate(-12deg); background: oklch(0.9 0.08 95); }
+#app .celebrate-confetti::before { top: 12%; left: 42%; width: 5px; height: 10px; background: oklch(0.72 0.16 40); }
+#app .celebrate-confetti::after { bottom: 28%; right: 22%; width: 6px; height: 6px; border-radius: 50%; background: oklch(0.7 0.14 145); }
+
+@media (prefers-reduced-motion: no-preference) {
+  #app .report[data-star-reveal="1"] .star.is-reveal {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+
+  #app .report[data-star-reveal="1"] .star.is-reveal.is-popped {
+    animation: star-pop 280ms cubic-bezier(0.2, 1.2, 0.4, 1) forwards;
+  }
+
+  #app .grade-pill.is-shown {
+    animation: grade-in 260ms ease-out forwards;
+  }
+
+  #app .report[data-stars="3"].is-revealing .report-head,
+  #app .report[data-stars="3"].is-stars-done .report-head {
+    animation: gold-glow 900ms ease-out;
+  }
+
+  #app .celebrate-sparkle::before,
+  #app .celebrate-sparkle::after {
+    animation: sparkle-twinkle 700ms ease-out both;
+  }
+
+  #app .celebrate-confetti::before,
+  #app .celebrate-confetti::after {
+    animation: confetti-burst 900ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app .report[data-star-reveal="1"] .star.is-reveal,
+  #app .report[data-star-reveal="1"] .star.is-reveal.is-popped {
+    opacity: 1;
+    transform: none;
+  }
+
+  #app .grade-pill {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes star-pop {
+  0% { opacity: 0; transform: scale(0.35); }
+  70% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes grade-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes gold-glow {
+  0% { box-shadow: 0 0 0 oklch(0.82 0.14 85 / 0); }
+  40% { box-shadow: 0 0 28px oklch(0.82 0.14 85 / 0.55); }
+  100% { box-shadow: 0 0 18px oklch(0.82 0.14 85 / 0.32); }
+}
+
+@keyframes sparkle-twinkle {
+  0% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  40% { opacity: 1; transform: scale(1.2) rotate(18deg); }
+  100% { opacity: 0.7; transform: scale(1) rotate(28deg); }
+}
+
+@keyframes confetti-burst {
+  0% { opacity: 0; transform: translateY(8px) scale(0.5); }
+  35% { opacity: 1; transform: translateY(-6px) scale(1.1); }
+  100% { opacity: 0.65; transform: translateY(0) scale(1); }
+}
 
 #app .path-crumb {
   margin: 0 0 4px;

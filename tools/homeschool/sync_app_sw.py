@@ -18,14 +18,14 @@ APPS = ROOT / "homeschool" / "apps"
 CACHE_NAMES = {
     "art": "hs-art-v19",
     "bible": "hs-bible-v19",
-    "drums": "hs-drums-v40",
+    "drums": "hs-drums-v41",
     "geography": "hs-geography-v19",
     "history": "hs-history-v18",
     "math": "hs-math-v23",
     "movement": "hs-movement-v19",
     "reading": "hs-reading-v21",
     "science": "hs-science-v16",
-    "singing": "hs-singing-v15",
+    "singing": "hs-singing-v16",
 }
 
 SW_TEMPLATE = r"""/* Standalone cache for __TITLE__. Shell on install; full assets.json fills in background. */

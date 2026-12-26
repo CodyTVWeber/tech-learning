@@ -389,20 +389,101 @@
   let testOutUnit = null;
   let celebrateHold = false;
   let lastReward = null;
+  let starRevealTimers = [];
 
   function pitchesFor(b) { return SINGING.pitches.filter((p) => ok(p, b)); }
   function rhythmsFor(b) { return SINGING.rhythm.filter((r) => ok(r, b)); }
 
+  function clearStarRevealTimers() {
+    while (starRevealTimers.length) clearTimeout(starRevealTimers.pop());
+  }
+
+  function scoreMeta(score) {
+    if (window.SingingScore && SingingScore.fromScore) return SingingScore.fromScore(score);
+    const n = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
+    const stars = n >= 92 ? 3 : n >= 85 ? 2 : n >= 75 ? 1 : 0;
+    const grade = n >= 97 ? "A+" : n >= 92 ? "A" : n >= 89 ? "B+" : n >= 85 ? "B" : n >= 80 ? "C+" : n >= 75 ? "C" : "";
+    return { score: n, stars, grade, passed: stars >= 1 };
+  }
+
+  function fillCelebrateStars(stars, grade) {
+    const n = Math.max(0, Math.min(3, Number(stars) || 0));
+    const row = $("#celebrate-stars");
+    const pill = $("#celebrate-grade");
+    const wrap = $("#celebrate-score");
+    const sparkle = document.querySelector("#celebrate .celebrate-sparkle");
+    const confetti = document.querySelector("#celebrate .celebrate-confetti");
+    if (!row || !wrap) return;
+    let glyphs = "";
+    for (let i = 1; i <= 3; i++) {
+      glyphs += `<span class="star${i <= n ? " is-on is-reveal" : " is-off"}" data-i="${i}" aria-hidden="true">${i <= n ? "★" : "☆"}</span>`;
+    }
+    row.innerHTML = glyphs;
+    row.setAttribute("data-stars", String(n));
+    row.setAttribute("aria-label", n + " of 3 stars");
+    wrap.hidden = n < 1 && !grade;
+    if (pill) {
+      if (grade) {
+        pill.hidden = false;
+        pill.textContent = grade;
+        pill.setAttribute("data-grade", grade);
+        pill.setAttribute("aria-label", "Grade " + grade);
+        pill.classList.remove("is-shown");
+      } else {
+        pill.hidden = true;
+        pill.textContent = "";
+      }
+    }
+    if (sparkle) sparkle.hidden = n < 2;
+    if (confetti) confetti.hidden = n < 3;
+  }
+
+  function revealCelebrateStars() {
+    clearStarRevealTimers();
+    const el = $("#celebrate");
+    const row = $("#celebrate-stars");
+    const pill = $("#celebrate-grade");
+    if (!el || !row) return;
+    const stars = row.querySelectorAll(".star.is-on");
+    const stagger = 280;
+    if (reduceMotion()) {
+      el.classList.add("is-stars-done");
+      stars.forEach((s) => s.classList.add("is-popped"));
+      if (pill && !pill.hidden) pill.classList.add("is-shown");
+      return;
+    }
+    el.classList.add("is-revealing");
+    stars.forEach((s, i) => {
+      starRevealTimers.push(setTimeout(() => s.classList.add("is-popped"), i * stagger));
+    });
+    if (pill && !pill.hidden) {
+      starRevealTimers.push(setTimeout(() => pill.classList.add("is-shown"), Math.max(0, (stars.length - 1) * stagger + 80)));
+    }
+    starRevealTimers.push(setTimeout(() => {
+      el.classList.add("is-stars-done");
+      el.classList.remove("is-revealing");
+    }, stars.length * stagger + 120));
+  }
+
   function hideCelebrate() {
     const el = $("#celebrate");
     if (!el) return;
-    el.classList.remove("show", "celebrate-lesson", "celebrate-unit", "celebrate-retry", "celebrate-gate");
+    clearStarRevealTimers();
+    el.classList.remove("show", "celebrate-lesson", "celebrate-unit", "celebrate-retry", "celebrate-gate", "is-revealing", "is-stars-done");
     el.removeAttribute("data-kind");
+    el.removeAttribute("data-stars");
+    el.removeAttribute("data-grade");
     celebrateHold = false;
     const actions = $("#celebrate-actions");
     if (actions) actions.hidden = true;
     const mascot = $("#celebrate-mascot");
     if (mascot) { mascot.hidden = true; mascot.innerHTML = ""; }
+    const score = $("#celebrate-score");
+    if (score) score.hidden = true;
+    const sparkle = el.querySelector(".celebrate-sparkle");
+    const confetti = el.querySelector(".celebrate-confetti");
+    if (sparkle) sparkle.hidden = true;
+    if (confetti) confetti.hidden = true;
     const card = el.querySelector(".card");
     if (card) card.removeAttribute("id");
   }
@@ -433,7 +514,19 @@
     }
     el.classList.add("show");
     if (opts.kind === "lesson") el.id = "celebrate";
-    ForestSynth.chirp();
+    if (opts.score != null || opts.stars != null) {
+      const meta = scoreMeta(opts.score != null ? opts.score : 0);
+      const stars = opts.stars != null ? opts.stars : meta.stars;
+      const grade = opts.grade != null ? opts.grade : meta.grade;
+      el.setAttribute("data-stars", String(stars));
+      if (grade) el.setAttribute("data-grade", grade);
+      fillCelebrateStars(stars, grade);
+      revealCelebrateStars();
+      if (ForestSynth.gradeChime) ForestSynth.gradeChime(stars);
+      else ForestSynth.chirp();
+    } else {
+      ForestSynth.chirp();
+    }
     if (!opts.hold) {
       setTimeout(() => { if (!celebrateHold) hideCelebrate(); }, reduceMotion() ? 400 : 1400);
     }
@@ -447,8 +540,13 @@
       : (reward && reward.item ? guestForItem(reward.item) : (reward && reward.guest) || "");
     const el = $("#celebrate");
     hideCelebrate();
+    const meta = scoreMeta(reward && reward.score != null ? reward.score : 100);
+    const stars = reward && reward.stars != null ? reward.stars : meta.stars;
+    const grade = reward && reward.grade != null ? reward.grade : meta.grade;
     el.classList.add("show", unitDone ? "celebrate-unit" : "celebrate-lesson");
     el.setAttribute("data-kind", unitDone ? "unit" : "lesson");
+    el.setAttribute("data-stars", String(stars));
+    if (grade) el.setAttribute("data-grade", grade);
     el.setAttribute("id", "celebrate");
     const card = el.querySelector(".card");
     if (card) card.id = unitDone ? "celebrate-unit" : "celebrate-lesson";
@@ -457,17 +555,22 @@
       mascot.hidden = false;
       mascot.innerHTML = mascotWrap(unitDone ? "celebrate" : "cheer", "", guestOpts(clearGuest));
     }
+    fillCelebrateStars(stars, grade);
     $("#celebrate-title").textContent = unitDone
       ? ("Unit complete · " + unitDone.title)
-      : (title || "Lesson clear");
+      : (stars >= 3 ? (title || "Gold clear") : stars >= 2 ? (title || "Silver clear") : stars >= 1 ? "Passed!" : (title || "Lesson clear"));
     const bits = [];
+    if (grade) bits.push(grade);
+    if (reward && reward.score != null) bits.push(reward.score + "%");
     if (reward && reward.xpGain) bits.push("+" + reward.xpGain + " XP");
     if (reward && reward.unlockedUnit) bits.push("Unit " + reward.unlockedUnit.id + " open");
     $("#celebrate-sub").textContent = bits.join(" · ") || "A voice joined the loft.";
     const actions = $("#celebrate-actions");
     if (actions) actions.hidden = false;
     celebrateHold = true;
-    ForestSynth.chirp();
+    revealCelebrateStars();
+    if (ForestSynth.gradeChime) ForestSynth.gradeChime(stars);
+    else ForestSynth.chirp();
   }
 
   function addBird(id) {
@@ -482,8 +585,19 @@
 
   function finishNode(item, extra) {
     extra = extra || {};
-    const passed = extra.passed !== false;
-    let reward = { xpGain: 0, first: false, unitFinished: null, unlockedUnit: null, passed: passed };
+    const rawScore = extra.score != null ? extra.score : (extra.passed === false ? 40 : 100);
+    const meta = scoreMeta(rawScore);
+    const passed = extra.passed != null ? extra.passed !== false : meta.passed;
+    let reward = {
+      xpGain: 0,
+      first: false,
+      unitFinished: null,
+      unlockedUnit: null,
+      passed: passed,
+      score: meta.score,
+      stars: meta.stars,
+      grade: meta.grade
+    };
     setProg((p) => {
       p.band = band();
       if (window.SingingHistory) {
@@ -493,7 +607,7 @@
           kind: extra.kind || (item && item.open && item.open.act) || "drill",
           hit: extra.hit,
           need: extra.need,
-          score: extra.score != null ? extra.score : (passed ? 100 : 40),
+          score: meta.score,
           passed: passed
         });
       }
@@ -503,11 +617,21 @@
           band: band(),
           testOutUnit: extra.testOutUnit != null ? extra.testOutUnit : testOutUnit
         });
-        reward = applied.reward || reward;
+        reward = Object.assign({}, reward, applied.reward || {});
+        reward.score = meta.score;
+        reward.stars = meta.stars;
+        reward.grade = meta.grade;
+        reward.passed = passed;
       }
     });
     if (!passed) {
-      celebrate("Try that call again.", extra.retry || "Cardinal is cheering you on.", { pose: "encourage", kind: "retry" });
+      celebrate("Try that call again.", extra.retry || "Cardinal is cheering you on.", {
+        pose: "encourage",
+        kind: "retry",
+        score: meta.score,
+        stars: meta.stars,
+        grade: meta.grade
+      });
       return reward;
     }
     if (item) addBird(item.id);
@@ -1105,13 +1229,19 @@
     });
   }
   function scoreRhythm() {
+    if (window.SingingScore && SingingScore.scoreRhythm) {
+      return SingingScore.scoreRhythm(expectedTaps, taps, 280);
+    }
     const need = expectedTaps.length;
-    if (!need || taps.length < need) return false;
+    if (!need || taps.length < need) {
+      return { score: 0, stars: 0, grade: "", passed: false, hit: 0, need: need || 0 };
+    }
     const got = taps.slice(0, need);
     const g0 = got[0];
     const e0 = expectedTaps[0];
     const tol = 280;
-    return got.every((g, i) => Math.abs((g - g0) - (expectedTaps[i] - e0)) < tol);
+    const okAll = got.every((g, i) => Math.abs((g - g0) - (expectedTaps[i] - e0)) < tol);
+    return scoreMeta(okAll ? 100 : 35);
   }
 
   function solfegeScreen() {
@@ -1369,13 +1499,27 @@
     if (t.dataset.act === "checkrhythm") {
       const list = rhythmsFor(band());
       const r = list[Math.min(rhythmAt, list.length - 1)];
-      if (!scoreRhythm()) {
+      const rhythm = scoreRhythm();
+      if (!rhythm.passed) {
         ForestSynth.miss();
-        finishNode(nodeForRhythm(r.id), { passed: false, kind: "rhythm", hit: 0, need: expectedTaps.length || 1, score: 35, retry: "Hear the pattern, then tap with it." });
+        finishNode(nodeForRhythm(r.id), {
+          passed: false,
+          kind: "rhythm",
+          hit: rhythm.hit || 0,
+          need: rhythm.need || expectedTaps.length || 1,
+          score: rhythm.score || 35,
+          retry: "Hear the pattern, then tap with it."
+        });
         return;
       }
       setProg((p) => { p.done.rhythm[String(rhythmAt)] = true; p.done.rhythm[r.id] = true; });
-      finishNode(nodeForRhythm(r.id), { kind: "rhythm", hit: expectedTaps.length, need: expectedTaps.length, score: 100, clearTitle: "Beat kept" });
+      finishNode(nodeForRhythm(r.id), {
+        kind: "rhythm",
+        hit: rhythm.hit != null ? rhythm.hit : expectedTaps.length,
+        need: rhythm.need != null ? rhythm.need : expectedTaps.length,
+        score: rhythm.score,
+        clearTitle: "Beat kept"
+      });
       return;
     }
     if (t.dataset.act === "nextr") {
