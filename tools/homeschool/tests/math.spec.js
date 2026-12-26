@@ -300,7 +300,7 @@ test("honeybee and nautilus guests are listed with pose fallback", async ({ page
     expect(fs.existsSync(root + "homeschool/apps/math/" + rel)).toBe(true);
   }
   const sw = fs.readFileSync(root + "homeschool/apps/math/sw.js", "utf8");
-  expect(sw).toMatch(/hs-math-v20/);
+  expect(sw).toMatch(/hs-math-v21/);
   for (const island of [
     "bond",
     "count",
