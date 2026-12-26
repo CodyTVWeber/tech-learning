@@ -21,11 +21,17 @@
   HS.registerPWA = function registerPWA(opts) {
     opts = opts || {};
     const swUrl = opts.swUrl || "./sw.js";
+    function markReady() {
+      global.__HS_PRECACHE_READY = true;
+    }
     if (!("serviceWorker" in navigator)) {
       HS._precacheReady = Promise.resolve();
-      global.__HS_PRECACHE_READY = true;
+      markReady();
       return Promise.resolve(null);
     }
+    // Learner SWs used to block install on every linked app asset. Even with
+    // shell-only install, ready can lag — never leave the UI waiting forever.
+    const failOpen = setTimeout(markReady, 12000);
     HS._precacheReady = navigator.serviceWorker
       .register(swUrl, { scope: opts.scope || "./" })
       .then(function (reg) {
@@ -44,18 +50,21 @@
           // apps exist, leaves empty shells (singing) unrendered for the
           // offline smoke. Home/hub still pass ensureApps (default true).
           if (!ctl || opts.ensureApps === false) {
-            global.__HS_PRECACHE_READY = true;
+            clearTimeout(failOpen);
+            markReady();
             return reg;
           }
           return new Promise(function (resolve) {
             const ch = new MessageChannel();
             const t = setTimeout(function () {
-              global.__HS_PRECACHE_READY = true;
+              clearTimeout(failOpen);
+              markReady();
               resolve(reg);
             }, 8000);
             ch.port1.onmessage = function () {
               clearTimeout(t);
-              global.__HS_PRECACHE_READY = true;
+              clearTimeout(failOpen);
+              markReady();
               resolve(reg);
             };
             ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
@@ -64,7 +73,8 @@
       })
       .catch(function (err) {
         console.warn("SW register failed", err);
-        global.__HS_PRECACHE_READY = true;
+        clearTimeout(failOpen);
+        markReady();
       });
 
     return HS._precacheReady;

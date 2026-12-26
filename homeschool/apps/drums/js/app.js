@@ -896,7 +896,10 @@
       : (global.DrumJourney && global.DrumJourney.pathMeta
         ? global.DrumJourney.pathMeta(state.exercise, state.band)
         : null);
-    var failed = !summary.landed || summary.composite <= 0 || !((reward && reward.tier) || summary.tier);
+    var starsN = summary.stars != null
+      ? summary.stars
+      : (global.DrumScore ? global.DrumScore.starRating(summary.composite) : 0);
+    var failed = !summary.landed || starsN < 1;
     var unlockUnit = reward && reward.unlockedUnit ? reward.unlockedUnit : null;
     var unitFinished = reward && reward.unitFinished ? reward.unitFinished : null;
     var opens = sequence.opensUnit;
@@ -928,6 +931,8 @@
       lean: summary.lean,
       composite: summary.composite,
       stars: summary.stars,
+      grade: summary.grade || (global.DrumScore && global.DrumScore.letterGrade
+        ? global.DrumScore.letterGrade(summary.composite) : ""),
       timingStars: summary.timingStars,
       stickStars: summary.stickStars,
       dynStars: summary.dynStars,
