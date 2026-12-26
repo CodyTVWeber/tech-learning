@@ -95,7 +95,7 @@ function pageProbe() {
     && phBox.b <= nowBox.b + 2);
   const rows = Number(svg && svg.getAttribute("data-rows")) || 0;
   const pageSize = Number(svg && svg.getAttribute("data-page-size")) || rows;
-  const pageStep = Number(svg && svg.getAttribute("data-page-step")) || Math.max(1, pageSize - 1);
+  const pageStep = Number(svg && svg.getAttribute("data-page-step")) || Math.max(1, pageSize);
   const apiSize = window.__drums && window.__drums.barsPerPage
     ? window.__drums.barsPerPage()
     : pageSize;
@@ -181,7 +181,8 @@ test.describe("drums dynamic barsPerPage + playhead", () => {
     await waitBarSettled(page, 1);
     const phone = await page.evaluate(pageProbe);
     expect(phone.apiSize).toBeGreaterThanOrEqual(1);
-    expect(phone.rows).toBe(phone.apiSize);
+    const phoneMulti = phone.peek >= 0 || phone.slots.some((m) => m < 0);
+    expect(phone.rows).toBe(phoneMulti ? phone.apiSize + 1 : phone.apiSize);
     expect(phone.clippedMeasures, JSON.stringify(phone)).toBe(0);
 
     await page.setViewportSize(DESKTOP);
@@ -204,11 +205,10 @@ test.describe("drums dynamic barsPerPage + playhead", () => {
       await waitBarSettled(page, 1);
       const base = await page.evaluate(pageProbe);
       expect(base.apiSize).toBeGreaterThanOrEqual(1);
-      expect(base.rows).toBe(base.apiSize);
+      const multi = base.peek >= 0 || base.slots.some((m) => m < 0);
+      expect(base.rows).toBe(multi ? base.apiSize + 1 : base.apiSize);
 
-      const playable = base.peek >= 0
-        ? base.slots.filter((m) => m !== base.peek)
-        : base.slots.slice();
+      const playable = base.slots.filter((m) => m >= 0 && m !== base.peek);
       const first = playable[0] + 1;
       const mid = playable[Math.floor(playable.length / 2)] + 1;
       const lastPlayable = playable[playable.length - 1] + 1;
@@ -226,7 +226,7 @@ test.describe("drums dynamic barsPerPage + playhead", () => {
         expect(probe.phVsStaff, phone.width + " drift bar " + bar).toBeLessThanOrEqual(10);
       }
 
-      if (base.peek >= 0 && base.apiSize >= 2) {
+      if (base.peek >= 0 && base.apiSize >= 1) {
         await waitBarSettled(page, lastPlayable);
         const beforeTurn = await page.evaluate(pageProbe);
         expect(beforeTurn.peek, "peek bar before turn").toBe(base.peek);
@@ -266,11 +266,10 @@ test.describe("drums look-ahead preview measure before page turn", () => {
       await waitBarSettled(page, 1);
       const base = await page.evaluate(pageProbe);
       expect(base.apiSize).toBeGreaterThanOrEqual(1);
-      test.skip(base.apiSize < 2 || !(base.peek >= 0), "viewport fits the whole chart or one-bar pages");
+      test.skip(!(base.peek >= 0), "viewport fits the whole chart — no page turn");
 
-      const step = Math.max(1, base.apiSize - 1);
-      expect(base.pageStep).toBe(step);
-      expect(base.slots.length).toBe(base.apiSize);
+      expect(base.pageStep).toBe(base.apiSize);
+      expect(base.slots.length).toBe(base.apiSize + 1);
       expect(base.slots[base.slots.length - 1]).toBe(base.peek);
       expect(base.peekM).toBe(base.peek);
       expect(base.peekUnclipped, JSON.stringify(base)).toBe(true);
@@ -278,8 +277,9 @@ test.describe("drums look-ahead preview measure before page turn", () => {
       expect(base.peekTag).toMatch(/Next page|On deck/);
       expect(base.footerLabel).toMatch(/Next page/i);
 
-      /* 1-based bar equal to peek index is the last playable row on this page. */
-      await waitBarSettled(page, base.peek);
+      /* Last playable bar on this page (1-based) is pageStart + barsPerPage. */
+      const lastPlayable = base.apiSize;
+      await waitBarSettled(page, lastPlayable);
       const pre = await page.evaluate(pageProbe);
       expect(pre.peekM).toBe(base.peek);
       expect(pre.peekUnclipped, "pre-turn peek " + JSON.stringify(pre)).toBe(true);

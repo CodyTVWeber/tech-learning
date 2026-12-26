@@ -14,12 +14,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "homeschool" / "apps"
 
-# Bump targets for this change (shared >500ms loading overlay).
-# drums past main's v50 cover bump so clients pick up fill-progress SW.
+# Bump targets for this change (drums page turns + landmark cleanup).
 CACHE_NAMES = {
     "art": "hs-art-v27",
     "bible": "hs-bible-v27",
-    "drums": "hs-drums-v52",
+    "drums": "hs-drums-v53",
     "geography": "hs-geography-v27",
     "history": "hs-history-v26",
     "math": "hs-math-v30",
