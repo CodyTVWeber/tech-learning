@@ -173,4 +173,41 @@ test.describe("HS.loading overlay delay and safety", () => {
       expect(text).toContain("../../kit/loading.js");
     }
   });
+
+  test("learner home overlay never requests missing local mascot PNGs", async ({ page }) => {
+    const bad = [];
+    page.on("response", (res) => {
+      const url = res.url();
+      if (/\/Joey\/assets\/mascot\//i.test(url) && res.status() === 404) {
+        bad.push(url);
+      }
+    });
+    await page.goto(BASE + "Joey/", { waitUntil: "load" });
+    await page.waitForFunction(() => window.HS && HS.loading, null, { timeout: 5000 });
+    await page.waitForSelector("h1", { timeout: 15000 });
+    /* Force the overlay past the delay with no app id (home shell). */
+    const snap = await page.evaluate(async () => {
+      const load = HS.loading;
+      load.endAll();
+      const token = load.begin({
+        id: "test-home-overlay",
+        label: "Loading home…",
+        delayMs: 0,
+        timeoutMs: 5000,
+      });
+      await new Promise((r) => setTimeout(r, 80));
+      const img = document.querySelector("#hs-loading-overlay img");
+      const out = {
+        visible: load.isVisible(),
+        hidden: img ? !!img.hidden : true,
+        src: img ? img.getAttribute("src") || "" : "",
+      };
+      load.end(token);
+      return out;
+    });
+    expect(snap.visible).toBe(true);
+    expect(snap.hidden || !snap.src).toBe(true);
+    await page.waitForTimeout(200);
+    expect(bad, "no Joey/assets/mascot 404s").toEqual([]);
+  });
 });

@@ -1,6 +1,6 @@
 /* Hub service worker: this folder + kit + learner index pages. Apps cache in each learner SW. */
 const SW_URL = new URL(self.location.href);
-const CACHE = "hs-hub-v4";
+const CACHE = "hs-hub-v5";
 
 async function put(cache, url) {
   try {

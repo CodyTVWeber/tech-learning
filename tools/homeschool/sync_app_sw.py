@@ -17,16 +17,16 @@ APPS = ROOT / "homeschool" / "apps"
 # Bump targets for this change (shared >500ms loading overlay).
 # drums past main's v50 cover bump so clients pick up fill-progress SW.
 CACHE_NAMES = {
-    "art": "hs-art-v26",
-    "bible": "hs-bible-v26",
-    "drums": "hs-drums-v51",
-    "geography": "hs-geography-v26",
-    "history": "hs-history-v25",
-    "math": "hs-math-v29",
-    "movement": "hs-movement-v26",
-    "reading": "hs-reading-v27",
-    "science": "hs-science-v22",
-    "singing": "hs-singing-v23",
+    "art": "hs-art-v27",
+    "bible": "hs-bible-v27",
+    "drums": "hs-drums-v52",
+    "geography": "hs-geography-v27",
+    "history": "hs-history-v26",
+    "math": "hs-math-v30",
+    "movement": "hs-movement-v27",
+    "reading": "hs-reading-v28",
+    "science": "hs-science-v23",
+    "singing": "hs-singing-v24",
 }
 
 SW_TEMPLATE = r"""/* Standalone cache for __TITLE__. Shell on install; full assets.json fills in background. */

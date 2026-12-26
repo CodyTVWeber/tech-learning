@@ -53,6 +53,9 @@
       root.innerHTML = "<p>Pick a lesson from Home.</p>";
       return;
     }
+    /* So HS.loading can resolve ../apps/<id>/assets/mascot/ while the shell loads. */
+    document.documentElement.setAttribute("data-hs-app", id);
+    HS.subject = id;
     const stages = HS.fetchJson ? await HS.fetchJson(new URL("../stages.json", global.location.href)) : null;
     const me = stages && (stages.stages || []).find(function (s) {
       return s.folder === learnerFolder();

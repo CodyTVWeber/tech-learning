@@ -4,7 +4,7 @@ const KID_BASE = new URL("./", SW_URL);
 const ROOT = new URL("../", SW_URL);
 const FOLDER = KID_BASE.pathname.split("/").filter(Boolean).pop();
 const CACHE_PREFIX = "hs-learner-" + FOLDER + "-";
-const CACHE = CACHE_PREFIX + "v4";
+const CACHE = CACHE_PREFIX + "v5";
 const BATCH = 6;
 
 let fillPromise = null;

@@ -50,8 +50,19 @@
     return "sit";
   }
 
+  function mascotBase() {
+    var path = (global.location && global.location.pathname) || "";
+    /* Only standalone /apps/<id>/ pages ship a lead mascot tree in-scope.
+       Hub, learner homes, and play.html runners stay status+bar only so we
+       never request PNGs outside the controlling service worker's cache. */
+    if (/\/apps\/[a-z0-9-]+\//i.test(path)) return "./assets/mascot/";
+    return "";
+  }
+
   function poseUrl(pose) {
-    return "./assets/mascot/" + pose + ".png";
+    var base = mascotBase();
+    if (!base) return "";
+    return base + pose + ".png";
   }
 
   function buddyChoice(appId) {
@@ -74,9 +85,11 @@
   function buddyPoseUrl(characterId, pose) {
     var id = String(characterId || "").replace(/[^a-z0-9_-]/gi, "");
     var p = pickPose(pose);
+    var base = mascotBase();
+    if (!base) return "";
     if (!id) return poseUrl(p);
     if (p === "wave" || p === "encourage") p = "sit";
-    return "./assets/mascot/guests/" + id + "/" + p + ".png";
+    return base + "guests/" + id + "/" + p + ".png";
   }
 
   function prettyBuddyName(characterId, custom) {
@@ -178,35 +191,53 @@
 
   function applyMascot(img) {
     if (!img) return;
-    var appId = cfgAppId();
+    var appId = cfgAppId() || String((HS && HS.subject) || "").toLowerCase();
     var pose = pickPose(
       (document.documentElement && document.documentElement.getAttribute("data-hs-splash-pose")) ||
         "wave"
     );
     var buddy = buddyChoice(appId);
     var buddyName = prettyBuddyName(buddy.characterId, buddy.name);
+    var lead = poseUrl(pose);
     img.classList.add("hs-mascot-splash-mascot");
     img.setAttribute("data-hs-pose", pose);
     img.width = 300;
     img.height = 300;
     img.decoding = "async";
+    if (!lead) {
+      img.removeAttribute("src");
+      img.alt = "";
+      img.hidden = true;
+      return;
+    }
+    img.hidden = false;
     if (buddy.characterId) {
-      img.src = buddyPoseUrl(buddy.characterId, pose);
+      img.src = buddyPoseUrl(buddy.characterId, pose) || lead;
       img.alt = buddyName || "";
       img.onerror = function () {
         img.onerror = function () {
           var next = pickPose("sit");
-          img.src = poseUrl(next);
+          var fallback = poseUrl(next);
+          if (!fallback) {
+            img.hidden = true;
+            return;
+          }
+          img.src = fallback;
           img.setAttribute("data-hs-pose", next);
         };
-        img.src = poseUrl(pose);
+        img.src = lead;
       };
     } else {
-      img.src = poseUrl(pose);
+      img.src = lead;
       img.alt = "";
       img.onerror = function () {
         var next = pickPose("sit");
-        img.src = poseUrl(next);
+        var fallback = poseUrl(next);
+        if (!fallback) {
+          img.hidden = true;
+          return;
+        }
+        img.src = fallback;
         img.setAttribute("data-hs-pose", next);
       };
     }
