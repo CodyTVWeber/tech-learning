@@ -56,6 +56,10 @@
       "</div>";
   }
 
+  function pulseVoiceLabel(mode) {
+    return mode === "metro" ? "Metronome" : "Counting";
+  }
+
   function metroBar(ctx) {
     var s = ctx.state;
     var bpm = s.bpm || (s.exercise && s.exercise.bpm) || 80;
@@ -65,11 +69,16 @@
     var running = s.phase === "run";
     var downDis = running ? " disabled" : "";
     var upDis = running ? " disabled" : "";
+    var voice = s.pulseVoice === "metro" ? "metro" : "count";
     return '<div class="metro-bar" role="group" aria-label="Metronome">' +
       '<span id="metro-pulse-live" class="' + pulseClass + '" aria-hidden="true"></span>' +
       '<button type="button" data-act="bpm-down" aria-label="Slower"' + downDis + ">−</button>" +
       '<span class="metro-bpm" id="metro-bpm">' + esc(bpm) + "</span>" +
       '<button type="button" data-act="bpm-up" aria-label="Faster"' + upDis + ">+</button>" +
+      '<button type="button" id="pulse-voice" data-act="pulse-voice" aria-pressed="' +
+      (voice === "count" ? "true" : "false") + '" aria-label="Pulse voice: ' +
+      esc(pulseVoiceLabel(voice)) + '. Tap to switch.">' +
+      esc(pulseVoiceLabel(voice)) + "</button>" +
       '<button type="button" id="metro" data-act="metro" aria-pressed="' +
       (s.metro ? "true" : "false") + '">' +
       (s.metro ? "Clicks on" : "Clicks off") + "</button>" +
@@ -1981,6 +1990,18 @@
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   }
 
+  function refreshPulseVoiceButton(mode) {
+    var btn = document.getElementById("pulse-voice");
+    if (!btn) return;
+    var voice = mode === "metro" ? "metro" : "count";
+    btn.textContent = pulseVoiceLabel(voice);
+    btn.setAttribute("aria-pressed", voice === "count" ? "true" : "false");
+    btn.setAttribute(
+      "aria-label",
+      "Pulse voice: " + pulseVoiceLabel(voice) + ". Tap to switch."
+    );
+  }
+
   function refreshBpm(bpm) {
     var el = document.getElementById("metro-bpm");
     if (el) el.textContent = String(bpm);
@@ -2077,6 +2098,7 @@
     refreshMuteButton: refreshMuteButton,
     refreshAudioStatus: refreshAudioStatus,
     refreshMetroButton: refreshMetroButton,
+    refreshPulseVoiceButton: refreshPulseVoiceButton,
     refreshBpm: refreshBpm,
     refreshPractice: refreshPractice,
     refreshBar: refreshBar,

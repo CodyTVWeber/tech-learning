@@ -124,7 +124,7 @@ test("app service workers install shell without blocking on every PNG", async ({
   expect(drums).toContain("isShellRel");
   expect(drums).toContain("fillRemaining");
   expect(drums).toContain("BATCH");
-  expect(drums).toMatch(/hs-drums-v53/);
+  expect(drums).toMatch(/hs-drums-v54/);
   // Install waits on shellUrls, not a bare assets.files map of every PNG.
   expect(drums).toMatch(/shellUrls\(\)/);
 });

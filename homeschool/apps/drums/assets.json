@@ -3,7 +3,7 @@
   "title": "Drum Line Shed",
   "shortTitle": "Drums",
   "theme": "drum line shed",
-  "version": "50",
+  "version": "54",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -26,6 +26,7 @@
     "js/mascot.js",
     "js/history.js",
     "js/score.js",
+    "js/count.js",
     "js/audio.js",
     "js/staff.js",
     "js/ui.js",
@@ -35,6 +36,16 @@
     "images.json",
     "images/shed-chart.png",
     "images/shell-stamp.png",
+    "assets/audio/count/count-one.wav",
+    "assets/audio/count/count-two.wav",
+    "assets/audio/count/count-three.wav",
+    "assets/audio/count/count-four.wav",
+    "assets/audio/count/count-e.wav",
+    "assets/audio/count/count-and.wav",
+    "assets/audio/count/count-a.wav",
+    "assets/audio/count/count-trip.wav",
+    "assets/audio/count/count-let.wav",
+    "assets/audio/count/count-ta.wav",
     "assets/mascot/sit.png",
     "assets/mascot/wave.png",
     "assets/mascot/cheer.png",
@@ -154,5 +165,5 @@
     "icons/maskable-512.png",
     "icons/apple-touch-icon.png"
   ],
-  "cache": "hs-drums-v53"
+  "cache": "hs-drums-v54"
 }
