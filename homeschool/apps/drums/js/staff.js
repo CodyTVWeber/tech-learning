@@ -6,6 +6,9 @@
   var TOP = 4;
   var STAFF_Y = 70;
   var TAG_H = 18;
+  /* Fixed pill width = longest live label ("Next page") so measure switches
+     never resize or slide the badge lane (right-aligned variable widths caused CLS). */
+  var TAG_W = 68;
   var LEFT = 78;
   var RIGHT = 402;
   var PAPER_X = 10;
@@ -386,10 +389,8 @@
       '<text x="46" y="' + (y + 15) + '" font-size="18" font-family="Georgia, Palatino Linotype, serif" font-weight="700" fill="' + INK + '">4</text>';
   }
 
-  function tagWidth(tag) {
-    var t = String(tag || "");
-    if (!t) return 0;
-    return Math.ceil(Math.max(34, 12 + t.length * 6.15));
+  function tagWidth() {
+    return TAG_W;
   }
 
   function tagFill(opts) {
@@ -407,7 +408,7 @@
   function drawMeasureTag(tag, y0, opts) {
     opts = opts || {};
     var t = String(tag || "");
-    var w = tagWidth(t) || 34;
+    var w = TAG_W;
     var h = 14;
     var x = PAPER_X + PAPER_W - 8 - w;
     var y = y0 + 3;
@@ -431,7 +432,7 @@
     if (!tagEl || !pill) return;
     var t = String(tag || "");
     var y0 = bg ? Number(bg.getAttribute("y")) || 0 : 0;
-    var w = tagWidth(t) || 34;
+    var w = TAG_W;
     var h = 14;
     var x = PAPER_X + PAPER_W - 8 - w;
     var y = y0 + 3;
@@ -629,9 +630,11 @@
     var bgFill = endSlot ? END : (isNow ? NOW : ACCENT);
     var bgOp = endSlot ? "0.94" : (isNow ? "0.22" : isPeek ? "0.1" : "0.05");
     var line = endSlot ? "#d7cbb3" : INK;
-    var rail = isNow
-      ? '<rect class="now-rail" x="' + PAPER_X + '" y="' + y0 + '" width="7" height="' + (MH - 6) + '" rx="3" fill="' + NOW + '"/>'
-      : "";
+    /* Always reserve the now-rail geometry; toggle opacity only (no insert/remove CLS). */
+    var rail = endSlot
+      ? ""
+      : '<rect class="now-rail" x="' + PAPER_X + '" y="' + y0 + '" width="7" height="' + (MH - 6) +
+        '" rx="3" fill="' + NOW + '" opacity="' + (isNow ? "1" : "0") + '"/>';
     var paper = endSlot
       ? ""
       : '<rect class="measure-paper" x="' + PAPER_X + '" y="' + y0 + '" width="' + PAPER_W + '" height="' + (MH - 6) +
@@ -746,6 +749,9 @@
     var n;
     if (start >= last) {
       for (n = start; n < total; n++) slots.push(n);
+      /* Pad with End placeholders so the final page keeps `ps` rows — SVG
+         viewBox / measure scale must not jump when remaining bars < pageSize. */
+      while (slots.length < ps) slots.push(-1);
     } else {
       for (n = 0; n < ps; n++) slots.push(start + n);
     }
@@ -879,6 +885,7 @@
     TOP: TOP,
     STAFF_Y: STAFF_Y,
     TAG_H: TAG_H,
+    TAG_W: TAG_W,
     BEATS: BEATS,
     PAGE: PAGE,
     PAGE_MAX: PAGE_MAX,

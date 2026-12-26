@@ -15,10 +15,11 @@ ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "homeschool" / "apps"
 
 # Bump targets for this change (shared >500ms loading overlay).
+# drums past main's v50 cover bump so clients pick up fill-progress SW.
 CACHE_NAMES = {
     "art": "hs-art-v26",
     "bible": "hs-bible-v26",
-    "drums": "hs-drums-v50",
+    "drums": "hs-drums-v51",
     "geography": "hs-geography-v26",
     "history": "hs-history-v25",
     "math": "hs-math-v29",
