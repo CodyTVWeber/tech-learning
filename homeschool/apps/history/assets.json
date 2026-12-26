@@ -2,8 +2,8 @@
   "id": "history",
   "title": "Time-Travel Train",
   "shortTitle": "History",
-  "theme": "time-travel train \u00b7 chronicle archive desk",
-  "version": "18",
+  "theme": "time-travel train · chronicle archive desk",
+  "version": "19",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -83,5 +83,6 @@
     "icons/maskable-192.png",
     "icons/maskable-512.png",
     "icons/apple-touch-icon.png"
-  ]
+  ],
+  "cache": "hs-history-v24"
 }

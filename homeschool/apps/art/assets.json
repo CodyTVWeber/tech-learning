@@ -2,10 +2,10 @@
   "id": "art",
   "title": "Harbor Studio",
   "shortTitle": "Art",
-  "theme": "sunlit atelier \u2014 artist's harbor studio",
+  "theme": "sunlit atelier — artist's harbor studio",
   "subject": "art",
-  "version": "15",
-  "cache": "hs-art-v23",
+  "version": "16",
+  "cache": "hs-art-v25",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",

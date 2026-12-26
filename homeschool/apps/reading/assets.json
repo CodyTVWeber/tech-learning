@@ -3,7 +3,7 @@
   "title": "Garden reading",
   "shortTitle": "Reading",
   "theme": "garden",
-  "version": "21",
+  "version": "22",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -331,5 +331,6 @@
     "icons/maskable-192.png",
     "icons/maskable-512.png",
     "icons/apple-touch-icon.png"
-  ]
+  ],
+  "cache": "hs-reading-v26"
 }

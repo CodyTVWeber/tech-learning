@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
-import { clickKitMuteExpectQuiet, offlineReloadToddler } from "./helpers.js";
+import { clickKitMuteExpectQuiet, offlineReloadToddler, waitForSplashGone } from "./helpers.js";
 
 const BASE = "/tech-learning/homeschool/";
 
@@ -263,6 +263,7 @@ test("color dock, mix pan, and looking wall keep learning paths from the map", a
   await seedOnboarded(page, "preschool");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/art/index.html?band=preschool", { waitUntil: "load" });
+  await waitForSplashGone(page);
   await expect(page.locator("#journey")).toBeVisible();
   await page.locator('.node-btn[data-id="colors"]').click({ force: true });
   await expect(page.locator("body")).toHaveAttribute("data-studio", "colors");

@@ -53,6 +53,19 @@ export async function dismissMascotWelcome(page) {
   await expect(page.locator("#hs-mascot-welcome")).toHaveCount(0);
 }
 
+/** Wait until the boot splash is gone (or fully inert) so clicks reach the app. */
+export async function waitForSplashGone(page, timeout = 5000) {
+  await page.waitForFunction(() => {
+    const splash = document.getElementById("hs-mascot-splash");
+    if (!splash) return true;
+    if (splash.getAttribute("data-hs-done") === "1" || splash.classList.contains("is-done")) {
+      const s = getComputedStyle(splash);
+      return s.pointerEvents === "none" || s.visibility === "hidden" || s.opacity === "0";
+    }
+    return false;
+  }, null, { timeout });
+}
+
 export function trackErrFailed(page, bucket) {
   page.on("requestfailed", (req) => {
     const err = req.failure();

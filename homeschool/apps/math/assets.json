@@ -3,7 +3,7 @@
   "title": "Treasure Voyage",
   "shortTitle": "Math",
   "theme": "pirate treasure voyage",
-  "version": "22",
+  "version": "23",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -115,5 +115,6 @@
     "icons/maskable-192.png",
     "icons/maskable-512.png",
     "icons/apple-touch-icon.png"
-  ]
+  ],
+  "cache": "hs-math-v28"
 }

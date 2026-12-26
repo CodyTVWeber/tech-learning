@@ -3,7 +3,7 @@
   "title": "Hot-Air Balloon Expedition",
   "shortTitle": "Geography",
   "theme": "hot-air balloon expedition",
-  "version": "18",
+  "version": "19",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -86,5 +86,6 @@
     "icons/maskable-192.png",
     "icons/maskable-512.png",
     "icons/apple-touch-icon.png"
-  ]
+  ],
+  "cache": "hs-geography-v25"
 }
