@@ -145,8 +145,11 @@ test.describe("drums live-play CLS = 0 at 390×844", () => {
 
     const base = await page.evaluate(layoutSnap);
     expect(base.pageSize).toBeGreaterThanOrEqual(2);
-    expect(base.rows).toBe(base.pageSize);
-    expect(base.slots.length).toBe(base.pageSize);
+    const total = await page.evaluate(() => window.__drums.bars());
+    const multiPage = total > base.pageSize;
+    const expectRows = multiPage ? base.pageSize + 1 : Math.min(total, base.pageSize);
+    expect(base.rows).toBe(expectRows);
+    expect(base.slots.length).toBe(expectRows);
 
     const playable = base.slots
       .filter((p) => p.slot !== "peek" && p.slot !== "end" && p.m >= 0)
@@ -155,7 +158,6 @@ test.describe("drums live-play CLS = 0 at 390×844", () => {
       const peek = window.__drums.previewBar();
       return peek >= 0 ? peek + 1 : null;
     });
-    const total = await page.evaluate(() => window.__drums.bars());
 
     /* Same-page advances through every playable row on page 1. */
     let prev = base;
@@ -185,8 +187,8 @@ test.describe("drums live-play CLS = 0 at 390×844", () => {
         await waitBarSettled(page, bar);
         const cur = await page.evaluate(layoutSnap);
         expect(cur.bar).toBe(bar);
-        expect(cur.rows, "rows stay pageSize on bar " + bar).toBe(base.pageSize);
-        expect(cur.slots.length, "slot count on bar " + bar).toBe(base.pageSize);
+        expect(cur.rows, "rows stay locked on bar " + bar).toBe(expectRows);
+        expect(cur.slots.length, "slot count on bar " + bar).toBe(expectRows);
         assertStableShell(prev, cur, "later bar " + bar);
         assertStableSlots(prev, cur, "later bar " + bar);
         assertStablePills(prev, cur, "later bar " + bar);

@@ -134,12 +134,9 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     });
     expect(startClearance).not.toBeNull();
     expect(startClearance).toBeGreaterThanOrEqual(4);
-    await expect(page.locator(".map-scenery .map-landmark").first()).toBeVisible();
-    await expect(page.locator(".map-scenery .map-landmark").first()).toHaveAttribute(
-      "src",
-      /assets\/scenery\/landmark-/
-    );
+    await expect(page.locator(".map-scenery .map-landmark")).toHaveCount(0);
     await expect(page.locator(".map-sign, .map-flag")).toHaveCount(0);
+    await expect(page.locator(".map-scenery .map-hill").first()).toBeVisible();
     await expect(page.locator(".map-buddy").first()).toBeVisible();
     await expect(page.locator(".map-buddy.is-checkpoint").first()).toBeVisible();
     await expect(page.locator(".map-hud .path-meter-short")).toHaveText(/\d+\/\d+/);

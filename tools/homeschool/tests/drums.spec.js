@@ -481,8 +481,8 @@ test("drums page staff peeks the incoming page beyond four measures", async ({ p
   expect(pageSize).toBeGreaterThanOrEqual(1);
   expect(await page.locator("#staff .measure").count()).toBeGreaterThanOrEqual(Math.min(4, pageSize));
   await expect(page.locator("#next-preview")).toBeVisible();
-  if (pageSize >= 2 && pageSize < 8) {
-    const peekM = pageSize - 1;
+  if (pageSize >= 1 && pageSize < 8) {
+    const peekM = pageSize;
     await expect(page.locator("#preview-label")).toContainText(/Next page/);
     await expect(page.locator("#preview-label")).toContainText(String(peekM + 1));
     await expect(page.locator("#staff .measure.is-peek")).toBeVisible();
@@ -993,8 +993,8 @@ test("drums staff does not jump on same-page bars, page turns, or streak", async
     const before = snap();
     const samples = [];
     const same = [];
-    /* Playable rows only — bar `ps` is the look-ahead peek and turns the page. */
-    const lastPlayable = Math.max(1, ps - 1);
+    /* Playable page rows — peek is pageStart + barsPerPage (bar ps + 1). */
+    const lastPlayable = Math.max(1, ps);
     for (let b = 2; b <= lastPlayable; b++) same.push(b);
     if (!same.length) same.push(1);
     same.forEach((b) => {
@@ -1011,7 +1011,7 @@ test("drums staff does not jump on same-page bars, page turns, or streak", async
     };
   });
   expect(samePage.rolling).toBe(false);
-  expect(Number(samePage.rows)).toBeLessThanOrEqual(samePage.pageSize);
+  expect(Number(samePage.rows)).toBeLessThanOrEqual(samePage.pageSize + 1);
   samePage.samples.forEach((sample) => {
     expect(layoutDelta(samePage.before, sample)).toBeLessThan(2);
   });
@@ -1029,8 +1029,8 @@ test("drums staff does not jump on same-page bars, page turns, or streak", async
     const before = snap();
     const samples = [];
     const ps = window.__drums.barsPerPage();
-    /* Advance onto the peek bar so it promotes to Now on the next page. */
-    window.__drums.advanceToBar(Math.max(2, ps));
+    /* Advance onto the first bar of the next page (look-ahead becomes Now). */
+    window.__drums.advanceToBar(ps + 1);
     const t0 = performance.now();
     function step() {
       samples.push(snap());

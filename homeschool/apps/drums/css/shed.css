@@ -3695,43 +3695,6 @@ html:has(#app[data-screen="history"]) body {
   background: oklch(0.7 0.07 70 / 0.28);
 }
 
-/* Scenic roadside PNG landmarks — still, crisp, no motion.
-   Vertical slots aim at mid-path rows so left/right gutters stay clear of stepping stones. */
-#app .map-landmark,
-#app img.map-landmark {
-  position: absolute;
-  width: clamp(48px, 12vw, 64px);
-  height: auto;
-  max-width: 64px;
-  object-fit: contain;
-  object-position: bottom center;
-  background: transparent;
-  animation: none !important;
-  transition: none !important;
-  transform: none !important;
-  filter: none;
-  pointer-events: none;
-  z-index: 0;
-}
-
-#app .map-landmark.is-left {
-  left: 0;
-  right: auto;
-}
-
-#app .map-landmark.is-right {
-  right: 0;
-  left: auto;
-}
-
-@media (max-width: 400px) {
-  #app .map-landmark,
-  #app img.map-landmark {
-    width: 48px;
-    max-width: 48px;
-  }
-}
-
 #app .journey-mascot .mascot-wrap,
 #app .map-buddy .mascot-wrap {
   width: auto;

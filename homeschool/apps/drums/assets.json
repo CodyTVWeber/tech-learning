@@ -68,22 +68,6 @@
     "assets/ui/ui-lock.png",
     "assets/ui/ui-plus.png",
     "assets/ui/ui-trophy.png",
-    "assets/scenery/landmark-acoustic-tree.png",
-    "assets/scenery/landmark-brass-bell-post.png",
-    "assets/scenery/landmark-camp-campfire.png",
-    "assets/scenery/landmark-concert-curtain.png",
-    "assets/scenery/landmark-drum-crate.png",
-    "assets/scenery/landmark-gong-gate.png",
-    "assets/scenery/landmark-marching-arch.png",
-    "assets/scenery/landmark-metronome-post.png",
-    "assets/scenery/landmark-music-pavilion.png",
-    "assets/scenery/landmark-pennant-flag.png",
-    "assets/scenery/landmark-percussion-bench.png",
-    "assets/scenery/landmark-practice-shed.png",
-    "assets/scenery/landmark-stage-lantern.png",
-    "assets/scenery/landmark-stick-rack.png",
-    "assets/scenery/landmark-stone-milestone.png",
-    "assets/scenery/landmark-wood-signpost.png",
     "assets/img/bg-unit-0.webp",
     "assets/img/bg-unit-1.webp",
     "assets/img/bg-unit-2.webp",
@@ -170,5 +154,5 @@
     "icons/maskable-512.png",
     "icons/apple-touch-icon.png"
   ],
-  "cache": "hs-drums-v50"
+  "cache": "hs-drums-v53"
 }

@@ -669,21 +669,20 @@
     return Math.max(1, Math.min(PAGE_MAX, Math.floor(n)));
   }
 
-  /* Overlapping look-ahead pages: each non-final page shows `ps` full-size
-     measures; the first `ps - 1` play, and the bottom row is a peek of the
-     next page's first measure. Page turns step by `max(1, ps - 1)`. */
+  /* True sheet-music pages: each page holds `ps` playable measures that stay
+     stationary while the playhead walks them. Page turns advance by `ps`
+     (`pageStart = floor(active / ps) * ps`). A full-size look-ahead row shows
+     the first measure of the next page (`pageStart + ps`), or an End pad on
+     the final page so row count (and CLS) stays locked at `ps + 1`. */
   function pageStep(pageSize) {
-    return Math.max(1, resolvePageSize(pageSize) - 1);
+    return Math.max(1, resolvePageSize(pageSize));
   }
 
   function lastPageStart(total, pageSize) {
     var ps = resolvePageSize(pageSize);
     total = Math.max(1, total || 1);
     if (total <= ps || ps <= 1) return 0;
-    var step = pageStep(ps);
-    var start = 0;
-    while (start + ps < total) start += step;
-    return start;
+    return Math.floor((total - 1) / ps) * ps;
   }
 
   function pageStartFor(current, total, pageSize) {
@@ -692,9 +691,8 @@
     current = Math.max(0, Math.min(current || 0, total - 1));
     if (total <= ps) return 0;
     if (ps <= 1) return current;
-    var step = pageStep(ps);
     var last = lastPageStart(total, ps);
-    var start = Math.floor(current / step) * step;
+    var start = Math.floor(current / ps) * ps;
     if (start > last) start = last;
     return start;
   }
@@ -711,12 +709,10 @@
       return -1;
     }
     var start = pageStartFor(current, total, ps);
-    var last = lastPageStart(total, ps);
-    if (start >= last) {
-      if (looping) return 0;
-      return -1;
-    }
-    return start + (ps - 1);
+    var peek = start + ps;
+    if (peek < total) return peek;
+    if (looping) return 0;
+    return -1;
   }
 
   function pagePlan(current, total, looping, pageSize) {
@@ -733,12 +729,16 @@
       return { page: 0, slots: all, current: current, next: next, peek: peek, pageSize: ps, step: step };
     }
     if (ps <= 1) {
+      var onePeek = peek;
+      var oneSlots = [current];
+      /* Keep a stable second row (peek or End) so 1-bar pages do not jump. */
+      oneSlots.push(onePeek >= 0 ? onePeek : -1);
       return {
         page: current,
-        slots: [current],
+        slots: oneSlots,
         current: current,
         next: next,
-        peek: -1,
+        peek: onePeek,
         pageSize: ps,
         step: 1
       };
@@ -749,12 +749,14 @@
     var n;
     if (start >= last) {
       for (n = start; n < total; n++) slots.push(n);
-      /* Pad with End placeholders so the final page keeps `ps` rows — SVG
-         viewBox / measure scale must not jump when remaining bars < pageSize. */
+      /* Pad with End placeholders so the final page keeps `ps` playable rows —
+         SVG viewBox / measure scale must not jump when remaining bars < pageSize. */
       while (slots.length < ps) slots.push(-1);
     } else {
       for (n = 0; n < ps; n++) slots.push(start + n);
     }
+    /* Multi-page charts always reserve one look-ahead / End row (CLS lock). */
+    slots.push(peek >= 0 ? peek : -1);
     return {
       page: start,
       slots: slots,
