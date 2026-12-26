@@ -1,7 +1,7 @@
 {
   "id": "bible",
   "title": "Shepherd\u2019s Hillside",
-  "version": "11",
+  "version": "12",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -36,6 +36,12 @@
     "assets/mascot/cheer.png",
     "assets/mascot/celebrate.png",
     "assets/mascot/encourage.png",
+    "assets/mascot/shepherd-staff.png",
+    "assets/mascot/oil-lamp.png",
+    "assets/mascot/open-scroll.png",
+    "assets/mascot/harp-listening.png",
+    "assets/mascot/lantern-path.png",
+    "assets/mascot/resting-hillside.png",
     "assets/mascot/guests/lamb/sit.png",
     "assets/mascot/guests/lamb/cheer.png",
     "assets/mascot/guests/lamb/celebrate.png",
