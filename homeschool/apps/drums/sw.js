@@ -1,5 +1,5 @@
 /* Standalone cache for Drum Line Shed. ignoreSearch so ?band= reloads offline. */
-const CACHE = "hs-drums-v36";
+const CACHE = "hs-drums-v38";
 const BASE = new URL("./", self.location);
 
 self.addEventListener("install", function (event) {
