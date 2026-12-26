@@ -18,7 +18,7 @@ APPS = ROOT / "homeschool" / "apps"
 CACHE_NAMES = {
     "art": "hs-art-v20",
     "bible": "hs-bible-v20",
-    "drums": "hs-drums-v41",
+    "drums": "hs-drums-v42",
     "geography": "hs-geography-v20",
     "history": "hs-history-v19",
     "math": "hs-math-v23",

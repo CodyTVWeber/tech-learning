@@ -110,8 +110,9 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator(".map-hud")).toBeVisible();
     await expect(page.locator("#journey-history")).toBeVisible();
     await expect(page.locator("#path-meter")).toBeVisible();
-    await expect(page.locator(".unit-wind .trail-road").first()).toBeVisible();
-    await expect(page.locator(".map-link .trail-road").first()).toBeVisible();
+    await expect(page.locator(".unit-bg").first()).toBeVisible();
+    await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+    await expect(page.locator(".unit-wind, .map-link")).toHaveCount(0);
     await expect(page.locator(".map-scenery .map-landmark").first()).toBeVisible();
     await expect(page.locator(".map-scenery .map-landmark").first()).toHaveAttribute(
       "src",
