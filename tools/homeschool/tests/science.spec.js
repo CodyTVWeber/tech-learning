@@ -198,6 +198,11 @@ test("desktop journey map shows winding units and Otter", async ({ page }) => {
   await expect(page.locator(".journey-path")).toBeVisible();
   await expect(page.locator(".journey-unit").first()).toBeVisible();
   await expect(page.locator(".map-hud")).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .map-scenery, .map-landmark")).toHaveCount(0);
+  await expect(page.locator(".path-perch .science-buddy, .unit-guest .science-buddy").first()).toBeVisible();
   await expect(page.locator(".journey-mascot .science-buddy")).toBeVisible();
   await expect(page.locator(".journey-mascot .science-buddy")).toHaveAttribute("src", /assets\/mascot\/field-journal\.png/);
   await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
@@ -206,6 +211,11 @@ test("desktop journey map shows winding units and Otter", async ({ page }) => {
   expect(lessonArtAnim === "none" || lessonArtAnim === "").toBe(true);
   const mascotAnim = await page.locator(".science-buddy").first().evaluate((el) => getComputedStyle(el).animationName);
   expect(mascotAnim === "none" || mascotAnim === "").toBe(true);
+  const pathBox = await page.locator(".journey-stage .journey-path").boundingBox();
+  expect(pathBox).toBeTruthy();
+  expect(Math.round(pathBox.width)).toBe(430);
+  const seam = await page.locator(".journey-unit").nth(0).evaluate((el) => getComputedStyle(el).marginBottom);
+  expect(seam).toBe("-56px");
   await noHorizontalOverflow(page);
   await noChromeClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
@@ -242,6 +252,9 @@ test("locked units show a gate hint and test-out with Otter", async ({ page }) =
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + "apps/science/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator("#journey")).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .map-scenery, .map-landmark")).toHaveCount(0);
   await page.locator(".journey-node.is-locked .node-btn").first().click();
   await expect(page.locator("#gate-hint")).toBeVisible();
   await expect(page.locator("#gate-hint")).toContainText(/Unit /);
@@ -251,4 +264,16 @@ test("locked units show a gate hint and test-out with Otter", async ({ page }) =
   await expect(page.locator("#celebrate-testout .science-buddy")).toBeVisible();
   await expect(page.locator("#celebrate-testout .science-buddy")).toHaveAttribute("src", /assets\/mascot\/.+\.png/);
   expect(errors).toEqual([]);
+});
+
+test("painted trail backgrounds are listed and cached", () => {
+  const root = "../../";
+  const assets = JSON.parse(fs.readFileSync(root + "homeschool/apps/science/assets.json", "utf8"));
+  for (let i = 0; i <= 9; i++) {
+    const rel = "assets/img/bg-unit-" + i + ".webp";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(root + "homeschool/apps/science/" + rel)).toBe(true);
+  }
+  const sw = fs.readFileSync(root + "homeschool/apps/science/sw.js", "utf8");
+  expect(sw).toMatch(/hs-science-v24/);
 });

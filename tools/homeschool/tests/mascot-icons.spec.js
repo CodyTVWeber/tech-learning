@@ -9,10 +9,10 @@ const APPS = [
   { id: "geography", buddy: ".geo-falcon", manifest: "manifest.webmanifest", cache: /hs-geography-v28/ },
   { id: "history", buddy: ".history-buddy", manifest: "manifest.webmanifest", cache: /hs-history-v27/ },
   { id: "math", buddy: ".math-buddy", manifest: "manifest.webmanifest", cache: /hs-math-v31/ },
-  { id: "movement", buddy: ".cheetah-buddy", manifest: "manifest.webmanifest", cache: /hs-movement-v27/ },
+  { id: "movement", buddy: ".cheetah-buddy", manifest: "manifest.webmanifest", cache: /hs-movement-v28/ },
   { id: "reading", buddy: ".owl-buddy", manifest: "manifest.webmanifest", cache: /hs-reading-v29/ },
-  { id: "science", buddy: ".science-buddy", manifest: "manifest.json", cache: /hs-science-v23/ },
-  { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v24/ }
+  { id: "science", buddy: ".science-buddy", manifest: "manifest.json", cache: /hs-science-v24/ },
+  { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v25/ }
 ];
 
 test.beforeEach(async ({ page }) => {

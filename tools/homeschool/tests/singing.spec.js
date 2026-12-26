@@ -301,11 +301,19 @@ test("desktop loft uses the journey map and stays on screen", async ({ page }) =
   await expect(page.locator("h1")).toContainText("Choir Loft");
   await expect(page.locator("#journey")).toBeVisible();
   await expect(page.locator(".map-hud")).toBeVisible();
-  await expect(page.locator(".unit-wind").first()).toBeVisible();
-  await expect(page.locator(".unit-wind .trail-bed").first()).toHaveCount(1);
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .map-scenery, .map-link, .map-landmark")).toHaveCount(0);
+  await expect(page.locator(".map-buddy.is-perch, .map-buddy.is-checkpoint, .map-buddy.is-unit-guest").first()).toBeVisible();
   await expect(page.locator("#menu")).toBeHidden();
   await expect(page.locator(".dock")).toBeVisible();
   await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
+  const pathBox = await page.locator(".journey-map .journey-path").boundingBox();
+  expect(pathBox).toBeTruthy();
+  expect(Math.round(pathBox.width)).toBe(430);
+  const seam = await page.locator(".journey-unit.map-zone").nth(0).evaluate((el) => getComputedStyle(el).marginBottom);
+  expect(seam).toBe("-56px");
   await noHorizontalOverflow(page);
   await noClip(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
@@ -385,8 +393,13 @@ test("topical cardinal poses are listed and cached", async () => {
     expect(assets.files).toContain(rel);
     expect(fs.existsSync(root + "homeschool/apps/singing/" + rel)).toBe(true);
   }
+  for (let i = 0; i <= 4; i++) {
+    const rel = "assets/img/bg-unit-" + i + ".webp";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(root + "homeschool/apps/singing/" + rel)).toBe(true);
+  }
   const sw = fs.readFileSync(root + "homeschool/apps/singing/sw.js", "utf8");
-  expect(sw).toMatch(/hs-singing-v24/);
+  expect(sw).toMatch(/hs-singing-v25/);
 });
 
 test("offline reload with ?band=toddler still renders the loft", async ({ page, context }) => {

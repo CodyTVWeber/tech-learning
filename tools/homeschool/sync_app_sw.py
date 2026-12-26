@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "homeschool" / "apps"
 
-# Bump targets for this change (Batch 2 Bible/History/Geography painted trails).
+# Bump targets for this change (Batch 3 Science/Singing/Movement painted trails).
 CACHE_NAMES = {
     "art": "hs-art-v28",
     "bible": "hs-bible-v28",
@@ -22,10 +22,10 @@ CACHE_NAMES = {
     "geography": "hs-geography-v28",
     "history": "hs-history-v27",
     "math": "hs-math-v31",
-    "movement": "hs-movement-v27",
+    "movement": "hs-movement-v28",
     "reading": "hs-reading-v29",
-    "science": "hs-science-v23",
-    "singing": "hs-singing-v24",
+    "science": "hs-science-v24",
+    "singing": "hs-singing-v25",
 }
 
 SW_TEMPLATE = r"""/* Standalone cache for __TITLE__. Shell on install; full assets.json fills in background. */

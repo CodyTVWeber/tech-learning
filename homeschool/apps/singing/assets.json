@@ -38,6 +38,11 @@
     "img/singing-cardinal.jpg",
     "img/singing-owl.jpg",
     "img/singing-path.jpg",
+    "assets/img/bg-unit-0.webp",
+    "assets/img/bg-unit-1.webp",
+    "assets/img/bg-unit-2.webp",
+    "assets/img/bg-unit-3.webp",
+    "assets/img/bg-unit-4.webp",
     "assets/mascot/sit.png",
     "assets/mascot/wave.png",
     "assets/mascot/cheer.png",
@@ -107,5 +112,5 @@
     "icons/maskable-512.png",
     "icons/apple-touch-icon.png"
   ],
-  "cache": "hs-singing-v22"
+  "cache": "hs-singing-v25"
 }

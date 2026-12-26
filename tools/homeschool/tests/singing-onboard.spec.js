@@ -109,11 +109,10 @@ test.describe("singing onboarding, scenic journey, and mascot", () => {
     await expect(page.locator("#journey-history")).toBeVisible();
     await expect(page.locator(".journey-path")).toBeVisible();
     await expect(page.locator(".map-zone").first()).toBeVisible();
-    await expect(page.locator(".unit-wind").first()).toBeVisible();
-    await expect(page.locator(".unit-wind .trail-bed").first()).toHaveAttribute("d", /C /);
-    await expect(page.locator(".unit-wind .trail-road").first()).toHaveAttribute("d", /C /);
-    await expect(page.locator(".unit-wind .trail-dash").first()).toHaveAttribute("d", /C /);
-    await expect(page.locator(".map-scenery").first()).toBeVisible();
+    await expect(page.locator(".unit-bg").first()).toBeVisible();
+    await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+    await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+    await expect(page.locator(".unit-wind, .map-scenery, .map-link, .map-landmark")).toHaveCount(0);
     await expect(page.locator(".unit-post").first()).toBeVisible();
     await expect(page.locator(".journey-node.is-left").first()).toBeVisible();
     await expect(page.locator(".journey-node.is-mid").first()).toBeVisible();
@@ -124,7 +123,7 @@ test.describe("singing onboarding, scenic journey, and mascot", () => {
       /assets\/mascot\/(?:sit|singing-branch)\.png/
     );
     await expect(page.locator(".map-buddy.is-checkpoint").first()).toBeVisible();
-    await expect(page.locator(".map-link .trail-road").first()).toBeVisible();
+    await expect(page.locator(".map-buddy.is-unit-guest").first()).toBeVisible();
     await expect(page.locator(".journey-node.is-locked").first()).toBeVisible();
     await page.locator(".journey-node.is-locked .node-btn").first().click();
     await expect(page.locator("#gate-hint")).toBeVisible();
