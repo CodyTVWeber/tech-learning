@@ -6,7 +6,7 @@ Documentary-style pictures generated for this app (station, tickets, stamp album
 
 ## Mascot
 
-Transparent Elephant archive-guide poses (`sit`, `wave`, `cheer`, `celebrate`, `encourage`) drawn for this app as still PNGs. Supporting Badger companion poses live under `assets/mascot/guests/badger/`. Supporting Tortoise companion poses (`sit`, `cheer`, `celebrate`) live under `assets/mascot/guests/tortoise/`; missing poses fall back to the Elephant. Pose and guest files swap; the images are not CSS-animated. No learner photos. Per-stop lesson stills live under `assets/lessons/`.
+Transparent Elephant archive-guide poses (`sit`, `wave`, `cheer`, `celebrate`, `encourage`, plus topical `scroll-trunk`, `hourglass`, `lantern-walk`, `chronicle-book`, `pointing-map`, `resting-wisdom`) drawn for this app as still PNGs. Supporting Badger companion poses live under `assets/mascot/guests/badger/`. Supporting Tortoise companion poses (`sit`, `cheer`, `celebrate`) live under `assets/mascot/guests/tortoise/`; missing poses and lead-only topical extras fall back to the Elephant. Pose and guest files swap; the images are not CSS-animated. No learner photos. Per-stop lesson stills live under `assets/lessons/`.
 
 ## Text
 

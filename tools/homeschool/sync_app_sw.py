@@ -20,12 +20,12 @@ CACHE_NAMES = {
     "bible": "hs-bible-v19",
     "drums": "hs-drums-v42",
     "geography": "hs-geography-v19",
-    "history": "hs-history-v18",
+    "history": "hs-history-v19",
     "math": "hs-math-v23",
-    "movement": "hs-movement-v19",
+    "movement": "hs-movement-v20",
     "reading": "hs-reading-v21",
     "science": "hs-science-v16",
-    "singing": "hs-singing-v16",
+    "singing": "hs-singing-v17",
 }
 
 SW_TEMPLATE = r"""/* Standalone cache for __TITLE__. Shell on install; full assets.json fills in background. */

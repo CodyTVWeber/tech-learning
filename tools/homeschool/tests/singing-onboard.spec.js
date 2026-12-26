@@ -90,7 +90,7 @@ test.describe("singing onboarding, scenic journey, and mascot", () => {
     await page.locator('.goal-card[data-goal="10"]').click();
     await page.locator("#skill-sung").click();
     await expect(page.locator("#testout")).toBeVisible();
-    await expect(page.locator("#testout .choir-buddy.is-wave")).toBeVisible();
+    await expect(page.locator("#testout .choir-buddy.is-conducting-wing")).toBeVisible();
     await expect(page.locator("#testout .choir-buddy.is-encourage")).toBeVisible();
     await page.locator("[data-act='testout-start']").click();
     await expect(page.locator("[data-act='hearpitch']")).toBeVisible();
@@ -119,7 +119,10 @@ test.describe("singing onboarding, scenic journey, and mascot", () => {
     await expect(page.locator(".journey-node.is-mid").first()).toBeVisible();
     await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
     await expect(page.locator(".map-buddy.is-perch .choir-buddy")).toBeVisible();
-    await expect(page.locator(".map-buddy.is-perch .choir-buddy")).toHaveAttribute("src", /assets\/mascot\/sit\.png/);
+    await expect(page.locator(".map-buddy.is-perch .choir-buddy")).toHaveAttribute(
+      "src",
+      /assets\/mascot\/(?:sit|singing-branch)\.png/
+    );
     await expect(page.locator(".map-buddy.is-checkpoint").first()).toBeVisible();
     await expect(page.locator(".map-link .trail-road").first()).toBeVisible();
     await expect(page.locator(".journey-node.is-locked").first()).toBeVisible();
@@ -130,7 +133,7 @@ test.describe("singing onboarding, scenic journey, and mascot", () => {
     await expect(page.locator(".gate-pop .choir-buddy.is-encourage")).toBeVisible();
   });
 
-  test("mascot stays still and history uses a sit or encourage pose", async ({ page }) => {
+  test("mascot stays still and history uses a sheet-stand or encourage pose", async ({ page }) => {
     await seedOnboarded(page);
     await openFresh(page);
     const motion = await page.locator(".choir-buddy").first().evaluate((el) => {
@@ -143,7 +146,7 @@ test.describe("singing onboarding, scenic journey, and mascot", () => {
     await expect(page.locator("#history")).toBeVisible();
     await expect(page.locator("#history .choir-buddy")).toBeVisible();
     const pose = await page.locator("#history .choir-buddy").getAttribute("src");
-    expect(pose).toMatch(/assets\/mascot\/(sit|encourage)\.png/);
+    expect(pose).toMatch(/assets\/mascot\/(?:sheet-stand|encourage)\.png/);
   });
 
   test("centered loft buttons keep width and radius", async ({ page }) => {

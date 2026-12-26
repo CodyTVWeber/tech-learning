@@ -24,7 +24,7 @@ No Classical Conversations songs. No copyrighted movie solfege lyrics.
 The studio-hour G-clef uses the public-domain Wikimedia Commons `GClef.svg` path (ineligible for copyright; common-property musical symbol). The loft banner’s mini staff uses the same path.
 
 ## Mascot
-Northern Cardinal choir-buddy poses (`assets/mascot/sit.png`, `wave.png`, `cheer.png`, `celebrate.png`, `encourage.png`) are generated transparent PNGs made for this app. Supporting Mockingbird, Humpback whale, and Tree frog companions live under `assets/mascot/guests/{mockingbird,humpback-whale,tree-frog}/` (`sit`, `cheer`, `celebrate` only; `wave` / `encourage` fall back to Cardinal). They are static stills; the page swaps the file for each state and does not animate the images with CSS.
+Northern Cardinal choir-buddy poses (`assets/mascot/sit.png`, `wave.png`, `cheer.png`, `celebrate.png`, `encourage.png`, plus topical `singing-branch`, `tuning-fork`, `listening-headtilt`, `sheet-stand`, `warmup-breath`, `conducting-wing`) are generated transparent PNGs made for this app. Supporting Mockingbird, Humpback whale, and Tree frog companions live under `assets/mascot/guests/{mockingbird,humpback-whale,tree-frog}/` (`sit`, `cheer`, `celebrate` only; `wave` / `encourage` / topical extras fall back to Cardinal). They are static stills; the page swaps the file for each state and does not animate the images with CSS.
 
 ## Lesson art
 Per-stop transparent PNGs in `assets/lessons/<lesson-id>.png` (41 journey nodes: loft start, pitch, rhythm, solfege, songs) are generated stills for the Journey map badges and lesson headers. They stay still (`animation` / `transform` none); lock and check marks remain small SVG overlays.
