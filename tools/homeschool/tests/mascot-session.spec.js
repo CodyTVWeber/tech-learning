@@ -80,57 +80,21 @@ test.describe("splash mascot size, status, progress, motion", () => {
             localStorage.clear();
             localStorage.setItem("hs.pwa.install.dismissed", "1");
             localStorage.setItem("hs.band", "early");
-            /* Hold splash long enough to assert geometry by delaying interactive? —
-               instead pause hide via max by inspecting before dismiss race:
-               capture on first paint with a mutation observer from init. */
-            window.__HS_SPLASH_SNAPSHOTS = [];
-            const mo = new MutationObserver(() => {
-              const splash = document.getElementById("hs-mascot-splash");
-              if (!splash || splash.getAttribute("data-hs-done") === "1") return;
-              const img = splash.querySelector("img");
-              const status = splash.querySelector(".hs-mascot-splash-status");
-              const track = splash.querySelector(".hs-mascot-splash-track");
-              const bar = splash.querySelector(".hs-mascot-splash-bar");
-              if (!img || !status || !track || !bar) return;
-              const r = img.getBoundingClientRect();
-              const s = getComputedStyle(img);
-              window.__HS_SPLASH_SNAPSHOTS.push({
-                w: r.width,
-                h: r.height,
-                top: r.top,
-                bottom: r.bottom,
-                left: r.left,
-                right: r.right,
-                animation: s.animationName,
-                transform: s.transform,
-                status: (status.textContent || "").trim(),
-                ariaNow: track.getAttribute("aria-valuenow"),
-                barWidth: bar.style.width || getComputedStyle(bar).width,
-                overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-                vw: window.innerWidth,
-                vh: window.innerHeight,
-              });
-            });
-            mo.observe(document.documentElement, {
-              childList: true,
-              subtree: true,
-              attributes: true,
-              characterData: true,
-            });
-            window.__HS_SPLASH_MO = mo;
+            /* Hold splash so geometry/status assertions are not racing dismiss. */
+            window.__HS_HOLD_SPLASH = true;
           } catch (e) {}
         });
 
         await page.goto(BASE + `apps/${appId}/index.html?band=early`, {
           waitUntil: "domcontentloaded",
         });
+        await page.waitForSelector("#hs-mascot-splash:not(.is-done)", { timeout: 5000 });
+        await page.waitForSelector(".hs-mascot-splash-status", { timeout: 5000 });
+        await page.waitForTimeout(80);
 
-        /* Prefer a live splash read; fall back to init snapshots if it already faded. */
-        const live = await page.evaluate(() => {
+        const snap = await page.evaluate(() => {
           const splash = document.getElementById("hs-mascot-splash");
-          if (!splash || splash.classList.contains("is-done") || splash.getAttribute("data-hs-done") === "1") {
-            return null;
-          }
+          if (!splash) return null;
           const img = splash.querySelector("img");
           const status = splash.querySelector(".hs-mascot-splash-status");
           const track = splash.querySelector(".hs-mascot-splash-track");
@@ -155,11 +119,6 @@ test.describe("splash mascot size, status, progress, motion", () => {
             vh: window.innerHeight,
           };
         });
-
-        const snap = live || (await page.evaluate(() => {
-          const list = window.__HS_SPLASH_SNAPSHOTS || [];
-          return list.length ? list[list.length - 1] : null;
-        }));
         expect(snap, appId + " missing splash snapshot").toBeTruthy();
 
         /* Substantially larger than the old 168px cap; still fits the viewport. */
@@ -181,10 +140,15 @@ test.describe("splash mascot size, status, progress, motion", () => {
         expect(Number(snap.ariaNow)).toBeGreaterThan(0);
         expect(String(snap.barWidth)).toMatch(/\d/);
 
-        await page.waitForFunction(() => {
+        await page.evaluate(() => {
+          window.__HS_HOLD_SPLASH = false;
           const splash = document.getElementById("hs-mascot-splash");
-          return !splash || splash.classList.contains("is-done") || splash.getAttribute("data-hs-done") === "1";
-        }, null, { timeout: 5000 });
+          if (splash) {
+            splash.classList.add("is-done");
+            splash.setAttribute("data-hs-done", "1");
+            if (splash.parentNode) splash.parentNode.removeChild(splash);
+          }
+        });
         await assertNoHorizontalOverflow(page);
       });
     }

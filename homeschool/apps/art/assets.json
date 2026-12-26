@@ -5,7 +5,7 @@
   "theme": "sunlit atelier — artist's harbor studio",
   "subject": "art",
   "version": "16",
-  "cache": "hs-art-v24",
+  "cache": "hs-art-v25",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",

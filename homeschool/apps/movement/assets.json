@@ -5,7 +5,7 @@
   "theme": "circus parade",
   "subject": "movement",
   "version": "14",
-  "cache": "hs-movement-v24",
+  "cache": "hs-movement-v25",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",

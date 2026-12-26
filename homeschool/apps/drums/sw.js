@@ -1,5 +1,5 @@
 /* Standalone cache for Drum Line Shed. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-drums-v47";
+const CACHE = "hs-drums-v48";
 const CACHE_PREFIX = "hs-drums-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;

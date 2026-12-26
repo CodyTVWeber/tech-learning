@@ -771,6 +771,11 @@
     function tryFinish() {
       if (done) return;
       if (!shellReady || !minElapsed) return;
+      /* Tests may set __HS_HOLD_SPLASH to inspect splash geometry/status. */
+      if (global.__HS_HOLD_SPLASH) {
+        splash.setAttribute("data-hs-hold", "1");
+        return;
+      }
       done = true;
       if (maxTimer) window.clearTimeout(maxTimer);
       if (minTimer) window.clearTimeout(minTimer);
@@ -810,24 +815,36 @@
     }, SPLASH_MAX_MS);
 
     /* Real phases: init → lessons (DOM interactive) → assets (shell paint) → dismiss.
-       Do NOT listen for window.load — that waits on non-critical images/audio/fonts.
+       Shell readiness comes from DOMContentLoaded / interactive — NOT from waiting
+       on every image/font/audio. window.load may skip the min-hold once the shell
+       is already ready (so automation after waitUntil:"load" is not blocked by the
+       overlay), but load itself never gates readiness.
        Do NOT wait on SW ensure-apps / fill-assets; those continue in the background. */
-    if (shellIsInteractive()) {
+    function onShellInteractive() {
       setSplashPhase(splash, "lessons");
       window.setTimeout(function () {
         markShellReady("assets");
       }, 40);
+    }
+
+    if (shellIsInteractive()) {
+      onShellInteractive();
     } else {
-      document.addEventListener(
-        "DOMContentLoaded",
-        function () {
-          setSplashPhase(splash, "lessons");
-          window.setTimeout(function () {
-            markShellReady("assets");
-          }, 40);
-        },
-        { once: true }
-      );
+      document.addEventListener("DOMContentLoaded", onShellInteractive, { once: true });
+    }
+
+    function onWindowLoad() {
+      /* Load finished: drop the cosmetic min-hold so the overlay cannot eat clicks
+         after waitUntil:"load". Still requires shellReady (already true by then). */
+      minElapsed = true;
+      if (!shellReady) markShellReady("assets");
+      else tryFinish();
+    }
+
+    if (document.readyState === "complete") {
+      window.setTimeout(onWindowLoad, 0);
+    } else {
+      global.addEventListener("load", onWindowLoad, { once: true });
     }
 
     /* Optional: if SW fill is already running while splash is still up, show it —

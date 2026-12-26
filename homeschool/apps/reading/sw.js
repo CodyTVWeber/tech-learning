@@ -1,5 +1,5 @@
 /* Standalone cache for Garden Reading. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-reading-v25";
+const CACHE = "hs-reading-v26";
 const CACHE_PREFIX = "hs-reading-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;
