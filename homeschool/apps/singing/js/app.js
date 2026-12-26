@@ -119,6 +119,21 @@
     if (window.SingingMascot && SingingMascot.wrap) return SingingMascot.wrap(pose, extra, opts);
     return "";
   }
+
+  function poseForScreen(screen) {
+    if (window.SingingMascot && SingingMascot.poseForScreen) return SingingMascot.poseForScreen(screen);
+    return "sit";
+  }
+
+  function poseForUnit(unitId) {
+    if (window.SingingMascot && SingingMascot.poseForUnit) return SingingMascot.poseForUnit(unitId);
+    return "sit";
+  }
+
+  function poseForPerch(unitId, perchOrdinal) {
+    if (window.SingingMascot && SingingMascot.poseForPerch) return SingingMascot.poseForPerch(unitId, perchOrdinal);
+    return poseForUnit(unitId);
+  }
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -455,7 +470,11 @@
     const mascot = $("#celebrate-mascot");
     if (mascot) {
       mascot.hidden = false;
-      mascot.innerHTML = mascotWrap(unitDone ? "celebrate" : "cheer", "", guestOpts(clearGuest));
+      mascot.innerHTML = mascotWrap(
+        unitDone ? poseForScreen("clearUnit") : poseForScreen("clear"),
+        "",
+        guestOpts(clearGuest)
+      );
     }
     $("#celebrate-title").textContent = unitDone
       ? ("Unit complete · " + unitDone.title)
@@ -725,7 +744,7 @@
     const recId = rec && rec.item ? rec.item.id : "";
     const units = window.SingingJourney ? SingingJourney.unitsForBand(b) : [];
     const pathProg = window.SingingJourney ? SingingJourney.pathProgress(journey, b) : { done: 0, total: 0, pct: 0 };
-    const perch = journey.introSeen ? "sit" : "wave";
+    const perch = journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro");
     const meterLabel = pathProg.endowed
       ? ("Head start · " + pathProg.done + " of " + pathProg.total)
       : (pathProg.done + " of " + pathProg.total);
@@ -755,16 +774,20 @@
       </header>`;
       path += windSvg(items.length);
       if (isPerch) {
-        path += `<div class="map-buddy is-perch${unitGuest ? " is-guest" : ""}" id="map-buddy">${mascotWrap(perch, "", guestOpts(unitGuest))}</div>`;
+        /* Guest units keep a sit companion; lead perches use a topical map pose. */
+        const perchPose = unitGuest ? "sit" : perch;
+        path += `<div class="map-buddy is-perch${unitGuest ? " is-guest" : ""}" id="map-buddy">${mascotWrap(perchPose, "", guestOpts(unitGuest))}</div>`;
       } else if (isCheckpoint) {
         /* Guest units keep a sit companion; encourage (no guest PNG) stays Cardinal. */
         if (unitGuest) {
           path += `<div class="map-buddy is-checkpoint is-guest" aria-hidden="true">${mascotWrap("sit", "", guestOpts(unitGuest))}</div>`;
         } else {
-          path += `<div class="map-buddy is-checkpoint">${mascotWrap(unlocked ? "sit" : "encourage")}</div>`;
+          path += `<div class="map-buddy is-checkpoint">${mascotWrap(unlocked ? poseForUnit(unit.id) : poseForScreen("gate"))}</div>`;
         }
       } else if (unitGuest) {
         path += `<div class="map-buddy is-unit-guest is-guest" aria-hidden="true">${mascotWrap("sit", "mascot-guest", guestOpts(unitGuest))}</div>`;
+      } else {
+        path += `<div class="map-buddy is-unit-guest" aria-hidden="true">${mascotWrap(poseForUnit(unit.id), "mascot-guest")}</div>`;
       }
       path += `<ol class="unit-nodes">`;
       items.forEach((item, idx) => {
@@ -794,7 +817,7 @@
         </div>
         <div class="map-stage">
           ${gateHint ? `<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">
-            ${mascotWrap("encourage")}
+            ${mascotWrap(poseForScreen("gate"))}
             <p class="gate-hint" id="gate-hint" role="status">${esc(gateHint)}</p>
             ${gateUnit != null ? `<button type="button" class="btn amber touchy testout-btn" data-act="unit-testout" data-unit="${gateUnit}">Test out</button>` : ""}
           </div>` : ""}
@@ -816,20 +839,20 @@
     let inner = `<section class="panel onboard-stage" id="onboard">
       <button type="button" class="onboard-skip touchy" id="onboard-skip" data-act="onboard-skip">Skip</button>`;
     if (step <= 0) {
-      inner += `${mascotWrap("wave", "mascot-hero")}
+      inner += `${mascotWrap(poseForScreen("onboard0"), "mascot-hero")}
         <p class="onboard-kicker">Hi from Cardinal</p>
         <h2>Welcome to the loft</h2>
         <p class="lead">A short path of pitch, beat, solfege, and hymns. Skip anytime.</p>
         <button type="button" class="btn primary touchy" id="onboard-next" data-act="onboard-next">Continue</button>`;
     } else if (step === 1) {
-      inner += `${mascotWrap("wave")}
+      inner += `${mascotWrap(poseForScreen("onboard1"))}
         <p class="onboard-kicker">Daily goal</p>
         <h2>How long today?</h2>
         <div class="goal-row" role="group" aria-label="Daily goal">
           ${[3, 5, 10].map((mins) => `<button type="button" class="goal-card touchy" data-act="onboard-goal" data-goal="${mins}"><strong>${mins}</strong><small>min</small></button>`).join("")}
         </div>`;
     } else {
-      inner += `${mascotWrap("wave")}
+      inner += `${mascotWrap(poseForScreen("onboard2"))}
         <p class="onboard-kicker">Skill</p>
         <h2>Have you sung before?</h2>
         <div class="skill-row" role="group" aria-label="Skill">
@@ -889,8 +912,8 @@
     appEl.innerHTML = wrap(`
       <section class="panel testout-stage" id="testout">
         <div class="testout-mascots">
-          ${mascotWrap("wave")}
-          ${mascotWrap("encourage")}
+          ${mascotWrap(poseForScreen("testout"))}
+          ${mascotWrap(poseForScreen("clearRetry"))}
         </div>
         <p class="kicker">Test out</p>
         <h2>Unit ${unit} · ${esc(meta && meta.title)}</h2>
@@ -908,7 +931,7 @@
   function introScreen() {
     appEl.innerHTML = wrap(`
       <section class="panel intro-stage" id="intro">
-        ${mascotWrap("wave", "mascot-hero")}
+        ${mascotWrap(poseForScreen("intro"), "mascot-hero")}
         ${lessonHeadHtml("loft-start", "Loft start", "Open the score", "Cardinal will perch on the map. Match a call, keep a beat, then climb the hymns.")}
         <button type="button" class="btn primary touchy" data-act="intro-done">Open the loft</button>
       </section>
@@ -919,7 +942,7 @@
     const p = prog();
     const hist = window.SingingHistory ? SingingHistory.read(p) : { recent: [], best: {} };
     const focus = window.SingingHistory ? SingingHistory.focus(hist) : null;
-    const pose = focus && focus.count ? "encourage" : "sit";
+    const pose = focus && focus.count ? poseForScreen("historyFocus") : poseForScreen("history");
     let rows = "";
     (hist.recent || []).slice(0, 20).forEach((run) => {
       rows += `<li class="hist-row${run.passed ? "" : " is-low"}">
