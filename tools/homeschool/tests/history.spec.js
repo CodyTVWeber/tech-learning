@@ -162,7 +162,10 @@ test("desktop desk keeps the railway on screen", async ({ page }) => {
   await expect(page.locator(".unit-wind").first()).toBeVisible();
   await expect(page.locator(".station-stop").first()).toBeVisible();
   await expect(page.locator(".journey-mascot .history-buddy.is-elephant")).toBeVisible();
-  await expect(page.locator(".journey-mascot .history-buddy.is-elephant")).toHaveAttribute("src", /assets\/mascot\/(?:sit|wave)\.png/);
+  await expect(page.locator(".journey-mascot .history-buddy.is-elephant")).toHaveAttribute(
+    "src",
+    /assets\/mascot\/(?:sit|wave|lantern-walk|chronicle-book)\.png/
+  );
   const cols = await page.locator(".photo-row").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
   await minTarget(page, ".topbar-tools .icon-btn");
@@ -291,4 +294,23 @@ test("toddler picture tickets stay on a phone and hide the railway", async ({ pa
   expect(ticket.height).toBeGreaterThanOrEqual(64);
   await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
+});
+
+test("topical elephant poses are listed and cached", async () => {
+  const root = "../../";
+  const assets = JSON.parse(fs.readFileSync(root + "homeschool/apps/history/assets.json", "utf8"));
+  for (const pose of [
+    "scroll-trunk",
+    "hourglass",
+    "lantern-walk",
+    "chronicle-book",
+    "pointing-map",
+    "resting-wisdom",
+  ]) {
+    const rel = "assets/mascot/" + pose + ".png";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(root + "homeschool/apps/history/" + rel)).toBe(true);
+  }
+  const sw = fs.readFileSync(root + "homeschool/apps/history/sw.js", "utf8");
+  expect(sw).toMatch(/hs-history-v19/);
 });
