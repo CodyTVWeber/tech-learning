@@ -14,18 +14,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "homeschool" / "apps"
 
-# Bump targets for this change (mascot splash/welcome kit).
+# Bump targets for this change (splash mascot size + progress + fast dismiss).
 CACHE_NAMES = {
-    "art": "hs-art-v23",
-    "bible": "hs-bible-v23",
-    "drums": "hs-drums-v46",
-    "geography": "hs-geography-v23",
-    "history": "hs-history-v22",
-    "math": "hs-math-v26",
-    "movement": "hs-movement-v23",
-    "reading": "hs-reading-v24",
-    "science": "hs-science-v19",
-    "singing": "hs-singing-v20",
+    "art": "hs-art-v24",
+    "bible": "hs-bible-v24",
+    "drums": "hs-drums-v47",
+    "geography": "hs-geography-v24",
+    "history": "hs-history-v23",
+    "math": "hs-math-v27",
+    "movement": "hs-movement-v24",
+    "reading": "hs-reading-v25",
+    "science": "hs-science-v20",
+    "singing": "hs-singing-v21",
 }
 
 SW_TEMPLATE = r"""/* Standalone cache for __TITLE__. Shell on install; full assets.json fills in background. */

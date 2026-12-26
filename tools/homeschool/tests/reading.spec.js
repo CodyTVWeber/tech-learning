@@ -258,5 +258,5 @@ test("assets list owl mascot poses, lesson beds, and cache bump", async ({ page 
   }
   expect(assets.files).toContain("mascot.js");
   expect(assets.files).toContain("journey.js");
-  expect(sw).toMatch(/hs-reading-v24/);
+  expect(sw).toMatch(/hs-reading-v25/);
 });

@@ -16,19 +16,31 @@
   <link rel="stylesheet" href="../../kit/pwa-install.css">
   <link rel="stylesheet" href="../../kit/mascot-session.css">
   <style id="hs-mascot-splash-critical">
-    #hs-mascot-splash{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));margin:0;width:100%;max-width:100%;background:var(--hs-splash-bg,#f4ebe0);color:#3a2a1c;font-family:Georgia,"Times New Roman",serif;text-align:center}
+    #hs-mascot-splash{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));margin:0;width:100%;max-width:100%;overflow:hidden;background:var(--hs-splash-bg,#f4ebe0);color:#3a2a1c;font-family:Georgia,"Times New Roman",serif;text-align:center}
     #hs-mascot-splash.is-done{opacity:0;visibility:hidden;pointer-events:none}
-    #hs-mascot-splash img{display:block;width:min(42vw,168px);height:auto;max-width:168px;max-height:168px;object-fit:contain;margin:0 auto}
+    #hs-mascot-splash img,#hs-mascot-splash .hs-mascot-splash-mascot{display:block;width:min(72vw,48vh,300px);height:auto;max-width:min(72vw,300px);max-height:min(48vh,300px);object-fit:contain;margin:0 auto;animation:none!important;transform:none!important}
     #hs-mascot-splash .hs-mascot-splash-title{margin:0;font-size:clamp(1.05rem,4.2vw,1.35rem);font-weight:700;line-height:1.25;max-width:16rem}
+    #hs-mascot-splash .hs-mascot-splash-load{display:flex;flex-direction:column;align-items:center;gap:.45rem;width:min(72vw,16.5rem);max-width:100%;margin:.15rem auto 0}
+    #hs-mascot-splash .hs-mascot-splash-status{margin:0;font-size:clamp(.82rem,3.2vw,.95rem);line-height:1.3;opacity:.82}
+    #hs-mascot-splash .hs-mascot-splash-track{display:block;width:100%;height:.42rem;border-radius:999px;background:rgba(58,42,28,.12);overflow:hidden}
+    #hs-mascot-splash .hs-mascot-splash-bar{display:block;height:100%;width:12%;border-radius:999px;background:#8b5a2b}
+    #hs-mascot-splash .hs-mascot-splash-spinner{width:1.05rem;height:1.05rem;margin:.1rem auto 0;border-radius:50%;border:2px solid rgba(58,42,28,.18);border-top-color:rgba(58,42,28,.72)}
     html[data-runner] #hs-mascot-splash,html.hs-runner #hs-mascot-splash,html[data-runner] #hs-mascot-welcome,html.hs-runner #hs-mascot-welcome{display:none!important;visibility:hidden!important;pointer-events:none!important}
   </style>
 <script src="../../kit/pwa-install.js"></script>
   <script src="../../kit/mascot-session.js"></script>
 </head>
 <body>
-  <div id="hs-mascot-splash" class="hs-mascot-splash" style="--hs-splash-bg: #e8f1eb" role="status" aria-live="polite" data-hs-splash="1">
-    <img src="./assets/mascot/wave.png" alt="" width="168" height="168" decoding="async">
+  <div id="hs-mascot-splash" class="hs-mascot-splash" style="--hs-splash-bg: #e8f1eb" role="status" aria-live="polite" data-hs-splash="1" data-hs-phase="init">
+    <img class="hs-mascot-splash-mascot" src="./assets/mascot/wave.png" alt="" width="300" height="300" decoding="async">
     <p class="hs-mascot-splash-title">Circus Parade</p>
+    <div class="hs-mascot-splash-load">
+      <p class="hs-mascot-splash-status" id="hs-mascot-splash-status">Initializing app…</p>
+      <div class="hs-mascot-splash-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12" aria-labelledby="hs-mascot-splash-status">
+        <div class="hs-mascot-splash-bar" style="width:12%"></div>
+      </div>
+      <div class="hs-mascot-splash-spinner" aria-hidden="true"></div>
+    </div>
   </div>
 <a class="skip" href="#view">Skip to activity</a>
   <div class="gym" id="gym">

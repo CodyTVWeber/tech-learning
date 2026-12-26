@@ -6,8 +6,18 @@
   "use strict";
 
   var HS = (global.HS = global.HS || {});
-  var SPLASH_MAX_MS = 1800;
+  /* Dismiss once the interactive shell is ready — never wait on window.load
+     (images/audio/fonts) or SW background fill. Max wait is a hard fallback. */
+  var SPLASH_MIN_MS = 220;
+  var SPLASH_MAX_MS = 2800;
   var POSE_FALLBACKS = ["encourage", "wave", "sit", "cheer", "celebrate"];
+  var SPLASH_PHASES = {
+    init: { label: "Initializing app…", pct: 12 },
+    lessons: { label: "Loading lessons…", pct: 42 },
+    assets: { label: "Loading assets…", pct: 68 },
+    offline: { label: "Caching offline assets…", pct: 82 },
+    ready: { label: "Ready…", pct: 100 }
+  };
 
   /* Subject tips keyed by unit id (or island/bed id for math/reading). */
   var TIPS = {
@@ -668,13 +678,69 @@
     }, 30);
   }
 
+  function setSplashPhase(splash, phaseKey) {
+    var phase = SPLASH_PHASES[phaseKey] || SPLASH_PHASES.init;
+    var status = splash.querySelector(".hs-mascot-splash-status");
+    var track = splash.querySelector(".hs-mascot-splash-track");
+    var bar = splash.querySelector(".hs-mascot-splash-bar");
+    splash.setAttribute("data-hs-phase", phaseKey);
+    if (status) status.textContent = phase.label;
+    if (track) {
+      track.setAttribute("aria-valuenow", String(phase.pct));
+      track.setAttribute("aria-valuetext", phase.label);
+    }
+    if (bar) bar.style.width = phase.pct + "%";
+  }
+
+  function applySplashMascot(splash, meta) {
+    var pose = pickPose(meta.splashPose);
+    var img = splash.querySelector("img");
+    var buddy;
+    var buddyName;
+    if (!img) return;
+    img.classList.add("hs-mascot-splash-mascot");
+    img.setAttribute("data-hs-pose", pose);
+    img.width = 300;
+    img.height = 300;
+    buddy = buddyChoice(meta.appId);
+    buddyName = prettyBuddyName(buddy.characterId, buddy.name);
+    if (buddy.characterId) {
+      img.src = buddyPoseUrl(buddy.characterId, pose);
+      img.alt = buddyName || "";
+      img.onerror = function () {
+        img.onerror = function () {
+          var next = pickPose("sit");
+          img.src = poseUrl(next);
+          img.setAttribute("data-hs-pose", next);
+        };
+        img.src = poseUrl(pose);
+      };
+    } else {
+      if (!img.getAttribute("src")) img.src = poseUrl(pose);
+      img.alt = "";
+      img.onerror = function () {
+        var next = pickPose("sit");
+        img.src = poseUrl(next);
+        img.setAttribute("data-hs-pose", next);
+      };
+    }
+  }
+
+  function shellIsInteractive() {
+    var state = document.readyState;
+    return state === "interactive" || state === "complete";
+  }
+
   function wireSplash(meta) {
     var splash = document.getElementById("hs-mascot-splash");
-    var img;
     var title;
-    var pose;
     var done = false;
     var maxTimer;
+    var minTimer;
+    var minElapsed = false;
+    var shellReady = false;
+    var finishCb = null;
+    var startedAt = Date.now();
 
     if (!splash) return function (cb) {
       if (cb) cb();
@@ -684,51 +750,101 @@
       splash.style.setProperty("--hs-splash-bg", meta.splashBg);
     }
 
-    pose = pickPose(meta.splashPose);
-    img = splash.querySelector("img");
-    if (img) {
-      img.setAttribute("data-hs-pose", pose);
-      if (!img.getAttribute("src")) img.src = poseUrl(pose);
-      img.onerror = function () {
-        var next = pickPose("sit");
-        img.src = poseUrl(next);
-        img.setAttribute("data-hs-pose", next);
-      };
-    }
+    applySplashMascot(splash, meta);
     title = splash.querySelector(".hs-mascot-splash-title");
     if (title && meta.title) title.textContent = meta.title;
 
-    function finish(cb) {
-      if (done) {
-        if (cb) cb();
-        return;
-      }
-      done = true;
-      if (maxTimer) window.clearTimeout(maxTimer);
-      hideSplash(splash);
-      if (cb) window.setTimeout(cb, 40);
+    /* Ensure status/progress markup exists even if an older inline splash remains. */
+    if (!splash.querySelector(".hs-mascot-splash-load")) {
+      var load = document.createElement("div");
+      load.className = "hs-mascot-splash-load";
+      load.innerHTML =
+        '<p class="hs-mascot-splash-status" id="hs-mascot-splash-status">Initializing app…</p>' +
+        '<div class="hs-mascot-splash-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12" aria-labelledby="hs-mascot-splash-status">' +
+        '<div class="hs-mascot-splash-bar" style="width:12%"></div></div>' +
+        '<div class="hs-mascot-splash-spinner" aria-hidden="true"></div>';
+      splash.appendChild(load);
     }
 
+    setSplashPhase(splash, "init");
+
+    function tryFinish() {
+      if (done) return;
+      if (!shellReady || !minElapsed) return;
+      done = true;
+      if (maxTimer) window.clearTimeout(maxTimer);
+      if (minTimer) window.clearTimeout(minTimer);
+      setSplashPhase(splash, "ready");
+      hideSplash(splash);
+      if (finishCb) window.setTimeout(finishCb, 40);
+    }
+
+    function markShellReady(phaseKey) {
+      if (shellReady) return;
+      shellReady = true;
+      setSplashPhase(splash, phaseKey || "assets");
+      /* One paint after interactive so the shell can appear under the fade. */
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(tryFinish);
+      });
+    }
+
+    function finish(cb) {
+      /* Boot registers the post-splash callback here; dismiss stays gated on
+         shellReady + SPLASH_MIN_MS (or SPLASH_MAX_MS fallback). */
+      if (typeof cb === "function") finishCb = cb;
+      tryFinish();
+    }
+
+    minTimer = window.setTimeout(function () {
+      minElapsed = true;
+      tryFinish();
+    }, SPLASH_MIN_MS);
+
     maxTimer = window.setTimeout(function () {
-      finish(null);
+      /* Hard fallback: never hang on a flaky phone, even if shell signals stall. */
+      shellReady = true;
+      minElapsed = true;
+      setSplashPhase(splash, "ready");
+      tryFinish();
     }, SPLASH_MAX_MS);
 
-    if (document.readyState === "complete") {
+    /* Real phases: init → lessons (DOM interactive) → assets (shell paint) → dismiss.
+       Do NOT listen for window.load — that waits on non-critical images/audio/fonts.
+       Do NOT wait on SW ensure-apps / fill-assets; those continue in the background. */
+    if (shellIsInteractive()) {
+      setSplashPhase(splash, "lessons");
       window.setTimeout(function () {
-        finish(null);
-      }, 120);
+        markShellReady("assets");
+      }, 40);
     } else {
-      global.addEventListener(
-        "load",
+      document.addEventListener(
+        "DOMContentLoaded",
         function () {
+          setSplashPhase(splash, "lessons");
           window.setTimeout(function () {
-            finish(null);
-          }, 80);
+            markShellReady("assets");
+          }, 40);
         },
         { once: true }
       );
     }
 
+    /* Optional: if SW fill is already running while splash is still up, show it —
+       never block dismissal on it. */
+    if (global.navigator && global.navigator.serviceWorker) {
+      try {
+        global.navigator.serviceWorker.ready.then(function () {
+          if (done) return;
+          var ctl = global.navigator.serviceWorker.controller;
+          if (!ctl) return;
+          /* Soft status only; shell readiness still owns dismiss. */
+          if (!shellReady) setSplashPhase(splash, "offline");
+        });
+      } catch (e) {}
+    }
+
+    splash.setAttribute("data-hs-splash-started", String(startedAt));
     return finish;
   }
 
@@ -756,6 +872,9 @@
     tipFor: tipFor,
     unitKeyFromProgress: unitKeyFromProgress,
     sessionKey: sessionKey,
+    SPLASH_MIN_MS: SPLASH_MIN_MS,
+    SPLASH_MAX_MS: SPLASH_MAX_MS,
+    phases: SPLASH_PHASES,
     dismissWelcome: function () {
       var root = document.getElementById("hs-mascot-welcome");
       var meta = cfg();

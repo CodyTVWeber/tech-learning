@@ -1,7 +1,7 @@
 {
   "id": "bible",
-  "title": "Shepherd\u2019s Hillside",
-  "version": "13",
+  "title": "Shepherd’s Hillside",
+  "version": "14",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -122,5 +122,6 @@
     "icons/maskable-192.png",
     "icons/maskable-512.png",
     "icons/apple-touch-icon.png"
-  ]
+  ],
+  "cache": "hs-bible-v24"
 }

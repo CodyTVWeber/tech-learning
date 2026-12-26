@@ -462,5 +462,5 @@ test("topical cheetah poses are listed and cached", async () => {
     expect(fs.existsSync(root + "homeschool/apps/movement/" + rel)).toBe(true);
   }
   const sw = fs.readFileSync(root + "homeschool/apps/movement/sw.js", "utf8");
-  expect(sw).toMatch(/hs-movement-v23/);
+  expect(sw).toMatch(/hs-movement-v24/);
 });
