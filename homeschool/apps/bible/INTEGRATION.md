@@ -18,7 +18,7 @@ Theme: a shepherd’s hillside journey — illuminated scripture desk colors (iv
 - Registers `sw.js` scoped to this folder so the app can run offline on its own, unless `document.documentElement.dataset.runner === "1"` (the learner runner already controls the page).
 - Standalone screens keep “Untested, awaiting parent test.” as a quiet desk colophon (`.colophon`). The kit banner covers the runner (`html[data-runner]`); the app hides its own mast and colophon there.
 - Home is the scenic Journey map with a compact map HUD (streak, XP, path progress, History). First visit runs a short skippable onboarding (Golden Lion `wave`). Active study/quiz screens keep the mascot off so play stays uncluttered. Hamburger reaches free-practice paths, history, and band change.
-- Standalone service worker cache is `hs-bible-v18`.
+- Standalone service worker cache is `hs-bible-v19`.
 
 Offline check (Playwright): load `index.html`, wait for the service worker, set offline, reload, pick a band, play Memory and a story. Passed.
 
