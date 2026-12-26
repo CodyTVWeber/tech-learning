@@ -389,6 +389,43 @@
     return "./assets/mascot/" + pose + ".png";
   }
 
+  function buddyChoice(appId) {
+    try {
+      if (global.HSBuddy && typeof global.HSBuddy.load === "function") {
+        return global.HSBuddy.load(appId) || { characterId: null, name: "" };
+      }
+      var raw = localStorage.getItem("hs.buddy." + appId);
+      if (!raw) return { characterId: null, name: "" };
+      var data = JSON.parse(raw);
+      return {
+        characterId: data && data.characterId ? String(data.characterId) : null,
+        name: data && data.name ? String(data.name).trim() : ""
+      };
+    } catch (e) {
+      return { characterId: null, name: "" };
+    }
+  }
+
+  function buddyPoseUrl(characterId, pose) {
+    var id = String(characterId || "").replace(/[^a-z0-9_-]/gi, "");
+    var p = pickPose(pose);
+    if (!id) return poseUrl(p);
+    /* Guests usually ship sit/cheer/celebrate; encourage falls back via onerror. */
+    if (p === "wave" || p === "encourage") p = "sit";
+    return "./assets/mascot/guests/" + id + "/" + p + ".png";
+  }
+
+  function prettyBuddyName(characterId, custom) {
+    if (custom) return custom;
+    if (!characterId) return "";
+    return String(characterId)
+      .split("-")
+      .map(function (part) {
+        return part ? part.charAt(0).toUpperCase() + part.slice(1) : "";
+      })
+      .join(" ");
+  }
+
   function pickPose(preferred) {
     var list = [preferred].concat(POSE_FALLBACKS);
     var seen = {};
@@ -529,6 +566,8 @@
     prog = readRawProgress(appId);
     tip = tipFor(appId, unitKeyFromProgress(appId, prog));
     pose = pickPose(meta.greetPose);
+    var buddy = buddyChoice(appId);
+    var buddyName = prettyBuddyName(buddy.characterId, buddy.name);
 
     root = document.createElement("div");
     root.id = "hs-mascot-welcome";
@@ -543,24 +582,40 @@
     card.className = "hs-mascot-welcome-card";
 
     img = document.createElement("img");
-    img.src = poseUrl(pose);
-    img.alt = "";
     img.width = 132;
     img.height = 132;
     img.decoding = "async";
     img.setAttribute("data-hs-pose", pose);
-    img.onerror = function () {
-      var next = pickPose("wave");
-      if (next !== pose) {
-        pose = next;
-        img.setAttribute("data-hs-pose", pose);
+    if (buddy.characterId) {
+      img.src = buddyPoseUrl(buddy.characterId, pose);
+      img.alt = buddyName || "";
+      img.onerror = function () {
+        img.onerror = function () {
+          var next = pickPose("wave");
+          pose = next;
+          img.setAttribute("data-hs-pose", pose);
+          img.src = poseUrl(pose);
+        };
         img.src = poseUrl(pose);
-      }
-    };
+      };
+    } else {
+      img.src = poseUrl(pose);
+      img.alt = "";
+      img.onerror = function () {
+        var next = pickPose("wave");
+        if (next !== pose) {
+          pose = next;
+          img.setAttribute("data-hs-pose", pose);
+          img.src = poseUrl(pose);
+        }
+      };
+    }
 
     kicker = document.createElement("p");
     kicker.className = "hs-mascot-welcome-kicker";
-    kicker.textContent = meta.title;
+    kicker.textContent = buddyName
+      ? meta.title + " · with " + buddyName
+      : meta.title;
 
     topic = document.createElement("h2");
     topic.id = "hs-mascot-welcome-topic";
@@ -580,11 +635,28 @@
       dismissWelcome(root, appId);
     });
 
+    var pickBtn = document.createElement("button");
+    pickBtn.type = "button";
+    pickBtn.className = "hs-mascot-welcome-pick";
+    pickBtn.id = "hs-mascot-welcome-pick";
+    pickBtn.textContent = "Pick your character";
+    pickBtn.addEventListener("click", function () {
+      dismissWelcome(root, appId);
+      window.setTimeout(function () {
+        if (typeof global.__HS_BUDDY_OPEN === "function") {
+          try {
+            global.__HS_BUDDY_OPEN();
+          } catch (e) {}
+        }
+      }, 40);
+    });
+
     card.appendChild(img);
     card.appendChild(kicker);
     card.appendChild(topic);
     card.appendChild(body);
     card.appendChild(btn);
+    card.appendChild(pickBtn);
     root.appendChild(card);
     document.body.appendChild(root);
     lockWelcome(true);

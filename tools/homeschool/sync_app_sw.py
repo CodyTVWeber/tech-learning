@@ -16,16 +16,16 @@ APPS = ROOT / "homeschool" / "apps"
 
 # Bump targets for this change (mascot splash/welcome kit).
 CACHE_NAMES = {
-    "art": "hs-art-v22",
-    "bible": "hs-bible-v22",
-    "drums": "hs-drums-v45",
-    "geography": "hs-geography-v22",
-    "history": "hs-history-v21",
-    "math": "hs-math-v25",
-    "movement": "hs-movement-v22",
-    "reading": "hs-reading-v23",
-    "science": "hs-science-v18",
-    "singing": "hs-singing-v19",
+    "art": "hs-art-v23",
+    "bible": "hs-bible-v23",
+    "drums": "hs-drums-v46",
+    "geography": "hs-geography-v23",
+    "history": "hs-history-v22",
+    "math": "hs-math-v26",
+    "movement": "hs-movement-v23",
+    "reading": "hs-reading-v24",
+    "science": "hs-science-v19",
+    "singing": "hs-singing-v20",
 }
 
 SW_TEMPLATE = r"""/* Standalone cache for __TITLE__. Shell on install; full assets.json fills in background. */

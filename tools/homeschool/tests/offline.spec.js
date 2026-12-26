@@ -17,7 +17,9 @@ function onErrors(page, bucket) {
 
 async function waitPrecache(page) {
   await page.waitForFunction(() => window.__HS_PRECACHE_READY === true, null, {
-    timeout: 20000,
+    // Learner homes may still be activating a fresh SW; allow headroom beyond
+    // the kit fail-open (12s) used when ensure-apps is slow.
+    timeout: 60000,
   });
 }
 

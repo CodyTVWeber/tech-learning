@@ -4,9 +4,13 @@ const KID_BASE = new URL("./", SW_URL);
 const ROOT = new URL("../", SW_URL);
 const FOLDER = KID_BASE.pathname.split("/").filter(Boolean).pop();
 const CACHE_PREFIX = "hs-learner-" + FOLDER + "-";
+const CACHE = CACHE_PREFIX + "v3";
+const BATCH = 6;
+
+let fillPromise = null;
 
 function cacheName(extra) {
-  return CACHE_PREFIX + (extra || "v1");
+  return CACHE_PREFIX + (extra || "v3");
 }
 
 async function put(cache, url) {
@@ -15,6 +19,13 @@ async function put(cache, url) {
     if (res.ok) await cache.put(url, res.clone());
   } catch (e) {
     /* skip missing */
+  }
+}
+
+async function putBatch(cache, urls) {
+  for (let i = 0; i < urls.length; i += BATCH) {
+    const slice = urls.slice(i, i + BATCH);
+    await Promise.all(slice.map(function (u) { return put(cache, u); }));
   }
 }
 
@@ -89,17 +100,35 @@ async function appFilesFromAssets() {
   return out;
 }
 
-async function fillCache() {
-  const cache = await caches.open(cacheName("v2"));
-  const lists = await Promise.all([localFiles(), kitFiles(), appFilesFromAssets()]);
+async function fillShell() {
+  const cache = await caches.open(CACHE);
+  const lists = await Promise.all([localFiles(), kitFiles()]);
   const urls = Array.from(new Set([].concat.apply([], lists)));
-  for (let i = 0; i < urls.length; i++) await put(cache, urls[i]);
+  await putBatch(cache, urls);
   return urls.length;
 }
 
+async function fillCache() {
+  const cache = await caches.open(CACHE);
+  const lists = await Promise.all([localFiles(), kitFiles(), appFilesFromAssets()]);
+  const urls = Array.from(new Set([].concat.apply([], lists)));
+  await putBatch(cache, urls);
+  return urls.length;
+}
+
+function fillRemaining() {
+  if (!fillPromise) {
+    fillPromise = fillCache().finally(function () {
+      fillPromise = null;
+    });
+  }
+  return fillPromise;
+}
+
 self.addEventListener("install", function (event) {
+  // Shell only — full app asset fill runs after activate / ensure-apps.
   event.waitUntil(
-    fillCache().then(function () {
+    fillShell().then(function () {
       return self.skipWaiting();
     })
   );
@@ -113,7 +142,7 @@ self.addEventListener("activate", function (event) {
         return Promise.all(
           keys
             .filter(function (k) {
-              return k.indexOf(CACHE_PREFIX) === 0 && k !== cacheName("v2");
+              return k.indexOf(CACHE_PREFIX) === 0 && k !== CACHE;
             })
             .map(function (k) {
               return caches.delete(k);
@@ -122,6 +151,9 @@ self.addEventListener("activate", function (event) {
       })
       .then(function () {
         return self.clients.claim();
+      })
+      .then(function () {
+        return fillRemaining();
       })
   );
 });
@@ -155,7 +187,7 @@ self.addEventListener("message", function (event) {
   }
   if (data.type === "ensure-apps") {
     event.waitUntil(
-      fillCache().then(function (n) {
+      fillRemaining().then(function (n) {
         if (event.ports && event.ports[0]) event.ports[0].postMessage({ ok: true, count: n });
       })
     );

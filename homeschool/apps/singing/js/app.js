@@ -120,6 +120,92 @@
     return "";
   }
 
+  const BUDDY_APP = "singing";
+  const BUDDY_LEAD = "cardinal";
+  const BUDDY_NAMES = {
+    cardinal: "Cardinal",
+    "humpback-whale": "Humpback Whale",
+    "tree-frog": "Tree Frog",
+    mockingbird: "Mockingbird"
+  };
+
+  function buddySitSrc(id) {
+    if (!window.SingingMascot) return "";
+    if (!id || id === BUDDY_LEAD) return SingingMascot.poseSrc("sit");
+    return SingingMascot.guestSrc ? SingingMascot.guestSrc(id, "sit") : "";
+  }
+
+  function buddyRoster() {
+    if (!window.HSBuddy || !window.SingingMascot) return [];
+    const guests = Object.keys(SingingMascot.GUESTS || {}).map((id) => ({
+      id: id,
+      label: BUDDY_NAMES[id] || id,
+      defaultName: BUDDY_NAMES[id] || id,
+      sitSrc: buddySitSrc(id)
+    }));
+    return HSBuddy.makeRoster(
+      {
+        id: BUDDY_LEAD,
+        label: BUDDY_NAMES[BUDDY_LEAD],
+        defaultName: BUDDY_NAMES[BUDDY_LEAD],
+        sitSrc: buddySitSrc(BUDDY_LEAD)
+      },
+      guests
+    );
+  }
+
+  function journeyPick() {
+    if (!window.HSBuddy || !window.SingingMascot) {
+      return { characterId: BUDDY_LEAD, name: BUDDY_NAMES[BUDDY_LEAD], isLead: true };
+    }
+    return HSBuddy.resolve(BUDDY_APP, buddyRoster(), BUDDY_LEAD);
+  }
+
+  function journeyBuddy(pose, extra) {
+    const pick = journeyPick();
+    if (pick.isLead) return mascotWrap(pose, extra);
+    return mascotWrap(pose, extra, { guest: pick.characterId });
+  }
+
+  function companionBadge() {
+    if (!window.HSBuddy || !window.SingingMascot) return "";
+    const pick = journeyPick();
+    return HSBuddy.badgeHTML({
+      src: buddySitSrc(pick.characterId),
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Journey buddy"
+    });
+  }
+
+  let buddyRedraw = null;
+  function openBuddyPicker() {
+    if (!window.HSBuddy || !window.SingingMascot) return;
+    HSBuddy.openSheet({
+      appId: BUDDY_APP,
+      roster: buddyRoster(),
+      leadId: BUDDY_LEAD,
+      cssHref: new URL("../kit/buddy-picker.css", location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
+
+  function buddyMenuButton() {
+    if (!window.HSBuddy) return "";
+    return HSBuddy.menuButtonHTML("singing-buddy-pick", "Pick your character")
+      .replace("<button ", '<button data-act="buddy-pick" ');
+  }
+
+  function buddyGreetingCTA() {
+    if (!window.HSBuddy) return "";
+    return HSBuddy.greetingCTAHTML("singing-buddy-greet")
+      .replace("<button ", '<button data-act="buddy-greet" ');
+  }
+
   function poseForScreen(screen) {
     if (window.SingingMascot && SingingMascot.poseForScreen) return SingingMascot.poseForScreen(screen);
     return "sit";
@@ -515,7 +601,9 @@
       mascot.hidden = false;
       /* Guests cheer/celebrate with the unit; retry encourage stays Cardinal. */
       const retryPose = opts.kind === "retry" || opts.retry;
-      mascot.innerHTML = mascotWrap(opts.pose, "", guestOpts(retryPose ? "" : opts.guest));
+      mascot.innerHTML = (opts.kind === "retry" || opts.retry)
+        ? mascotWrap(opts.pose, "")
+        : journeyBuddy(opts.pose, "") + companionBadge();
     }
     if (opts.kind) {
       el.classList.add("celebrate-" + opts.kind);
@@ -568,11 +656,7 @@
     const mascot = $("#celebrate-mascot");
     if (mascot) {
       mascot.hidden = false;
-      mascot.innerHTML = mascotWrap(
-        unitDone ? poseForScreen("clearUnit") : poseForScreen("clear"),
-        "",
-        guestOpts(clearGuest)
-      );
+      mascot.innerHTML = journeyBuddy(unitDone ? "celebrate" : "cheer", "") + companionBadge();
     }
     fillCelebrateStars(stars, grade);
     $("#celebrate-title").textContent = unitDone
@@ -776,6 +860,7 @@
       <button type="button" class="menu-link touchy" data-go="history">History</button>
       <p class="tiny menu-kicker">Studio hour</p>
       <button type="button" class="btn primary wide touchy" data-act="reband">Change pew · ${label}</button>
+      ${buddyMenuButton()}
       <p class="tiny">Mic stays on this device. Public-domain hymns only.</p>
     </nav>
     <main id="main">${inner}</main>
@@ -900,7 +985,11 @@
       if (isPerch) {
         /* Guest units keep a sit companion; lead perches use a topical map pose. */
         const perchPose = unitGuest ? "sit" : perch;
-        path += `<div class="map-buddy is-perch${unitGuest ? " is-guest" : ""}" id="map-buddy">${mascotWrap(perchPose, "", guestOpts(unitGuest))}</div>`;
+        const pick = journeyPick();
+        path += `<div class="map-buddy is-perch${pick.isLead ? "" : " is-guest"}" id="map-buddy">${journeyBuddy(perchPose)}</div>`;
+        if (unitGuest) {
+          path += `<div class="map-buddy is-unit-guest is-guest" aria-hidden="true">${mascotWrap("sit", "mascot-guest", guestOpts(unitGuest))}</div>`;
+        }
       } else if (isCheckpoint) {
         /* Guest units keep a sit companion; encourage (no guest PNG) stays Cardinal. */
         if (unitGuest) {
@@ -939,6 +1028,7 @@
           </div>
           <button type="button" class="hud-history touchy" id="journey-history" data-go="history" aria-label="History">${trophyIcon()}</button>
         </div>
+        ${companionBadge()}
         <div class="map-stage">
           ${gateHint ? `<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">
             ${mascotWrap(poseForScreen("gate"))}
@@ -962,21 +1052,23 @@
     const step = onboardStep;
     let inner = `<section class="panel onboard-stage" id="onboard">
       <button type="button" class="onboard-skip touchy" id="onboard-skip" data-act="onboard-skip">Skip</button>`;
+    const pick = journeyPick();
     if (step <= 0) {
-      inner += `${mascotWrap(poseForScreen("onboard0"), "mascot-hero")}
-        <p class="onboard-kicker">Hi from Cardinal</p>
+      inner += `${journeyBuddy("wave", "mascot-hero")}
+        <p class="onboard-kicker">Hi from ${esc(pick.name)}</p>
         <h2>Welcome to the loft</h2>
         <p class="lead">A short path of pitch, beat, solfege, and hymns. Skip anytime.</p>
+        ${buddyGreetingCTA()}
         <button type="button" class="btn primary touchy" id="onboard-next" data-act="onboard-next">Continue</button>`;
     } else if (step === 1) {
-      inner += `${mascotWrap(poseForScreen("onboard1"))}
+      inner += `${journeyBuddy("wave")}
         <p class="onboard-kicker">Daily goal</p>
         <h2>How long today?</h2>
         <div class="goal-row" role="group" aria-label="Daily goal">
           ${[3, 5, 10].map((mins) => `<button type="button" class="goal-card touchy" data-act="onboard-goal" data-goal="${mins}"><strong>${mins}</strong><small>min</small></button>`).join("")}
         </div>`;
     } else {
-      inner += `${mascotWrap(poseForScreen("onboard2"))}
+      inner += `${journeyBuddy("wave")}
         <p class="onboard-kicker">Skill</p>
         <h2>Have you sung before?</h2>
         <div class="skill-row" role="group" aria-label="Skill">
@@ -1076,7 +1168,8 @@
     });
     appEl.innerHTML = wrap(`
       <section class="panel history-stage" id="history">
-        ${mascotWrap(pose)}
+        ${journeyBuddy(pose)}
+        ${companionBadge()}
         <p class="kicker">Past results</p>
         <h2>History</h2>
         ${focus && focus.run ? `<div class="hist-focus" id="hist-focus">
@@ -1412,6 +1505,15 @@
       toggleMenu();
       return;
     }
+    if (t.dataset.act === "buddy-pick") {
+      setMenu(false);
+      openBuddyPicker();
+      return;
+    }
+    if (t.dataset.act === "buddy-greet") {
+      openBuddyPicker();
+      return;
+    }
     if (t.dataset.act === "menu-close") {
       setMenu(false);
       return;
@@ -1633,5 +1735,6 @@
       })
       .catch(() => {});
   }
+  buddyRedraw = render;
   render();
 })();

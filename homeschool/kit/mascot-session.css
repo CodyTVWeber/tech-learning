@@ -171,6 +171,32 @@ html.hs-runner #hs-mascot-welcome {
   outline-offset: 3px;
 }
 
+.hs-mascot-welcome-pick {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  min-width: min(100%, 12rem);
+  margin-top: 0.35rem;
+  padding: 0.55rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #3a2a1c;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.hs-mascot-welcome-pick:focus-visible {
+  outline: 3px solid #3a2a1c;
+  outline-offset: 3px;
+}
+
 html.hs-welcome-lock,
 html.hs-welcome-lock body {
   overflow: hidden;

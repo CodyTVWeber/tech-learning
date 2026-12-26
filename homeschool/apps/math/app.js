@@ -68,6 +68,70 @@
     if (window.MathMascot && MathMascot.wrap) return MathMascot.wrap(pose, extra, character);
     return "";
   }
+  function buddyRoster() {
+    if (!window.HSBuddy || !window.MathMascot) return [];
+    var M = MathMascot;
+    var names = {
+      octopus: "Octopus",
+      beaver: "Beaver",
+      honeybee: "Honeybee",
+      nautilus: "Nautilus"
+    };
+    var guests = Object.keys(M.GUESTS || {}).map(function (id) {
+      return {
+        id: id,
+        label: names[id] || id,
+        defaultName: names[id] || id,
+        sitSrc: M.poseSrc("sit", id)
+      };
+    });
+    return HSBuddy.makeRoster(
+      {
+        id: M.LEAD,
+        label: names[M.LEAD] || "Octopus",
+        defaultName: names[M.LEAD] || "Octopus",
+        sitSrc: M.poseSrc("sit", M.LEAD)
+      },
+      guests
+    );
+  }
+  function journeyPick() {
+    if (!window.HSBuddy || !window.MathMascot) {
+      return { characterId: "octopus", name: "Octopus", isLead: true };
+    }
+    return HSBuddy.resolve(SUBJECT, buddyRoster(), MathMascot.LEAD);
+  }
+  /* Chosen journey buddy for greetings, map lead, and celebrations (not live play). */
+  function journeyBuddy(pose, extra) {
+    var pick = journeyPick();
+    var character = pick.isLead ? undefined : pick.characterId;
+    return buddy(pose, extra, character);
+  }
+  function companionBadge() {
+    if (!window.HSBuddy || !window.MathMascot) return "";
+    var pick = journeyPick();
+    return HSBuddy.badgeHTML({
+      src: MathMascot.poseSrc("sit", pick.characterId),
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Voyage buddy"
+    });
+  }
+  var buddyRedraw = null;
+  function openBuddyPicker() {
+    if (!window.HSBuddy || !window.MathMascot) return;
+    HSBuddy.openSheet({
+      appId: SUBJECT,
+      roster: buddyRoster(),
+      leadId: MathMascot.LEAD,
+      cssHref: new URL("../kit/buddy-picker.css", location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
   function guestForIsland(island) {
     if (window.MathMascot && MathMascot.guestForIsland) return MathMascot.guestForIsland(island);
     return null;
@@ -1091,7 +1155,10 @@
         "</button>" +
         '<button type="button" class="voyage-band-btn" id="math-reband">' +
         esc(BAND_LABEL[band] || band) +
-        "</button>"
+        "</button>" +
+        (window.HSBuddy
+          ? HSBuddy.menuButtonHTML("math-buddy-pick", "Pick your character")
+          : "")
       );
     }
     function chrome(inner) {
@@ -1207,20 +1274,35 @@
           render();
         };
       }
+      const buddyPick = document.getElementById("math-buddy-pick");
+      if (buddyPick) {
+        buddyPick.onclick = function () {
+          setMenuOpen(false);
+          openBuddyPicker();
+        };
+      }
     }
 
     function renderOnboard() {
       const step = onboardStep;
+      const pick = journeyPick();
+      const greetCta =
+        window.HSBuddy && step <= 0
+          ? HSBuddy.greetingCTAHTML("math-buddy-greet")
+          : "";
       let body = "";
       if (step <= 0) {
         body =
-          buddy(poseForScreen("onboard0"), "mascot-hero") +
+          journeyBuddy(poseForScreen("onboard0"), "mascot-hero") +
           '<p class="onboard-kicker">Ahoy</p>' +
-          "<p class=\"lede\">Your Octopus first mate charts the islands. Stow chests. Build the streak.</p>" +
+          "<p class=\"lede\">" +
+          esc(pick.name) +
+          " charts the islands with you. Stow chests. Build the streak.</p>" +
+          greetCta +
           '<button type="button" class="btn-primary" id="onboard-next">Continue</button>';
       } else if (step === 1) {
         body =
-          buddy(poseForScreen("onboard1"), "mascot-hero") +
+          journeyBuddy(poseForScreen("onboard1"), "mascot-hero") +
           '<p class="onboard-kicker">Course</p>' +
           "<p class=\"lede\">" +
           esc(BAND_LABEL[band]) +
@@ -1230,7 +1312,7 @@
           '<button type="button" class="btn-primary" id="onboard-next">See the chart</button>';
       } else {
         body =
-          buddy(poseForScreen("onboard2"), "mascot-hero") +
+          journeyBuddy(poseForScreen("onboard2"), "mascot-hero") +
           '<p class="onboard-kicker">Ready</p>' +
           "<p class=\"lede\">Follow the winding trail. Silver chests open the next island.</p>" +
           '<button type="button" class="btn-primary" id="onboard-next">Cast off</button>';
@@ -1260,7 +1342,17 @@
           }
         };
       }
-      speak(step <= 0 ? "Ahoy. Your Octopus first mate is ready." : "Ready when you are.");
+      const greetBuddy = document.getElementById("math-buddy-greet");
+      if (greetBuddy) {
+        greetBuddy.onclick = function () {
+          openBuddyPicker();
+        };
+      }
+      speak(
+        step <= 0
+          ? "Ahoy. " + pick.name + " is ready."
+          : "Ready when you are."
+      );
     }
 
     function renderMap() {
@@ -1372,8 +1464,9 @@
           "</div>" +
           '<div class="journey-lead">' +
           '<div class="journey-mascot">' +
-          buddy(journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro")) +
+          journeyBuddy(journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro")) +
           "</div>" +
+          companionBadge() +
           '<button type="button" class="voyage-hear" id="math-hear-map">Hear the chart</button>' +
           "</div>" +
           hail +
@@ -1574,7 +1667,8 @@
       }
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-history">' +
-          buddy(empty ? poseForScreen("historyEmpty") : poseForScreen("history")) +
+          journeyBuddy(empty ? poseForScreen("historyEmpty") : poseForScreen("history")) +
+          companionBadge() +
           "<h2>Past results</h2>" +
           '<p class="lede">Chests stowed and test-outs on this course.</p>' +
           list +
@@ -1596,7 +1690,8 @@
       const path = pathProgress();
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-unit-complete">' +
-          buddy(poseForScreen("unit"), "mascot-hero") +
+          journeyBuddy(poseForScreen("unit"), "mascot-hero") +
+          companionBadge() +
           '<p class="celebrate-kicker">Unit complete</p>' +
           "<h2>" +
           esc(BAND_LABEL[band]) +
@@ -2612,10 +2707,10 @@
 
     function renderChest() {
       const member = CREW[island.crew];
-      const clearGuest = guestForIsland(island);
       host.innerHTML = chrome(
         '<div class="voyage-cabin voyage-reward">' +
-          buddy(poseForScreen("chest"), "mascot-hero", clearGuest || undefined) +
+          journeyBuddy(poseForScreen("chest"), "mascot-hero") +
+          companionBadge() +
           '<p class="celebrate-kicker">Lesson clear</p>' +
           "<h2>Chest stowed</h2>" +
           "<p>" +
@@ -2660,6 +2755,7 @@
       else if (screen === "unit") renderUnitComplete();
     }
 
+    buddyRedraw = render;
     render();
   }
 

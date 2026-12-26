@@ -184,17 +184,12 @@
       html += '<p class="pass-progress-label">' + esc(r.passProgress.label) + "</p>";
       html += "</div>";
     }
-    var clearGuest = "";
-    if (unitDone && r.unitFinished) clearGuest = guestForUnit(r.unitFinished.id);
-    else if (lessonPass && s.exercise) clearGuest = guestForItem(s.exercise);
-    else if (lessonPass && r.unitProgress && r.unitProgress.unit != null) {
-      clearGuest = guestForUnit(r.unitProgress.unit);
-    }
     if (unitDone) {
       html += '<div class="celebrate celebrate-unit" id="celebrate-unit" role="status">';
       html += '<span class="celebrate-burst" aria-hidden="true"></span>';
       html += '<span class="celebrate-ribbon" aria-hidden="true"></span>';
-      html += mascotWrap("celebrate", "", clearGuest);
+      html += journeyBuddy("celebrate", "");
+      html += companionBadge();
       html += '<p class="celebrate-kicker">Unit complete</p>';
       html += "<h2 class=\"celebrate-title\">Unit " + esc(r.unitFinished.id) + " · " +
         esc(r.unitFinished.title) + "</h2>";
@@ -214,7 +209,8 @@
       html += '<span class="celebrate-burst" aria-hidden="true"></span>';
       if (starsN >= 2) html += '<span class="celebrate-sparkle" aria-hidden="true"></span>';
       if (starsN >= 3) html += '<span class="celebrate-confetti" aria-hidden="true"></span>';
-      html += mascotWrap("cheer", "", clearGuest);
+      html += journeyBuddy("cheer", "");
+      html += companionBadge();
       html += '<p class="celebrate-kicker">' +
         (starsN >= 3 ? "Gold clear" : starsN >= 2 ? "Silver clear" : "Passed!") + "</p>";
       if (r.unitProgress) {
@@ -413,6 +409,7 @@
       audioStatusButton(false, "audio-status") +
       '<button type="button" id="mute" data-act="mute" aria-pressed="' + pressed + '">' + mute + "</button>" +
       '<button type="button" id="band" data-act="band">' + band + "</button>" +
+      buddyMenuButton() +
       metroBar(ctx) +
       practiceTray(ctx) +
       '<button type="button" id="motion" data-act="motion" aria-pressed="' +
@@ -724,9 +721,97 @@
 
   function mascotWrap(pose, extra, guest) {
     if (global.DrumMascot && global.DrumMascot.wrap) {
-      return global.DrumMascot.wrap(pose, extra, guestOpts(guest));
+      var opts = guest && typeof guest === "object" ? guest : guestOpts(guest);
+      return global.DrumMascot.wrap(pose, extra, opts);
     }
     return "";
+  }
+
+  var BUDDY_APP = "drums";
+  var BUDDY_LEAD = "woodpecker";
+  var BUDDY_NAMES = {
+    woodpecker: "Woodpecker",
+    "palm-cockatoo": "Palm Cockatoo",
+    "kangaroo-rat": "Kangaroo Rat"
+  };
+
+  function buddySitSrc(id) {
+    if (!global.DrumMascot) return "";
+    if (!id || id === BUDDY_LEAD) return global.DrumMascot.poseSrc("sit");
+    return global.DrumMascot.guestSrc ? global.DrumMascot.guestSrc(id, "sit") : "";
+  }
+
+  function buddyRoster() {
+    if (!global.HSBuddy || !global.DrumMascot) return [];
+    var guests = Object.keys(global.DrumMascot.GUESTS || {}).map(function (id) {
+      return {
+        id: id,
+        label: BUDDY_NAMES[id] || id,
+        defaultName: BUDDY_NAMES[id] || id,
+        sitSrc: buddySitSrc(id)
+      };
+    });
+    return global.HSBuddy.makeRoster(
+      {
+        id: BUDDY_LEAD,
+        label: BUDDY_NAMES[BUDDY_LEAD],
+        defaultName: BUDDY_NAMES[BUDDY_LEAD],
+        sitSrc: buddySitSrc(BUDDY_LEAD)
+      },
+      guests
+    );
+  }
+
+  function journeyPick() {
+    if (!global.HSBuddy || !global.DrumMascot) {
+      return { characterId: BUDDY_LEAD, name: BUDDY_NAMES[BUDDY_LEAD], isLead: true };
+    }
+    return global.HSBuddy.resolve(BUDDY_APP, buddyRoster(), BUDDY_LEAD);
+  }
+
+  function journeyBuddy(pose, extra) {
+    var pick = journeyPick();
+    if (pick.isLead) return mascotWrap(pose, extra);
+    return mascotWrap(pose, extra, { guest: pick.characterId });
+  }
+
+  function companionBadge() {
+    if (!global.HSBuddy || !global.DrumMascot) return "";
+    var pick = journeyPick();
+    return global.HSBuddy.badgeHTML({
+      src: buddySitSrc(pick.characterId),
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Journey buddy"
+    });
+  }
+
+  var buddyRedraw = null;
+  function setBuddyRedraw(fn) {
+    buddyRedraw = fn;
+  }
+
+  function openBuddyPicker() {
+    if (!global.HSBuddy || !global.DrumMascot) return;
+    global.HSBuddy.openSheet({
+      appId: BUDDY_APP,
+      roster: buddyRoster(),
+      leadId: BUDDY_LEAD,
+      cssHref: new URL("../kit/buddy-picker.css", global.location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+
+  function buddyMenuButton() {
+    if (!global.HSBuddy) return "";
+    return global.HSBuddy.menuButtonHTML("drums-buddy-pick", "Pick your character");
+  }
+
+  function buddyGreetingCTA() {
+    if (!global.HSBuddy) return "";
+    return global.HSBuddy.greetingCTAHTML("drums-buddy-greet");
   }
 
   /* Journey HUD / node badges: transparent UI PNGs (no SVG/emoji icons on the map). */
@@ -887,11 +972,14 @@
     html += homeChrome(ctx, "Drum Line Shed");
     html += '<button type="button" class="onboard-skip" id="onboard-skip" data-act="onboard-skip">Skip</button>';
     if (step <= 0) {
-      html += mascotWrap(SCREEN_POSES.onboardHello, "mascot-hero");
+      var pick = journeyPick();
+      html += journeyBuddy(SCREEN_POSES.onboardHello, "mascot-hero");
       html += '<p class="onboard-kicker">Hi</p>';
+      html += '<p class="lede">' + esc(pick.name) + " is ready to practice with you.</p>";
+      html += buddyGreetingCTA();
       html += '<button type="button" class="btn-primary" id="onboard-next" data-act="onboard-next">Continue</button>';
     } else if (step === 1) {
-      html += mascotWrap(SCREEN_POSES.onboardGoal);
+      html += journeyBuddy(SCREEN_POSES.onboardGoal);
       html += '<p class="onboard-kicker">Daily goal</p>';
       html += '<div class="goal-row" role="group" aria-label="Daily goal">';
       [3, 5, 10].forEach(function (mins) {
@@ -2040,6 +2128,9 @@
     isFullscreen: isFullscreen,
     refreshFsButton: refreshFsButton,
     nativeFullscreenAvailable: nativeFullscreenAvailable,
-    revealResultStars: revealResultStars
+    revealResultStars: revealResultStars,
+    openBuddyPicker: openBuddyPicker,
+    setBuddyRedraw: setBuddyRedraw,
+    journeyPick: journeyPick
   };
 })(window);

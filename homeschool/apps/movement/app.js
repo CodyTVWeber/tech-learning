@@ -83,19 +83,101 @@
     return Mascot.wrap(pose, extra || "", opts);
   }
 
-  function poseForScreen(screen) {
-    if (Mascot && Mascot.poseForScreen) return Mascot.poseForScreen(screen);
-    return "sit";
+  var MOVEMENT_LEAD = "cheetah";
+  var SUBJECT = "movement";
+
+  function buddyRoster() {
+    if (!window.HSBuddy || !Mascot) return [];
+    var names = {
+      cheetah: "Cheetah",
+      "mountain-goat": "Mountain Goat",
+      kangaroo: "Kangaroo",
+      gibbon: "Gibbon"
+    };
+    var guests = Object.keys(Mascot.GUESTS || {}).map(function (id) {
+      return {
+        id: id,
+        label: names[id] || id,
+        defaultName: names[id] || id,
+        sitSrc: Mascot.guestSrc ? Mascot.guestSrc(id, "sit") : "assets/mascot/guests/" + id + "/sit.png"
+      };
+    });
+    return HSBuddy.makeRoster(
+      {
+        id: MOVEMENT_LEAD,
+        label: names.cheetah,
+        defaultName: names.cheetah,
+        sitSrc: Mascot.poseSrc("sit")
+      },
+      guests
+    );
   }
 
-  function poseForUnit(unitId) {
-    if (Mascot && Mascot.poseForUnit) return Mascot.poseForUnit(unitId);
-    return "sit";
+  function journeyPick() {
+    if (!window.HSBuddy || !Mascot) {
+      return { characterId: MOVEMENT_LEAD, name: "Cheetah", isLead: true };
+    }
+    return HSBuddy.resolve(SUBJECT, buddyRoster(), MOVEMENT_LEAD);
   }
 
-  function poseForPerch(unitId, perchOrdinal) {
-    if (Mascot && Mascot.poseForPerch) return Mascot.poseForPerch(unitId, perchOrdinal);
-    return poseForUnit(unitId);
+  /* Chosen journey buddy for greetings, map lead, and celebrations (not live play). */
+  function journeyBuddy(pose, extra) {
+    var pick = journeyPick();
+    if (pick.isLead) return mascotHtml(pose, extra);
+    var usePose = pose;
+    if (Mascot && Mascot.guestPose && !Mascot.guestPose(pick.characterId, pose)) {
+      usePose = "sit";
+    }
+    return mascotHtml(usePose, extra, guestOpts(pick.characterId));
+  }
+
+  function companionBadge() {
+    if (!window.HSBuddy || !Mascot) return "";
+    var pick = journeyPick();
+    var src = pick.isLead
+      ? Mascot.poseSrc("sit")
+      : Mascot.guestSrc
+        ? Mascot.guestSrc(pick.characterId, "sit")
+        : "assets/mascot/guests/" + pick.characterId + "/sit.png";
+    return HSBuddy.badgeHTML({
+      src: src,
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Parade buddy"
+    });
+  }
+
+  var buddyRedraw = null;
+  function openBuddyPicker() {
+    if (!window.HSBuddy || !Mascot) return;
+    HSBuddy.openSheet({
+      appId: SUBJECT,
+      roster: buddyRoster(),
+      leadId: MOVEMENT_LEAD,
+      cssHref: new URL("../kit/buddy-picker.css", location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
+
+  function ensureBuddyMenuBtn() {
+    if (!window.HSBuddy) return;
+    var actions = document.querySelector("#mast-menu .mast-actions");
+    var quiet = document.getElementById("quiet-btn");
+    if (!actions || document.getElementById("movement-buddy-pick")) return;
+    var wrap = document.createElement("div");
+    wrap.innerHTML = HSBuddy.menuButtonHTML("movement-buddy-pick", "Pick your character");
+    var btn = wrap.firstChild;
+    if (!btn) return;
+    if (quiet && quiet.nextSibling) actions.insertBefore(btn, quiet.nextSibling);
+    else actions.appendChild(btn);
+    btn.addEventListener("click", function () {
+      closeMenu();
+      openBuddyPicker();
+    });
   }
 
   /* Per-lesson transparent PNGs on the map and lesson headers. Still — no float/wobble. */
@@ -458,7 +540,7 @@
     }).join("");
     return (
       '<article class="panel">' +
-        '<div class="picker-mascot">' + mascotHtml(poseForScreen("picker"), "mascot-hero") + "</div>" +
+        '<div class="picker-mascot">' + mascotHtml("wave", "mascot-hero") + "</div>" +
         '<p class="kicker">Circus Parade</p>' +
         "<h1>Who is marching?</h1>" +
         '<p class="lede">Pick a band. Cheetah will walk the map with you. Nothing here is a grade.</p>' +
@@ -504,16 +586,22 @@
 
   function renderOnboard() {
     const step = Number(state.onboardStep) || 0;
+    const pick = journeyPick();
+    const greetCta =
+      window.HSBuddy && step <= 0
+        ? HSBuddy.greetingCTAHTML("movement-buddy-greet")
+        : "";
     let body = "";
     if (step <= 0) {
       body =
-        mascotHtml(poseForScreen("onboard0"), "mascot-hero") +
-        '<p class="onboard-kicker">Hi, I\'m Cheetah</p>' +
+        journeyBuddy("wave", "mascot-hero") +
+        '<p class="onboard-kicker">Hi, I\'m ' + esc(pick.name) + "</p>" +
         '<p class="lede">Your parade guide. We march the scenic trail, earn ribbons, and celebrate. Mountain Goat joins on balance and strength stops.</p>' +
+        greetCta +
         '<button type="button" class="btn-primary" id="onboard-next">Continue</button>';
     } else if (step === 1) {
       body =
-        mascotHtml(poseForScreen("onboard1")) +
+        journeyBuddy("sit") +
         '<p class="onboard-kicker">Daily goal</p>' +
         '<div class="goal-row" role="group" aria-label="Daily goal">';
       [3, 5, 10].forEach(function (mins) {
@@ -524,7 +612,7 @@
       body += "</div>";
     } else {
       body =
-        mascotHtml(poseForScreen("onboard2")) +
+        journeyBuddy("wave") +
         '<p class="onboard-kicker">Have you marched before?</p>' +
         '<div class="skill-row" role="group" aria-label="Skill">' +
         '<button type="button" class="skill-card" id="skill-new" data-skill="new"><strong>Brand new</strong></button>' +
@@ -558,7 +646,11 @@
     document.querySelectorAll("[data-skill]").forEach(function (btn) {
       btn.onclick = function () { finishOnboard(btn.getAttribute("data-skill")); };
     });
-    speak("Circus Parade. Hi from Cheetah.");
+    const greetBuddy = document.getElementById("movement-buddy-greet");
+    if (greetBuddy) {
+      greetBuddy.onclick = function () { openBuddyPicker(); };
+    }
+    speak("Circus Parade. Hi from " + pick.name + ".");
   }
 
   function windSvg(count) {
@@ -610,8 +702,8 @@
     html += "</div>";
     html += '<div class="journey-lead">';
     html += '<p class="lede" id="journey-lede">' + Journey.statsLine(journey) + "</p>";
-    html += '<div class="journey-mascot" id="journey-mascot">' +
-      mascotHtml(journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro")) + "</div>";
+    html += '<div class="journey-mascot" id="journey-mascot">' + journeyBuddy(journey.introSeen ? "sit" : "wave") + "</div>";
+    html += companionBadge();
     html += "</div>";
     if (rec && rec.item) {
       html += '<div class="journey-next" id="journey-next">';
@@ -649,13 +741,9 @@
       if (unitGuest) {
         html += '<div class="unit-guest" aria-hidden="true">' +
           mascotHtml("sit", "mascot-guest", guestOpts(unitGuest)) + "</div>";
-      } else {
-        html += '<div class="unit-guest unit-lead" aria-hidden="true">' +
-          mascotHtml(poseForUnit(unit.id), "mascot-guest") + "</div>";
       }
       html += windSvg(items.length);
       html += '<ol class="unit-nodes">';
-      let perchOrdinal = 0;
       items.forEach(function (item, idx) {
         const locked = Journey.isLocked(item, state.band, journey, state.progress);
         const done = Journey.isActivityDone(state.progress, item.id);
@@ -663,14 +751,10 @@
         const stateName = locked ? "locked" : (done ? "completed" : (active ? "active" : "open"));
         const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
         const perch = idx === 1 || (items.length >= 3 && idx === items.length - 1);
-        /* Guest on open/done core poses; locked encourage stays Cheetah; lead perches cycle extras. */
+        /* Guest on open/done; locked encourage stays Cheetah. */
+        const perchPose = done ? "cheer" : (unlocked ? "sit" : "encourage");
         const nodeGuest = (Journey.guestForItem && Journey.guestForItem(item)) || item.guest || unitGuest || "";
-        let perchPose = done ? "cheer" : (unlocked ? "sit" : "encourage");
-        let perchGuest = perchPose === "encourage" ? "" : nodeGuest;
-        if (perch && !perchGuest) {
-          perchPose = poseForPerch(unit.id, perchOrdinal);
-          perchOrdinal += 1;
-        }
+        const perchGuest = perchPose === "encourage" ? "" : nodeGuest;
         html += '<li class="journey-node ' + side + " is-" + stateName + '" data-state="' + stateName + '"' +
           (nodeGuest ? ' data-guest="' + nodeGuest + '"' : "") + ">";
         html += '<span class="landmark landmark-' + (unit.landmark || "flag") + '" aria-hidden="true"></span>';
@@ -724,10 +808,11 @@
     const journey = journeyOf();
     const rows = journey.history || [];
     const weak = rows.find(function (r) { return r.passed === false || (r.score != null && r.score < 70); });
-    const pose = weak ? poseForScreen("historyFocus") : poseForScreen("history");
+    const pose = weak ? "encourage" : "sit";
     let html = '<div class="history-stage panel">';
     html += '<button type="button" class="btn-ghost" id="hist-back">Back to map</button>';
-    html += mascotHtml(pose, "mascot-hero");
+    html += journeyBuddy(pose, "mascot-hero");
+    html += companionBadge();
     html += "<h1>Past results</h1>";
     html += '<p class="lede">See what you marched, what needs another try, and jump back in.</p>';
     if (weak) {
@@ -761,24 +846,15 @@
   function renderCelebrate(pending) {
     pending = pending || {};
     const kind = pending.kind || "lesson";
-    const pose = kind === "unit"
-      ? poseForScreen("clearUnit")
-      : (kind === "retry" ? poseForScreen("clearRetry") : poseForScreen("clear"));
+    const pose = kind === "unit" ? "celebrate" : (kind === "retry" ? "encourage" : "cheer");
     const kicker = kind === "unit" ? "Unit complete" : (kind === "retry" ? "Keep going" : "Lesson clear");
+    const pick = journeyPick();
     const title = kind === "unit"
       ? "The unit trail is clear!"
-      : (kind === "retry" ? "Try that stop again with Cheetah." : "Nice marching!");
-    /* Guests cheer/celebrate with the unit; retry encourage stays Cheetah. */
-    let guest = "";
-    if (kind !== "retry" && Journey) {
-      const item = pending.actId ? Journey.findNode(pending.actId, state.band) : null;
-      if (item && Journey.guestForItem) guest = Journey.guestForItem(item) || "";
-      if (!guest && kind === "unit" && pending.reward && pending.reward.unitId != null && Journey.guestForUnit) {
-        guest = Journey.guestForUnit(pending.reward.unitId) || "";
-      }
-    }
+      : (kind === "retry" ? "Try that stop again with " + pick.name + "." : "Nice marching!");
     let html = '<div class="celebrate panel" role="status">';
-    html += mascotHtml(pose, "mascot-hero", guestOpts(guest));
+    html += journeyBuddy(pose, "mascot-hero");
+    html += companionBadge();
     html += '<p class="celebrate-kicker">' + kicker + "</p>";
     html += "<h1>" + esc(title) + "</h1>";
     if (pending.title) html += '<p class="lede">' + esc(pending.title) + "</p>";
@@ -797,11 +873,11 @@
     const item = Journey ? Journey.testOutChallenge(unit, state.band) : null;
     const unitGuest = Journey && Journey.guestForUnit ? Journey.guestForUnit(unit) : "";
     let html = '<div class="celebrate celebrate-testout panel" role="status">';
-    html += mascotHtml(poseForScreen("testout"), "mascot-hero", guestOpts(unitGuest));
+    html += mascotHtml("wave", "mascot-hero", guestOpts(unitGuest));
     html += '<p class="celebrate-kicker">Test out</p>';
     html += "<h1>Show Cheetah you know Unit " + unit + "</h1>";
     html += '<p class="lede">Finish this stop to open the trail.</p>';
-    html += mascotHtml(poseForScreen("clearRetry"));
+    html += mascotHtml("encourage");
     if (item) {
       html += '<button type="button" class="btn-primary" id="testout-go" data-go="' + esc(item.id) + '">Start test</button>';
     }
@@ -1521,6 +1597,7 @@
       if (btn && phoneMenu()) btn.focus();
     });
     window.addEventListener("resize", syncMenuForWidth);
+    ensureBuddyMenuBtn();
     document.getElementById("quiet-btn").addEventListener("click", function () {
       if (window.HS && typeof window.HS.toggleMute === "function") {
         window.HS.toggleMute();
@@ -1540,6 +1617,7 @@
     if (hash && hash !== "home") state.view = hash;
     paintChrome();
     syncMenuForWidth();
+    buddyRedraw = render;
     render();
     window.scrollTo(0, 0);
     if (!document.documentElement.dataset.runner && "serviceWorker" in navigator) {

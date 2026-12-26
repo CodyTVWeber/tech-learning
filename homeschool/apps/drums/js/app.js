@@ -992,20 +992,13 @@
     if (mastery && mastery.reward && mastery.reward.payoff) {
       try {
         /* One-shot cue only — never leave a loop or metro on results. */
-        var starCue = summary.stars || 0;
         if (mastery.reward.unitFinished && global.DrumAudio.playFanfare) {
           global.DrumAudio.playFanfare();
-        } else if (starCue >= 3 && global.DrumAudio.playGradeChime) {
-          global.DrumAudio.playGradeChime(3);
-        } else if (starCue >= 2 && global.DrumAudio.playGradeChime) {
-          global.DrumAudio.playGradeChime(2);
-        } else if (starCue >= 1 && global.DrumAudio.playGradeChime) {
-          global.DrumAudio.playGradeChime(1);
         } else if (global.DrumAudio.playPayoff) {
           global.DrumAudio.playPayoff(state.notes, state.bpm, 1);
         }
         var beat = 60 / Math.max(40, Number(state.bpm) || 80);
-        var ms = Math.ceil((mastery.reward.unitFinished || starCue >= 3 ? 1.2 : (4 * beat + 0.35)) * 1000);
+        var ms = Math.ceil((mastery.reward.unitFinished ? 1.2 : (4 * beat + 0.35)) * 1000);
         clearPayoffTimer();
         payoffTimer = setTimeout(function () {
           payoffTimer = 0;
@@ -1339,7 +1332,30 @@
     if (state.screen === "play") global.DrumUI.mountStaff(state);
     if (state.phase === "done") hookResultsChrome();
     if (global.HsPwa && typeof global.HsPwa.fillSlots === "function") global.HsPwa.fillSlots();
+    bindBuddyControls();
   }
+
+  function bindBuddyControls() {
+    var pickBtn = document.getElementById("drums-buddy-pick");
+    if (pickBtn) {
+      pickBtn.onclick = function () {
+        toggleMenu(false);
+        if (global.DrumUI.openBuddyPicker) global.DrumUI.openBuddyPicker();
+      };
+    }
+    var greet = document.getElementById("drums-buddy-greet");
+    if (greet) {
+      greet.onclick = function () {
+        if (global.DrumUI.openBuddyPicker) global.DrumUI.openBuddyPicker();
+      };
+    }
+  }
+
+  try {
+    global.__HS_BUDDY_OPEN = function () {
+      if (global.DrumUI && global.DrumUI.openBuddyPicker) global.DrumUI.openBuddyPicker();
+    };
+  } catch (e) {}
 
   function onStart() {
     if (state.phase === "run" || state.phase === "demo") {
@@ -2112,6 +2128,7 @@
       global.DrumAudio.stopAll();
       cancelSpeech();
     });
+    if (global.DrumUI.setBuddyRedraw) global.DrumUI.setBuddyRedraw(paint);
     var band = readBand();
     if (band) adoptBand(band);
     else state.screen = "pick";

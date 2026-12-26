@@ -413,6 +413,12 @@
     const root = document.getElementById("view");
     root.innerHTML = window.ArtJourneyUI.onboardHTML(state.onboardStep || 0);
     bindJourneyActions(root);
+    const greetBuddy = document.getElementById("art-buddy-greet");
+    if (greetBuddy) {
+      greetBuddy.onclick = function () {
+        if (window.ArtJourneyUI && ArtJourneyUI.openBuddyPicker) ArtJourneyUI.openBuddyPicker();
+      };
+    }
   }
 
   function renderHistory() {
@@ -1415,6 +1421,22 @@
       applyQuiet(!!(ev.detail && ev.detail.muted), true);
     });
     document.getElementById("home-btn-top").addEventListener("click", function () { go("home"); });
+    (function ensureBuddyMenuBtn() {
+      if (!window.HSBuddy) return;
+      const menu = document.getElementById("atelier-menu");
+      const quiet = document.getElementById("quiet-btn");
+      if (!menu || document.getElementById("art-buddy-pick")) return;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = HSBuddy.menuButtonHTML("art-buddy-pick", "Pick your character");
+      const btn = wrap.firstChild;
+      if (!btn) return;
+      if (quiet && quiet.nextSibling) menu.insertBefore(btn, quiet.nextSibling);
+      else menu.appendChild(btn);
+      btn.addEventListener("click", function () {
+        setMenuOpen(false);
+        if (window.ArtJourneyUI && ArtJourneyUI.openBuddyPicker) ArtJourneyUI.openBuddyPicker();
+      });
+    })();
     document.getElementById("quiet-btn").addEventListener("click", function () {
       applyQuiet(!readQuiet(), false);
     });
@@ -1456,6 +1478,8 @@
     if (hash && known[hash]) state.view = hash;
     paintChrome();
     setMenuOpen(false);
+    if (window.ArtJourneyUI && ArtJourneyUI.setBuddyRedraw) ArtJourneyUI.setBuddyRedraw(render);
+    try { window.__HS_BUDDY_OPEN = function () { if (window.ArtJourneyUI && ArtJourneyUI.openBuddyPicker) ArtJourneyUI.openBuddyPicker(); }; } catch (e) {}
     render();
     window.scrollTo(0, 0);
     window.addEventListener("hashchange", function () {

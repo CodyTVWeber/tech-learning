@@ -10,6 +10,8 @@
     "../../kit/mascot-session.css",
     "../../kit/pwa-install.js",
     "../../kit/mascot-session.js",
+    "../kit/buddy-picker.css",
+    "../kit/buddy-picker.js",
     "style.css",
     "app.js",
     "audio.js",

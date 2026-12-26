@@ -1543,8 +1543,15 @@ html[data-runner] .book {
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 12px;
   margin: 0 0 8px;
+}
+
+.garden-desk-tools .hs-buddy-menu-btn,
+.garden-toolbar .hs-buddy-menu-btn {
+  width: auto;
+  max-width: none;
 }
 
 .journey-mascot {

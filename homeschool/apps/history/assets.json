@@ -2,7 +2,7 @@
   "id": "history",
   "title": "Time-Travel Train",
   "shortTitle": "History",
-  "theme": "time-travel train · chronicle archive desk",
+  "theme": "time-travel train \u00b7 chronicle archive desk",
   "version": "18",
   "files": [
     "index.html",
@@ -10,6 +10,8 @@
     "../../kit/mascot-session.css",
     "../../kit/pwa-install.js",
     "../../kit/mascot-session.js",
+    "../kit/buddy-picker.css",
+    "../kit/buddy-picker.js",
     "manifest.webmanifest",
     "css/train.css",
     "js/audio.js",

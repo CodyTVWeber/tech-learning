@@ -147,15 +147,76 @@
     return "";
   }
 
-  function poseForScreen(screen) {
-    if (window.BibleMascot && BibleMascot.poseForScreen) return BibleMascot.poseForScreen(screen);
-    return "sit";
-  }
+  const SUBJECT = "bible";
+  const LEAD_ID = "lion";
 
-  function poseForUnit(unitId) {
-    if (window.BibleMascot && BibleMascot.poseForUnit) return BibleMascot.poseForUnit(unitId);
-    return "sit";
+  function buddyRoster() {
+    if (!window.HSBuddy || !window.BibleMascot) return [];
+    const M = BibleMascot;
+    const names = {
+      lion: "Lion",
+      lamb: "Lamb",
+      donkey: "Donkey",
+      dove: "Dove"
+    };
+    const guests = Object.keys(M.GUESTS || {}).map((id) => ({
+      id: id,
+      label: names[id] || id,
+      defaultName: names[id] || id,
+      sitSrc: M.guestSrc(id, "sit")
+    }));
+    return HSBuddy.makeRoster(
+      {
+        id: LEAD_ID,
+        label: names[LEAD_ID],
+        defaultName: names[LEAD_ID],
+        sitSrc: M.poseSrc("sit")
+      },
+      guests
+    );
   }
+  function journeyPick() {
+    if (!window.HSBuddy || !window.BibleMascot) {
+      return { characterId: LEAD_ID, name: "Lion", isLead: true };
+    }
+    return HSBuddy.resolve(SUBJECT, buddyRoster(), LEAD_ID);
+  }
+  /* Chosen journey buddy for greetings, map lead, and celebrations (not live play). */
+  function journeyBuddy(pose, extra) {
+    const pick = journeyPick();
+    if (pick.isLead) return mascot(pose, extra);
+    let usePose = pose;
+    if (BibleMascot.guestPose && !BibleMascot.guestPose(pose)) usePose = "sit";
+    return mascot(usePose, extra, { guest: pick.characterId });
+  }
+  function companionBadge() {
+    if (!window.HSBuddy || !window.BibleMascot) return "";
+    const pick = journeyPick();
+    const src = pick.isLead
+      ? BibleMascot.poseSrc("sit")
+      : BibleMascot.guestSrc(pick.characterId, "sit");
+    return HSBuddy.badgeHTML({
+      src: src,
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Hillside buddy"
+    });
+  }
+  let buddyRedraw = null;
+  function openBuddyPicker() {
+    if (!window.HSBuddy || !window.BibleMascot) return;
+    HSBuddy.openSheet({
+      appId: SUBJECT,
+      roster: buddyRoster(),
+      leadId: LEAD_ID,
+      cssHref: new URL("../kit/buddy-picker.css", location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
 
   function guestOpts(guest) {
     if (!guest) return undefined;
@@ -182,14 +243,10 @@
 
   function celebrateFlash(title, sub, pose, opts) {
     opts = opts || {};
-    const resolvedPose = pose ||
-      (opts.unit
-        ? poseForScreen("clearUnit")
-        : (opts.retry ? poseForScreen("clearRetry") : poseForScreen("clear")));
     clearFlash = {
       title: title,
       sub: sub || "",
-      pose: resolvedPose,
+      pose: pose || "cheer",
       unit: !!opts.unit,
       progress: opts.progress || null,
       guest: opts.guest || "",
@@ -202,8 +259,7 @@
     $("#celebrate-title").textContent = title;
     $("#celebrate-sub").textContent = sub || "";
     const host = el.querySelector(".celebrate-mascot");
-    /* Guests cheer/celebrate with the unit; retry encourage stays Golden Lion. */
-    if (host) host.innerHTML = mascot(resolvedPose, "", guestOpts(opts.retry ? "" : opts.guest));
+    if (host) host.innerHTML = journeyBuddy(pose || "cheer") + companionBadge();
     const artHost = $("#celebrate-art");
     if (artHost) {
       const art = (!opts.retry && opts.lessonId) ? lessonArtImg(opts.lessonId, "lesson-clear-png", 96) : "";
@@ -363,6 +419,7 @@
         <button type="button" data-go="character">Heart</button>
         <button type="button" data-go="history">Past results</button>
         <button type="button" data-act="reband">Change path${label ? " · " + esc(label) : ""}</button>
+        ${window.HSBuddy ? HSBuddy.menuButtonHTML("bible-buddy-pick", "Pick your character") : ""}
       </nav>`;
   }
 
@@ -565,7 +622,7 @@
     appEl.innerHTML = `<div class="app pick">
       <main id="stage" class="onboard-stage">
         <div class="panel journey-sheet">
-          ${mascot(poseForScreen("picker"), "mascot-hero")}
+          ${mascot("wave", "mascot-hero")}
           <p class="kicker">Choose a path</p>
           <h2>How high is this climb?</h2>
           ${folioRule()}
@@ -579,14 +636,20 @@
 
   function onboard() {
     const step = onboardStep;
+    const pick = journeyPick();
+    const greetCta =
+      window.HSBuddy && step <= 0
+        ? HSBuddy.greetingCTAHTML("bible-buddy-greet")
+        : "";
     let body = "";
     if (step <= 0) {
-      body = `${mascot(poseForScreen("onboard0"), "mascot-hero")}
+      body = `${journeyBuddy("wave", "mascot-hero")}
         <p class="onboard-kicker">Hi</p>
-        <p class="lead">Walk the hillside with the Golden Lion. Hide a verse. Gather sheep. Light lanterns.</p>
+        <p class="lead">Walk the hillside with ${esc(pick.name)}. Hide a verse. Gather sheep. Light lanterns.</p>
+        ${greetCta}
         <button type="button" class="btn-primary" data-act="onboard-next">Continue</button>`;
     } else if (step === 1) {
-      body = `${mascot(poseForScreen("onboard1"))}
+      body = `${journeyBuddy("sit")}
         <p class="onboard-kicker">Daily goal</p>
         <div class="goal-row" role="group" aria-label="Daily goal">
           <button type="button" class="goal-card" data-act="onboard-goal" data-goal="3"><strong>3</strong><small>min</small></button>
@@ -594,9 +657,9 @@
           <button type="button" class="goal-card" data-act="onboard-goal" data-goal="10"><strong>10</strong><small>min</small></button>
         </div>`;
     } else {
-      body = `${mascot(poseForScreen("onboard2"))}
+      body = `${journeyBuddy("wave")}
         <p class="onboard-kicker">Ready?</p>
-        <p class="lead">Start on the scenic map. The lion waits at the bends.</p>
+        <p class="lead">Start on the scenic map. ${esc(pick.name)} waits at the bends.</p>
         <button type="button" class="btn-primary" data-act="onboard-done">Open the map</button>`;
     }
     appEl.innerHTML = `<div class="app">
@@ -655,7 +718,7 @@
       review.items.forEach((item, idx) => {
         const side = ["is-left", "is-mid", "is-right"][idx % 3];
         reviewHtml += `<li class="journey-node ${side} is-review" data-state="review" data-id="${esc(item.id)}">
-          ${idx === 0 ? `<div class="journey-mascot perch">${mascot(poseForScreen("review"))}</div>` : ""}
+          ${idx === 0 ? `<div class="journey-mascot perch">${mascot("encourage")}</div>` : ""}
           <button type="button" class="node-btn is-review" data-act="pick-node" data-id="${esc(item.id)}" data-unit="${item.unitId}" aria-label="Review ${esc(item.title)}">
             <span class="start-pill">REVIEW</span>
             ${nodeBadgeHtml(item, true, false)}
@@ -686,12 +749,8 @@
         const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
         const state = locked ? "locked" : (done ? "done" : (active ? "active" : "open"));
         const perchGuest = guestForItem(item) || unitGuest;
-        const unitLeadPose = poseForUnit(unit.id);
-        const perchPose = done ? "cheer" : (perchGuest ? "sit" : unitLeadPose);
-        const guestCanPose = !!(window.BibleMascot && BibleMascot.guestPose && BibleMascot.guestPose(perchPose));
-        const perchGuestResolved = guestCanPose ? perchGuest : "";
         const perch = (idx === 1 || idx === items.length - 1) && !locked
-          ? `<div class="journey-mascot perch">${mascot(perchPose, "", guestOpts(perchGuestResolved))}</div>`
+          ? `<div class="journey-mascot perch">${mascot(done ? "cheer" : "sit", "", guestOpts(perchGuest))}</div>`
           : "";
         unitsHtml += `<li class="journey-node ${side} is-${state}${item.unitFinale ? " is-finale" : ""}" data-state="${state}" data-id="${esc(item.id)}"${perchGuest ? ` data-guest="${esc(perchGuest)}"` : ""}>
           ${perch}
@@ -709,7 +768,7 @@
     const gate = gateHint
       ? `<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">
           <p class="gate-hint" id="gate-hint" role="status">${esc(gateHint)}</p>
-          ${mascot(poseForScreen("gate"))}
+          ${mascot("encourage")}
           ${gateUnit != null ? `<button type="button" class="testout-btn btn-secondary" data-act="unit-testout" data-unit="${esc(gateUnit)}">Test out</button>` : ""}
           <button type="button" class="btn-secondary" data-act="clear-gate">Back to the path</button>
         </div>`
@@ -731,7 +790,8 @@
           ${mapLandmarks()}
           <div class="journey-lead">
             <button type="button" class="history-link" data-go="history">Past results</button>
-            <div class="journey-mascot">${mascot(j.introSeen ? poseForScreen("map") : poseForScreen("mapIntro"))}</div>
+            <div class="journey-mascot">${journeyBuddy(j.introSeen ? "sit" : "wave")}</div>
+            ${companionBadge()}
           </div>
           <h2 class="visually-hidden">Come, gather the sheep</h2>
           <p class="lead journey-lede">Walk the winding path. Hide a verse. A sheep comes home.</p>
@@ -759,9 +819,7 @@
         ? { dueItem: due.items[0], reason: due.reason }
         : {})
       : null;
-    const pose = hist.recent && hist.recent.length
-      ? poseForScreen("history")
-      : poseForScreen("historyEmpty");
+    const pose = hist.recent && hist.recent.length ? "sit" : "encourage";
     let rows = "";
     if (!hist.recent.length) {
       rows = '<p class="hist-empty" id="hist-empty">Walk a lesson to start building your history.</p>';
@@ -781,7 +839,8 @@
       <main id="stage" class="history-stage">
         <div class="sheet journey-sheet" id="history">
           <button type="button" class="btn-secondary" data-go="journey">Back to map</button>
-          ${mascot(pose)}
+          ${journeyBuddy(pose)}
+          ${companionBadge()}
           <h1>Past results</h1>
           <p class="lede">See how you did and jump back onto the path.</p>
           ${focus && focus.run ? `<div class="hist-focus" role="status">
@@ -1182,6 +1241,12 @@
   }
 
   document.body.addEventListener("click", (e) => {
+    const buddyHit = e.target.closest("#bible-buddy-pick, #bible-buddy-greet");
+    if (buddyHit) {
+      if (buddyHit.id === "bible-buddy-pick") setMenu(false);
+      openBuddyPicker();
+      return;
+    }
     const t = e.target.closest("[data-band],[data-go],[data-act],[data-tr],[data-speak],[data-pick],[data-sheep],[data-mem],[data-reveal],[data-story],[data-storydone],[data-nextstory],[data-book],[data-bookdone],[data-nextbook],[data-qual],[data-qualpick]");
     if (!t) return;
     if (t.dataset.band) {
@@ -1388,5 +1453,6 @@
       })
       .catch(() => {});
   }
+  buddyRedraw = render;
   render();
 })();

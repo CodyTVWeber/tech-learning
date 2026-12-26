@@ -1,6 +1,6 @@
 {
   "id": "bible",
-  "title": "Shepherd’s Hillside",
+  "title": "Shepherd\u2019s Hillside",
   "version": "13",
   "files": [
     "index.html",
@@ -8,6 +8,8 @@
     "../../kit/mascot-session.css",
     "../../kit/pwa-install.js",
     "../../kit/mascot-session.js",
+    "../kit/buddy-picker.css",
+    "../kit/buddy-picker.js",
     "manifest.webmanifest",
     "css/hillside.css",
     "js/data.js",

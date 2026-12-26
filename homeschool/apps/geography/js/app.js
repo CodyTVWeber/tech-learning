@@ -87,7 +87,8 @@
         Object.keys(p.stamps).length + "</b> stamps</span><span class=\"stat\"><b>" + p.stars + "</b> stars</span></div>" +
       '<button type="button" class="icon-btn touch" data-act="stamps">Log</button>' +
       '<button type="button" class="icon-btn touch" data-act="mute" aria-pressed="' + mute + '">' + (mute ? "Off" : "Sound") + "</button>" +
-      '<button type="button" class="icon-btn touch" data-act="band">Band</button>'
+      '<button type="button" class="icon-btn touch" data-act="band">Band</button>' +
+      (window.HSBuddy ? HSBuddy.menuButtonHTML("geo-buddy-pick", "Pick your character") : "")
     );
   }
 
@@ -202,14 +203,93 @@
     return "";
   }
 
-  function poseForScreen(screen) {
-    if (window.GeoMascot && GeoMascot.poseForScreen) return GeoMascot.poseForScreen(screen);
-    return "sit";
-  }
+  var SUBJECT = "geography";
+  var LEAD_ID = "falcon";
 
-  function poseForUnit(unitId) {
-    if (window.GeoMascot && GeoMascot.poseForUnit) return GeoMascot.poseForUnit(unitId);
-    return "sit";
+  function buddyRoster() {
+    if (!window.HSBuddy || !window.GeoMascot) return [];
+    var M = GeoMascot;
+    var names = {
+      falcon: "Falcon",
+      "sea-turtle": "Sea Turtle",
+      "monarch-butterfly": "Monarch",
+      camel: "Camel"
+    };
+    var guests = Object.keys(M.GUESTS || {}).map(function (id) {
+      return {
+        id: id,
+        label: names[id] || id,
+        defaultName: names[id] || id,
+        sitSrc: M.guestSrc(id, "sit")
+      };
+    });
+    return HSBuddy.makeRoster(
+      {
+        id: LEAD_ID,
+        label: names[LEAD_ID],
+        defaultName: names[LEAD_ID],
+        sitSrc: M.poseSrc("sit")
+      },
+      guests
+    );
+  }
+  function journeyPick() {
+    if (!window.HSBuddy || !window.GeoMascot) {
+      return { characterId: LEAD_ID, name: "Falcon", isLead: true };
+    }
+    return HSBuddy.resolve(SUBJECT, buddyRoster(), LEAD_ID);
+  }
+  /* Chosen journey buddy for greetings, map lead, and celebrations (not live play). */
+  function journeyBuddy(pose, extra) {
+    var pick = journeyPick();
+    if (pick.isLead) return mascotHtml(pose, extra);
+    var usePose = pose;
+    if (GeoMascot.guestPose && !GeoMascot.guestPose(pose)) usePose = "sit";
+    return mascotHtml(usePose, extra, pick.characterId);
+  }
+  function companionBadge() {
+    if (!window.HSBuddy || !window.GeoMascot) return "";
+    var pick = journeyPick();
+    var src = pick.isLead
+      ? GeoMascot.poseSrc("sit")
+      : GeoMascot.guestSrc(pick.characterId, "sit");
+    return HSBuddy.badgeHTML({
+      src: src,
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Expedition buddy"
+    });
+  }
+  var buddyRedraw = null;
+  function openBuddyPicker() {
+    if (!window.HSBuddy || !window.GeoMascot) return;
+    HSBuddy.openSheet({
+      appId: SUBJECT,
+      roster: buddyRoster(),
+      leadId: LEAD_ID,
+      cssHref: new URL("../kit/buddy-picker.css", location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
+  function bindBuddyUi() {
+    var buttons = root.querySelectorAll(".hs-buddy-menu-btn");
+    var i;
+    for (i = 0; i < buttons.length; i++) {
+      buttons[i].onclick = function () {
+        closeMenu();
+        openBuddyPicker();
+      };
+    }
+    var greet = document.getElementById("geo-buddy-greet");
+    if (greet) {
+      greet.onclick = function () {
+        openBuddyPicker();
+      };
+    }
   }
 
   function journeyOf(prog) {
@@ -409,6 +489,7 @@
     if (inRunner()) return "";
     var open = state.menuOpen;
     var tools = toolButtons();
+    var drawerTools = tools.replace('id="geo-buddy-pick"', 'id="geo-buddy-pick-drawer"');
     document.body.classList.toggle("menu-open", open);
     return (
       '<header class="topbar"><div class="topbar-inner">' +
@@ -429,7 +510,7 @@
         (open ? "" : " hidden") + ">" +
         '<div class="menu-head"><p class="menu-kicker">Chart case</p>' +
         '<button type="button" class="icon-btn touch" data-act="menu-close" aria-label="Close menu">Close</button></div>' +
-        '<div data-hs-pwa-slot class="hs-pwa-slot"></div>' + tools +
+        '<div data-hs-pwa-slot class="hs-pwa-slot"></div>' + drawerTools +
       "</div></header>"
     );
   }
@@ -511,13 +592,9 @@
             ? '<button type="button" class="brass-btn secondary touch testout-btn" data-act="testout" data-unit="' +
               u.id + '">Test out</button>'
             : "") +
-          (unlocked
+          (unitGuest && unlocked
             ? '<div class="unit-guest-perch" aria-hidden="true">' +
-              mascotHtml(
-                unitGuest ? "sit" : poseForUnit(u.id),
-                "unit-perch",
-                unitGuest
-              ) +
+              mascotHtml("sit", "unit-perch", unitGuest) +
               "</div>"
             : "") +
           nodes +
@@ -536,10 +613,12 @@
       "</div>";
     var onboard = "";
     if (!journey.onboarded) {
+      var greetPick = journeyPick();
       onboard =
         '<div class="onboard-card">' +
-          mascotHtml(poseForScreen("onboard"), "mascot-hero") +
-          "<p>Peregrine is ready. Follow the trail, drop pins, and collect stamps.</p>" +
+          journeyBuddy("wave", "mascot-hero") +
+          "<p>" + esc(greetPick.name) + " is ready. Follow the trail, drop pins, and collect stamps.</p>" +
+          (window.HSBuddy ? HSBuddy.greetingCTAHTML("geo-buddy-greet") : "") +
           '<div class="actions">' +
             '<button type="button" class="brass-btn touch" data-act="onboard">Start the trail</button>' +
           "</div>" +
@@ -557,9 +636,7 @@
           '<div class="basket-panel">' +
             '<div class="journey-path-wrap">' +
               '<div class="flight-list">' + list + "</div>" +
-              '<div class="mascot-perch">' +
-                mascotHtml(journey.onboarded ? poseForScreen("map") : poseForScreen("mapIntro")) +
-              "</div>" +
+              '<div class="mascot-perch">' + journeyBuddy(journey.onboarded ? "sit" : "wave") + companionBadge() + "</div>" +
             "</div>" +
             '<div class="actions">' +
               (state.band === "baby" ? "" : '<button type="button" class="brass-btn touch" data-act="map">Open the chart</button>') +
@@ -574,15 +651,12 @@
   function clearView() {
     var fl = flightById(state.clearFlightId || state.flightId);
     var title = fl ? fl.title : "this flight";
-    var clearUnit = window.GeoJourney && GeoJourney.unitForFlight
-      ? GeoJourney.unitForFlight(state.clearFlightId || state.flightId, state.band)
-      : null;
-    var clearGuest = guestForUnit(clearUnit);
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main clear-screen">' +
           '<section class="basket-panel celebrate-panel">' +
-            mascotHtml(poseForScreen("clear"), "mascot-hero", clearGuest) +
+            journeyBuddy("cheer", "mascot-hero") +
+            companionBadge() +
             (fl ? '<div class="lesson-clear-art">' + lessonArtImg(fl.id, "lesson-clear-png", 96) + "</div>" : "") +
             "<h1>Lesson clear</h1>" +
             "<p>Stamp earned for " + esc(title) + ".</p>" +
@@ -595,12 +669,12 @@
 
   function unitDoneView() {
     var unit = state.pendingUnit || {};
-    var unitGuest = guestForUnit(unit);
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main clear-screen">' +
           '<section class="basket-panel celebrate-panel">' +
-            mascotHtml(poseForScreen("clearUnit"), "mascot-hero", unitGuest) +
+            journeyBuddy("celebrate", "mascot-hero") +
+            companionBadge() +
             "<h1>Unit complete</h1>" +
             "<p>" + esc(unit.title || "This map zone") + " is stamped. The next stretch of trail is open.</p>" +
             '<div class="actions">' +
@@ -615,7 +689,7 @@
     var unit = null;
     var i;
     for (i = 0; i < units.length; i++) if (String(units[i].id) === String(state.gateUnit)) unit = units[i];
-    var pose = unit ? poseForScreen("gate") : poseForScreen("mapIntro");
+    var pose = unit ? "encourage" : "wave";
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
@@ -637,7 +711,7 @@
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
           '<section class="basket-panel celebrate-panel">' +
-            mascotHtml(poseForScreen("clearRetry"), "mascot-hero") +
+            mascotHtml("encourage", "mascot-hero") +
             "<h1>Try that pin again</h1>" +
             "<p>A missed landmark is a chance to look twice. The trail is still here.</p>" +
             '<div class="actions">' +
@@ -838,11 +912,8 @@
         '<main id="main" class="main">' +
           '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
           '<section class="basket-panel">' +
-            mascotHtml(
-              Object.keys(p.stamps).length
-                ? poseForScreen("history")
-                : poseForScreen("historyEmpty")
-            ) +
+            journeyBuddy(Object.keys(p.stamps).length ? "sit" : "encourage") +
+            companionBadge() +
             "<h2>Expedition log</h2>" +
             "<p>Stars: " + p.stars + ". Pins collected: " + p.pins.length +
               ". XP " + (journey.xp || 0) + ". Day streak " + (journey.streak || 0) + ".</p>" +
@@ -940,23 +1011,29 @@
 
   function render() {
     window.scrollTo(0, 0);
-    if (!state.band) { picker(); writeHashScreen(""); return; }
+    if (!state.band) {
+      picker();
+      writeHashScreen("");
+      bindBuddyUi();
+      return;
+    }
     document.body.className = "band-" + state.band;
     writeHashScreen(state.screen);
-    if (state.screen === "stamps" || state.screen === "history") { stampBook(); return; }
-    if (state.screen === "baby") { babyView(); return; }
-    if (state.screen === "pictures") { picturesView(); return; }
-    if (state.screen === "capitals") { capitalsView(); return; }
-    if (state.screen === "songs") { songView(state.songId); return; }
-    if (state.screen === "map") { mapView(false); return; }
-    if (state.screen === "drop") { mapView(true); return; }
-    if (state.screen === "quiz") { quizView(); return; }
-    if (state.screen === "flight") { flightView(); return; }
-    if (state.screen === "clear") { clearView(); return; }
-    if (state.screen === "unitdone") { unitDoneView(); return; }
-    if (state.screen === "gate") { gateView(); return; }
-    if (state.screen === "encourage") { encourageView(); return; }
-    hub();
+    if (state.screen === "stamps" || state.screen === "history") stampBook();
+    else if (state.screen === "baby") babyView();
+    else if (state.screen === "pictures") picturesView();
+    else if (state.screen === "capitals") capitalsView();
+    else if (state.screen === "songs") songView(state.songId);
+    else if (state.screen === "map") mapView(false);
+    else if (state.screen === "drop") mapView(true);
+    else if (state.screen === "quiz") quizView();
+    else if (state.screen === "flight") flightView();
+    else if (state.screen === "clear") clearView();
+    else if (state.screen === "unitdone") unitDoneView();
+    else if (state.screen === "gate") gateView();
+    else if (state.screen === "encourage") encourageView();
+    else hub();
+    bindBuddyUi();
   }
 
   root.addEventListener("click", function (ev) {
@@ -1233,5 +1310,6 @@
   }
 
   document.body.className = state.band ? "band-" + state.band : "";
+  buddyRedraw = render;
   render();
 })();
