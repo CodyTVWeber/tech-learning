@@ -241,4 +241,20 @@ test.describe("drums spoken counting voice", () => {
     await page.evaluate(() => window.__drums.ensureCountVoice());
     await expect.poll(async () => page.evaluate(() => window.DrumAudio.countBuffersReady())).toBe(true);
   });
+
+  test("runner resolves count WAVs via appBase without console errors", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await page.goto(BASE + "Joey/play.html?app=drums&band=upper", { waitUntil: "load" });
+    await enterPlayIfNeeded(page);
+    await page.evaluate(() => window.DrumAudio.unlockSync());
+    await page.evaluate(() => window.__drums.ensureCountVoice());
+    await expect.poll(async () => page.evaluate(() => window.DrumAudio.countBuffersReady())).toBe(true);
+    const urls = await page.evaluate((files) => {
+      const base = document.documentElement.dataset.appBase || location.href;
+      return files.map((f) => new URL(f, base).href);
+    }, COUNT_WAVS);
+    urls.forEach((u) => expect(u).toMatch(/\/apps\/drums\/assets\/audio\/count\//));
+    expect(errors.filter((e) => !/favicon/i.test(e))).toEqual([]);
+  });
 });

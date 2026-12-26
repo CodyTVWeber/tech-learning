@@ -150,6 +150,12 @@
     return (global.DrumCount && global.DrumCount.FILES) || {};
   }
 
+  function assetBase() {
+    var marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    return new URL("./", global.location.href).href;
+  }
+
   function ensureCountVoice() {
     var files = countFileMap();
     var keys = Object.keys(files);
@@ -170,7 +176,7 @@
       return Promise.all(
         keys.map(function (key) {
           if (countBuffers[key]) return Promise.resolve(countBuffers[key]);
-          var url = new URL(files[key], global.location.href).href;
+          var url = new URL(files[key], assetBase()).href;
           return fetch(url)
             .then(function (res) {
               if (!res.ok) throw new Error("count " + key);
@@ -324,7 +330,7 @@
             applyMute();
             notify();
             if (pulseVoice === "count") {
-              try { ensureCountVoice(); } catch (err) {}
+              try { ensureCountVoice().catch(function () {}); } catch (err) {}
             }
           }).catch(function () {});
         }
@@ -334,7 +340,7 @@
     applyMute();
     notify();
     if (pulseVoice === "count") {
-      try { ensureCountVoice(); } catch (err) {}
+      try { ensureCountVoice().catch(function () {}); } catch (err) {}
     }
     return c;
   }
