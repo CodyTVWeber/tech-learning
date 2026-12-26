@@ -797,6 +797,10 @@
     return new URL("assets/scenery/" + encodeURIComponent(String(file || "")), assetBase()).href;
   }
 
+  function unitBgSrc(unitId) {
+    return new URL("assets/img/bg-unit-" + encodeURIComponent(String(unitId)) + ".webp", assetBase()).href;
+  }
+
   function uiIcon(name, cls, size) {
     var dim = size || 36;
     return '<img class="' + (cls || "node-ico") + ' ui-ico" src="' + uiSrc(name) +
@@ -923,44 +927,25 @@
     return { state: "open", tier: tier, done: false };
   }
 
-  function windSvg(count, unitId) {
-    var n = Math.max(1, Number(count) || 1);
-    var h = 28 + n * 108;
-    var pts = [];
-    var i;
-    var side;
-    var x;
-    var y;
-    var d;
-    var prev;
-    var cur;
-    var cy;
-    for (i = 0; i < n; i++) {
-      side = i % 4;
-      x = side === 0 ? 72 : (side === 2 ? 228 : 150);
-      y = 46 + i * 108;
-      pts.push([x, y]);
-    }
-    d = "M 150 0 C 150 18, " + pts[0][0] + " 22, " + pts[0][0] + " " + pts[0][1];
-    for (i = 1; i < pts.length; i++) {
-      prev = pts[i - 1];
-      cur = pts[i];
-      cy = (prev[1] + cur[1]) / 2;
-      d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
-    }
-    var last = pts[pts.length - 1];
-    d += " C " + last[0] + " " + (last[1] + 28) + ", 150 " + (h - 18) + ", 150 " + h;
-    return '<svg class="unit-wind" viewBox="0 0 300 ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
-      '<path class="trail-bed" d="' + d + '"/>' +
-      '<path class="trail-road" d="' + d + '"/>' +
-      '<path class="trail-dash" d="' + d + '"/></svg>';
+  /* Painted unit trail lives in assets/img/bg-unit-N.webp — no flat SVG road. */
+  function unitBg(unitId) {
+    return '<div class="unit-bg" aria-hidden="true" style="background-image:url(\'' +
+      esc(unitBgSrc(unitId)) + "')\"></div>";
   }
 
-  function trailLink() {
-    return '<svg class="map-link" viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true">' +
-      '<path class="trail-bed" d="M 150 0 C 176 12, 124 24, 150 36"/>' +
-      '<path class="trail-road" d="M 150 0 C 176 12, 124 24, 150 36"/>' +
-      '<path class="trail-dash" d="M 150 0 C 176 12, 124 24, 150 36"/></svg>';
+  /* Trail lane for circular nodes: top/bottom ~50%, upper left ~40%, lower right ~60%. */
+  function trailSide(idx, count) {
+    var n = Math.max(1, Number(count) || 1);
+    var i = Number(idx) || 0;
+    if (n === 1) return "is-mid";
+    if (n === 2) return i === 0 ? "is-left" : "is-right";
+    if (n === 3) return ["is-left", "is-mid", "is-right"][i];
+    /* n≥4: pin ends to center; interior swings left then right along the S. */
+    if (i === 0 || i === n - 1) return "is-mid";
+    var t = i / (n - 1);
+    if (t < 0.5) return "is-left";
+    if (t > 0.5) return "is-right";
+    return "is-mid";
   }
 
   /* Roadside scenic landmarks per unit (transparent PNGs in assets/scenery/). */
@@ -1135,6 +1120,7 @@
       html += '<section class="journey-unit map-zone unit-tone-' + (unit.id % 4) +
         (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '"' +
         ' data-pose="' + esc(unitPose) + '">';
+      html += unitBg(unit.id);
       html += '<header class="unit-banner unit-tone-' + (unit.id % 4) + '">';
       html += '<span class="unit-post" aria-hidden="true"></span>';
       html += '<span class="unit-num">' + unit.id + "</span>";
@@ -1142,7 +1128,6 @@
       if (unitDone) html += trophyMark();
       html += '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>";
       html += "</header>";
-      html += windSvg(items.length, unit.id);
       html += mapScenery(items.length, unit.id);
       if (perch) {
         /* Distinct Woodpecker pose per unit — keep guests on celebrate screens only. */
@@ -1155,7 +1140,7 @@
       html += '<ol class="unit-nodes">';
       items.forEach(function (ex, idx) {
         var info = lessonNodeState(ex, journey, band, activeId);
-        var side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
+        var side = trailSide(idx, items.length);
         var finale = ex.unitFinale != null && ex.unitFinale !== "";
         var cls = "journey-node " + side + " is-" + info.state + (finale ? " is-finale" : "");
         var act = info.state === "locked" ? "lesson-gate" : "pick-line";
@@ -1172,7 +1157,6 @@
         html += "</button></li>";
       });
       html += "</ol></section>";
-      if (unitIdx < units.length - 1) html += trailLink();
     });
     html += "</div></div></div></div>";
     return html;

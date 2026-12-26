@@ -14,7 +14,7 @@ TEMPL = HS / "pwa-templates"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from png import parse_hex, write_png  # noqa: E402
 
-RUNTIME_EXT = {".html", ".css", ".js", ".json", ".png", ".webmanifest", ".svg", ".woff2"}
+RUNTIME_EXT = {".html", ".css", ".js", ".json", ".png", ".webp", ".webmanifest", ".svg", ".woff2"}
 SKIP_NAMES = {
     "INTEGRATION.md",
     "package.json",
