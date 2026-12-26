@@ -112,6 +112,11 @@ test("standalone bible shows a band picker, then the scenic journey", async ({ p
   await expect(page.locator(".journey-path, #journey-path")).toBeVisible();
   await expect(page.locator(".lion-buddy").first()).toBeVisible();
   await expect(page.locator(".unit-banner").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .map-landmarks, .map-landmark")).toHaveCount(0);
+  await expect(page.locator(".journey-mascot .lion-buddy, .journey-mascot.perch .lion-buddy").first()).toBeVisible();
   await minTarget(page, ".node-btn");
   await minTarget(page, ".hud-history");
   await minTarget(page, ".map-mast .menu-btn");
@@ -218,6 +223,12 @@ test("desktop journey stays on screen", async ({ page }) => {
   await skipOnboard(page);
   await expect(page.locator(".journey-path")).toBeVisible();
   await expect(page.locator(".map-hud")).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .map-landmarks, .map-landmark")).toHaveCount(0);
+  const pathBox = await page.locator(".journey-stage .journey-path").boundingBox();
+  expect(pathBox).toBeTruthy();
+  expect(Math.round(pathBox.width)).toBe(430);
   await noHorizontalOverflow(page);
   await page.screenshot({ path: "/opt/cursor/artifacts/bible-lion-desktop.png", fullPage: true });
 });
@@ -362,7 +373,12 @@ test("mascot assets are listed and cache version bumped", async () => {
   }
   expect(assets.files.filter((f) => f.startsWith("assets/lessons/")).length).toBe(60);
   const sw = fs.readFileSync(root + "homeschool/apps/bible/sw.js", "utf8");
-  expect(sw).toMatch(/hs-bible-v27/);
+  expect(sw).toMatch(/hs-bible-v28/);
+  for (let i = 0; i <= 5; i++) {
+    const rel = "assets/img/bg-unit-" + i + ".webp";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(root + "homeschool/apps/bible/" + rel)).toBe(true);
+  }
   const cfg = JSON.parse(fs.readFileSync(root + "homeschool/apps/bible/.ai/ui/config.json", "utf8"));
   expect(cfg.critics).toEqual([
     "era",
