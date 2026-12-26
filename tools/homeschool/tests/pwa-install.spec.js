@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { BASE, PWA_DISMISS_KEY, assertNoHorizontalOverflow } from "./helpers.js";
+import { BASE, PWA_DISMISS_KEY, assertNoHorizontalOverflow, waitForSplashGone } from "./helpers.js";
 
 const APPS = [
   "art",
@@ -46,8 +46,14 @@ async function gotoFirstVisit(page, app, extraInit) {
 async function gotoAppChrome(page, app) {
   await page.goto(appUrl(app, "?band=early"), { waitUntil: "load" });
   await expect(page.locator("#hs-pwa-root")).toBeAttached();
+  /* Splash can outlast load after the fast-dismiss path; wait so chrome is tappable. */
+  await waitForSplashGone(page, 8000);
   if (app === "drums") {
     await page.waitForFunction(() => window.__drumsReady);
+  }
+  const opener = MENU_OPENERS[app];
+  if (opener) {
+    await expect(page.locator(opener).first()).toBeVisible({ timeout: 10000 });
   }
 }
 

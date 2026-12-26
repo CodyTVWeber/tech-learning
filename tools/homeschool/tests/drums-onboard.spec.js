@@ -112,7 +112,28 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator("#path-meter")).toBeVisible();
     await expect(page.locator(".unit-bg").first()).toBeVisible();
     await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+    await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
     await expect(page.locator(".unit-wind, .map-link")).toHaveCount(0);
+    const seam = await page.evaluate(() => {
+      const units = Array.from(document.querySelectorAll(".journey-unit.map-zone"));
+      const margins = units.map((el) => getComputedStyle(el).marginBottom);
+      return { count: units.length, margins };
+    });
+    expect(seam.count).toBeGreaterThan(1);
+    for (let i = 0; i < seam.margins.length - 1; i++) {
+      expect(seam.margins[i]).toBe("-56px");
+    }
+    expect(seam.margins[seam.margins.length - 1]).toBe("0px");
+    const startClearance = await page.evaluate(() => {
+      const banner = document.querySelector(".journey-unit[data-unit='0'] .unit-banner");
+      const pill = document.querySelector(".journey-node.is-active .start-pill");
+      if (!banner || !pill) return null;
+      const b = banner.getBoundingClientRect();
+      const p = pill.getBoundingClientRect();
+      return p.top - b.bottom;
+    });
+    expect(startClearance).not.toBeNull();
+    expect(startClearance).toBeGreaterThanOrEqual(4);
     await expect(page.locator(".map-scenery .map-landmark").first()).toBeVisible();
     await expect(page.locator(".map-scenery .map-landmark").first()).toHaveAttribute(
       "src",
@@ -147,6 +168,45 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
     await expect(page.locator("#gate-hint")).toContainText(/pass|1★|75%/i);
     await expect(page.locator(".testout-btn").first()).toBeVisible();
     await expect(page.locator("#gate-pop .drum-buddy")).toBeVisible();
+  });
+
+  test("journey cover framing keeps 9:16 column and zero horizontal overflow", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("hs.progress.drums", JSON.stringify({
+        band: "upper",
+        journey: { onboarded: true, introSeen: true, dailyGoal: 5, skill: "new", tiers: {} }
+      }));
+    });
+
+    async function assertNoHScroll() {
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    }
+
+    for (const size of [
+      { width: 375, height: 667 },
+      { width: 390, height: 844 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await openFresh(page);
+      await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+      await assertNoHScroll();
+      if (size.width >= 720) {
+        const pathBox = await page.locator(".journey-stage .journey-path").boundingBox();
+        expect(pathBox).toBeTruthy();
+        expect(Math.round(pathBox.width)).toBe(430);
+        const art = await page.locator(".journey-unit").first().evaluate((el) => getComputedStyle(el).getPropertyValue("--unit-art"));
+        expect(art).toMatch(/bg-unit-0\.webp/);
+      }
+      const startClearance = await page.evaluate(() => {
+        const banner = document.querySelector(".journey-unit[data-unit='0'] .unit-banner");
+        const pill = document.querySelector(".journey-node.is-active .start-pill");
+        if (!banner || !pill) return null;
+        return pill.getBoundingClientRect().top - banner.getBoundingClientRect().bottom;
+      });
+      expect(startClearance).toBeGreaterThanOrEqual(4);
+    }
   });
 
   test("active play stays uncluttered and lesson pass cheers", async ({ page }) => {

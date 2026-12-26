@@ -1015,10 +1015,15 @@
     return { state: "open", tier: tier, done: false };
   }
 
-  /* Painted unit trail lives in assets/img/bg-unit-N.webp — no flat SVG road. */
+  /* Painted unit trail lives in assets/img/bg-unit-N.webp — no flat SVG road.
+     --unit-art is set on the unit section so desktop gutter ::before/::after can reuse it. */
+  function unitArtVar(unitId) {
+    return "--unit-art:url('" + esc(unitBgSrc(unitId)) + "')";
+  }
+
   function unitBg(unitId) {
-    return '<div class="unit-bg" aria-hidden="true" style="background-image:url(\'' +
-      esc(unitBgSrc(unitId)) + "')\"></div>";
+    return '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+      esc(unitBgSrc(unitId)) + "'))\"></div>";
   }
 
   /* Trail lane for circular nodes: top/bottom ~50%, upper left ~40%, lower right ~60%. */
@@ -1207,7 +1212,7 @@
       var unitPose = poseForUnit(unit.id);
       html += '<section class="journey-unit map-zone unit-tone-' + (unit.id % 4) +
         (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '"' +
-        ' data-pose="' + esc(unitPose) + '">';
+        ' data-pose="' + esc(unitPose) + '" style="' + unitArtVar(unit.id) + '">';
       html += unitBg(unit.id);
       html += '<header class="unit-banner unit-tone-' + (unit.id % 4) + '">';
       html += '<span class="unit-post" aria-hidden="true"></span>';
