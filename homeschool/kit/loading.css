@@ -1,0 +1,174 @@
+/* Mid-session loading overlay (also used on hub / learner play).
+   Matches mascot-session splash: still mascot PNG, warm status + bar.
+   Apps that already load mascot-session.css get the shared splash classes;
+   this file is self-contained for hub/runner pages. */
+
+.hs-loading-overlay,
+.hs-loading-overlay * {
+  box-sizing: border-box;
+}
+
+.hs-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--hs-splash-bg, #f4ebe0);
+  color: var(--hs-splash-ink, #3a2a1c);
+  font-family: Georgia, "Times New Roman", serif;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+.hs-loading-overlay.is-on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.hs-loading-overlay.is-hidden,
+.hs-loading-overlay.is-done,
+.hs-loading-overlay[hidden] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hs-loading-overlay img,
+.hs-loading-overlay .hs-mascot-splash-mascot {
+  display: block;
+  width: min(72vw, 48vh, 300px);
+  height: auto;
+  max-width: min(72vw, 300px);
+  max-height: min(48vh, 300px);
+  object-fit: contain;
+  margin: 0 auto;
+  flex-shrink: 1;
+  animation: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+.hs-loading-overlay .hs-loading-title,
+.hs-loading-overlay .hs-mascot-splash-title {
+  margin: 0;
+  font-size: clamp(1.05rem, 4.2vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  max-width: 16rem;
+}
+
+.hs-loading-overlay .hs-mascot-splash-load {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  width: min(72vw, 16.5rem);
+  max-width: 100%;
+  margin: 0.15rem auto 0;
+}
+
+.hs-loading-overlay .hs-loading-status,
+.hs-loading-overlay .hs-mascot-splash-status {
+  margin: 0;
+  font-size: clamp(0.82rem, 3.2vw, 0.95rem);
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  opacity: 0.82;
+  max-width: 18rem;
+}
+
+.hs-loading-overlay .hs-loading-track,
+.hs-loading-overlay .hs-mascot-splash-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: rgba(58, 42, 28, 0.12);
+  overflow: hidden;
+}
+
+.hs-loading-overlay .hs-loading-bar,
+.hs-loading-overlay .hs-mascot-splash-bar {
+  display: block;
+  height: 100%;
+  width: 8%;
+  min-width: 8%;
+  max-width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8b5a2b 0%, #c4894a 55%, #8b5a2b 100%);
+  background-size: 200% 100%;
+  transform-origin: left center;
+  transition: width 0.35s ease;
+}
+
+.hs-loading-overlay .hs-loading-bar.is-indeterminate,
+.hs-loading-overlay .hs-mascot-splash-bar.is-indeterminate {
+  width: 28%;
+  min-width: 28%;
+}
+
+.hs-loading-overlay .hs-loading-spinner,
+.hs-loading-overlay .hs-mascot-splash-spinner {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0.1rem auto 0;
+  border-radius: 50%;
+  border: 2px solid rgba(58, 42, 28, 0.18);
+  border-top-color: rgba(58, 42, 28, 0.72);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hs-loading-overlay .hs-loading-bar,
+  .hs-loading-overlay .hs-mascot-splash-bar {
+    animation: hs-loading-bar-shimmer 1.4s linear infinite;
+  }
+
+  .hs-loading-overlay .hs-loading-spinner,
+  .hs-loading-overlay .hs-mascot-splash-spinner {
+    animation: hs-loading-spin 0.85s linear infinite;
+  }
+}
+
+@keyframes hs-loading-bar-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes hs-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hs-loading-overlay .hs-loading-bar,
+  .hs-loading-overlay .hs-loading-spinner,
+  .hs-loading-overlay .hs-mascot-splash-bar,
+  .hs-loading-overlay .hs-mascot-splash-spinner {
+    animation: none !important;
+  }
+
+  .hs-loading-overlay {
+    transition: none;
+  }
+}

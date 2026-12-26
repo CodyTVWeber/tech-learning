@@ -51,20 +51,30 @@
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error("no-mic");
       }
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        video: false
-      });
-      this.stream = stream;
-      this.allowed = true;
-      const ctx = (ForestSynth.unlock || ForestSynth.ac)();
-      if (!ctx) throw new Error("no-audio");
-      const src = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 2048;
-      src.connect(analyser);
-      this.nodes = { src, analyser, buf: new Float32Array(analyser.fftSize) };
-      return true;
+      const load = (global.HS && HS.loading) || null;
+      const token = load
+        ? load.begin({ id: "singing-mic", label: "Starting microphone…", timeoutMs: 30000 })
+        : null;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false
+        });
+        this.stream = stream;
+        this.allowed = true;
+        const ctx = (ForestSynth.unlock || ForestSynth.ac)();
+        if (!ctx) throw new Error("no-audio");
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 2048;
+        src.connect(analyser);
+        this.nodes = { src, analyser, buf: new Float32Array(analyser.fftSize) };
+        if (load && token) load.end(token);
+        return true;
+      } catch (err) {
+        if (load && token) load.end(token);
+        throw err;
+      }
     },
     stop() {
       if (this.stream) this.stream.getTracks().forEach((t) => t.stop());

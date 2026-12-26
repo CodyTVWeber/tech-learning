@@ -4,7 +4,7 @@ const KID_BASE = new URL("./", SW_URL);
 const ROOT = new URL("../", SW_URL);
 const FOLDER = KID_BASE.pathname.split("/").filter(Boolean).pop();
 const CACHE_PREFIX = "hs-learner-" + FOLDER + "-";
-const CACHE = CACHE_PREFIX + "v3";
+const CACHE = CACHE_PREFIX + "v4";
 const BATCH = 6;
 
 let fillPromise = null;
@@ -42,6 +42,10 @@ async function kitFiles() {
     "home.js",
     "pwa-install.css",
     "pwa-install.js",
+    "mascot-session.css",
+    "mascot-session.js",
+    "loading.css",
+    "loading.js",
   ];
   return names.map(function (n) {
     return new URL("../kit/" + n, SW_URL).href;

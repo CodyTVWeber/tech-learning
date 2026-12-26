@@ -3,7 +3,7 @@
   "title": "Field Expedition",
   "shortTitle": "Science",
   "theme": "naturalist's field expedition",
-  "version": "16",
+  "version": "17",
   "files": [
     "assets.json",
     "assets/mascot/celebrate.png",
@@ -213,6 +213,8 @@
     "../../kit/mascot-session.css",
     "../../kit/pwa-install.js",
     "../../kit/mascot-session.js",
+    "../../kit/loading.css",
+    "../../kit/loading.js",
     "../kit/buddy-picker.css",
     "../kit/buddy-picker.js",
     "js/app.js",

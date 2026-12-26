@@ -23,6 +23,10 @@
   }
 
   function loadChart(host) {
+    var load = (global.HS && HS.loading) || null;
+    var token = load
+      ? load.begin({ id: "geo-chart", label: "Loading chart…", timeoutMs: 20000 })
+      : null;
     return fetch(assetUrl("images/us-chart.svg")).then(function (r) {
       if (!r.ok) throw new Error("chart missing");
       return r.text();
@@ -36,7 +40,11 @@
         el.removeAttribute("height");
         applyMeet(el, CHART_W, CHART_H);
       }
+      if (load && token) load.end(token);
       return el;
+    }).catch(function (err) {
+      if (load && token) load.end(token);
+      throw err;
     });
   }
 

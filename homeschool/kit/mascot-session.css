@@ -295,3 +295,55 @@ html.hs-welcome-lock,
 html.hs-welcome-lock body {
   overflow: hidden;
 }
+
+/* Mid-session loading overlay — same visual language as splash.
+   Mascot stays still; bar/spinner may move; respect prefers-reduced-motion. */
+.hs-loading-overlay {
+  z-index: 20100;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+.hs-loading-overlay.is-on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.hs-loading-overlay.is-hidden,
+.hs-loading-overlay.is-done,
+.hs-loading-overlay[hidden] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hs-loading-overlay .hs-loading-bar.is-indeterminate,
+.hs-mascot-splash-bar.is-indeterminate {
+  width: 28%;
+  min-width: 28%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hs-loading-overlay .hs-loading-bar.is-indeterminate,
+  .hs-mascot-splash-bar.is-indeterminate {
+    animation: hs-splash-bar-shimmer 1.4s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hs-loading-overlay {
+    transition: none;
+  }
+}
+
+/* Runner: allow a light mid-session overlay (splash still hidden). */
+html[data-runner] #hs-loading-overlay.hs-loading-overlay.is-on,
+html.hs-runner #hs-loading-overlay.hs-loading-overlay.is-on {
+  display: flex !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  opacity: 1 !important;
+}

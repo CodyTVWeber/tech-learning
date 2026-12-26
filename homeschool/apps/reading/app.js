@@ -418,9 +418,22 @@
             return navigator.serviceWorker.ready;
           })
           .then(function () {
+            var load = (window.HS && window.HS.loading) || null;
+
+            if (load && typeof load.trackServiceWorkerFill === "function") {
+
+              load.trackServiceWorkerFill({ label: "Caching offline assets…", type: "ensure-apps" });
+
+              return;
+
+            }
+
             var ctl = navigator.serviceWorker.controller;
+
             if (!ctl) return;
+
             var ch = new MessageChannel();
+
             ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
           })
           .catch(function () {});
@@ -452,24 +465,40 @@
 
     const pre = window.__GARDEN_PRE;
     const usePre = pre && pre.band === b;
-    const [data, manifest, catalog] = await Promise.all([
-      usePre
-        ? pre.data
-        : fetch(url("data/" + b + ".json")).then(function (r) {
-            if (!r.ok) throw new Error("no data");
-            return r.json();
-          }),
-      usePre
-        ? pre.images
-        : fetch(url("images.json")).then(function (r) {
-            return r.json();
-          }),
-      usePre
-        ? pre.books
-        : fetch(url("data/books.json")).then(function (r) {
-            return r.json();
-          }),
-    ]);
+    const load = (window.HS && HS.loading) || null;
+    const loadToken = load
+      ? load.begin({ id: "reading-boot", label: "Loading lessons…", timeoutMs: 25000 })
+      : null;
+    let data;
+    let manifest;
+    let catalog;
+    try {
+      const packed = await Promise.all([
+        usePre
+          ? pre.data
+          : fetch(url("data/" + b + ".json")).then(function (r) {
+              if (!r.ok) throw new Error("no data");
+              return r.json();
+            }),
+        usePre
+          ? pre.images
+          : fetch(url("images.json")).then(function (r) {
+              return r.json();
+            }),
+        usePre
+          ? pre.books
+          : fetch(url("data/books.json")).then(function (r) {
+              return r.json();
+            }),
+      ]);
+      data = packed[0];
+      manifest = packed[1];
+      catalog = packed[2];
+    } catch (err) {
+      if (load && loadToken) load.end(loadToken);
+      throw err;
+    }
+    if (load && loadToken) load.end(loadToken);
     const img = imgFor(manifest);
     const bookMeta = catalog.books || [];
     const progress = (hs().readProgress && hs().readProgress(SUBJECT)) || readProgressLocal();

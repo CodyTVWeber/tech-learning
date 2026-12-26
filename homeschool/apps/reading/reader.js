@@ -21,7 +21,18 @@
     async open(opts) {
       const host = opts.host;
       const cue = opts.cue || function () {};
-      const book = await (await fetch(opts.url)).json();
+      const load = (global.HS && HS.loading) || null;
+      const loadToken = load
+        ? load.begin({ id: "reading-book", label: "Opening book…", timeoutMs: 20000 })
+        : null;
+      let book;
+      try {
+        book = await (await fetch(opts.url)).json();
+      } catch (err) {
+        if (load && loadToken) load.end(loadToken);
+        throw err;
+      }
+      if (load && loadToken) load.end(loadToken);
       let page = -1;
       let playing = false;
       let playTimer = 0;

@@ -364,9 +364,22 @@
           return navigator.serviceWorker.ready;
         })
         .then(function () {
+          var load = (window.HS && window.HS.loading) || null;
+
+          if (load && typeof load.trackServiceWorkerFill === "function") {
+
+            load.trackServiceWorkerFill({ label: "Caching offline assets…", type: "ensure-apps" });
+
+            return;
+
+          }
+
           var ctl = navigator.serviceWorker.controller;
+
           if (!ctl) return;
+
           var ch = new MessageChannel();
+
           ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
         })
         .catch(function () {});
@@ -811,12 +824,24 @@
     writeBand(band);
     document.documentElement.dataset.mathBand = band;
 
-    const [data] = await Promise.all([
-      fetch(url("data/" + band + ".json")).then(function (r) {
-        if (!r.ok) throw new Error("no data");
-        return r.json();
-      }),
-    ]);
+    const load = (window.HS && HS.loading) || null;
+    const loadToken = load
+      ? load.begin({ id: "math-boot", label: "Loading lessons…", timeoutMs: 20000 })
+      : null;
+    let data;
+    try {
+      const packed = await Promise.all([
+        fetch(url("data/" + band + ".json")).then(function (r) {
+          if (!r.ok) throw new Error("no data");
+          return r.json();
+        }),
+      ]);
+      data = packed[0];
+    } catch (err) {
+      if (load && loadToken) load.end(loadToken);
+      throw err;
+    }
+    if (load && loadToken) load.end(loadToken);
 
     const lid = learnerId();
     const store = (hs().readProgress && hs().readProgress(SUBJECT)) || {};
