@@ -14,11 +14,16 @@ export async function seedOnboarded(page) {
   });
 }
 
+import { waitForSplashGone } from "./helpers.js";
+
 export async function enterPlayIfNeeded(page) {
   await page.waitForFunction(() => window.__drumsReady);
+  /* Loading overlay can still cover pads after __drumsReady — wait so hit tests reach #pad-l/#pad-r. */
+  await waitForSplashGone(page, 8000);
   await page.evaluate(() => {
     if (window.__drums && window.__drums.screen && window.__drums.screen() !== "play") {
       window.__drums.enterPlay();
     }
   });
+  await waitForSplashGone(page, 8000);
 }

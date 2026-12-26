@@ -68,10 +68,6 @@
     return png("compass.png", cls || "voyage-compass voyage-compass-img", "", 72, 72);
   }
 
-  function flag(cls) {
-    return png("flag.png", cls || "map-landmark is-flag voyage-flag-img", "", 40, 48);
-  }
-
   function cabin(cls) {
     return png("cabin.png", cls || "voyage-cabin-art", "", 640, 420);
   }
@@ -127,7 +123,6 @@
     if (slot === "paper") return paper(cls);
     if (slot === "chest") return chest(false, cls);
     if (slot === "chest-open") return chest(true, cls);
-    if (slot === "flag") return flag(cls);
     if (slot === "compass") return compass(cls);
     if (slot === "coin") return coin();
     if (slot && slot.indexOf("crew-") === 0) return crew(slot.slice(5), cls);
@@ -155,7 +150,6 @@
     crew: crew,
     island: island,
     compass: compass,
-    flag: flag,
     cabin: cabin,
     paper: paper,
     lessonKind: lessonKind,

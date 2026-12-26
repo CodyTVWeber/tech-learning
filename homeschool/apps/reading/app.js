@@ -537,52 +537,23 @@
       save();
     }
 
-    function windSvg(count) {
-      const n = Math.max(1, Number(count) || 1);
-      const h = 28 + n * 108;
-      const pts = [];
-      let i;
-      let side;
-      let x;
-      let y;
-      let d;
-      let prev;
-      let cur;
-      let cy;
-      for (i = 0; i < n; i++) {
-        side = i % 4;
-        x = side === 0 ? 72 : side === 2 ? 228 : 150;
-        y = 46 + i * 108;
-        pts.push([x, y]);
-      }
-      d = "M " + pts[0][0] + " " + pts[0][1];
-      for (i = 1; i < pts.length; i++) {
-        prev = pts[i - 1];
-        cur = pts[i];
-        cy = (prev[1] + cur[1]) / 2;
-        d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
-      }
-      return (
-        '<svg class="unit-wind" viewBox="0 0 300 ' +
-        h +
-        '" preserveAspectRatio="none" aria-hidden="true"><path d="' +
-        d +
-        '"/></svg>'
-      );
+    /* Painted band trail lives in assets/img/bg-unit-N.webp — no SVG road or landmarks.
+       Key by band (not unit.id). --unit-art feeds desktop gutter ::before/::after. */
+    const BAND_BG = { toddler: 0, preschool: 1, early: 2, primary: 3, upper: 4 };
+    function bandBgIndex(b) {
+      return Object.prototype.hasOwnProperty.call(BAND_BG, b) ? BAND_BG[b] : 0;
     }
-
-    function mapLandmarks() {
+    function unitBgSrc(b) {
+      return url("assets/img/bg-unit-" + bandBgIndex(b) + ".webp");
+    }
+    function unitArtVar(b) {
+      return "--unit-art:url('" + esc(unitBgSrc(b)) + "')";
+    }
+    function unitBg(b) {
       return (
-        '<svg class="journey-landmarks" viewBox="0 0 300 420" aria-hidden="true">' +
-        '<g fill="none" stroke="#6b3f24" stroke-width="2" opacity="0.35">' +
-        '<path d="M36 48 l10 28 h-20 z"/><line x1="36" y1="76" x2="36" y2="110"/>' +
-        '<path d="M260 160 l12 22 h-24 z"/><line x1="260" y1="182" x2="260" y2="220"/>' +
-        '<rect x="48" y="250" width="18" height="14" rx="2"/><line x1="57" y1="264" x2="57" y2="300"/>' +
-        '<path d="M240 320 l8 18 h-16 z"/><line x1="240" y1="338" x2="240" y2="370"/>' +
-        "</g>" +
-        '<g fill="#d4893a" opacity="0.55">' +
-        '<circle cx="90" cy="200" r="4"/><circle cx="210" cy="90" r="3"/><circle cx="120" cy="340" r="3"/>' +
-        "</g></svg>"
+        '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+        esc(unitBgSrc(b)) +
+        "'))\"></div>"
       );
     }
 
@@ -1120,7 +1091,10 @@
           unit.id +
           '"' +
           (unitGuest ? ' data-guest="' + esc(unitGuest) + '"' : "") +
-          ">" +
+          ' style="' +
+          unitArtVar(b) +
+          '">' +
+          unitBg(b) +
           '<header class="unit-banner unit-tone-' +
           (unit.tone % 4) +
           '">' +
@@ -1135,7 +1109,6 @@
           "/" +
           items.length +
           "</span></header>" +
-          windSvg(items.length) +
           '<ol class="unit-nodes">';
         items.forEach(function (bed, idx) {
           const info =
@@ -1240,7 +1213,6 @@
         companionBadge() +
         "</div>" +
         '<div class="journey-map">' +
-        mapLandmarks() +
         '<div class="garden-path journey-path" id="journey-path">' +
         pathHtml +
         "</div></div></div>" +

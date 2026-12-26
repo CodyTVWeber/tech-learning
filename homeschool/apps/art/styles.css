@@ -1332,39 +1332,153 @@ body[data-studio="testout"] {
 
 .journey-path {
   position: relative;
-  padding: 4px 0 24px;
+  padding: 4px 0 0;
+  background: transparent;
 }
 
-.journey-unit {
+#view .journey-unit {
   position: relative;
-  margin-bottom: 8px;
+  /* Short units fill a 9:16 portrait frame; taller content still grows naturally. */
+  aspect-ratio: 9 / 16;
+  /* Overlap neighbors so painted trail anchors melt (≈56px seam). */
+  margin: 0 0 -56px;
+  padding: 8px 0 68px;
+  border-radius: 0;
+  overflow: visible;
+  isolation: isolate;
 }
 
-.unit-wind {
+#view .journey-unit:last-child {
+  margin-bottom: 0;
+  padding-bottom: 28px;
+}
+
+/* Explicit seam overlap beats any later .map-zone margin reset. */
+#view .journey-unit.map-zone {
+  margin-bottom: -56px;
+}
+
+#view .journey-unit.map-zone:last-child {
+  margin-bottom: 0;
+}
+
+/* Full-bleed painted trail; alpha-mask seams for unit-to-unit melt. */
+#view .unit-bg {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 58px;
-  width: 100%;
-  height: calc(100% - 58px);
-  pointer-events: none;
+  inset: 0;
   z-index: 0;
+  pointer-events: none;
+  background-image: var(--unit-art);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
 }
 
-.unit-wind .trail-wash {
-  fill: none;
-  stroke: rgb(196 138 40 / 0.28);
-  stroke-width: 28;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+#view .journey-unit:first-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
 }
 
-.unit-wind .trail-line {
-  fill: none;
-  stroke: #e0b45a;
-  stroke-width: 14;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+#view .journey-unit:last-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+}
+
+#view .journey-unit:only-child .unit-bg {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+#view .journey-unit .unit-banner,
+#view .journey-unit .unit-nodes {
+  position: relative;
+  z-index: 2;
+}
+
+/* Desktop/tablet: portrait journey column + blurred side gutters of each unit's art. */
+@media (min-width: 720px) {
+  #view .journey-stage .sheet {
+    overflow-x: clip;
+  }
+
+  #view .journey-stage .journey-path {
+    position: relative;
+    width: min(430px, 100%);
+    margin-inline: auto;
+  }
+
+  #view .journey-stage .journey-path::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow:
+      inset 28px 0 32px -20px rgb(0 0 0 / 0.38),
+      inset -28px 0 32px -20px rgb(0 0 0 / 0.38);
+  }
+
+  #view .journey-unit::before,
+  #view .journey-unit::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: max(0px, calc((100vw - min(430px, 100%)) / 2 + 8px));
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--unit-art);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    filter: blur(18px);
+    transform: scale(1.06);
+    opacity: 0.92;
+  }
+
+  #view .journey-unit::before {
+    right: 100%;
+    transform-origin: right center;
+  }
+
+  #view .journey-unit::after {
+    left: 100%;
+    transform-origin: left center;
+  }
 }
 
 .unit-banner {
@@ -1377,7 +1491,7 @@ body[data-studio="testout"] {
   color: var(--paper);
   box-shadow: 0 5px 0 rgb(0 0 0 / 0.18);
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
 .unit-banner strong {

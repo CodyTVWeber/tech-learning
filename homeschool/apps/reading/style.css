@@ -1573,26 +1573,10 @@ html[data-runner] .book {
 
 .journey-map {
   position: relative;
-  overflow: hidden;
+  overflow-x: clip;
   padding: 8px 4px 20px;
-  border-radius: 20px;
-  background:
-    radial-gradient(ellipse 80% 28% at 18% 12%, hsl(142 24% 42% / 0.16), transparent 60%),
-    radial-gradient(ellipse 70% 24% at 86% 38%, hsl(36 48% 62% / 0.18), transparent 58%),
-    radial-gradient(ellipse 90% 30% at 40% 88%, hsl(28 36% 42% / 0.12), transparent 62%),
-    linear-gradient(180deg, #dce8c8 0%, #e7efd4 22%, #efe4c8 58%, #e4d3b0 100%);
-  box-shadow:
-    inset 0 0 0 1px hsl(28 32% 32% / 0.12),
-    inset 0 18px 28px hsl(142 22% 28% / 0.06);
-}
-
-.journey-landmarks {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .garden-path.journey-path,
@@ -1601,18 +1585,150 @@ html[data-runner] .book {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   margin: 0;
-  padding: 8px 4px 16px;
+  padding: 4px 0 0;
   background: transparent;
 }
 
-.journey-unit {
+#reading-root .journey-unit {
   position: relative;
+  /* Short units fill a 9:16 portrait frame; taller content still grows naturally. */
+  aspect-ratio: 9 / 16;
+  /* Overlap neighbors so painted trail anchors melt (≈56px seam). */
+  margin: 0 0 -56px;
+  padding: 8px 0 68px;
+  border-radius: 0;
+  overflow: visible;
+  isolation: isolate;
+}
+
+#reading-root .journey-unit:last-child {
+  margin-bottom: 0;
+  padding-bottom: 28px;
 }
 
 .journey-unit.is-locked {
   opacity: 0.78;
+}
+
+/* Full-bleed painted trail; alpha-mask seams for unit-to-unit melt. */
+#reading-root .unit-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--unit-art);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+}
+
+#reading-root .journey-unit:first-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+}
+
+#reading-root .journey-unit:last-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+}
+
+#reading-root .journey-unit:only-child .unit-bg {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+#reading-root .journey-unit .unit-banner,
+#reading-root .journey-unit .unit-nodes {
+  position: relative;
+  z-index: 2;
+}
+
+/* Desktop/tablet: portrait journey column + blurred side gutters of each unit's art. */
+@media (min-width: 720px) {
+  #reading-root .journey-stage .sheet {
+    overflow-x: clip;
+  }
+
+  #reading-root .journey-stage .garden-path.journey-path {
+    position: relative;
+    width: min(430px, 100%);
+    margin-inline: auto;
+  }
+
+  #reading-root .journey-stage .garden-path.journey-path::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow:
+      inset 28px 0 32px -20px rgb(0 0 0 / 0.38),
+      inset -28px 0 32px -20px rgb(0 0 0 / 0.38);
+  }
+
+  #reading-root .journey-unit::before,
+  #reading-root .journey-unit::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: max(0px, calc((100vw - min(430px, 100%)) / 2 + 8px));
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--unit-art);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    filter: blur(18px);
+    transform: scale(1.06);
+    opacity: 0.92;
+  }
+
+  #reading-root .journey-unit::before {
+    right: 100%;
+    transform-origin: right center;
+  }
+
+  #reading-root .journey-unit::after {
+    left: 100%;
+    transform-origin: left center;
+  }
 }
 
 .unit-banner {
@@ -1660,26 +1776,6 @@ html[data-runner] .book {
   font-family: var(--ui-face);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-}
-
-.unit-wind {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 58px;
-  width: 100%;
-  height: calc(100% - 58px);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.unit-wind path {
-  fill: none;
-  stroke: var(--lamp);
-  stroke-width: 17;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.88;
 }
 
 .unit-nodes {

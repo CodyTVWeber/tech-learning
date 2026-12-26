@@ -89,6 +89,11 @@ test("standalone reading shows a band picker, then the Journey map on a phone", 
   await expect(page.locator("h1")).toContainText("Garden sounds");
   await expect(page.locator(".journey-path")).toBeVisible();
   await expect(page.locator(".journey-hud")).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .journey-landmarks, .map-landmark")).toHaveCount(0);
+  await expect(page.locator(".owl-perch, .journey-mascot .owl-buddy").first()).toBeVisible();
   await expect(page.locator(".owl-buddy")).toBeVisible();
   await minTarget(page, expect, "#go-sounds");
   await expect(page.locator("#garden-menu")).toBeVisible();
@@ -160,10 +165,24 @@ test("desktop Journey map stays on screen with HUD and trail", async ({ page }) 
   await expect(page.locator(".journey-path")).toBeVisible();
   await expect(page.locator(".journey-hud")).toBeVisible();
   await expect(page.locator(".unit-banner").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-2\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .journey-landmarks, .map-landmark")).toHaveCount(0);
   await expect(page.locator(".garden-lamp")).toBeVisible();
   await expect(page.locator("#garden-menu")).toHaveCount(0);
   await expect(page.locator("#mute-btn")).toBeVisible();
   await expect(page.locator(".owl-buddy").first()).toBeVisible();
+  const pathBox = await page.locator("#reading-root .garden-path.journey-path").boundingBox();
+  expect(pathBox).toBeTruthy();
+  expect(Math.round(pathBox.width)).toBe(430);
+  const seam = await page.evaluate(() => {
+    const units = Array.from(document.querySelectorAll("#reading-root .journey-unit"));
+    return units.map((el) => getComputedStyle(el).marginBottom);
+  });
+  expect(seam.length).toBeGreaterThan(1);
+  for (let i = 0; i < seam.length - 1; i++) expect(seam[i]).toBe("-56px");
+  expect(seam[seam.length - 1]).toBe("0px");
   await noHorizontalOverflow(page, expect);
   await page.screenshot({ path: "/opt/cursor/artifacts/reading-r3-desktop.png", fullPage: true });
   expect(errors).toEqual([]);
@@ -258,5 +277,5 @@ test("assets list owl mascot poses, lesson beds, and cache bump", async ({ page 
   }
   expect(assets.files).toContain("mascot.js");
   expect(assets.files).toContain("journey.js");
-  expect(sw).toMatch(/hs-reading-v28/);
+  expect(sw).toMatch(/hs-reading-v29/);
 });

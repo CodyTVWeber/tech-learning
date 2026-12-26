@@ -163,14 +163,6 @@
       "slot": "compass"
     },
     {
-      "file": "flag.png",
-      "width": 320,
-      "height": 200,
-      "alt": "A plain canvas ship flag with a brass sun stamp. No skulls.",
-      "themeNotes": "Pennant for skip sequences.",
-      "slot": "flag"
-    },
-    {
       "file": "map-chart.png",
       "width": 800,
       "height": 500,

@@ -14,16 +14,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "homeschool" / "apps"
 
-# Bump targets for this change (drums spoken counting voice).
+# Bump targets for this change (Batch 1 Math/Reading/Art painted trails; keep drums voice cache).
 CACHE_NAMES = {
-    "art": "hs-art-v27",
+    "art": "hs-art-v28",
     "bible": "hs-bible-v27",
     "drums": "hs-drums-v54",
     "geography": "hs-geography-v27",
     "history": "hs-history-v26",
-    "math": "hs-math-v30",
+    "math": "hs-math-v31",
     "movement": "hs-movement-v27",
-    "reading": "hs-reading-v28",
+    "reading": "hs-reading-v29",
     "science": "hs-science-v23",
     "singing": "hs-singing-v24",
 }

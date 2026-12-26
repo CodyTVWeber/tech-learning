@@ -130,6 +130,18 @@ test("standalone art shows a band picker, then the scenic journey on a phone", a
   await expect(page.locator(".map-hud")).toBeVisible();
   await expect(page.locator(".journey-path")).toBeVisible();
   await expect(page.locator(".unit-banner").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .map-landmark")).toHaveCount(0);
+  await expect(page.locator(".journey-perch, .journey-mascot-perch").first()).toBeVisible();
+  const seam = await page.evaluate(() => {
+    const units = Array.from(document.querySelectorAll("#view .journey-unit.map-zone"));
+    return units.map((el) => getComputedStyle(el).marginBottom);
+  });
+  expect(seam.length).toBeGreaterThan(1);
+  for (let i = 0; i < seam.length - 1; i++) expect(seam[i]).toBe("-56px");
+  expect(seam[seam.length - 1]).toBe("0px");
   await expect(page.locator(".node-btn").first()).toBeVisible();
   await expect(page.locator(".atelier-hero")).toBeHidden();
   await minTarget(page, ".node-btn");
@@ -210,7 +222,9 @@ test("desktop journey stays on screen with map HUD", async ({ page }) => {
   await expect(page.locator("h1")).toContainText("Harbor Studio");
   await expect(page.locator("#journey")).toBeVisible();
   await expect(page.locator(".map-hud")).toBeVisible();
-  await expect(page.locator(".unit-wind").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .map-landmark")).toHaveCount(0);
   await expect(page.locator("#menu-btn")).toBeHidden();
   await expect(page.locator("#home-btn-top")).toBeVisible();
   await expect(page.locator("#quiet-btn")).toBeVisible();
@@ -220,6 +234,9 @@ test("desktop journey stays on screen with map HUD", async ({ page }) => {
   await expect(lead).toHaveAttribute("data-mascot", "chameleon");
   const anim = await lead.evaluate((el) => getComputedStyle(el).animationName);
   expect(anim === "none" || anim === "").toBeTruthy();
+  const pathBox = await page.locator("#view .journey-stage .journey-path").boundingBox();
+  expect(pathBox).toBeTruthy();
+  expect(Math.round(pathBox.width)).toBe(430);
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/art-desktop-1280x800.png", fullPage: true });

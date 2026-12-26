@@ -3,7 +3,7 @@
   "title": "Treasure Voyage",
   "shortTitle": "Math",
   "theme": "pirate treasure voyage",
-  "version": "24",
+  "version": "25",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -48,6 +48,12 @@
     "assets/mascot/guests/nautilus/celebrate.png",
     "assets/ui/ui-check-badge.png",
     "assets/ui/ui-lock.png",
+    "assets/img/bg-unit-0.webp",
+    "assets/img/bg-unit-1.webp",
+    "assets/img/bg-unit-2.webp",
+    "assets/img/bg-unit-3.webp",
+    "assets/img/bg-unit-4.webp",
+    "assets/img/bg-unit-5.webp",
     "assets/lessons/bond.png",
     "assets/lessons/count.png",
     "assets/lessons/dec.png",
@@ -99,7 +105,6 @@
     "images/cabin.png",
     "images/paper-desk.png",
     "images/compass.png",
-    "images/flag.png",
     "images/map-chart.png",
     "images/crew-pip.png",
     "images/crew-reed.png",
@@ -118,5 +123,5 @@
     "icons/maskable-512.png",
     "icons/apple-touch-icon.png"
   ],
-  "cache": "hs-math-v28"
+  "cache": "hs-math-v31"
 }

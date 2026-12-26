@@ -53,16 +53,21 @@ export async function dismissMascotWelcome(page) {
   await expect(page.locator("#hs-mascot-welcome")).toHaveCount(0);
 }
 
-/** Wait until the boot splash is gone (or fully inert) so clicks reach the app. */
+/** Wait until boot splash + loading overlay are gone (or fully inert) so clicks reach the app. */
 export async function waitForSplashGone(page, timeout = 5000) {
   await page.waitForFunction(() => {
-    const splash = document.getElementById("hs-mascot-splash");
-    if (!splash) return true;
-    if (splash.getAttribute("data-hs-done") === "1" || splash.classList.contains("is-done")) {
-      const s = getComputedStyle(splash);
-      return s.pointerEvents === "none" || s.visibility === "hidden" || s.opacity === "0";
+    function inert(el) {
+      if (!el) return true;
+      if (el.hasAttribute("hidden") || el.classList.contains("is-hidden")) return true;
+      if (el.getAttribute("data-hs-done") === "1" || el.classList.contains("is-done")) {
+        const s = getComputedStyle(el);
+        return s.pointerEvents === "none" || s.visibility === "hidden" || s.opacity === "0";
+      }
+      const s = getComputedStyle(el);
+      return s.pointerEvents === "none" || s.visibility === "hidden" || s.opacity === "0" || s.display === "none";
     }
-    return false;
+    return inert(document.getElementById("hs-mascot-splash")) &&
+      inert(document.getElementById("hs-loading-overlay"));
   }, null, { timeout });
 }
 

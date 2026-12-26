@@ -3,7 +3,7 @@
   "title": "Garden reading",
   "shortTitle": "Reading",
   "theme": "garden",
-  "version": "23",
+  "version": "24",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
@@ -24,6 +24,11 @@
     "manifest.webmanifest",
     "assets.json",
     "images.json",
+    "assets/img/bg-unit-0.webp",
+    "assets/img/bg-unit-1.webp",
+    "assets/img/bg-unit-2.webp",
+    "assets/img/bg-unit-3.webp",
+    "assets/img/bg-unit-4.webp",
     "data/toddler.json",
     "data/preschool.json",
     "data/early.json",
@@ -334,5 +339,5 @@
     "icons/maskable-512.png",
     "icons/apple-touch-icon.png"
   ],
-  "cache": "hs-reading-v26"
+  "cache": "hs-reading-v29"
 }
