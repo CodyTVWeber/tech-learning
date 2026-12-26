@@ -29,6 +29,14 @@
   var silentBuf = null;
   var onStatus = null;
   var userGain = 1;
+  var pulseVoice = "count";
+  var voiceBus = null;
+  var countBuffers = {};
+  var countLoadPromise = null;
+  var activeVoice = null;
+  var SUB_GAIN = Math.pow(10, -2 / 20);
+  var VOICE_FADE_MS = 0.01;
+  var VOICE_GAP_MS = 0.008;
 
   function muted() {
     try {
@@ -123,11 +131,165 @@
     metroBus = ctx.createGain();
     metroBus.gain.value = metroOn ? 1 : 0;
     metroBus.connect(master);
+    voiceBus = ctx.createGain();
+    voiceBus.gain.value = metroOn ? 1 : 0;
+    voiceBus.connect(master);
     ctx.addEventListener("statechange", function () {
       if (ctx && ctx.state === "running") unlocked = true;
       notify();
     });
     return ctx;
+  }
+
+  function setPulseVoice(mode) {
+    pulseVoice = mode === "metro" ? "metro" : "count";
+    return pulseVoice;
+  }
+
+  function countFileMap() {
+    return (global.DrumCount && global.DrumCount.FILES) || {};
+  }
+
+  function assetBase() {
+    var marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    return new URL("./", global.location.href).href;
+  }
+
+  function ensureCountVoice() {
+    var files = countFileMap();
+    var keys = Object.keys(files);
+    if (!keys.length) return Promise.resolve(false);
+    var ready = true;
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      if (!countBuffers[keys[i]]) {
+        ready = false;
+        break;
+      }
+    }
+    if (ready) return Promise.resolve(true);
+    if (countLoadPromise) return countLoadPromise;
+    var c = ensure();
+    if (!c) return Promise.reject(new Error("audio"));
+    var work = function () {
+      return Promise.all(
+        keys.map(function (key) {
+          if (countBuffers[key]) return Promise.resolve(countBuffers[key]);
+          var url = new URL(files[key], assetBase()).href;
+          return fetch(url)
+            .then(function (res) {
+              if (!res.ok) throw new Error("count " + key);
+              return res.arrayBuffer();
+            })
+            .then(function (buf) {
+              return decodeArrayBuffer(buf);
+            })
+            .then(function (decoded) {
+              countBuffers[key] = decoded;
+              return decoded;
+            });
+        })
+      ).then(function () {
+        return true;
+      });
+    };
+    var load = global.HS && global.HS.loading;
+    if (load && typeof load.run === "function") {
+      countLoadPromise = load
+        .run(work, { id: "drums-count-voice", label: "Loading count voice…", timeoutMs: 60000 })
+        .then(function () {
+          return true;
+        })
+        .catch(function (err) {
+          countLoadPromise = null;
+          throw err;
+        });
+    } else {
+      countLoadPromise = work().catch(function (err) {
+        countLoadPromise = null;
+        throw err;
+      });
+    }
+    return countLoadPromise;
+  }
+
+  function stopActiveVoice(at) {
+    if (!activeVoice) return;
+    var c = ctx;
+    var t = isFinite(at) ? at : (c ? c.currentTime : 0);
+    try {
+      activeVoice.src.stop(t);
+    } catch (e) {}
+    activeVoice = null;
+  }
+
+  function fadeVoiceBefore(when) {
+    if (!activeVoice || !ctx) return;
+    var fadeEnd = Math.max(ctx.currentTime, when - VOICE_GAP_MS);
+    var fadeStart = Math.max(ctx.currentTime, fadeEnd - VOICE_FADE_MS);
+    if (activeVoice.endAt <= fadeStart) {
+      activeVoice = null;
+      return;
+    }
+    try {
+      var g = activeVoice.gain.gain;
+      var cur = g.value;
+      g.cancelScheduledValues(fadeStart);
+      g.setValueAtTime(Math.max(0.0001, cur), fadeStart);
+      g.linearRampToValueAtTime(0.0001, fadeEnd);
+      activeVoice.src.stop(fadeEnd + 0.002);
+    } catch (e) {}
+    activeVoice = null;
+  }
+
+  function scheduleCountSyllable(when, syllable, opts) {
+    var c = ctx || unlockSync();
+    if (!c) return false;
+    if (c.state !== "running") unlockSync();
+    if (muted()) return false;
+    if (!metroOn) return false;
+    opts = opts || {};
+    var t = when;
+    if (!isFinite(t)) return false;
+    if (t < c.currentTime - 0.02) return false;
+    var key = String(syllable || "");
+    var buf = countBuffers[key];
+    if (!buf) return false;
+    if (!voiceBus) return false;
+    fadeVoiceBefore(t);
+    var src = c.createBufferSource();
+    src.buffer = buf;
+    var g = c.createGain();
+    var peak = opts.sub ? SUB_GAIN : 1;
+    g.gain.setValueAtTime(Math.max(0.0001, peak), t);
+    src.connect(g);
+    g.connect(voiceBus);
+    src.start(t);
+    track(src);
+    activeVoice = { src: src, gain: g, endAt: t + (buf.duration || 0) };
+    clickCount += 1;
+    scheduledClicks.push({
+      when: t,
+      bus: "voice",
+      accent: !opts.sub,
+      syllable: key,
+      sub: !!opts.sub
+    });
+    return true;
+  }
+
+  function scheduleBeatPulse(when, beatIndex, opts) {
+    opts = opts || {};
+    if (pulseVoice === "count") {
+      var syl =
+        global.DrumCount && global.DrumCount.beatSyllable
+          ? global.DrumCount.beatSyllable(beatIndex)
+          : null;
+      if (syl) return scheduleCountSyllable(when, syl, { sub: false });
+    }
+    var accent = !!opts.accent || ((Math.floor(Number(beatIndex) || 0) % 4) === 0);
+    return scheduleClick(when, accent ? "count" : "metro", { accent: accent });
   }
 
   function applyMute() {
@@ -144,6 +306,9 @@
     metroOn = !!on;
     if (ctx && metroBus) {
       metroBus.gain.setValueAtTime(metroOn ? 1 : 0, ctx.currentTime);
+    }
+    if (ctx && voiceBus) {
+      voiceBus.gain.setValueAtTime(metroOn ? 1 : 0, ctx.currentTime);
     }
   }
 
@@ -164,6 +329,9 @@
             prime(c);
             applyMute();
             notify();
+            if (pulseVoice === "count") {
+              try { ensureCountVoice().catch(function () {}); } catch (err) {}
+            }
           }).catch(function () {});
         }
       } catch (e) {}
@@ -171,6 +339,9 @@
     if (c.state === "running") unlocked = true;
     applyMute();
     notify();
+    if (pulseVoice === "count") {
+      try { ensureCountVoice().catch(function () {}); } catch (err) {}
+    }
     return c;
   }
 
@@ -509,12 +680,14 @@
   function stopAll() {
     stopFreeMetro();
     stopSong();
+    stopActiveVoice(ctx ? ctx.currentTime : 0);
     nodes.forEach(function (node) {
       try { node.stop(); } catch (e) {}
     });
     nodes = [];
     scheduledClicks = [];
     scheduledSnares = [];
+    activeVoice = null;
   }
 
   function stopFreeMetro() {
@@ -539,8 +712,7 @@
     var dur = 60 / metroBpm;
     while (metroNext < horizon) {
       if (!freeMetroLive || gen !== metroGen) return;
-      var accent = metroBeat % 4 === 0;
-      if (metroOn) scheduleClick(metroNext, accent ? "count" : "metro");
+      if (metroOn) scheduleBeatPulse(metroNext, metroBeat, { accent: metroBeat % 4 === 0 });
       (function (beat, t, token) {
         var delay = Math.max(0, (t - ctx.currentTime) * 1000);
         setTimeout(function () {
@@ -579,6 +751,13 @@
     var masterG = master ? master.gain.value : null;
     var metroG = metroBus ? metroBus.gain.value : null;
     var countG = countBus ? countBus.gain.value : null;
+    var voiceG = voiceBus ? voiceBus.gain.value : null;
+    var countKeys = Object.keys(countFileMap());
+    var loaded = 0;
+    var i;
+    for (i = 0; i < countKeys.length; i++) {
+      if (countBuffers[countKeys[i]]) loaded += 1;
+    }
     return {
       hasContext: !!ctx,
       state: ctx ? ctx.state : "none",
@@ -587,7 +766,11 @@
       masterGain: masterG,
       metroGain: metroG,
       countGain: countG,
-      wired: !!(ctx && master && countBus && metroBus),
+      voiceGain: voiceG,
+      pulseVoice: pulseVoice,
+      countLoaded: loaded,
+      countTotal: countKeys.length,
+      wired: !!(ctx && master && countBus && metroBus && voiceBus),
       sampleRate: ctx ? ctx.sampleRate : 0,
       label: muted() ? "Sound: Muted" : (unlocked && ctx && ctx.state === "running" ? "Audio: On" : "Tap to enable")
     };
@@ -611,12 +794,26 @@
     flamLeadSec: flamLeadSec,
     scheduledSnares: function () { return scheduledSnares.slice(); },
     scheduleClick: scheduleClick,
+    scheduleBeatPulse: scheduleBeatPulse,
+    scheduleCountSyllable: scheduleCountSyllable,
     scheduleGroove: scheduleGroove,
     playPayoff: playPayoff,
     playFanfare: playFanfare,
     playGradeChime: playGradeChime,
     playBuffer: playBuffer,
     decodeArrayBuffer: decodeArrayBuffer,
+    ensureCountVoice: ensureCountVoice,
+    countBuffersReady: function () {
+      var files = countFileMap();
+      var keys = Object.keys(files);
+      var i;
+      for (i = 0; i < keys.length; i++) {
+        if (!countBuffers[keys[i]]) return false;
+      }
+      return keys.length > 0;
+    },
+    setPulseVoice: setPulseVoice,
+    pulseVoice: function () { return pulseVoice; },
     setMetro: setMetro,
     metroOn: function () { return metroOn; },
     startFreeMetro: startFreeMetro,

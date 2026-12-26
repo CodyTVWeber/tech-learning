@@ -588,6 +588,11 @@ html[data-runner] #app .sheet > .audio-status {
   min-width: var(--target);
 }
 
+#app .metro-bar #pulse-voice {
+  flex: 1 1 auto;
+  min-width: 5.5rem;
+}
+
 #app .metro-bar #metro {
   flex: 1 1 auto;
 }
