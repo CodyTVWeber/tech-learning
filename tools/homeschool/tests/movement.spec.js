@@ -445,3 +445,22 @@ test("action buttons are centered and width-capped", async ({ page }) => {
   expect(parseFloat(radius)).toBeGreaterThanOrEqual(14);
   expect(errors).toEqual([]);
 });
+
+test("topical cheetah poses are listed and cached", async () => {
+  const root = "../../";
+  const assets = JSON.parse(fs.readFileSync(root + "homeschool/apps/movement/assets.json", "utf8"));
+  for (const pose of [
+    "stretching",
+    "balancing-log",
+    "sprinting-stride",
+    "high-knees",
+    "cool-down",
+    "jumping-arc",
+  ]) {
+    const rel = "assets/mascot/" + pose + ".png";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(root + "homeschool/apps/movement/" + rel)).toBe(true);
+  }
+  const sw = fs.readFileSync(root + "homeschool/apps/movement/sw.js", "utf8");
+  expect(sw).toMatch(/hs-movement-v22/);
+});

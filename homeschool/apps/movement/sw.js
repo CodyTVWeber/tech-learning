@@ -1,5 +1,5 @@
 /* Standalone cache for Circus Parade. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-movement-v21";
+const CACHE = "hs-movement-v22";
 const CACHE_PREFIX = "hs-movement-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;

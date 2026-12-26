@@ -1,10 +1,29 @@
 (function (global) {
   "use strict";
 
-  var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  var CORE_POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  /* Lead-only topical poses (Panther Chameleon). Guests never claim these files. */
+  var EXTRA_POSES = [
+    "watercolor",
+    "charcoal-sketch",
+    "sculpting-clay",
+    "color-wheel",
+    "mixing-palette",
+    "framing-canvas"
+  ];
+  var POSES = CORE_POSES.concat(EXTRA_POSES);
   /* Topical guests that only ship sit/cheer/celebrate fall back to Chameleon for other poses. */
   var GUEST_POSES = ["sit", "cheer", "celebrate"];
-  var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit" };
+  var ALIAS = {
+    fanfare: "celebrate",
+    idle: "sit",
+    journey: "color-wheel",
+    palette: "mixing-palette",
+    canvas: "framing-canvas",
+    clay: "sculpting-clay",
+    charcoal: "charcoal-sketch",
+    watercolor: "watercolor"
+  };
   var LEAD = {
     id: "chameleon",
     label: "Chameleon studio guide",
@@ -32,6 +51,33 @@
     }
   };
 
+  /* Distinct lead poses by Harbor Studio unit id. */
+  var UNIT_POSE = {
+    0: "color-wheel",
+    1: "charcoal-sketch",
+    2: "mixing-palette",
+    3: "watercolor",
+    4: "framing-canvas",
+    5: "sculpting-clay",
+    6: "watercolor",
+    7: "framing-canvas"
+  };
+
+  var SCREEN_POSE = {
+    onboard0: "watercolor",
+    onboard1: "mixing-palette",
+    onboard2: "framing-canvas",
+    map: "color-wheel",
+    mapIntro: "wave",
+    gate: "encourage",
+    history: "charcoal-sketch",
+    historyEmpty: "encourage",
+    clear: "cheer",
+    clearUnit: "celebrate",
+    clearRetry: "encourage",
+    testout: "sculpting-clay"
+  };
+
   function resolvePose(pose) {
     pose = String(pose || "sit");
     if (ALIAS[pose]) pose = ALIAS[pose];
@@ -52,7 +98,8 @@
   function guestHasPose(meta, pose) {
     if (!meta) return false;
     pose = resolvePose(pose);
-    if (meta.fullPoses) return POSES.indexOf(pose) >= 0;
+    /* Full guests ship the five core poses only — extras stay Chameleon. */
+    if (meta.fullPoses) return CORE_POSES.indexOf(pose) >= 0;
     return GUEST_POSES.indexOf(pose) >= 0;
   }
 
@@ -66,6 +113,29 @@
   function poseSrc(pose, guestId) {
     var who = resolveWho(guestId, pose);
     return new URL(who.dir + resolvePose(pose) + ".png", assetBase()).href;
+  }
+
+  function poseForUnit(unitId) {
+    var id = Number(unitId);
+    if (Object.prototype.hasOwnProperty.call(UNIT_POSE, id)) return UNIT_POSE[id];
+    if (Object.prototype.hasOwnProperty.call(UNIT_POSE, String(unitId))) {
+      return UNIT_POSE[String(unitId)];
+    }
+    return "sit";
+  }
+
+  function poseForScreen(screen) {
+    screen = String(screen || "");
+    if (SCREEN_POSE[screen]) return SCREEN_POSE[screen];
+    return "sit";
+  }
+
+  function poseForPerch(unitId, perchOrdinal) {
+    var n = Number(perchOrdinal);
+    if (isFinite(n) && n >= 0) {
+      return EXTRA_POSES[n % EXTRA_POSES.length];
+    }
+    return poseForUnit(unitId);
   }
 
   /* When a limited guest PNG is missing, swap back to the Chameleon pose. */
@@ -131,13 +201,20 @@
 
   global.ArtMascot = {
     POSES: POSES,
+    CORE_POSES: CORE_POSES,
+    EXTRA_POSES: EXTRA_POSES,
     GUEST_POSES: GUEST_POSES,
     LEAD: LEAD,
     GUESTS: GUESTS,
+    UNIT_POSE: UNIT_POSE,
+    SCREEN_POSE: SCREEN_POSE,
     resolvePose: resolvePose,
     guestMeta: guestMeta,
     guestHasPose: guestHasPose,
     poseSrc: poseSrc,
+    poseForUnit: poseForUnit,
+    poseForScreen: poseForScreen,
+    poseForPerch: poseForPerch,
     fallback: fallback,
     art: art,
     wrap: wrap,
