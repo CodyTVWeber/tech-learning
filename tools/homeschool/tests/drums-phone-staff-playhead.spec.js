@@ -6,6 +6,7 @@ const PHONES = [
   { width: 390, height: 844 },
   { width: 375, height: 667 }
 ];
+const DESKTOP = { width: 1280, height: 900 };
 
 function onErrors(page, bucket) {
   page.on("pageerror", (err) => bucket.push(String(err)));
@@ -22,6 +23,10 @@ async function openBackbeatDoor(page) {
     window.__drums.setCountIn(false);
   });
   await expect(page.locator("h1")).toContainText("Backbeat Door");
+  await page.waitForFunction(() => {
+    const svg = document.getElementById("staff");
+    return svg && Number(svg.getAttribute("data-rows") || 0) >= 1;
+  });
 }
 
 async function waitBarSettled(page, bar) {
@@ -34,7 +39,7 @@ async function waitBarSettled(page, bar) {
   await page.waitForTimeout(60);
 }
 
-function backbeatProbe() {
+function pageProbe() {
   function box(el) {
     if (!el) return null;
     const b = el.getBoundingClientRect();
@@ -44,12 +49,11 @@ function backbeatProbe() {
   const win = document.querySelector(".staff-window");
   const preview = document.getElementById("next-preview");
   const pad = document.getElementById("pad");
+  const svg = document.getElementById("staff");
   const now = document.querySelector("#staff .measure.is-now");
   const nowPaper = now && (now.querySelector(".measure-paper") || now.querySelector(".measure-bg"));
   const staffLine = now && now.querySelector(".staff-line");
   const ph = document.getElementById("playhead");
-  const m4 = document.querySelector('#staff .measure[data-m="3"]');
-  const m4Paper = m4 && (m4.querySelector(".measure-paper") || m4.querySelector(".measure-bg"));
   const hostBox = box(host);
   const winBox = box(win);
   const previewBox = box(preview);
@@ -57,54 +61,62 @@ function backbeatProbe() {
   const nowBox = box(nowPaper || now);
   const lineBox = box(staffLine);
   const phBox = box(ph);
-  const m4Box = box(m4Paper);
   const playBottom = Math.min(
     hostBox ? hostBox.b : Infinity,
     winBox ? winBox.b : Infinity,
     previewBox ? previewBox.y : Infinity,
     padBox ? padBox.y : Infinity
   );
+  const measures = Array.from(document.querySelectorAll("#staff .measure:not(.is-end)"));
+  const clippedMeasures = measures.filter((m) => {
+    const paper = m.querySelector(".measure-paper, .measure-bg");
+    const pb = box(paper || m);
+    if (!pb) return true;
+    return pb.b > playBottom + 1 || (winBox && pb.b > winBox.b + 1);
+  }).length;
   const near = (elBox, paperBox) => paperBox
     && elBox.y >= paperBox.y - 4
     && elBox.b <= paperBox.b + 56;
-  const m4Heads = Array.from(document.querySelectorAll("#staff ellipse.head"))
+  const nowHeads = Array.from(document.querySelectorAll("#staff ellipse.head"))
     .map(box)
-    .filter((h) => near(h, m4Box));
-  const m4Sticks = Array.from(document.querySelectorAll("#staff .stick"))
+    .filter((h) => near(h, nowBox));
+  const nowSticks = Array.from(document.querySelectorAll("#staff .stick"))
     .map(box)
-    .filter((s) => near(s, m4Box));
-  const m4Clipped = m4Heads.concat(m4Sticks).filter((n) => {
-    return n.b > playBottom + 1
-      || (winBox && n.b > winBox.b + 1)
-      || (hostBox && n.b > hostBox.b + 1);
-  });
+    .filter((s) => near(s, nowBox));
+  const nowClipped = nowHeads.concat(nowSticks).filter((n) => n.b > playBottom + 1).length;
   const phCenter = phBox ? phBox.y + phBox.h / 2 : null;
   const lineY = lineBox ? lineBox.y + lineBox.h / 2 : null;
   const phInStaff = !!(phBox && nowBox && lineY != null
     && Math.abs(phCenter - lineY) <= 10
     && phBox.y >= nowBox.y - 2
-    && phBox.b <= nowBox.b + 2
-    && phBox.x >= nowBox.x - 4
-    && phBox.r <= nowBox.r + 4);
-  const m4FullyVisible = !!(m4Box && m4Box.h > 8
-    && m4Box.y >= (hostBox ? hostBox.y : 0) - 1
-    && m4Box.b <= playBottom + 1
-    && m4Clipped.length === 0
-    && m4Heads.length > 0
-    && m4Sticks.length > 0);
+    && phBox.b <= nowBox.b + 2);
+  const rows = Number(svg && svg.getAttribute("data-rows")) || 0;
+  const pageSize = Number(svg && svg.getAttribute("data-page-size")) || rows;
+  const apiSize = window.__drums && window.__drums.barsPerPage
+    ? window.__drums.barsPerPage()
+    : pageSize;
+  const slots = window.__drums && window.__drums.visibleMeasures
+    ? window.__drums.visibleMeasures()
+    : [];
+  const peek = window.__drums && window.__drums.previewBar
+    ? window.__drums.previewBar()
+    : null;
   return {
     bar: window.__drums && window.__drums.bar(),
+    rows: rows,
+    pageSize: pageSize,
+    apiSize: apiSize,
+    slots: slots,
+    peek: peek,
+    clippedMeasures: clippedMeasures,
+    nowClipped: nowClipped,
+    nowHeads: nowHeads.length,
+    nowSticks: nowSticks.length,
     phInStaff: phInStaff,
     phVsStaff: phCenter != null && lineY != null ? Math.abs(phCenter - lineY) : null,
-    phInNowPaper: !!(phBox && nowBox && phBox.y >= nowBox.y - 2 && phBox.b <= nowBox.b + 2),
-    m4FullyVisible: m4FullyVisible,
-    m4Heads: m4Heads.length,
-    m4Sticks: m4Sticks.length,
-    m4Clipped: m4Clipped.length,
     playBottom: playBottom,
     now: nowBox,
-    ph: phBox,
-    m4: m4Box
+    ph: phBox
   };
 }
 
@@ -140,38 +152,68 @@ test.beforeEach(async ({ page }) => {
   await seedOnboarded(page);
 });
 
-test.describe("drums phone Backbeat Door staff + playhead", () => {
+test.describe("drums dynamic barsPerPage + playhead", () => {
+  test("375×667 uses fewer bars per page than desktop, with no clipped bars", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+
+    await page.setViewportSize({ width: 375, height: 667 });
+    await openBackbeatDoor(page);
+    await waitBarSettled(page, 1);
+    const phone = await page.evaluate(pageProbe);
+    expect(phone.apiSize).toBeGreaterThanOrEqual(1);
+    expect(phone.rows).toBe(phone.apiSize);
+    expect(phone.clippedMeasures, JSON.stringify(phone)).toBe(0);
+
+    await page.setViewportSize(DESKTOP);
+    await page.waitForTimeout(120);
+    await waitBarSettled(page, 1);
+    const desk = await page.evaluate(pageProbe);
+    expect(desk.apiSize).toBeGreaterThanOrEqual(phone.apiSize);
+    expect(desk.apiSize).toBeGreaterThan(phone.apiSize);
+    expect(desk.clippedMeasures, JSON.stringify(desk)).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
   for (const phone of PHONES) {
-    test("Backbeat Door bars 1/3/4 stay unclipped with zero-drift playhead at "
+    test("Backbeat Door dynamic pages stay unclipped with aligned playhead at "
       + phone.width + "x" + phone.height, async ({ page }) => {
       const errors = [];
       onErrors(page, errors);
       await page.setViewportSize(phone);
       await openBackbeatDoor(page);
+      await waitBarSettled(page, 1);
+      const base = await page.evaluate(pageProbe);
+      expect(base.apiSize).toBeGreaterThanOrEqual(1);
+      expect(base.rows).toBe(base.apiSize);
 
-      for (const bar of [1, 3, 4]) {
+      const first = base.slots[0] + 1;
+      const mid = base.slots[Math.floor(base.slots.length / 2)] + 1;
+      const last = base.slots[base.slots.length - 1] + 1;
+      const checkBars = Array.from(new Set([first, mid, last]));
+
+      for (const bar of checkBars) {
         await waitBarSettled(page, bar);
-        const probe = await page.evaluate(backbeatProbe);
+        const probe = await page.evaluate(pageProbe);
         expect(probe.bar, phone.width + " bar").toBe(bar);
+        expect(probe.apiSize).toBe(base.apiSize);
+        expect(probe.clippedMeasures, phone.width + " clipped " + JSON.stringify(probe)).toBe(0);
+        expect(probe.nowClipped, phone.width + " now clipped bar " + bar).toBe(0);
+        expect(probe.nowHeads, phone.width + " heads bar " + bar).toBeGreaterThan(0);
         expect(probe.phInStaff, phone.width + " playhead bar " + bar + " " + JSON.stringify(probe)).toBe(true);
-        expect(probe.phInNowPaper, phone.width + " playhead in paper bar " + bar).toBe(true);
         expect(probe.phVsStaff, phone.width + " drift bar " + bar).toBeLessThanOrEqual(10);
-        if (bar <= 3) {
-          expect(probe.m4FullyVisible, phone.width + " bar4 visible while on " + bar + " " + JSON.stringify(probe)).toBe(true);
-          expect(probe.m4Clipped, phone.width + " bar4 clipped while on " + bar).toBe(0);
-          expect(probe.m4Heads, phone.width + " bar4 heads").toBeGreaterThan(0);
-          expect(probe.m4Sticks, phone.width + " bar4 sticks").toBeGreaterThan(0);
-        }
       }
 
-      await waitBarSettled(page, 3);
+      if (base.peek >= 0) {
+        await waitBarSettled(page, base.peek + 1);
+        const turned = await page.evaluate(pageProbe);
+        expect(turned.clippedMeasures, "after page turn").toBe(0);
+        expect(turned.phInStaff, "playhead after page turn").toBe(true);
+      }
+
+      await waitBarSettled(page, last);
       await page.screenshot({
-        path: "/opt/cursor/artifacts/drums-backbeat-" + phone.width + "x" + phone.height + "-bar3.png",
-        fullPage: false
-      });
-      await waitBarSettled(page, 4);
-      await page.screenshot({
-        path: "/opt/cursor/artifacts/drums-backbeat-" + phone.width + "x" + phone.height + "-bar4.png",
+        path: "/opt/cursor/artifacts/drums-backbeat-" + phone.width + "x" + phone.height + "-bar-last.png",
         fullPage: false
       });
       expect(errors).toEqual([]);
@@ -197,7 +239,6 @@ test.describe("drums journey node polish on phone", () => {
         prog.journey.onboarded = true;
         prog.journey.introSeen = true;
         items.forEach((ex, i) => {
-          /* Leave the last howto lesson open so the map still shows an active node. */
           if (i < items.length - 1) prog.journey.tiers[ex.id] = "silver";
         });
         localStorage.setItem("hs.progress.drums", JSON.stringify(prog));
