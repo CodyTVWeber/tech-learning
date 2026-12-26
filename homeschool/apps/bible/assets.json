@@ -1,6 +1,6 @@
 {
   "id": "bible",
-  "title": "Shepherd\u2019s Hillside",
+  "title": "Shepherd’s Hillside",
   "version": "12",
   "files": [
     "index.html",
@@ -51,6 +51,8 @@
     "assets/mascot/guests/dove/sit.png",
     "assets/mascot/guests/dove/cheer.png",
     "assets/mascot/guests/dove/celebrate.png",
+    "assets/ui/ui-check-badge.png",
+    "assets/ui/ui-lock.png",
     "assets/lessons/book-1-chronicles.png",
     "assets/lessons/book-1-samuel.png",
     "assets/lessons/book-2-kings.png",
