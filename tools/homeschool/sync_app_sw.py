@@ -16,10 +16,10 @@ APPS = ROOT / "homeschool" / "apps"
 
 # Bump targets for this change (current main pins + 1).
 CACHE_NAMES = {
-    "art": "hs-art-v19",
-    "bible": "hs-bible-v19",
+    "art": "hs-art-v20",
+    "bible": "hs-bible-v20",
     "drums": "hs-drums-v41",
-    "geography": "hs-geography-v19",
+    "geography": "hs-geography-v20",
     "history": "hs-history-v19",
     "math": "hs-math-v23",
     "movement": "hs-movement-v20",

@@ -324,7 +324,19 @@ test("baby pasture speaks only after Hear (ask-to-listen)", async ({ page }) => 
 test("mascot assets are listed and cache version bumped", async () => {
   const root = "../../";
   const assets = JSON.parse(fs.readFileSync(root + "homeschool/apps/bible/assets.json", "utf8"));
-  for (const pose of ["sit", "wave", "cheer", "celebrate", "encourage"]) {
+  for (const pose of [
+    "sit",
+    "wave",
+    "cheer",
+    "celebrate",
+    "encourage",
+    "shepherd-staff",
+    "oil-lamp",
+    "open-scroll",
+    "harp-listening",
+    "lantern-path",
+    "resting-hillside"
+  ]) {
     expect(assets.files).toContain("assets/mascot/" + pose + ".png");
     expect(fs.existsSync(root + "homeschool/apps/bible/assets/mascot/" + pose + ".png")).toBe(true);
   }
@@ -350,7 +362,7 @@ test("mascot assets are listed and cache version bumped", async () => {
   }
   expect(assets.files.filter((f) => f.startsWith("assets/lessons/")).length).toBe(60);
   const sw = fs.readFileSync(root + "homeschool/apps/bible/sw.js", "utf8");
-  expect(sw).toMatch(/hs-bible-v19/);
+  expect(sw).toMatch(/hs-bible-v20/);
   const cfg = JSON.parse(fs.readFileSync(root + "homeschool/apps/bible/.ai/ui/config.json", "utf8"));
   expect(cfg.critics).toEqual([
     "era",

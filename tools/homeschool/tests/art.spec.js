@@ -373,7 +373,7 @@ test("mascot poses stay static and celebration uses cheer", async ({ page }) => 
   await expect(lead).toBeVisible();
   await expect(lead).toHaveAttribute("data-mascot", "chameleon");
   const src = await lead.getAttribute("src");
-  expect(src).toMatch(/assets\/mascot\/(sit|wave)\.png/);
+  expect(src).toMatch(/assets\/mascot\/(sit|wave|color-wheel)\.png/);
   expect(src).not.toMatch(/guests\//);
   const transform = await lead.evaluate((el) => getComputedStyle(el).transform);
   expect(transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)").toBeTruthy();
@@ -388,7 +388,7 @@ test("mascot poses stay static and celebration uses cheer", async ({ page }) => 
   await expect(hist).toBeVisible();
   await expect(hist).toHaveAttribute("data-mascot", "chameleon");
   const histSrc = await hist.getAttribute("src");
-  expect(histSrc).toMatch(/assets\/mascot\/(sit|encourage)\.png/);
+  expect(histSrc).toMatch(/assets\/mascot\/(sit|encourage|charcoal-sketch)\.png/);
   expect(errors).toEqual([]);
 });
 
