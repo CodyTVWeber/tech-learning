@@ -754,7 +754,7 @@
   function lessonIcon(id) {
     if (!hasLessonArt(id)) return "";
     return '<img class="node-ico node-ico-png" src="' + lessonIconSrc(id) +
-      '" width="36" height="36" alt="" decoding="async">';
+      '" width="60" height="60" alt="" decoding="async">';
   }
 
   function lessonChip(id) {
@@ -782,7 +782,7 @@
   }
 
   function checkMark() {
-    return uiIcon("ui-check-badge", "node-state-mark is-check ui-ico", 16);
+    return uiIcon("ui-check-badge", "node-state-mark is-check ui-ico", 28);
   }
 
   function historyMark() {
@@ -1293,14 +1293,20 @@
     var box = hostContentBox(host);
     var aw = global.DrumStaff.VW;
     var ah = global.DrumStaff.TOP + rows * global.DrumStaff.MH + 6;
-    var w = box.w;
-    var h = box.h;
+    /* Inset so the last row's sticking / markers stay above the NEXT PAGE strip. */
+    var w = Math.max(0, box.w - 2);
+    var h = Math.max(0, box.h - 4);
     if (w < 8 || h < 8) return;
     /* Fit both axes inside the host content box so bottom measures are never clipped
        by padding / max-width / max-height clamping on phone viewports. */
     var scale = Math.min(w / aw, h / ah);
-    win.style.width = Math.max(8, Math.round(aw * scale)) + "px";
-    win.style.height = Math.max(8, Math.round(ah * scale)) + "px";
+    win.style.width = Math.max(8, Math.floor(aw * scale)) + "px";
+    win.style.height = Math.max(8, Math.floor(ah * scale)) + "px";
+    if (svg) {
+      svg.setAttribute("width", "100%");
+      svg.setAttribute("height", "100%");
+      svg.setAttribute("preserveAspectRatio", "xMidYMin meet");
+    }
     if (lastPlayhead.state) placePlayhead(lastPlayhead.state, lastPlayhead.beat);
   }
 
@@ -1521,48 +1527,64 @@
     var inBar = visual < 0 ? 0 : Math.min(3.999, visual - (state.page || 0) * 4);
     if (inBar < 0) inBar = 0;
     var x = global.DrumStaff.xForBeat(inBar);
-    if (el && svg && win) {
-      var nowGroup = svg.querySelector(".measure.is-now")
-        || svg.querySelector('.measure[data-m="' + (state.page || 0) + '"]');
-      var staffLine = nowGroup && nowGroup.querySelector(".staff-line");
+    var staffY = pt.y != null ? pt.y : (pt.y1 + 32);
+    /* Short span stays inside the active measure (no overlap into the prior row). */
+    var y1 = staffY - 26;
+    var y2 = staffY + 26;
+    var svgLine = svg && svg.querySelector("#playhead-line");
+    if (svg && !svgLine) {
+      svgLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      svgLine.setAttribute("id", "playhead-line");
+      /* Invisible SVG anchor in staff user-space; the HTML .playhead is the visible cursor. */
+      svgLine.setAttribute("stroke", "transparent");
+      svgLine.setAttribute("stroke-width", "3");
+      svgLine.setAttribute("stroke-linecap", "round");
+      svgLine.setAttribute("pointer-events", "none");
+      svgLine.setAttribute("aria-hidden", "true");
+      svg.appendChild(svgLine);
+    }
+    if (svgLine) {
+      svgLine.setAttribute("x1", String(x));
+      svgLine.setAttribute("x2", String(x));
+      svgLine.setAttribute("y1", String(y1));
+      svgLine.setAttribute("y2", String(y2));
+    }
+    if (el && win) {
+      var nowGroup = svg && (svg.querySelector(".measure.is-now")
+        || svg.querySelector('.measure[data-m="' + (state.page || 0) + '"]'));
       var paper = nowGroup && (nowGroup.querySelector(".measure-paper") || nowGroup.querySelector(".measure-bg"));
       var winBox = win.getBoundingClientRect();
-      if (staffLine && paper && winBox.width >= 4) {
-        var lineBox = staffLine.getBoundingClientRect();
+      if (paper && winBox.width >= 4) {
+        /* Anchor purely to the active measure paper rect — zero cumulative row drift. */
         var paperBox = paper.getBoundingClientRect();
-        /* measure-paper user width is 400 (PAPER_X=10 … PAPER_X+PAPER_W). */
+        var paperUserH = (global.DrumStaff.MH || 126) - 6;
+        var staffFrac = (global.DrumStaff.STAFF_Y || 70) / paperUserH;
         var sx = paperBox.width / 400;
+        var sy = paperBox.height / paperUserH;
         var screenX = paperBox.left + (x - 10) * sx;
-        var hPx = Math.max(8, paperBox.height * 0.7);
+        var hPx = Math.max(8, Math.min(paperBox.height * 0.48, 52 * sy));
+        var centerY = paperBox.top + staffFrac * paperBox.height;
         el.style.left = (screenX - winBox.left) + "px";
-        el.style.top = (lineBox.top - winBox.top - hPx / 2) + "px";
+        el.style.top = (centerY - winBox.top - hPx / 2) + "px";
         el.style.height = hPx + "px";
         return pt;
       }
-      var vb = svg.viewBox && svg.viewBox.baseVal;
-      var vw = vb && vb.width ? vb.width : global.DrumStaff.VW;
-      var rows = Math.max(1, Number(svg.getAttribute("data-rows")) || plan.slots.length || 1);
-      var vh = vb && vb.height
-        ? vb.height
-        : (global.DrumStaff.TOP + rows * global.DrumStaff.MH + 6);
-      var svgBox = svg.getBoundingClientRect();
-      if (svgBox.width >= 4 && svgBox.height >= 4 && vw > 0 && vh > 0) {
-        var scaleX = svgBox.width / vw;
-        var scaleY = svgBox.height / vh;
-        var hFallback = Math.max(8, (pt.y2 - pt.y1) * scaleY);
-        var staffY = pt.y != null ? pt.y : (pt.y1 + 32);
-        el.style.left = (svgBox.left - winBox.left + x * scaleX) + "px";
-        el.style.top = (svgBox.top - winBox.top + staffY * scaleY - hFallback / 2) + "px";
-        el.style.height = hFallback + "px";
-        return pt;
+      if (svgLine) {
+        var lb = svgLine.getBoundingClientRect();
+        if (lb.height >= 4) {
+          el.style.left = (lb.left - winBox.left) + "px";
+          el.style.top = (lb.top - winBox.top) + "px";
+          el.style.height = Math.max(8, lb.height) + "px";
+          return pt;
+        }
       }
     }
     if (el) {
       var pct = (x / global.DrumStaff.VW) * 100;
       var rowCount = Math.max(1, plan.slots.length);
       el.style.left = pct + "%";
-      el.style.top = ((slot / rowCount) * 100) + "%";
-      el.style.height = (100 / rowCount * 0.7) + "%";
+      el.style.top = ((slot + 0.15) / rowCount * 100) + "%";
+      el.style.height = (100 / rowCount * 0.45) + "%";
     }
     return pt;
   }
