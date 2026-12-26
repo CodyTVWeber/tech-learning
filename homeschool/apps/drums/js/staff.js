@@ -666,39 +666,98 @@
     return Math.max(1, Math.min(PAGE_MAX, Math.floor(n)));
   }
 
+  /* Overlapping look-ahead pages: each non-final page shows `ps` full-size
+     measures; the first `ps - 1` play, and the bottom row is a peek of the
+     next page's first measure. Page turns step by `max(1, ps - 1)`. */
+  function pageStep(pageSize) {
+    return Math.max(1, resolvePageSize(pageSize) - 1);
+  }
+
+  function lastPageStart(total, pageSize) {
+    var ps = resolvePageSize(pageSize);
+    total = Math.max(1, total || 1);
+    if (total <= ps || ps <= 1) return 0;
+    var step = pageStep(ps);
+    var start = 0;
+    while (start + ps < total) start += step;
+    return start;
+  }
+
+  function pageStartFor(current, total, pageSize) {
+    var ps = resolvePageSize(pageSize);
+    total = Math.max(1, total || 1);
+    current = Math.max(0, Math.min(current || 0, total - 1));
+    if (total <= ps) return 0;
+    if (ps <= 1) return current;
+    var step = pageStep(ps);
+    var last = lastPageStart(total, ps);
+    var start = Math.floor(current / step) * step;
+    if (start > last) start = last;
+    return start;
+  }
+
   function nextPageBar(current, total, looping, pageSize) {
     var ps = resolvePageSize(pageSize);
     total = Math.max(1, total || 1);
     current = Math.max(0, Math.min(current || 0, total - 1));
-    if (total <= ps) {
-      if (looping && total > 1) return 0;
+    /* Everything fits on one page — no look-ahead row or footer peek. */
+    if (total <= ps) return -1;
+    if (ps <= 1) {
+      if (current + 1 < total) return current + 1;
+      if (looping) return 0;
       return -1;
     }
-    var page = Math.floor(current / ps);
-    var nextStart = (page + 1) * ps;
-    if (nextStart < total) return nextStart;
-    if (looping) return 0;
-    return -1;
+    var start = pageStartFor(current, total, ps);
+    var last = lastPageStart(total, ps);
+    if (start >= last) {
+      if (looping) return 0;
+      return -1;
+    }
+    return start + (ps - 1);
   }
 
   function pagePlan(current, total, looping, pageSize) {
     var ps = resolvePageSize(pageSize);
     total = Math.max(1, total || 1);
     current = Math.max(0, Math.min(current || 0, total - 1));
+    var step = pageStep(ps);
     var next = current + 1 < total ? current + 1 : (looping ? 0 : -1);
     var peek = nextPageBar(current, total, looping, ps);
     if (total <= ps) {
       var all = [];
       var i;
       for (i = 0; i < total; i++) all.push(i);
-      return { page: 0, slots: all, current: current, next: next, peek: peek, pageSize: ps };
+      return { page: 0, slots: all, current: current, next: next, peek: peek, pageSize: ps, step: step };
     }
-    var page = Math.floor(current / ps);
-    var start = page * ps;
+    if (ps <= 1) {
+      return {
+        page: current,
+        slots: [current],
+        current: current,
+        next: next,
+        peek: -1,
+        pageSize: ps,
+        step: 1
+      };
+    }
+    var start = pageStartFor(current, total, ps);
+    var last = lastPageStart(total, ps);
     var slots = [];
     var n;
-    for (n = 0; n < ps && start + n < total; n++) slots.push(start + n);
-    return { page: page, slots: slots, current: current, next: next, peek: peek, pageSize: ps };
+    if (start >= last) {
+      for (n = start; n < total; n++) slots.push(n);
+    } else {
+      for (n = 0; n < ps; n++) slots.push(start + n);
+    }
+    return {
+      page: start,
+      slots: slots,
+      current: current,
+      next: next,
+      peek: peek,
+      pageSize: ps,
+      step: step
+    };
   }
 
   function rollingSlots(opts) {
@@ -725,7 +784,8 @@
       peek: plan.peek,
       slots: slots,
       page: plan.page,
-      pageSize: ps
+      pageSize: ps,
+      step: plan.step
     };
   }
 
@@ -744,10 +804,14 @@
     var label = "Snare staff, " + rows + " measures on this page";
     return '<svg id="staff" data-rows="' + rows + '" data-page="' + plan.page +
       '" data-page-size="' + plan.pageSize +
+      '" data-page-step="' + plan.step +
+      '" data-peek="' + (plan.peek == null ? -1 : plan.peek) +
       '" viewBox="0 0 ' + VW + " " + vh +
       '" role="img" aria-label="' + label + '">' + body + "</svg>";
   }
 
+  /* Footer strip no longer mounts a clipped SVG; peek lives in rollingSVG.
+     Keep previewSVG for callers/tests that still ask for a one-bar peek draw. */
   function previewSVG(notes, totalBeats, opts) {
     opts = opts || {};
     var total = measureCount(totalBeats);
@@ -819,6 +883,9 @@
     PAGE: PAGE,
     PAGE_MAX: PAGE_MAX,
     resolvePageSize: resolvePageSize,
+    pageStep: pageStep,
+    lastPageStart: lastPageStart,
+    pageStartFor: pageStartFor,
     xForBeat: xForBeat,
     applyMeasureTag: applyMeasureTag,
     measureCount: measureCount,
