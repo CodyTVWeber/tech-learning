@@ -1,5 +1,5 @@
 /* Standalone cache for Chart Voyage. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-math-v30";
+const CACHE = "hs-math-v31";
 const CACHE_PREFIX = "hs-math-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;

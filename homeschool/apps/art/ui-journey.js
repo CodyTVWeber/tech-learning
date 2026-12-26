@@ -167,85 +167,19 @@
     return html;
   }
 
-  function landmarkSvg(kind, x, y) {
-    var g = '<g class="map-landmark is-' + esc(kind) + '" transform="translate(' + x + " " + y + ')">';
-    if (kind === "buoy") {
-      g += '<rect x="-4" y="-18" width="8" height="22" rx="2" fill="#c45a3a"/><rect x="-6" y="-4" width="12" height="4" fill="#f6efe2"/><circle cx="0" cy="-22" r="4" fill="#c48a28"/>';
-    } else if (kind === "blocks") {
-      g += '<rect x="-14" y="-8" width="12" height="12" fill="#2f5f8a"/><rect x="-2" y="-14" width="12" height="12" fill="#c45a3a"/><rect x="4" y="-4" width="10" height="10" fill="#c48a28"/>';
-    } else if (kind === "palette") {
-      g += '<ellipse cx="0" cy="0" rx="16" ry="11" fill="#e8d9c0" stroke="#3c342c" stroke-width="1.5"/><circle cx="-6" cy="-2" r="3" fill="#c45a3a"/><circle cx="2" cy="-4" r="3" fill="#c48a28"/><circle cx="6" cy="2" r="3" fill="#2f5f8a"/>';
-    } else if (kind === "easel") {
-      g += '<path d="M-10 12 L0 -14 L10 12" fill="none" stroke="#6a4a2a" stroke-width="3"/><rect x="-8" y="-12" width="16" height="14" fill="#f6efe2" stroke="#3c342c"/>';
-    } else if (kind === "frame") {
-      g += '<rect x="-14" y="-12" width="28" height="22" fill="#3c342c"/><rect x="-10" y="-8" width="20" height="14" fill="#7aa3c8"/>';
-    } else if (kind === "pier") {
-      g += '<rect x="-18" y="4" width="36" height="4" fill="#6a4a2a"/><rect x="-14" y="-8" width="4" height="12" fill="#6a4a2a"/><rect x="10" y="-8" width="4" height="12" fill="#6a4a2a"/>';
-    } else if (kind === "sail") {
-      g += '<path d="M0 12 V-14 L14 8 Z" fill="#f6efe2" stroke="#2f5f8a" stroke-width="1.5"/><line x1="0" y1="-14" x2="0" y2="14" stroke="#3c342c" stroke-width="2"/>';
-    } else {
-      g += '<rect x="-12" y="-10" width="24" height="18" rx="2" fill="#e8d9c0" stroke="#3c342c"/><path d="M-8 -4 h16 M-8 2 h10" stroke="#c45a3a" stroke-width="2"/>';
-    }
-    g += "</g>";
-    return g;
+  /* Painted unit trail lives in assets/img/bg-unit-N.webp — no SVG road or landmarks.
+     --unit-art is set on the unit section so desktop gutter ::before/::after can reuse it. */
+  function unitBgSrc(unitId) {
+    return new URL("assets/img/bg-unit-" + encodeURIComponent(String(unitId)) + ".webp", assetBase()).href;
   }
 
-  function signpost(x, y, label) {
-    return '<g class="map-signpost" transform="translate(' + x + " " + y + ')">' +
-      '<rect x="-2" y="-4" width="4" height="28" fill="#6a4a2a"/>' +
-      '<rect x="0" y="-2" width="36" height="14" rx="2" fill="#c45a3a"/>' +
-      '<text x="6" y="8" fill="#f6efe2" font-size="8" font-family="Georgia, serif">' + esc(label) + "</text></g>";
+  function unitArtVar(unitId) {
+    return "--unit-art:url('" + esc(unitBgSrc(unitId)) + "')";
   }
 
-  function flag(x, y) {
-    return '<g class="map-flag" transform="translate(' + x + " " + y + ')">' +
-      '<line x1="0" y1="0" x2="0" y2="28" stroke="#3c342c" stroke-width="2"/>' +
-      '<path d="M0 2 L18 8 L0 14 Z" fill="#c48a28"/></g>';
-  }
-
-  function windSvg(count, landmarks) {
-    var n = Math.max(1, Number(count) || 1);
-    var h = 36 + n * 112;
-    var pts = [];
-    var i;
-    var side;
-    var x;
-    var y;
-    var d;
-    var prev;
-    var cur;
-    var cy;
-    var decor = "";
-    for (i = 0; i < n; i++) {
-      side = i % 4;
-      x = side === 0 ? 78 : (side === 2 ? 222 : 150);
-      y = 52 + i * 112;
-      pts.push([x, y]);
-    }
-    d = "M " + pts[0][0] + " " + pts[0][1];
-    for (i = 1; i < pts.length; i++) {
-      prev = pts[i - 1];
-      cur = pts[i];
-      cy = (prev[1] + cur[1]) / 2;
-      d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
-    }
-    /* Trail wash + edge for a map feel */
-    decor += '<path class="trail-wash" d="' + d + '"/>';
-    decor += '<path class="trail-line" d="' + d + '"/>';
-    if (landmarks && landmarks.length) {
-      landmarks.forEach(function (lm, idx) {
-        var p = pts[Math.min(idx, pts.length - 1)];
-        var ox = p[0] + (idx % 2 ? 48 : -48);
-        var oy = p[1] - 18;
-        decor += landmarkSvg(lm, ox, oy);
-      });
-    }
-    if (pts.length) {
-      decor += signpost(pts[0][0] + 54, pts[0][1] - 8, "Start");
-      decor += flag(pts[pts.length - 1][0] - 40, pts[pts.length - 1][1] - 30);
-    }
-    return '<svg class="unit-wind" viewBox="0 0 300 ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
-      decor + "</svg>";
+  function unitBg(unitId) {
+    return '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+      esc(unitBgSrc(unitId)) + "'))\"></div>";
   }
 
   function mapHud(journey, pathProg) {
@@ -333,14 +267,15 @@
       var guest = unitGuest(unit);
       html += '<section class="journey-unit map-zone' + (unlocked ? "" : " is-locked") +
         (guest ? " has-guest" : "") + '" data-unit="' + unit.id +
-        (guest ? '" data-guest="' + esc(guest) : "") + '">';
+        (guest ? '" data-guest="' + esc(guest) : "") +
+        '" style="' + unitArtVar(unit.id) + '">';
+      html += unitBg(unit.id);
       html += '<header class="unit-banner unit-tone-' + (unit.tone % 4) + '">';
       html += '<span class="unit-num">' + unit.id + "</span>";
       html += "<div><strong>" + esc(unit.title) + "</strong>";
       html += '<span class="unit-blurb">' + esc(unit.blurb) + "</span></div>";
       html += '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>";
       html += "</header>";
-      html += windSvg(items.length, [unit.landmark]);
       html += '<ol class="unit-nodes">';
       items.forEach(function (ex, idx) {
         var done = global.ArtJourney.isNodeDone(prog, ex.id);

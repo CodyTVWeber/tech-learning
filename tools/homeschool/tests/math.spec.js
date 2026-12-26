@@ -162,7 +162,11 @@ test("standalone math shows a band picker, then the scenic chart on a phone", as
   await expect(page.locator("#path-meter")).toBeVisible();
   await expect(page.locator("#math-history")).toBeVisible();
   await expect(page.locator(".voyage-island-btn").first()).toBeVisible();
-  await expect(page.locator(".voyage-trail")).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-1\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".voyage-trail, .map-landmark, .map-landmark-slot")).toHaveCount(0);
+  await expect(page.locator(".trail-perch .math-buddy, .journey-mascot .math-buddy").first()).toBeVisible();
   await expect(page.locator(".unit-banner")).toBeVisible();
   await expect(page.locator(".math-buddy").first()).toBeVisible();
   await expect(page.locator("#math-hear-map")).toBeVisible();
@@ -185,6 +189,10 @@ test("standalone math shows a band picker, then the scenic chart on a phone", as
   await noHorizontalOverflow(page);
   await expect(page.locator("#math-menu")).toBeHidden();
   await expect(page.locator("#math-mute")).toBeVisible();
+  const pathBox = await page.locator(".voyage-map-home .journey-path").boundingBox();
+  expect(pathBox).toBeTruthy();
+  expect(Math.round(pathBox.width)).toBe(430);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
   await page.setViewportSize({ width: 390, height: 844 });
   await expectHamburgerClosed(page);
   await noHorizontalOverflow(page);
@@ -235,13 +243,19 @@ test("desktop picker is full-bleed and the chart uses a scenic winding path", as
   await page.goto(BASE + "apps/math/index.html?band=early", { waitUntil: "load" });
   await skipOnboardIfPresent(page);
   await expect(page.locator(".voyage-chart")).toBeVisible();
-  await expect(page.locator(".voyage-trail")).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-3\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".voyage-trail, .map-landmark, .map-landmark-slot")).toHaveCount(0);
   await expect(page.locator(".map-hud")).toBeVisible();
   await expect(page.locator(".unit-banner")).toBeVisible();
   await expect(page.locator("#math-menu")).toBeHidden();
   await expect(page.locator("#math-mute")).toBeVisible();
   await expect(page.locator(".voyage-crew-row")).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/Chart table/i);
+  const pathBox = await page.locator(".voyage-map-home .journey-path").boundingBox();
+  expect(pathBox).toBeTruthy();
+  expect(Math.round(pathBox.width)).toBe(430);
   await noHorizontalOverflow(page);
   await page.screenshot({ path: "/opt/cursor/artifacts/math-desktop-chart-1280x800.png", fullPage: true });
   expect(errors).toEqual([]);
@@ -300,7 +314,7 @@ test("honeybee and nautilus guests are listed with pose fallback", async ({ page
     expect(fs.existsSync(root + "homeschool/apps/math/" + rel)).toBe(true);
   }
   const sw = fs.readFileSync(root + "homeschool/apps/math/sw.js", "utf8");
-  expect(sw).toMatch(/hs-math-v30/);
+  expect(sw).toMatch(/hs-math-v31/);
   for (const island of [
     "bond",
     "count",

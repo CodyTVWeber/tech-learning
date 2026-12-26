@@ -926,19 +926,24 @@
       const pct = total ? Math.round((done / total) * 100) : 0;
       return { done: done, total: total, pct: pct, endowed: done === 0 && total > 0 };
     }
-    function landmarkSvg(kind) {
-      if (kind === "flag") {
-        return window.VoyageArt && VoyageArt.flag
-          ? VoyageArt.flag("map-landmark is-flag")
-          : '<img class="map-landmark is-flag voyage-flag-img" src="images/flag.png" width="40" height="48" alt="" decoding="async" draggable="false" aria-hidden="true">';
-      }
-      if (kind === "lighthouse") {
-        return '<svg class="map-landmark is-light" viewBox="0 0 40 52" aria-hidden="true"><path d="M14 48 h12 l-2-28 h-8 z" fill="#f4ead4" stroke="#5c3317" stroke-width="1.5"/><path d="M16 20 h8 l1-8 h-10 z" fill="#c9a227"/><circle cx="20" cy="10" r="3" fill="#e8f4f2"/></svg>';
-      }
-      if (kind === "chest") {
-        return '<svg class="map-landmark is-chest" viewBox="0 0 44 36" aria-hidden="true"><rect x="4" y="12" width="36" height="20" rx="3" fill="#5c3317"/><rect x="4" y="8" width="36" height="10" rx="3" fill="#c9a227"/><circle cx="22" cy="22" r="3" fill="#f4ead4"/></svg>';
-      }
-      return '<svg class="map-landmark is-sign" viewBox="0 0 48 40" aria-hidden="true"><rect x="20" y="18" width="4" height="20" fill="#5c3317"/><rect x="6" y="6" width="36" height="16" rx="3" fill="#1a6a78"/><text x="24" y="17" text-anchor="middle" font-size="9" fill="#f4ead4" font-family="system-ui">Sail</text></svg>';
+    /* Painted band trail lives in assets/img/bg-unit-N.webp — no SVG road or roadside landmarks.
+       --unit-art is set on the unit section so desktop gutter ::before/::after can reuse it. */
+    function bandBgIndex(b) {
+      const i = BANDS.indexOf(b);
+      return i >= 0 ? i : 0;
+    }
+    function unitBgSrc(b) {
+      return url("assets/img/bg-unit-" + bandBgIndex(b) + ".webp");
+    }
+    function unitArtVar(b) {
+      return "--unit-art:url('" + esc(unitBgSrc(b)) + "')";
+    }
+    function unitBg(b) {
+      return (
+        '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+        esc(unitBgSrc(b)) +
+        "'))\"></div>"
+      );
     }
 
     function nodeCheckMark() {
@@ -965,44 +970,6 @@
         (stowed ? nodeCheckMark() : "") +
         (!unlocked ? nodeLockMark() : "") +
         "</span>"
-      );
-    }
-    function trailSvg(count) {
-      const n = Math.max(1, Number(count) || 1);
-      const h = 40 + n * 112;
-      const pts = [];
-      let i;
-      let side;
-      let x;
-      let y;
-      let d;
-      let prev;
-      let cur;
-      let cy;
-      for (i = 0; i < n; i++) {
-        side = i % 4;
-        x = side === 0 ? 70 : side === 2 ? 230 : 150;
-        y = 52 + i * 112;
-        pts.push([x, y]);
-      }
-      d = "M " + pts[0][0] + " " + pts[0][1];
-      for (i = 1; i < pts.length; i++) {
-        prev = pts[i - 1];
-        cur = pts[i];
-        cy = (prev[1] + cur[1]) / 2;
-        d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
-      }
-      return (
-        '<svg class="voyage-trail" viewBox="0 0 300 ' +
-        h +
-        '" preserveAspectRatio="none" aria-hidden="true">' +
-        '<path class="trail-shadow" d="' +
-        d +
-        '"/>' +
-        '<path class="trail-path" d="' +
-        d +
-        '"/>' +
-        "</svg>"
       );
     }
     function islandItems(isl) {
@@ -1398,7 +1365,6 @@
               : "";
           })()
         : "";
-      const landmarks = ["flag", "lighthouse", "sign", "chest"];
       let nodes = "";
       let perchOrdinal = 0;
       data.islands.forEach(function (isl, idx) {
@@ -1428,9 +1394,6 @@
           state +
           '">' +
           perchHtml +
-          '<span class="map-landmark-slot" aria-hidden="true">' +
-          landmarkSvg(landmarks[idx % landmarks.length]) +
-          "</span>" +
           '<button type="button" class="voyage-island-btn node-btn' +
           (stowed ? " is-stowed" : "") +
           (now ? " is-now" : "") +
@@ -1540,7 +1503,11 @@
           '<p class="voyage-doubloons">This visit: ' +
           visitDoubloons +
           " doubloons</p></div></div>" +
-          '<section class="journey-unit">' +
+          '<div class="voyage-path-wrap journey-path">' +
+          '<section class="journey-unit" style="' +
+          unitArtVar(band) +
+          '">' +
+          unitBg(band) +
           '<header class="unit-banner unit-tone-' +
           (BANDS.indexOf(band) % 4) +
           '">' +
@@ -1555,11 +1522,9 @@
           "/" +
           path.total +
           "</span></header>" +
-          '<div class="voyage-path-wrap">' +
-          trailSvg(data.islands.length) +
           '<ol class="voyage-chart unit-nodes" id="voyage-chart">' +
           nodes +
-          "</ol></div></section></div>"
+          "</ol></section></div></div>"
       );
       bindTools();
       document.getElementById("math-hear-map").onclick = function () {
