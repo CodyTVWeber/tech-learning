@@ -386,7 +386,7 @@ test("topical cardinal poses are listed and cached", async () => {
     expect(fs.existsSync(root + "homeschool/apps/singing/" + rel)).toBe(true);
   }
   const sw = fs.readFileSync(root + "homeschool/apps/singing/sw.js", "utf8");
-  expect(sw).toMatch(/hs-singing-v16/);
+  expect(sw).toMatch(/hs-singing-v17/);
 });
 
 test("offline reload with ?band=toddler still renders the loft", async ({ page, context }) => {
