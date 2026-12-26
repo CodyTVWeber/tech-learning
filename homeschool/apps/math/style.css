@@ -155,7 +155,7 @@ html[data-math-band="toddler"] .voyage button {
 
 .voyage button.voyage-menu-btn {
   position: relative;
-  z-index: 8;
+  z-index: 6;
   flex: none;
   width: var(--target);
   min-width: var(--target);
@@ -191,7 +191,7 @@ html[data-math-band="toddler"] .voyage button {
 .voyage-menu-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 7;
+  z-index: 40;
   display: none;
   background: rgba(4, 28, 36, 0.46);
 }
@@ -202,7 +202,7 @@ html[data-math-band="toddler"] .voyage button {
 
 .voyage-menu-drawer {
   position: fixed;
-  z-index: 8;
+  z-index: 41;
   top: 0;
   left: 0;
   display: none;

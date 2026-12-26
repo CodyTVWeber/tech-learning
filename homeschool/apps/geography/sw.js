@@ -1,5 +1,5 @@
 /* Standalone cache for Expedition Atlas. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-geography-v17";
+const CACHE = "hs-geography-v18";
 const CACHE_PREFIX = "hs-geography-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;
