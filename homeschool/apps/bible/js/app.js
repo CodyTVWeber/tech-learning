@@ -475,7 +475,7 @@
     const src = lessonArtSrc(id);
     if (!src) return "";
     const dim = size || 72;
-    return `<img class="lesson-art${extraClass ? " " + extraClass : ""}" src="${src}" alt="" width="${dim}" height="${dim}" decoding="async" draggable="false">`;
+    return `<img class="lesson-art${extraClass ? " " + extraClass : ""}" src="${src}" alt="" width="${dim}" height="${dim}" decoding="async" loading="eager" draggable="false">`;
   }
 
   function nodeCheckMark() {
@@ -1355,7 +1355,18 @@
   }
 
   if (document.documentElement.dataset.runner !== "1" && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker
+      .register("sw.js")
+      .then(function () {
+        return navigator.serviceWorker.ready;
+      })
+      .then(function () {
+        const ctl = navigator.serviceWorker.controller;
+        if (!ctl) return;
+        const ch = new MessageChannel();
+        ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+      })
+      .catch(() => {});
   }
   render();
 })();

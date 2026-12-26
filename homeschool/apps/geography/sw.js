@@ -1,81 +1,96 @@
-var CACHE = "hs-geography-v16";
-var ASSETS = [
-  "./",
-  "../../kit/pwa-install.css",
-  "../../kit/pwa-install.js",
-  "./index.html",
-  "./css/balloon.css",
-  "./js/audio.js",
-  "./js/progress.js",
-  "./js/geo-data.js",
-  "./js/geo-quizzes.js",
-  "./js/map.js",
-  "./js/mascot.js",
-  "./js/journey.js",
-  "./js/app.js",
-  "./assets.json",
-  "./images.json",
-  "./images/hero-expedition.svg",
-  "./images/hero-balloon.jpg",
-  "./images/basket-map.jpg",
-  "./images/aerial-usa.jpg",
-  "./images/river-aerial.jpg",
-  "./images/mountains-aerial.jpg",
-  "./images/desert-aerial.jpg",
-  "./images/lakes-aerial.jpg",
-  "./images/us-chart.svg",
-  "./assets/svg/us-chart.svg",
-  "./assets/lessons/bays.png",
-  "./assets/lessons/canals.png",
-  "./assets/lessons/deserts.png",
-  "./assets/lessons/far-west.png",
-  "./assets/lessons/features-a.png",
-  "./assets/lessons/features-b.png",
-  "./assets/lessons/great-lakes.png",
-  "./assets/lessons/gulf-east.png",
-  "./assets/lessons/mid-north.png",
-  "./assets/lessons/mid-south.png",
-  "./assets/lessons/midwest.png",
-  "./assets/lessons/n-appalachians.png",
-  "./assets/lessons/native-regions.png",
-  "./assets/lessons/new-england.png",
-  "./assets/lessons/north-plains.png",
-  "./assets/lessons/northwest.png",
-  "./assets/lessons/nw-mtns.png",
-  "./assets/lessons/ohio-valley.png",
-  "./assets/lessons/rivers-east.png",
-  "./assets/lessons/rivers-west.png",
-  "./assets/lessons/s-appalachians.png",
-  "./assets/lessons/south-central.png",
-  "./assets/lessons/trails.png",
-  "./assets/lessons/west-mtns.png",
-  "./assets/mascot/sit.png",
-  "./assets/mascot/wave.png",
-  "./assets/mascot/cheer.png",
-  "./assets/mascot/celebrate.png",
-  "./assets/mascot/encourage.png",
-  "./assets/mascot/guests/sea-turtle/sit.png",
-  "./assets/mascot/guests/sea-turtle/cheer.png",
-  "./assets/mascot/guests/sea-turtle/celebrate.png",
-  "./assets/mascot/guests/monarch-butterfly/sit.png",
-  "./assets/mascot/guests/monarch-butterfly/cheer.png",
-  "./assets/mascot/guests/monarch-butterfly/celebrate.png",
-  "./assets/mascot/guests/camel/sit.png",
-  "./assets/mascot/guests/camel/cheer.png",
-  "./assets/mascot/guests/camel/celebrate.png"
-];
+/* Standalone cache for Expedition Atlas. Shell on install; full assets.json fills in background. */
+const CACHE = "hs-geography-v17";
+const CACHE_PREFIX = "hs-geography-";
+const BASE = new URL("./", self.location);
+const BATCH = 6;
+
+let fillPromise = null;
+
+function toUrl(rel) {
+  return new URL(rel, BASE).href;
+}
+
+function isShellRel(rel) {
+  const path = String(rel || "").split("?")[0];
+  if (/\.(html|css|js|json|webmanifest|svg|woff2)$/i.test(path)) return true;
+  if (/(^|\/)icons\//i.test(path)) return true;
+  if (/pwa-install\.(css|js)$/i.test(path)) return true;
+  if (/(^|\/)mascot\/sit\.png$/i.test(path)) return true;
+  return false;
+}
+
+async function putOne(cache, url) {
+  try {
+    const res = await fetch(url, { cache: "reload" });
+    if (res.ok) await cache.put(url, res.clone());
+  } catch (e) {}
+}
+
+async function loadAssetList() {
+  const assets = await (await fetch(toUrl("./assets.json"), { cache: "reload" })).json();
+  const files = (assets.files || []).map(function (f) {
+    return toUrl(f);
+  });
+  files.push(toUrl("./"));
+  files.push(toUrl("./index.html"));
+  return Array.from(new Set(files));
+}
+
+async function shellUrls() {
+  const assets = await (await fetch(toUrl("./assets.json"), { cache: "reload" })).json();
+  const files = (assets.files || []).filter(isShellRel).map(function (f) {
+    return toUrl(f);
+  });
+  files.push(toUrl("./"));
+  files.push(toUrl("./index.html"));
+  files.push(toUrl("./assets.json"));
+  return Array.from(new Set(files));
+}
+
+async function cacheUrls(urls) {
+  const cache = await caches.open(CACHE);
+  for (let i = 0; i < urls.length; i += BATCH) {
+    const chunk = urls.slice(i, i + BATCH);
+    await Promise.all(
+      chunk.map(function (u) {
+        return putOne(cache, u);
+      })
+    );
+  }
+}
+
+async function missingUrls(all) {
+  const cache = await caches.open(CACHE);
+  const missing = [];
+  for (let i = 0; i < all.length; i++) {
+    const hit = await cache.match(all[i], { ignoreSearch: true });
+    if (!hit) missing.push(all[i]);
+  }
+  return missing;
+}
+
+async function fillRemaining() {
+  if (fillPromise) return fillPromise;
+  fillPromise = (async function () {
+    try {
+      const all = await loadAssetList();
+      const missing = await missingUrls(all);
+      if (missing.length) await cacheUrls(missing);
+      return { ok: true, total: all.length, filled: missing.length };
+    } catch (e) {
+      return { ok: false };
+    } finally {
+      fillPromise = null;
+    }
+  })();
+  return fillPromise;
+}
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
     (async function () {
-      const cache = await caches.open(CACHE);
-      for (let i = 0; i < ASSETS.length; i++) {
-        try {
-          const url = new URL(ASSETS[i], self.location).href;
-          const res = await fetch(url, { cache: "reload" });
-          if (res.ok) await cache.put(url, res.clone());
-        } catch (e) {}
-      }
+      const urls = await shellUrls();
+      await cacheUrls(urls);
       await self.skipWaiting();
     })()
   );
@@ -83,29 +98,68 @@ self.addEventListener("install", function (event) {
 
 self.addEventListener("activate", function (event) {
   event.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
-    }).then(function () {
-      return self.clients.claim();
-    })
+    (async function () {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter(function (k) {
+            return k.indexOf(CACHE_PREFIX) === 0 && k !== CACHE;
+          })
+          .map(function (k) {
+            return caches.delete(k);
+          })
+      );
+      await self.clients.claim();
+      await fillRemaining();
+    })()
+  );
+});
+
+self.addEventListener("fetch", function (event) {
+  if (event.request.method !== "GET") return;
+  event.respondWith(
+    (async function () {
+      const cache = await caches.open(CACHE);
+      let hit = await cache.match(event.request);
+      if (hit) return hit;
+      hit = await cache.match(event.request, { ignoreSearch: true });
+      if (hit) return hit;
+      if (event.request.mode === "navigate") {
+        hit = await cache.match(toUrl("./index.html"));
+        if (hit) return hit;
+        hit = await cache.match(toUrl("./"));
+        if (hit) return hit;
+      }
+      try {
+        const res = await fetch(event.request);
+        if (res && res.ok) {
+          try {
+            await cache.put(event.request, res.clone());
+          } catch (e) {}
+        }
+        return res;
+      } catch (e) {
+        if (event.request.mode === "navigate") {
+          const fallback = await cache.match(toUrl("./index.html"));
+          if (fallback) return fallback;
+        }
+        throw e;
+      }
+    })()
   );
 });
 
 self.addEventListener("message", function (event) {
-  if (event.data && event.data.type === "skip-waiting") self.skipWaiting();
-});
-self.addEventListener("fetch", function (event) {
-  if (event.request.method !== "GET") return;
-  event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then(function (hit) {
-      return hit || fetch(event.request).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
-        return res;
-      }).catch(function () {
-        if (event.request.mode === "navigate") return caches.match("./index.html", { ignoreSearch: true });
-        return caches.match(event.request, { ignoreSearch: true });
-      });
-    })
-  );
+  const data = event.data || {};
+  if (data.type === "skip-waiting") {
+    self.skipWaiting();
+    return;
+  }
+  if (data.type === "ensure-apps" || data.type === "fill-assets") {
+    event.waitUntil(
+      fillRemaining().then(function (result) {
+        if (event.ports && event.ports[0]) event.ports[0].postMessage(result || { ok: true });
+      })
+    );
+  }
 });

@@ -254,6 +254,23 @@ def write_apps_index(stages: dict) -> None:
     (HS / "apps-index.json").write_text(json.dumps(payload, indent=2) + "\n")
 
 
+def check_app_service_workers() -> list[str]:
+    """Require shell install + batched background fill in each standalone SW."""
+    from sync_app_sw import check_sw, CACHE_NAMES  # noqa: WPS433
+
+    errors = []
+    for app in apps():
+        errors.extend(check_sw(app.name))
+        expected = CACHE_NAMES.get(app.name)
+        if not expected:
+            errors.append("%s: not listed in sync_app_sw CACHE_NAMES" % app.name)
+            continue
+        text = (app / "sw.js").read_text(encoding="utf-8")
+        if expected not in text:
+            errors.append("%s: sw.js CACHE should be %s" % (app.name, expected))
+    return errors
+
+
 def main(check: bool) -> int:
     stages = load_stages()
     write_hub_icons()
@@ -265,6 +282,7 @@ def main(check: bool) -> int:
         gen_placeholders(app)
         errors.extend(validate_app(app))
         errors.extend(check_runtime_images(app))
+    errors.extend(check_app_service_workers())
     index = json.loads((HS / "apps-index.json").read_text())
     found = [p.name for p in apps()]
     if index.get("apps") != found:

@@ -294,7 +294,18 @@
       };
     }
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js", { scope: "./" });
+      navigator.serviceWorker
+        .register("./sw.js", { scope: "./" })
+        .then(function () {
+          return navigator.serviceWorker.ready;
+        })
+        .then(function () {
+          var ctl = navigator.serviceWorker.controller;
+          if (!ctl) return;
+          var ch = new MessageChannel();
+          ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+        })
+        .catch(function () {});
     }
   }
   function readBand() {

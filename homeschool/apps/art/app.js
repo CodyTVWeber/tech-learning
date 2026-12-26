@@ -1472,7 +1472,18 @@
       }
     });
     if (!document.documentElement.dataset.runner && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      navigator.serviceWorker
+        .register("sw.js")
+        .then(function () {
+          return navigator.serviceWorker.ready;
+        })
+        .then(function () {
+          var ctl = navigator.serviceWorker.controller;
+          if (!ctl) return;
+          var ch = new MessageChannel();
+          ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+        })
+        .catch(function () {});
     }
   }
 
