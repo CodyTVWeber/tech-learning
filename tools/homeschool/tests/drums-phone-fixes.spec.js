@@ -176,7 +176,7 @@ test.describe("drums phone fixes, intro, and test-out", () => {
     await expect(page.locator("h1")).toContainText(/Left and Right|How to/i);
   });
 
-  test("test-out Silver+ unlocks a locked unit without breaking normal gates", async ({ page }) => {
+  test("test-out pass unlocks a locked unit without breaking normal gates", async ({ page }) => {
     await openPlay(page, "upper");
     const unlocked = await page.evaluate(() => {
       const empty = window.DrumJourney.empty();
@@ -217,7 +217,7 @@ test.describe("drums phone fixes, intro, and test-out", () => {
     expect(unlocked.placed).toBeGreaterThanOrEqual(2);
     expect(unlocked.open2).toBe(true);
     expect(unlocked.stillNeeds3).toBe(true);
-    expect(["silver", "gold"]).toContain(unlocked.tier);
+    expect(["bronze", "silver", "gold"]).toContain(unlocked.tier);
 
     await page.evaluate(() => {
       const prog = JSON.parse(localStorage.getItem("hs.progress.drums") || "{}");

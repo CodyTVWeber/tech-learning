@@ -5,14 +5,14 @@ const BASE = "/tech-learning/homeschool/";
 const APPS = [
   { id: "art", buddy: ".studio-buddy, .chameleon", manifest: "manifest.webmanifest", cache: /hs-art-v22/ },
   { id: "bible", buddy: ".lion-buddy", manifest: "manifest.webmanifest", cache: /hs-bible-v22/ },
-  { id: "drums", buddy: ".drum-buddy", manifest: "manifest.webmanifest", cache: /hs-drums-v43/ },
+  { id: "drums", buddy: ".drum-buddy", manifest: "manifest.webmanifest", cache: /hs-drums-v44/ },
   { id: "geography", buddy: ".geo-falcon", manifest: "manifest.webmanifest", cache: /hs-geography-v22/ },
   { id: "history", buddy: ".history-buddy", manifest: "manifest.webmanifest", cache: /hs-history-v21/ },
   { id: "math", buddy: ".math-buddy", manifest: "manifest.webmanifest", cache: /hs-math-v25/ },
   { id: "movement", buddy: ".cheetah-buddy", manifest: "manifest.webmanifest", cache: /hs-movement-v22/ },
   { id: "reading", buddy: ".owl-buddy", manifest: "manifest.webmanifest", cache: /hs-reading-v23/ },
   { id: "science", buddy: ".science-buddy", manifest: "manifest.json", cache: /hs-science-v18/ },
-  { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v18/ }
+  { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v19/ }
 ];
 
 test.beforeEach(async ({ page }) => {

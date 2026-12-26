@@ -36,7 +36,7 @@ test.describe("drums journey payoff and fuzz fixes", () => {
     await expect(page.locator("#journey")).toBeVisible();
     await page.locator(".journey-node.is-locked .node-btn").first().click();
     await expect(page.locator("#gate-hint")).toBeVisible({ timeout: 5000 });
-    await expect(page.locator("#gate-hint")).toContainText(/Silver\+/);
+    await expect(page.locator("#gate-hint")).toContainText(/pass|1★|75%/i);
     await expect(page.locator("#journey")).toBeVisible();
     const jumped = await page.evaluate(() => {
       const before = document.querySelector("h1") ? document.querySelector("h1").textContent : "";
@@ -277,40 +277,50 @@ test.describe("drums journey payoff and fuzz fixes", () => {
     expect(clean.lastDay).toBe("");
   });
 
-  test("default tempo can earn silver and gold uses target BPM", async ({ page }) => {
+  test("composite stars map to bronze / silver / gold tiers", async ({ page }) => {
     await openPlay(page, "upper");
     const tiers = await page.evaluate(() => {
       const ex = window.DrumCatalog.byId("grip-matched");
-      const summary = { need: 8, landed: 8, hitRate: 1, dynNeed: 0, dynHit: 0 };
+      const S = window.DrumScore;
       return {
-        atStart: window.DrumJourney.tierFor(summary, ex, ex.bpm),
-        atGold: window.DrumJourney.tierFor(summary, ex, ex.bpmTarget),
-        goldLabel: window.DrumJourney.goldBpm(ex)
+        fail: window.DrumJourney.tierFor({ need: 8, landed: 5, hitRate: 0.6, composite: 60, stars: S.starRating(60) }, ex, ex.bpm),
+        bronze: window.DrumJourney.tierFor({ need: 8, landed: 6, hitRate: 0.75, composite: 75, stars: 1 }, ex, ex.bpm),
+        silver: window.DrumJourney.tierFor({ need: 8, landed: 7, hitRate: 0.85, composite: 85, stars: 2 }, ex, ex.bpm),
+        gold: window.DrumJourney.tierFor({ need: 8, landed: 8, hitRate: 1, composite: 92, stars: 3 }, ex, ex.bpmTarget),
+        goldLabel: window.DrumJourney.goldBpm(ex),
+        passRank: window.DrumJourney.PASS_RANK
       };
     });
-    expect(tiers.atStart).toBe("silver");
-    expect(tiers.atGold).toBe("gold");
+    expect(tiers.fail).toBe("");
+    expect(tiers.bronze).toBe("bronze");
+    expect(tiers.silver).toBe("silver");
+    expect(tiers.gold).toBe("gold");
+    expect(tiers.passRank).toBe(1);
     expect(tiers.goldLabel).toBeGreaterThan(0);
     await page.evaluate(() => window.__drums.choose("grip-matched"));
     await expect(page.locator("#tempo-target")).toContainText(/Gold at/);
   });
 
-  test("Silver+ is required to complete a unit; bronze is tried only", async ({ page }) => {
+  test("Bronze / 1★ pass completes a unit; below 75% does not", async ({ page }) => {
     await openPlay(page, "upper");
     const result = await page.evaluate(() => {
       const items = window.DrumJourney.itemsForUnit(0, "upper");
       const j = window.DrumJourney.empty();
+      items.forEach((ex) => { j.tiers[ex.id] = ""; });
+      const none = window.DrumJourney.unitComplete(j, 0, "upper");
       items.forEach((ex) => { j.tiers[ex.id] = "bronze"; });
-      const bronzeOnly = window.DrumJourney.unitComplete(j, 0, "upper");
+      const bronzeOk = window.DrumJourney.unitComplete(j, 0, "upper");
       items.forEach((ex) => { j.tiers[ex.id] = "silver"; });
       const silverOk = window.DrumJourney.unitComplete(j, 0, "upper");
-      return { bronzeOnly, silverOk };
+      return { none, bronzeOk, silverOk, passRank: window.DrumJourney.PASS_RANK };
     });
-    expect(result.bronzeOnly).toBe(false);
+    expect(result.none).toBe(false);
+    expect(result.bronzeOk).toBe(true);
     expect(result.silverOk).toBe(true);
+    expect(result.passRank).toBe(1);
   });
 
-  test("path meter endows a head-start stamp before first Silver+", async ({ page }) => {
+  test("path meter endows a head-start stamp before first pass", async ({ page }) => {
     await openPlay(page, "upper");
     await page.evaluate(() => window.__drums.openJourney());
     await expect(page.locator("#path-meter")).toBeVisible();
@@ -372,8 +382,18 @@ test.describe("drums journey payoff and fuzz fixes", () => {
     await openPlay(page, "upper");
     const played = await page.evaluate(() => {
       let calls = 0;
-      const orig = window.DrumAudio.playPayoff;
+      const origPayoff = window.DrumAudio.playPayoff;
+      const origChime = window.DrumAudio.playGradeChime;
+      const origFanfare = window.DrumAudio.playFanfare;
       window.DrumAudio.playPayoff = function () {
+        calls += 1;
+        return true;
+      };
+      window.DrumAudio.playGradeChime = function () {
+        calls += 1;
+        return true;
+      };
+      window.DrumAudio.playFanfare = function () {
         calls += 1;
         return true;
       };
@@ -388,7 +408,9 @@ test.describe("drums journey payoff and fuzz fixes", () => {
       });
       window.__drums.setBpm(80);
       window.__drums.finishNow();
-      window.DrumAudio.playPayoff = orig;
+      window.DrumAudio.playPayoff = origPayoff;
+      window.DrumAudio.playGradeChime = origChime;
+      window.DrumAudio.playFanfare = origFanfare;
       return calls;
     });
     expect(played).toBeGreaterThanOrEqual(1);

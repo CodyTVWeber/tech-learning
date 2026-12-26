@@ -125,7 +125,7 @@ test.describe("drums hear example and two-pass mastery", () => {
     expect(after.status && after.status.need).toBe(2);
   });
 
-  test("normal lesson still locks on one Silver+ without hearing example", async ({ page }) => {
+  test("normal lesson still locks on one pass without hearing example", async ({ page }) => {
     await openPlay(page, "upper");
     const done = await perfectFinish(page, "four-steady", 80);
     expect(done.report.deferred).toBeFalsy();

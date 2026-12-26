@@ -13,6 +13,7 @@
     "js/mascot.js",
     "js/journey.js",
     "js/history.js",
+    "js/score.js",
     "js/synth.js",
     "js/pitch.js",
     "js/app.js",
