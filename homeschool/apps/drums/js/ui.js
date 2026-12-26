@@ -754,7 +754,7 @@
   function lessonIcon(id) {
     if (!hasLessonArt(id)) return "";
     return '<img class="node-ico node-ico-png" src="' + lessonIconSrc(id) +
-      '" width="36" height="36" alt="" decoding="async">';
+      '" width="60" height="60" alt="" decoding="async">';
   }
 
   function lessonChip(id) {
@@ -786,7 +786,7 @@
   }
 
   function checkMark() {
-    return uiIcon("ui-check-badge", "node-state-mark is-check ui-ico", 16);
+    return uiIcon("ui-check-badge", "node-state-mark is-check ui-ico", 28);
   }
 
   function historyMark() {
@@ -1312,6 +1312,53 @@
   }
 
   var staffFitHooked = false;
+  var lastPlayhead = { state: null, beat: 0 };
+  var lastStaffState = null;
+  var livePageSize = 0;
+  var pageSizeSyncing = false;
+
+  function hostContentBox(host) {
+    var cs = global.getComputedStyle(host);
+    var pl = parseFloat(cs.paddingLeft) || 0;
+    var pr = parseFloat(cs.paddingRight) || 0;
+    var pt = parseFloat(cs.paddingTop) || 0;
+    var pb = parseFloat(cs.paddingBottom) || 0;
+    return {
+      w: Math.max(0, host.clientWidth - pl - pr),
+      h: Math.max(0, host.clientHeight - pt - pb)
+    };
+  }
+
+  function currentPageSize() {
+    if (livePageSize >= 1) return livePageSize;
+    return global.DrumStaff.PAGE || 4;
+  }
+
+  function measureBarsPerPage() {
+    var host = document.getElementById("staff-host");
+    var max = (global.DrumStaff.PAGE_MAX || 12);
+    if (!host) return currentPageSize();
+    var box = hostContentBox(host);
+    var availW = Math.max(0, box.w - 2);
+    var availH = Math.max(0, box.h - 4);
+    if (availW < 8 || availH < 8) return currentPageSize();
+    /* Comfortable single-bar row height in CSS px. Cap scale at 1 so wide
+       desktops do not inflate each bar and shrink bars-per-page. Narrow
+       phones shrink proportionally so bars stay full-width and readable. */
+    var vw = global.DrumStaff.VW || 420;
+    var mh = global.DrumStaff.MH || 126;
+    var scale = Math.min(1, availW / vw);
+    var rowH = mh * scale;
+    if (rowH < 8) rowH = mh;
+    return Math.max(1, Math.min(max, Math.floor(availH / rowH)));
+  }
+
+  function syncLivePageSize() {
+    var next = measureBarsPerPage();
+    if (next < 1) next = global.DrumStaff.PAGE || 4;
+    livePageSize = next;
+    return livePageSize;
+  }
 
   function fitStaffWindow() {
     var host = document.getElementById("staff-host");
@@ -1321,26 +1368,48 @@
     if (win.getAttribute("data-locked") === "1") return;
     var svgRows = svg ? Number(svg.getAttribute("data-rows") || 2) : 2;
     var lock = Number(win.getAttribute("data-fit-rows") || 0);
-    var rows = lock > 0 ? lock : Math.min(global.DrumStaff.PAGE || 4, Math.max(1, svgRows));
-    var r = host.getBoundingClientRect();
+    var rows = lock > 0 ? lock : Math.max(1, svgRows);
+    var box = hostContentBox(host);
     var aw = global.DrumStaff.VW;
     var ah = global.DrumStaff.TOP + rows * global.DrumStaff.MH + 6;
-    var w = r.width;
-    var h = r.height;
+    /* Inset so the last row's sticking / markers stay above the NEXT PAGE strip. */
+    var w = Math.max(0, box.w - 2);
+    var h = Math.max(0, box.h - 4);
     if (w < 8 || h < 8) return;
-    if (w / h > aw / ah) {
-      win.style.height = h + "px";
-      win.style.width = Math.max(8, Math.round(h * aw / ah)) + "px";
-    } else {
-      win.style.width = w + "px";
-      win.style.height = Math.max(8, Math.round(w * ah / aw)) + "px";
+    /* Fit both axes inside the host content box so bottom measures are never clipped
+       by padding / max-width / max-height clamping on phone viewports. */
+    var scale = Math.min(w / aw, h / ah);
+    win.style.width = Math.max(8, Math.floor(aw * scale)) + "px";
+    win.style.height = Math.max(8, Math.floor(ah * scale)) + "px";
+    if (svg) {
+      svg.setAttribute("width", "100%");
+      svg.setAttribute("height", "100%");
+      svg.setAttribute("preserveAspectRatio", "xMidYMin meet");
     }
+    if (lastPlayhead.state) placePlayhead(lastPlayhead.state, lastPlayhead.beat);
+  }
+
+  function onStaffLayoutChange() {
+    if (pageSizeSyncing) return;
+    var state = lastStaffState || lastPlayhead.state;
+    var prev = livePageSize;
+    var next = syncLivePageSize();
+    if (state && state.exercise && state.phase !== "done" && prev >= 1 && next !== prev) {
+      pageSizeSyncing = true;
+      try {
+        mountStaff(state, {});
+      } finally {
+        pageSizeSyncing = false;
+      }
+      return;
+    }
+    fitStaffWindow();
   }
 
   function hookStaffFit() {
     if (staffFitHooked) return;
     staffFitHooked = true;
-    global.addEventListener("resize", fitStaffWindow);
+    global.addEventListener("resize", onStaffLayoutChange);
   }
 
   function mountPreview(state, peekBar) {
@@ -1349,15 +1418,18 @@
     var label = document.getElementById("preview-label");
     if (!box || !host || !global.DrumStaff.previewSVG) return;
     var looping = loopOpts(state).looping;
+    var ps = currentPageSize();
     var peek = peekBar != null ? peekBar : global.DrumStaff.nextPageBar(
       state.page || 0,
       global.DrumStaff.measureCount(state.totalBeats),
-      looping
+      looping,
+      ps
     );
     host.innerHTML = global.DrumStaff.previewSVG(state.notes, state.totalBeats, {
       current: state.page || 0,
       looping: looping,
       peek: peek,
+      pageSize: ps,
       showWords: true
     });
     box.hidden = false;
@@ -1372,6 +1444,7 @@
     var host = document.getElementById("staff-host");
     if (!host || !state.exercise) return;
     flags = flags || {};
+    lastStaffState = state;
     var previewBox = document.getElementById("next-preview");
     var stack = document.getElementById("staff-stack");
     if (state.phase === "done") {
@@ -1380,6 +1453,8 @@
       if (previewBox) previewBox.hidden = true;
       return;
     }
+    syncLivePageSize();
+    var ps = currentPageSize();
     var current = state.page || 0;
     var next = nextFor(state, current);
     var from = flags.roll && state.prevPage != null && state.prevPage !== current ? state.prevPage : null;
@@ -1395,6 +1470,7 @@
           next: next,
           from: fromBar,
           looping: looping,
+          pageSize: ps,
           showWords: true
         }) + "</div>" +
         '<div id="playhead" class="playhead" aria-hidden="true"></div></div>';
@@ -1405,12 +1481,12 @@
       var lat = Number(state.latencyMs) || 0;
       raw -= (lat / 1000) / state.beatDur;
     }
-    var fromPlan = from != null ? global.DrumStaff.pagePlan(from, total, looping) : null;
-    var toPlan = global.DrumStaff.pagePlan(current, total, looping);
+    var fromPlan = from != null ? global.DrumStaff.pagePlan(from, total, looping, ps) : null;
+    var toPlan = global.DrumStaff.pagePlan(current, total, looping, ps);
     var pageTurn = !!(fromPlan && fromPlan.page !== toPlan.page);
     var rollFrom = (!reduce && from != null && pageTurn) ? from : null;
     var previewPeek = pageTurn && rollFrom != null
-      ? global.DrumStaff.nextPageBar(from, total, looping)
+      ? global.DrumStaff.nextPageBar(from, total, looping, ps)
       : toPlan.peek;
     var prevWin = host.querySelector(".staff-window");
     var lockW = 0;
@@ -1424,7 +1500,7 @@
     var win = host.querySelector(".staff-window");
     var locked = false;
     if (win && pageTurn && rollFrom != null) {
-      win.setAttribute("data-fit-rows", String(global.DrumStaff.PAGE || 4));
+      win.setAttribute("data-fit-rows", String(ps));
       if (lockW >= 8 && lockH >= 8) {
         win.style.width = lockW + "px";
         win.style.height = lockH + "px";
@@ -1439,7 +1515,16 @@
     hookStaffFit();
     if (!locked) {
       fitStaffWindow();
-      requestAnimationFrame(fitStaffWindow);
+      requestAnimationFrame(function () {
+        if (pageSizeSyncing) return;
+        var again = measureBarsPerPage();
+        if (again >= 1 && again !== livePageSize) {
+          livePageSize = again;
+          mountStaff(state, {});
+          return;
+        }
+        fitStaffWindow();
+      });
     }
     placePlayhead(state, raw);
     refreshBar(state);
@@ -1455,15 +1540,16 @@
         state.prevPage = current;
         host.innerHTML = frameHtml(null);
         var winDone = host.querySelector(".staff-window");
-        if (winDone && lockW >= 8 && lockH >= 8) {
-          winDone.style.width = lockW + "px";
-          winDone.style.height = lockH + "px";
-          winDone.setAttribute("data-fit-rows", String(global.DrumStaff.PAGE || 4));
-          winDone.setAttribute("data-locked", "1");
+        /* Unlock after the roll so phone resize / orientation can refit. */
+        if (winDone) {
+          winDone.setAttribute("data-fit-rows", String(ps));
+          winDone.removeAttribute("data-locked");
+          winDone.style.width = "";
+          winDone.style.height = "";
         }
         mountPreview(state, toPlan.peek);
         if (stack) stack.classList.remove("is-promote");
-        if (!(lockW >= 8 && lockH >= 8)) fitStaffWindow();
+        fitStaffWindow();
         placePlayhead(state, raw);
       };
       roll.addEventListener("animationend", done);
@@ -1478,7 +1564,7 @@
     var next = nextFor(state, current);
     var looping = loopOpts(state).looping;
     var total = global.DrumStaff.measureCount(state.totalBeats);
-    var plan = global.DrumStaff.pagePlan(current, total, looping);
+    var plan = global.DrumStaff.pagePlan(current, total, looping, currentPageSize());
     if (plan.slots.indexOf(current) < 0) return false;
     var nodes = svg.querySelectorAll(".measure");
     var i;
@@ -1527,26 +1613,89 @@
   }
 
   function placePlayhead(state, absBeat) {
+    lastPlayhead.state = state;
+    lastPlayhead.beat = absBeat;
     var visual = absBeat;
     var looping = loopOpts(state).looping;
     var total = global.DrumStaff.measureCount(state.totalBeats);
-    var plan = global.DrumStaff.pagePlan(state.page || 0, total, looping);
-    var pt = global.DrumStaff.playheadPoint(visual < 0 ? 0 : visual, state.totalBeats, plan.slots.indexOf(state.page || 0));
+    var plan = global.DrumStaff.pagePlan(state.page || 0, total, looping, currentPageSize());
+    var el = document.getElementById("playhead");
+    var svg = document.getElementById("staff");
+    var win = el && el.closest ? el.closest(".staff-window") : null;
+    if (!win && el && el.parentElement) win = el.parentElement;
+    var slot = plan.slots.indexOf(state.page || 0);
+    if (slot < 0) slot = 0;
+    /* Prefer the rendered SVG row order (page-turn merges can differ from pagePlan). */
+    if (svg) {
+      var shown = [];
+      var nodes = svg.querySelectorAll(".measure:not(.is-end)");
+      var i;
+      for (i = 0; i < nodes.length; i++) shown.push(Number(nodes[i].getAttribute("data-m")));
+      var row = shown.indexOf(state.page || 0);
+      if (row >= 0) slot = row;
+    }
+    var pt = global.DrumStaff.playheadPoint(visual < 0 ? 0 : visual, state.totalBeats, slot);
     var inBar = visual < 0 ? 0 : Math.min(3.999, visual - (state.page || 0) * 4);
     if (inBar < 0) inBar = 0;
     var x = global.DrumStaff.xForBeat(inBar);
-    var pct = (x / global.DrumStaff.VW) * 100;
-    var el = document.getElementById("playhead");
+    var staffY = pt.y != null ? pt.y : (pt.y1 + 32);
+    /* Short span stays inside the active measure (no overlap into the prior row). */
+    var y1 = staffY - 26;
+    var y2 = staffY + 26;
+    var svgLine = svg && svg.querySelector("#playhead-line");
+    if (svg && !svgLine) {
+      svgLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      svgLine.setAttribute("id", "playhead-line");
+      /* Invisible SVG anchor in staff user-space; the HTML .playhead is the visible cursor. */
+      svgLine.setAttribute("stroke", "transparent");
+      svgLine.setAttribute("stroke-width", "3");
+      svgLine.setAttribute("stroke-linecap", "round");
+      svgLine.setAttribute("pointer-events", "none");
+      svgLine.setAttribute("aria-hidden", "true");
+      svg.appendChild(svgLine);
+    }
+    if (svgLine) {
+      svgLine.setAttribute("x1", String(x));
+      svgLine.setAttribute("x2", String(x));
+      svgLine.setAttribute("y1", String(y1));
+      svgLine.setAttribute("y2", String(y2));
+    }
+    if (el && win) {
+      var nowGroup = svg && (svg.querySelector(".measure.is-now")
+        || svg.querySelector('.measure[data-m="' + (state.page || 0) + '"]'));
+      var paper = nowGroup && (nowGroup.querySelector(".measure-paper") || nowGroup.querySelector(".measure-bg"));
+      var winBox = win.getBoundingClientRect();
+      if (paper && winBox.width >= 4) {
+        /* Anchor purely to the active measure paper rect — zero cumulative row drift. */
+        var paperBox = paper.getBoundingClientRect();
+        var paperUserH = (global.DrumStaff.MH || 126) - 6;
+        var staffFrac = (global.DrumStaff.STAFF_Y || 70) / paperUserH;
+        var sx = paperBox.width / 400;
+        var sy = paperBox.height / paperUserH;
+        var screenX = paperBox.left + (x - 10) * sx;
+        var hPx = Math.max(8, Math.min(paperBox.height * 0.48, 52 * sy));
+        var centerY = paperBox.top + staffFrac * paperBox.height;
+        el.style.left = (screenX - winBox.left) + "px";
+        el.style.top = (centerY - winBox.top - hPx / 2) + "px";
+        el.style.height = hPx + "px";
+        return pt;
+      }
+      if (svgLine) {
+        var lb = svgLine.getBoundingClientRect();
+        if (lb.height >= 4) {
+          el.style.left = (lb.left - winBox.left) + "px";
+          el.style.top = (lb.top - winBox.top) + "px";
+          el.style.height = Math.max(8, lb.height) + "px";
+          return pt;
+        }
+      }
+    }
     if (el) {
-      var rows = Math.max(1, plan.slots.length);
-      var slot = plan.slots.indexOf(state.page || 0);
-      if (slot < 0) slot = 0;
+      var pct = (x / global.DrumStaff.VW) * 100;
+      var rowCount = Math.max(1, plan.slots.length);
       el.style.left = pct + "%";
-      var tagH = global.DrumStaff.TAG_H || 18;
-      var rowH = global.DrumStaff.MH || 126;
-      var tagPct = (tagH / Math.max(1, rows * rowH)) * 100;
-      el.style.top = ((slot / rows) * 100 + tagPct) + "%";
-      el.style.height = (100 / rows * 0.7) + "%";
+      el.style.top = ((slot + 0.15) / rowCount * 100) + "%";
+      el.style.height = (100 / rowCount * 0.45) + "%";
     }
     return pt;
   }
@@ -1575,8 +1724,9 @@
     if (page < 0) page = 0;
     if (page !== state.page) {
       var looping = loopOpts(state).looping;
-      var fromPlan = global.DrumStaff.pagePlan(state.page || 0, total, looping);
-      var toPlan = global.DrumStaff.pagePlan(page, total, looping);
+      var ps = currentPageSize();
+      var fromPlan = global.DrumStaff.pagePlan(state.page || 0, total, looping, ps);
+      var toPlan = global.DrumStaff.pagePlan(page, total, looping, ps);
       state.prevPage = state.page;
       state.page = page;
       if (fromPlan.page === toPlan.page && updateMeasureHighlight(state)) {
@@ -1816,6 +1966,8 @@
     mountStaff: mountStaff,
     movePlayhead: movePlayhead,
     placePlayhead: placePlayhead,
+    barsPerPage: currentPageSize,
+    measureBarsPerPage: measureBarsPerPage,
     setMarker: setMarker,
     setStick: setStick,
     setLive: setLive,
