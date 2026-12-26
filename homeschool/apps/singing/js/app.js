@@ -902,38 +902,37 @@
     return `<svg class="hud-trophy" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 6 h12 v6 a6 6 0 0 1 -12 0 z" fill="#e0a03a"/><path d="M8 8 h-3 a4 4 0 0 0 4 6" fill="none" stroke="#c48a4a" stroke-width="2"/><path d="M24 8 h3 a4 4 0 0 1 -4 6" fill="none" stroke="#c48a4a" stroke-width="2"/><rect x="14" y="18" width="4" height="5" fill="#8a5a2e"/><rect x="10" y="23" width="12" height="3" rx="1" fill="#6e4220"/></svg>`;
   }
 
-  function windSvg(count) {
-    const n = Math.max(1, Number(count) || 1);
-    const h = 28 + n * 108;
-    const pts = [[150, 10]];
-    for (let i = 0; i < n; i++) {
-      const side = i % 3;
-      const x = side === 0 ? 72 : (side === 2 ? 228 : 150);
-      const y = 46 + i * 108;
-      pts.push([x, y]);
+  /* Painted band trail lives in assets/img/bg-unit-N.webp — no SVG road, map-link, or roadside scenery.
+     --unit-art is set on the unit section so desktop gutter ::before/::after can reuse it.
+     Runner play.html?app=singing resolves via dataset.appBase (same as HS.url). */
+  function assetBase() {
+    const marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    if (window.HS && typeof window.HS.url === "function") {
+      return new URL(".", window.HS.url("index.html")).href;
     }
-    pts.push([150, h - 8]);
-    let d = "M " + pts[0][0] + " " + pts[0][1];
-    for (let i = 1; i < pts.length; i++) {
-      const prev = pts[i - 1];
-      const cur = pts[i];
-      const cy = (prev[1] + cur[1]) / 2;
-      d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
-    }
-    return `<svg class="unit-wind" viewBox="0 0 300 ${h}" preserveAspectRatio="none" aria-hidden="true">
-      <path class="trail-bed" d="${d}"/>
-      <path class="trail-road" d="${d}"/>
-      <path class="trail-dash" d="${d}"/>
-    </svg>`;
+    return new URL("./", location.href).href;
   }
 
-  function sceneryHtml(unit) {
-    const landmark = (unit && unit.landmark) === "flag" ? "flag" : "sign";
-    return `<div class="map-scenery" aria-hidden="true">
-      <span class="hill hill-a"></span>
-      <span class="hill hill-b"></span>
-      <span class="map-${landmark}"></span>
-    </div>`;
+  function unitBgIndex(unitId) {
+    const n = Number(unitId);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  }
+
+  function unitBgSrc(unitId) {
+    return new URL("assets/img/bg-unit-" + unitBgIndex(unitId) + ".webp", assetBase()).href;
+  }
+
+  function unitArtVar(unitId) {
+    return "--unit-art:url('" + esc(unitBgSrc(unitId)) + "')";
+  }
+
+  function unitBg(unitId) {
+    return (
+      '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+      esc(unitBgSrc(unitId)) +
+      "'))\"></div>"
+    );
   }
 
   function nodeState(item, journey, recId) {
@@ -958,30 +957,22 @@
       ? ("Head start · " + pathProg.done + " of " + pathProg.total)
       : (pathProg.done + " of " + pathProg.total);
     let path = "";
-    units.forEach((unit, ui) => {
+    units.forEach((unit) => {
       const unlocked = !window.SingingJourney || SingingJourney.unitUnlocked(journey, unit.id, b);
       const tally = window.SingingJourney ? SingingJourney.unitTally(journey, unit.id, b) : { total: 0, done: 0 };
       const items = window.SingingJourney ? SingingJourney.itemsForUnit(unit.id, b) : [];
-      if (ui > 0) {
-        path += `<svg class="map-link" viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true">
-          <path class="trail-bed" d="M 150 0 C 176 12, 124 24, 150 36"/>
-          <path class="trail-road" d="M 150 0 C 176 12, 124 24, 150 36"/>
-          <path class="trail-dash" d="M 150 0 C 176 12, 124 24, 150 36"/>
-        </svg>`;
-      }
       const activeUnit = rec && rec.unit && rec.unit.id != null ? rec.unit.id : 0;
       const isPerch = unit.id === activeUnit;
       const isCheckpoint = !isPerch && (unit.id % 2 === 1 || (tally.done === tally.total && tally.total));
       const unitGuest = guestForUnit(unit.id) || unit.guest || "";
-      path += `<section class="map-zone journey-unit unit-tone-${unit.id % 4}${unlocked ? "" : " is-locked"}" data-unit="${unit.id}"${unitGuest ? ` data-guest="${esc(unitGuest)}"` : ""}>`;
-      path += sceneryHtml(unit);
+      path += `<section class="map-zone journey-unit unit-tone-${unit.id % 4}${unlocked ? "" : " is-locked"}" data-unit="${unit.id}"${unitGuest ? ` data-guest="${esc(unitGuest)}"` : ""} style="${unitArtVar(unit.id)}">`;
+      path += unitBg(unit.id);
       path += `<header class="unit-banner unit-tone-${unit.id % 4}">
         <span class="unit-post" aria-hidden="true"></span>
         <span class="unit-num">${unit.id}</span>
         <strong>Unit ${unit.id} · ${esc(unit.title)}</strong>
         <span class="unit-tally">${tally.done}/${tally.total}</span>
       </header>`;
-      path += windSvg(items.length);
       if (isPerch) {
         /* Guest units keep a sit companion; lead perches use a topical map pose. */
         const perchPose = unitGuest ? "sit" : perch;

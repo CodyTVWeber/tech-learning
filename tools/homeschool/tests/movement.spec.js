@@ -130,6 +130,11 @@ test("standalone movement shows band picker, then scenic Cheetah map", async ({ 
   await expect(page.locator("#journey-history")).toBeVisible();
   await expect(page.locator(".unit-banner").first()).toBeVisible();
   await expect(page.locator(".journey-path")).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .map-scenery, .landmark")).toHaveCount(0);
+  await expect(page.locator(".path-perch .cheetah-buddy, .unit-guest .cheetah-buddy").first()).toBeVisible();
   await expect(page.locator(".cheetah-buddy").first()).toBeVisible();
   await expectMascotStill(page);
   await minTarget(page, ".node-btn");
@@ -149,8 +154,17 @@ test("desktop map keeps mast chrome and scenic trail", async ({ page }) => {
   await skipOnboardIfPresent(page);
   await expect(page.locator(".map-hud")).toBeVisible();
   await expect(page.locator(".unit-banner").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .map-scenery, .landmark")).toHaveCount(0);
+  await expect(page.locator(".path-perch, .unit-guest").first()).toBeVisible();
   await expect(page.locator("#menu-btn")).toBeHidden();
   await expect(page.locator("#quiet-btn")).toBeVisible();
+  const pathBox = await page.locator(".journey-stage .journey-path").boundingBox();
+  expect(pathBox).toBeTruthy();
+  expect(Math.round(pathBox.width)).toBe(430);
+  const seam = await page.locator(".journey-unit").nth(0).evaluate((el) => getComputedStyle(el).marginBottom);
+  expect(seam).toBe("-56px");
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/movement-desktop-map.png", fullPage: false });
@@ -461,6 +475,11 @@ test("topical cheetah poses are listed and cached", async () => {
     expect(assets.files).toContain(rel);
     expect(fs.existsSync(root + "homeschool/apps/movement/" + rel)).toBe(true);
   }
+  for (let i = 0; i <= 5; i++) {
+    const rel = "assets/img/bg-unit-" + i + ".webp";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(root + "homeschool/apps/movement/" + rel)).toBe(true);
+  }
   const sw = fs.readFileSync(root + "homeschool/apps/movement/sw.js", "utf8");
-  expect(sw).toMatch(/hs-movement-v27/);
+  expect(sw).toMatch(/hs-movement-v28/);
 });

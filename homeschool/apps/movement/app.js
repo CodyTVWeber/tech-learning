@@ -653,24 +653,37 @@
     speak("Circus Parade. Hi from " + pick.name + ".");
   }
 
-  function windSvg(count) {
-    const n = Math.max(1, Number(count) || 1);
-    const h = 28 + n * 108;
-    const pts = [];
-    for (let i = 0; i < n; i++) {
-      const side = i % 4;
-      const x = side === 0 ? 72 : (side === 2 ? 228 : 150);
-      const y = 46 + i * 108;
-      pts.push([x, y]);
+  /* Painted band trail lives in assets/img/bg-unit-N.webp — no SVG road or roadside landmarks.
+     --unit-art is set on the unit section so desktop gutter ::before/::after can reuse it.
+     Runner play.html?app=movement resolves via dataset.appBase (same as HS.url). */
+  function assetBase() {
+    const marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    if (window.HS && typeof window.HS.url === "function") {
+      return new URL(".", window.HS.url("index.html")).href;
     }
-    let d = "M " + pts[0][0] + " " + pts[0][1];
-    for (let i = 1; i < pts.length; i++) {
-      const prev = pts[i - 1];
-      const cur = pts[i];
-      const cy = (prev[1] + cur[1]) / 2;
-      d += " C " + prev[0] + " " + cy + ", " + cur[0] + " " + cy + ", " + cur[0] + " " + cur[1];
-    }
-    return '<svg class="unit-wind" viewBox="0 0 300 ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/></svg>';
+    return new URL("./", location.href).href;
+  }
+
+  function unitBgIndex(unitId) {
+    const n = Number(unitId);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  }
+
+  function unitBgSrc(unitId) {
+    return new URL("assets/img/bg-unit-" + unitBgIndex(unitId) + ".webp", assetBase()).href;
+  }
+
+  function unitArtVar(unitId) {
+    return "--unit-art:url('" + esc(unitBgSrc(unitId)) + "')";
+  }
+
+  function unitBg(unitId) {
+    return (
+      '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+      esc(unitBgSrc(unitId)) +
+      "'))\"></div>"
+    );
   }
 
   function renderHome() {
@@ -721,10 +734,6 @@
       html += "</div>";
     }
     html += '<div class="journey-path-wrap">';
-    html += '<div class="map-scenery" aria-hidden="true">';
-    html += '<span class="map-hill"></span><span class="map-hill is-far"></span>';
-    html += '<span class="map-sign"></span><span class="map-flag is-right"></span>';
-    html += "</div>";
     html += '<div class="journey-path" id="journey-path">';
     units.forEach(function (unit) {
       const unlocked = Journey.unitUnlocked(journey, unit.id, state.band, state.progress);
@@ -732,7 +741,8 @@
       const items = Journey.itemsForUnit(unit.id, state.band);
       const unitGuest = (Journey.guestForUnit && Journey.guestForUnit(unit.id)) || unit.guest || "";
       html += '<section class="journey-unit' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id + '"' +
-        (unitGuest ? ' data-guest="' + unitGuest + '"' : "") + ">";
+        (unitGuest ? ' data-guest="' + unitGuest + '"' : "") + ' style="' + unitArtVar(unit.id) + '">';
+      html += unitBg(unit.id);
       html += '<header class="unit-banner unit-tone-' + (unit.id % 4) + ' map-zone">';
       html += '<span class="unit-num">' + unit.id + "</span>";
       html += "<strong>Unit " + unit.id + " · " + esc(unit.title) + "</strong>";
@@ -742,7 +752,6 @@
         html += '<div class="unit-guest" aria-hidden="true">' +
           mascotHtml("sit", "mascot-guest", guestOpts(unitGuest)) + "</div>";
       }
-      html += windSvg(items.length);
       html += '<ol class="unit-nodes">';
       items.forEach(function (item, idx) {
         const locked = Journey.isLocked(item, state.band, journey, state.progress);
@@ -757,7 +766,6 @@
         const perchGuest = perchPose === "encourage" ? "" : nodeGuest;
         html += '<li class="journey-node ' + side + " is-" + stateName + '" data-state="' + stateName + '"' +
           (nodeGuest ? ' data-guest="' + nodeGuest + '"' : "") + ">";
-        html += '<span class="landmark landmark-' + (unit.landmark || "flag") + '" aria-hidden="true"></span>';
         if (perch) {
           html += '<div class="path-perch ' + side + '" aria-hidden="true">' +
             mascotHtml(perchPose, "mascot-perch", guestOpts(perchGuest)) + "</div>";

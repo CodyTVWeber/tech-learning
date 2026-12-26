@@ -1264,7 +1264,11 @@ img.singing-guest {
 .celebrate .choir-buddy,
 .celebrate .singing-guest { display: block !important; margin: 0 auto 8px; }
 
-.journey-map { position: relative; }
+.journey-map {
+  position: relative;
+  max-width: none;
+  overflow-x: clip;
+}
 .map-hud {
   display: flex;
   align-items: center;
@@ -1352,68 +1356,151 @@ img.singing-guest {
   height: 56px;
 }
 
-.map-link {
-  display: block;
-  width: 100%;
-  height: 36px;
-  overflow: visible;
-  pointer-events: none;
-}
-.map-link .trail-bed,
-.map-link .trail-road,
-.map-link .trail-dash {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.map-link .trail-bed { stroke: #6e4220; stroke-width: 22; }
-.map-link .trail-road { stroke: #e2c08a; stroke-width: 14; }
-.map-link .trail-dash {
-  stroke: #f4efe4;
-  stroke-width: 3;
-  stroke-dasharray: 8 10;
-  opacity: 0.7;
-}
-
 .map-zone {
   position: relative;
-  margin: 0 0 8px;
+  margin: 0;
   padding: 8px 0 12px;
 }
-.map-scenery {
+
+#app .journey-unit.map-zone {
+  position: relative;
+  /* Short units fill a 9:16 portrait frame; taller content still grows naturally. */
+  aspect-ratio: 9 / 16;
+  /* Overlap neighbors so painted trail anchors melt (≈56px seam).
+     Higher specificity than .map-zone { margin: 0 }. */
+  margin: 0 0 -56px;
+  padding: 8px 0 68px;
+  border-radius: 0;
+  overflow: visible;
+  isolation: isolate;
+}
+
+#app .journey-unit.map-zone:last-child {
+  margin-bottom: 0;
+  padding-bottom: 28px;
+}
+
+/* Full-bleed painted trail; alpha-mask seams for unit-to-unit melt. */
+#app .unit-bg {
   position: absolute;
-  inset: 48px 0 0;
-  pointer-events: none;
+  inset: 0;
   z-index: 0;
-  overflow: hidden;
+  pointer-events: none;
+  background-image: var(--unit-art);
+  background-repeat: no-repeat;
+  background-position: center;
+  /* Cover: never stretch. Tall units crop left/right; trail stays centered. */
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
 }
-.map-scenery .hill {
-  position: absolute;
-  bottom: 8px;
-  width: 46%;
-  height: 54px;
-  border-radius: 50% 50% 0 0;
-  background: rgb(36 50 76 / 0.55);
+
+#app .journey-unit.map-zone:first-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
 }
-.map-scenery .hill-a { left: -8%; }
-.map-scenery .hill-b { right: -10%; height: 42px; background: rgb(42 58 86 / 0.45); }
-.map-scenery .map-sign,
-.map-scenery .map-flag {
-  position: absolute;
-  top: 18px;
-  width: 18px;
-  height: 28px;
+
+#app .journey-unit.map-zone:last-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
 }
-.map-scenery .map-sign {
-  left: 10px;
-  background: var(--maple);
-  border-radius: 3px 3px 2px 2px;
-  box-shadow: 0 10px 0 -6px var(--maple-deep);
+
+/* Single band tile: do not fade the only painted trail. */
+#app .journey-unit.map-zone:only-child .unit-bg {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
-.map-scenery .map-flag {
-  right: 12px;
-  background: linear-gradient(90deg, var(--amber) 0 70%, transparent 70%);
-  clip-path: polygon(0 0, 100% 18%, 0 42%, 0 100%, 18% 100%, 18% 0);
+
+#app .journey-unit.map-zone .unit-banner,
+#app .journey-unit.map-zone .unit-nodes {
+  position: relative;
+  z-index: 2;
+}
+
+#app .journey-unit.map-zone .map-buddy {
+  z-index: 3;
+}
+
+/* Desktop/tablet: portrait journey column + blurred side gutters of each unit's art. */
+@media (min-width: 720px) {
+  #app .journey-map .journey-path {
+    position: relative;
+    width: min(430px, 100%);
+    margin-inline: auto;
+  }
+
+  /* Soft inset fade so the 430px column blends into blurred gutters. */
+  #app .journey-map .journey-path::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow:
+      inset 28px 0 32px -20px rgb(0 0 0 / 0.38),
+      inset -28px 0 32px -20px rgb(0 0 0 / 0.38);
+  }
+
+  /* Gutters live on the unit (outside masked .unit-bg) so seam masks do not clip them. */
+  #app .journey-unit.map-zone::before,
+  #app .journey-unit.map-zone::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: max(0px, calc((100vw - min(430px, 100%)) / 2 + 8px));
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--unit-art);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    filter: blur(18px);
+    transform: scale(1.06);
+    opacity: 0.92;
+  }
+
+  #app .journey-unit.map-zone::before {
+    right: 100%;
+    transform-origin: right center;
+  }
+
+  #app .journey-unit.map-zone::after {
+    left: 100%;
+    transform-origin: left center;
+  }
 }
 
 .unit-banner {
@@ -1450,31 +1537,6 @@ img.singing-guest {
 }
 .unit-tally { margin-left: auto; font-weight: 800; }
 .unit-banner strong { font-family: var(--display); letter-spacing: -0.02em; }
-
-.unit-wind {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 58px;
-  width: 100%;
-  height: calc(100% - 58px);
-  pointer-events: none;
-  z-index: 0;
-}
-.unit-wind .trail-bed,
-.unit-wind .trail-road,
-.unit-wind .trail-dash {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.unit-wind .trail-bed { stroke: #6e4220; stroke-width: 22; }
-.unit-wind .trail-road { stroke: #e2c08a; stroke-width: 14; }
-.unit-wind .trail-dash {
-  stroke: #f4efe4;
-  stroke-width: 3;
-  stroke-dasharray: 8 10;
-}
 
 .unit-nodes {
   list-style: none;

@@ -6,6 +6,16 @@
   "version": "17",
   "files": [
     "assets.json",
+    "assets/img/bg-unit-0.webp",
+    "assets/img/bg-unit-1.webp",
+    "assets/img/bg-unit-2.webp",
+    "assets/img/bg-unit-3.webp",
+    "assets/img/bg-unit-4.webp",
+    "assets/img/bg-unit-5.webp",
+    "assets/img/bg-unit-6.webp",
+    "assets/img/bg-unit-7.webp",
+    "assets/img/bg-unit-8.webp",
+    "assets/img/bg-unit-9.webp",
     "assets/mascot/celebrate.png",
     "assets/mascot/cheer.png",
     "assets/mascot/encourage.png",
@@ -237,5 +247,5 @@
     "icons/maskable-512.png",
     "icons/apple-touch-icon.png"
   ],
-  "cache": "hs-science-v21"
+  "cache": "hs-science-v24"
 }

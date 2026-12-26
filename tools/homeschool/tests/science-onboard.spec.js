@@ -80,6 +80,11 @@ test.describe("science onboarding, winding journey, and celebrations", () => {
     await expect(page.locator("#onboard")).toBeHidden();
     await expect(page.locator(".journey-path")).toBeVisible();
     await expect(page.locator(".journey-unit").first()).toBeVisible();
+    await expect(page.locator(".unit-bg").first()).toBeVisible();
+    await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+    await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+    await expect(page.locator(".unit-wind, .map-scenery, .map-landmark")).toHaveCount(0);
+    await expect(page.locator(".path-perch .science-buddy, .unit-guest .science-buddy").first()).toBeVisible();
     await expect(page.locator(".journey-node.is-active .start-pill")).toBeVisible();
     await expect(page.locator(".journey-mascot .science-buddy")).toBeVisible();
     await expect(page.locator(".journey-mascot .science-buddy")).toHaveAttribute("src", /assets\/mascot\/field-journal\.png/);

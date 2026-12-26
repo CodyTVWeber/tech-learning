@@ -1451,109 +1451,151 @@ html[data-runner] .practice-clock { top: 8px; }
 .journey-path-wrap {
   position: relative;
   margin-top: 8px;
-}
-
-.map-scenery {
-  position: absolute;
-  inset: 48px 0 8px;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.map-hill {
-  position: absolute;
-  left: 2%;
-  bottom: 10px;
-  width: 96px;
-  height: 28px;
-  border-radius: 50%;
-  background: oklch(0.62 0.08 145 / 0.28);
-}
-
-.map-hill.is-far {
-  left: auto;
-  right: 6%;
-  top: 10px;
-  bottom: auto;
-  width: 78px;
-  height: 20px;
-  background: oklch(0.7 0.07 70 / 0.28);
-}
-
-.map-sign,
-.map-flag {
-  position: absolute;
-  width: 36px;
-  height: 42px;
-}
-
-.map-sign {
-  left: 5%;
-  top: 124px;
-  background: linear-gradient(var(--maple-deep), var(--maple-deep)) 16px 16px / 4px 26px no-repeat;
-}
-
-.map-sign::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 34px;
-  height: 16px;
-  background: linear-gradient(180deg, var(--amber-lit), var(--amber));
-  clip-path: polygon(0 0, 78% 0, 100% 50%, 78% 100%, 0 100%);
-  box-shadow: inset 0 0 0 1px var(--maple-deep);
-}
-
-.map-flag {
-  left: 7%;
-  top: 228px;
-  background: linear-gradient(var(--maple-deep), var(--maple-deep)) 2px 0 / 3px 36px no-repeat;
-}
-
-.map-flag::after {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 2px;
-  width: 20px;
-  height: 14px;
-  background: linear-gradient(180deg, var(--forest-lit), var(--forest));
-  clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%);
-}
-
-.map-sign.is-right,
-.map-flag.is-right {
-  left: auto;
-  right: 5%;
+  overflow-x: clip;
 }
 
 .journey-path {
   position: relative;
   z-index: 1;
   padding: 8px 0 32px;
+  background: transparent;
 }
 
-.journey-unit { position: relative; }
+#gym .journey-unit {
+  position: relative;
+  /* Short units fill a 9:16 portrait frame; taller content still grows naturally. */
+  aspect-ratio: 9 / 16;
+  /* Overlap neighbors so painted trail anchors melt (≈56px seam). */
+  margin: 0 0 -56px;
+  padding: 8px 0 68px;
+  border-radius: 0;
+  overflow: visible;
+  isolation: isolate;
+}
 
-.unit-wind {
+#gym .journey-unit:last-child {
+  margin-bottom: 0;
+  padding-bottom: 28px;
+}
+
+/* Full-bleed painted trail; alpha-mask seams for unit-to-unit melt. */
+#gym .unit-bg {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 58px;
-  width: 100%;
-  height: calc(100% - 58px);
-  pointer-events: none;
+  inset: 0;
   z-index: 0;
+  pointer-events: none;
+  background-image: var(--unit-art);
+  background-repeat: no-repeat;
+  background-position: center;
+  /* Cover: never stretch. Tall units crop left/right; trail stays centered. */
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
 }
 
-.unit-wind path {
-  fill: none;
-  stroke: #c4a06a;
-  stroke-width: 18;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.85;
+#gym .journey-unit:first-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+}
+
+#gym .journey-unit:last-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+}
+
+/* Single band tile: do not fade the only painted trail. */
+#gym .journey-unit:only-child .unit-bg {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+#gym .journey-unit .unit-banner,
+#gym .journey-unit .unit-nodes,
+#gym .journey-unit .unit-guest {
+  position: relative;
+  z-index: 2;
+}
+
+/* Desktop/tablet: portrait journey column + blurred side gutters of each unit's art. */
+@media (min-width: 720px) {
+  #gym .journey-stage .journey-path {
+    position: relative;
+    width: min(430px, 100%);
+    margin-inline: auto;
+  }
+
+  /* Soft inset fade so the 430px column blends into blurred gutters. */
+  #gym .journey-stage .journey-path::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow:
+      inset 28px 0 32px -20px rgb(0 0 0 / 0.38),
+      inset -28px 0 32px -20px rgb(0 0 0 / 0.38);
+  }
+
+  /* Gutters live on the unit (outside masked .unit-bg) so seam masks do not clip them. */
+  #gym .journey-unit::before,
+  #gym .journey-unit::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: max(0px, calc((100vw - min(430px, 100%)) / 2 + 8px));
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--unit-art);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    filter: blur(18px);
+    transform: scale(1.06);
+    opacity: 0.92;
+  }
+
+  #gym .journey-unit::before {
+    right: 100%;
+    transform-origin: right center;
+  }
+
+  #gym .journey-unit::after {
+    left: 100%;
+    transform-origin: left center;
+  }
 }
 
 .unit-banner {
@@ -1609,50 +1651,6 @@ html[data-runner] .practice-clock { top: 8px; }
 .journey-node.is-left { justify-content: flex-start; padding-left: 6%; }
 .journey-node.is-right { justify-content: flex-end; padding-right: 6%; }
 .journey-node.is-mid { justify-content: center; }
-
-.landmark {
-  position: absolute;
-  width: 18px;
-  height: 28px;
-  pointer-events: none;
-}
-.journey-node.is-left .landmark { right: 18%; }
-.journey-node.is-right .landmark { left: 18%; }
-
-.landmark-flag::before {
-  content: "";
-  display: block;
-  width: 3px;
-  height: 28px;
-  background: var(--maple-deep);
-}
-.landmark-flag::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 3px;
-  border: 7px solid transparent;
-  border-left-color: var(--forest);
-}
-
-.landmark-sign::before {
-  content: "";
-  display: block;
-  width: 3px;
-  height: 28px;
-  background: var(--maple-deep);
-}
-.landmark-sign::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 3px;
-  width: 14px;
-  height: 10px;
-  background: var(--linen);
-  box-shadow: 0 0 0 2px var(--amber);
-  border-radius: 2px;
-}
 
 .path-perch {
   position: absolute;
