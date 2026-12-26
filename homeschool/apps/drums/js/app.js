@@ -2439,8 +2439,17 @@
     looping: function () { return !!loopRegion(); },
     menuOpen: function () { return !!state.menuOpen; },
     visibleMeasures: function () {
-      var plan = global.DrumStaff.pagePlan(state.page || 0, global.DrumStaff.measureCount(state.totalBeats), !!loopRegion());
+      var ps = global.DrumUI.barsPerPage ? global.DrumUI.barsPerPage() : (global.DrumStaff.PAGE || 4);
+      var plan = global.DrumStaff.pagePlan(
+        state.page || 0,
+        global.DrumStaff.measureCount(state.totalBeats),
+        !!loopRegion(),
+        ps
+      );
       return plan.slots.slice();
+    },
+    barsPerPage: function () {
+      return global.DrumUI.barsPerPage ? global.DrumUI.barsPerPage() : (global.DrumStaff.PAGE || 4);
     },
     nextBar: function () { return global.DrumUI.nextFor(state, state.page || 0); },
     advanceToBar: function (n) {
@@ -2450,10 +2459,12 @@
       return (state.page || 0) + 1;
     },
     previewBar: function () {
+      var ps = global.DrumUI.barsPerPage ? global.DrumUI.barsPerPage() : (global.DrumStaff.PAGE || 4);
       return global.DrumStaff.nextPageBar(
         state.page || 0,
         global.DrumStaff.measureCount(state.totalBeats),
-        !!loopRegion()
+        !!loopRegion(),
+        ps
       );
     },
     fullscreen: function () {

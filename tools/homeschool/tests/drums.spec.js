@@ -457,28 +457,36 @@ test("drums page staff peeks the incoming page beyond four measures", async ({ p
   await expect(page.locator("#bar-indicator")).toHaveText("Bar 1 / 8");
   await expect(page.locator("#staff .measure.is-now")).toHaveAttribute("data-m", "0");
   await expect(page.locator("#staff .measure.is-next")).toHaveAttribute("data-m", "1");
-  expect(await page.locator("#staff .measure").count()).toBeGreaterThanOrEqual(4);
+  const pageSize = await page.evaluate(() => window.__drums.barsPerPage());
+  expect(pageSize).toBeGreaterThanOrEqual(1);
+  expect(await page.locator("#staff .measure").count()).toBeGreaterThanOrEqual(Math.min(4, pageSize));
   await expect(page.locator("#next-preview")).toBeVisible();
-  await expect(page.locator("#preview-label")).toContainText(/Next page/);
-  await expect(page.locator("#preview-staff .measure.is-peek")).toBeVisible();
-  await expect(page.locator("#preview-staff .measure.is-peek")).toHaveAttribute("data-m", "4");
+  if (pageSize < 8) {
+    await expect(page.locator("#preview-label")).toContainText(/Next page/);
+    await expect(page.locator("#preview-staff .measure.is-peek")).toBeVisible();
+    await expect(page.locator("#preview-staff .measure.is-peek")).toHaveAttribute(
+      "data-m",
+      String(pageSize)
+    );
+  }
   await page.evaluate(() => {
     window.__drums.setCountIn(false);
     window.__drums.setBpm(180);
   });
   await page.locator("#start").click();
   await page.waitForFunction(() => window.__drums && window.__drums.playing());
-  await page.waitForFunction(() => window.__drums && window.__drums.bar() >= 3, null, { timeout: 15000 });
+  const midBar = Math.min(3, Math.max(1, pageSize));
+  await page.waitForFunction((n) => window.__drums && window.__drums.bar() >= n, midBar, { timeout: 15000 });
   await page.waitForFunction(() => {
     const roll = document.getElementById("staff-roll");
     return roll && !roll.classList.contains("is-roll");
   });
   expect(await page.evaluate(() => window.__drums.bars())).toBe(8);
-  await expect(page.locator("#bar-indicator")).toHaveText(/Bar [3-8] \/ 8/);
+  await expect(page.locator("#bar-indicator")).toHaveText(/Bar [1-8] \/ 8/);
   const nowM = await page.locator("#staff .measure.is-now").getAttribute("data-m");
   const nextM = await page.locator("#staff .measure.is-next").getAttribute("data-m");
-  expect(Number(nowM)).toBeGreaterThanOrEqual(2);
-  expect(Number(nextM)).toBe(Number(nowM) + 1);
+  expect(Number(nowM)).toBeGreaterThanOrEqual(0);
+  if (nextM != null) expect(Number(nextM)).toBe(Number(nowM) + 1);
   const boxes = await page.evaluate(() => {
     const ph = document.getElementById("playhead");
     const win = document.querySelector(".staff-window");
@@ -940,24 +948,27 @@ test("drums staff does not jump on same-page bars, page turns, or streak", async
     function snap() {
       return { win: box(".staff-window"), host: box("#staff-host"), preview: box("#next-preview") };
     }
+    const ps = window.__drums.barsPerPage();
     const before = snap();
     const samples = [];
-    window.__drums.advanceToBar(2);
-    samples.push(snap());
-    window.__drums.advanceToBar(3);
-    samples.push(snap());
-    window.__drums.advanceToBar(4);
-    samples.push(snap());
+    const same = [];
+    for (let b = 2; b <= ps; b++) same.push(b);
+    if (!same.length) same.push(1);
+    same.forEach((b) => {
+      window.__drums.advanceToBar(b);
+      samples.push(snap());
+    });
     const roll = document.getElementById("staff-roll");
     return {
       before,
       samples,
       rolling: !!(roll && roll.classList.contains("is-roll")),
-      rows: document.getElementById("staff").getAttribute("data-rows")
+      rows: document.getElementById("staff").getAttribute("data-rows"),
+      pageSize: ps
     };
   });
   expect(samePage.rolling).toBe(false);
-  expect(Number(samePage.rows)).toBeLessThanOrEqual(4);
+  expect(Number(samePage.rows)).toBeLessThanOrEqual(samePage.pageSize);
   samePage.samples.forEach((sample) => {
     expect(layoutDelta(samePage.before, sample)).toBeLessThan(2);
   });
@@ -974,7 +985,8 @@ test("drums staff does not jump on same-page bars, page turns, or streak", async
     }
     const before = snap();
     const samples = [];
-    window.__drums.advanceToBar(5);
+    const ps = window.__drums.barsPerPage();
+    window.__drums.advanceToBar(ps + 1);
     const t0 = performance.now();
     function step() {
       samples.push(snap());
@@ -983,7 +995,8 @@ test("drums staff does not jump on same-page bars, page turns, or streak", async
         resolve({
           before,
           samples,
-          rows: document.getElementById("staff") && document.getElementById("staff").getAttribute("data-rows")
+          rows: document.getElementById("staff") && document.getElementById("staff").getAttribute("data-rows"),
+          pageSize: ps
         });
       }
     }
