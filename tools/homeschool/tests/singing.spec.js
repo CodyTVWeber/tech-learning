@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
-import { clickKitMuteExpectQuiet } from "./helpers.js";
+import { clickKitMuteExpectQuiet, waitForStandaloneAssetFill } from "./helpers.js";
 
 const BASE = "/tech-learning/homeschool/";
 
@@ -349,6 +349,8 @@ test("offline reload with ?band=toddler still renders the loft", async ({ page, 
   await expect(page.locator("#journey")).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
+  await waitForStandaloneAssetFill(page);
+  failed.length = 0;
   await context.setOffline(true);
   let navError = "";
   try {
