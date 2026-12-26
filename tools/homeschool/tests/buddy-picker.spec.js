@@ -9,8 +9,12 @@ const VIEWPORTS = [
 ];
 
 async function prep(page) {
+  // Seed once per tab. addInitScript runs on every reload — do not wipe
+  // hs.buddy.* when proving persistence.
   await page.addInitScript(() => {
     try {
+      if (sessionStorage.getItem("hs.buddy.test.seeded") === "1") return;
+      sessionStorage.setItem("hs.buddy.test.seeded", "1");
       localStorage.clear();
       localStorage.setItem("hs.pwa.install.dismissed", "1");
       localStorage.setItem("hs.band", "early");

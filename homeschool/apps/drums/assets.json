@@ -3,7 +3,7 @@
   "title": "Drum Line Shed",
   "shortTitle": "Drums",
   "theme": "drum line shed",
-  "version": "40",
+  "version": "41",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",

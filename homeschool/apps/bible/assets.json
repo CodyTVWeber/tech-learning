@@ -1,7 +1,7 @@
 {
   "id": "bible",
   "title": "Shepherd\u2019s Hillside",
-  "version": "11",
+  "version": "12",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",

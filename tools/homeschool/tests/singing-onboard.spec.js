@@ -176,12 +176,12 @@ test.describe("singing onboarding, scenic journey, and mascot", () => {
     await expect(page.locator("#celebrate")).toHaveClass(/show/);
     await expect(page.locator("#celebrate-lesson")).toBeVisible();
     await expect(page.locator("#celebrate-lesson .choir-buddy.is-cheer")).toBeVisible();
-    /* Pitch rail clears with Mockingbird guest cheer (Batch 4e). */
+    /* Celebrate shows the chosen journey buddy (lead Cardinal until the learner picks). */
     await expect(page.locator("#celebrate-lesson .choir-buddy")).toHaveAttribute(
       "src",
-      /assets\/mascot\/guests\/mockingbird\/cheer\.png/
+      /assets\/mascot\/cheer\.png/
     );
-    await expect(page.locator("#celebrate-lesson .singing-guest[data-guest='mockingbird']")).toBeVisible();
+    await expect(page.locator("#celebrate-lesson [data-hs-buddy-badge]")).toBeVisible();
   });
 
   test("topical guests perch on matching units and fall back for wave", async ({ page }) => {

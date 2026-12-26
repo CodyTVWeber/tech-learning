@@ -1,5 +1,5 @@
 /* Standalone cache for Harbor Studio. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-art-v19";
+const CACHE = "hs-art-v20";
 const CACHE_PREFIX = "hs-art-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;

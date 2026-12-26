@@ -4,8 +4,8 @@
   "shortTitle": "Movement",
   "theme": "circus parade",
   "subject": "movement",
-  "version": "11",
-  "cache": "hs-movement-v19",
+  "version": "12",
+  "cache": "hs-movement-v20",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",

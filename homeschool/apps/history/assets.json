@@ -3,7 +3,7 @@
   "title": "Time-Travel Train",
   "shortTitle": "History",
   "theme": "time-travel train \u00b7 chronicle archive desk",
-  "version": "16",
+  "version": "17",
   "files": [
     "index.html",
     "../../kit/pwa-install.css",

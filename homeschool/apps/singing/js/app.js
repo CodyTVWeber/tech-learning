@@ -840,6 +840,10 @@
       if (isPerch) {
         const pick = journeyPick();
         path += `<div class="map-buddy is-perch${pick.isLead ? "" : " is-guest"}" id="map-buddy">${journeyBuddy(perch)}</div>`;
+        /* Keep topical unit guests visible beside the chosen journey buddy. */
+        if (unitGuest) {
+          path += `<div class="map-buddy is-unit-guest is-guest" aria-hidden="true">${mascotWrap("sit", "mascot-guest", guestOpts(unitGuest))}</div>`;
+        }
       } else if (isCheckpoint) {
         /* Guest units keep a sit companion; encourage (no guest PNG) stays Cardinal. */
         if (unitGuest) {
