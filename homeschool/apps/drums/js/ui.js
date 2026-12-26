@@ -519,12 +519,12 @@
       '<p id="count" class="count" aria-hidden="true"></p>' +
       '<div class="staff-stack" id="staff-stack">' +
       '<div id="staff-host"></div>' +
-      '<aside id="next-preview" class="staff-preview" aria-label="Next page preview">' +
+      '<aside id="next-preview" class="staff-preview is-foot-only" aria-label="Page turn footer">' +
       '<div class="sheet-foot" id="sheet-foot">' +
       '<p class="preview-label" id="preview-label">Next page</p>' +
       hear +
       "</div>" +
-      '<div id="preview-host"></div></aside></div></div>';
+      '<div id="preview-host" hidden></div></aside></div></div>';
     var pane = s.phase === "done" ? reportBlock(s) + chart : chart + reportBlock(s);
     var testBuddy = (s.testOutUnit != null && s.phase !== "run" && s.phase !== "demo" && s.phase !== "done")
       ? mascotWrap("wave", "mascot-testout")
@@ -1448,7 +1448,7 @@
     var box = hostContentBox(host);
     var aw = global.DrumStaff.VW;
     var ah = global.DrumStaff.TOP + rows * global.DrumStaff.MH + 6;
-    /* Inset so the last row's sticking / markers stay above the NEXT PAGE strip. */
+    /* Inset so the last row's sticking / markers stay above the page-turn footer. */
     var w = Math.max(0, box.w - 2);
     var h = Math.max(0, box.h - 4);
     if (w < 8 || h < 8) return;
@@ -1492,7 +1492,7 @@
     var box = document.getElementById("next-preview");
     var host = document.getElementById("preview-host");
     var label = document.getElementById("preview-label");
-    if (!box || !host || !global.DrumStaff.previewSVG) return;
+    if (!box) return;
     var looping = loopOpts(state).looping;
     var ps = currentPageSize();
     var peek = peekBar != null ? peekBar : global.DrumStaff.nextPageBar(
@@ -1501,14 +1501,13 @@
       looping,
       ps
     );
-    host.innerHTML = global.DrumStaff.previewSVG(state.notes, state.totalBeats, {
-      current: state.page || 0,
-      looping: looping,
-      peek: peek,
-      pageSize: ps,
-      showWords: true
-    });
+    /* Look-ahead notation lives full-size in #staff; footer is label + Hear only. */
+    if (host) {
+      host.innerHTML = "";
+      host.hidden = true;
+    }
     box.hidden = false;
+    box.classList.add("is-foot-only");
     box.setAttribute("data-peek", String(peek));
     box.classList.toggle("is-empty", peek < 0);
     if (label) {
