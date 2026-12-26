@@ -461,6 +461,37 @@
     mo.observe(document.body, { childList: true, subtree: true });
   }
 
+  function resumeAssetFill() {
+    if (inRunner()) return;
+    if (!global.navigator || !global.navigator.serviceWorker) return;
+    global.navigator.serviceWorker.ready
+      .then(function () {
+        var ctl = global.navigator.serviceWorker.controller;
+        if (!ctl) return;
+        var ch = new MessageChannel();
+        ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+      })
+      .catch(function () {});
+  }
+
+  /* Drop lazy-load delay on journey/node PNGs and decode after first paint. */
+  function warmJourneyImages() {
+    if (inRunner()) return;
+    requestAnimationFrame(function () {
+      var imgs = document.querySelectorAll(
+        "img.node-art, img.node-ico-png, img.lesson-art, img.lesson-chip, img.node-ico, .journey-map img, .journey-path img, .journey-unit img, .flight-art-wrap img"
+      );
+      var i;
+      for (i = 0; i < imgs.length; i++) {
+        var el = imgs[i];
+        if (el.getAttribute("loading") === "lazy") el.setAttribute("loading", "eager");
+        if (typeof el.decode === "function") {
+          el.decode().catch(function () {});
+        }
+      }
+    });
+  }
+
   function mount() {
     if (inRunner()) return;
     if (!document.getElementById("hs-pwa-root")) {
@@ -475,6 +506,10 @@
     fillSlots();
     watchSlots();
     paint();
+    resumeAssetFill();
+    warmJourneyImages();
+    global.setTimeout(warmJourneyImages, 400);
+    global.setTimeout(warmJourneyImages, 1600);
   }
 
   document.addEventListener("click", onClick);
@@ -491,6 +526,8 @@
     refresh: refreshPwa,
     dismiss: dismiss,
     promptInstall: promptInstall,
+    resumeAssetFill: resumeAssetFill,
+    warmJourneyImages: warmJourneyImages,
     paint: function () {
       paint();
     },

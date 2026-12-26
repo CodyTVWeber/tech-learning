@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { enterPlayIfNeeded, seedOnboarded } from "./drums-helpers.js";
+import { waitForStandaloneAssetFill } from "./helpers.js";
 
 const BASE = "/tech-learning/homeschool/";
 
@@ -198,6 +199,8 @@ test("drums offline reload with ?band=toddler still accepts a tap", async ({ pag
   await expect(page.locator("#pad")).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
+  await waitForStandaloneAssetFill(page);
+  failed.length = 0;
   await context.setOffline(true);
   let navError = "";
   try {

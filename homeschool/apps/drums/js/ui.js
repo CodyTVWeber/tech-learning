@@ -754,13 +754,13 @@
   function lessonIcon(id) {
     if (!hasLessonArt(id)) return "";
     return '<img class="node-ico node-ico-png" src="' + lessonIconSrc(id) +
-      '" width="60" height="60" alt="" decoding="async">';
+      '" width="60" height="60" alt="" decoding="async" loading="eager">';
   }
 
   function lessonChip(id) {
     if (!hasLessonArt(id)) return "";
     return '<img class="lesson-chip" src="' + lessonIconSrc(id) +
-      '" width="40" height="40" alt="" decoding="async">';
+      '" width="40" height="40" alt="" decoding="async" loading="eager">';
   }
 
   function uiSrc(name) {

@@ -263,7 +263,7 @@
     return (
       '<img class="lesson-art' + (extraClass ? " " + extraClass : "") +
       '" src="' + src + '" alt="" width="' + dim + '" height="' + dim +
-      '" decoding="async" draggable="false">'
+      '" decoding="async" loading="eager" draggable="false">'
     );
   }
 
@@ -1667,7 +1667,18 @@
     var standaloneBase = new URL("./", location.href).href;
     document.documentElement.dataset.appBase = document.documentElement.dataset.appBase || standaloneBase;
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+      navigator.serviceWorker
+        .register("./sw.js", { scope: "./" })
+        .then(function () {
+          return navigator.serviceWorker.ready;
+        })
+        .then(function () {
+          var ctl = navigator.serviceWorker.controller;
+          if (!ctl) return;
+          var ch = new MessageChannel();
+          ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+        })
+        .catch(function () {});
     }
   }
 

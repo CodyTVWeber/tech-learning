@@ -154,7 +154,7 @@
     return (
       '<img class="lesson-art' + (extraClass ? " " + extraClass : "") +
       '" src="' + src + '" alt="" width="' + dim + '" height="' + dim +
-      '" decoding="async" draggable="false">'
+      '" decoding="async" loading="eager" draggable="false">'
     );
   }
 
@@ -1339,7 +1339,18 @@
   function bootSW() {
     if (document.documentElement.dataset.runner === "1") return;
     if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register(asset("sw.js")).catch(function () { /* standalone cache optional */ });
+    navigator.serviceWorker
+      .register(asset("sw.js"))
+      .then(function () {
+        return navigator.serviceWorker.ready;
+      })
+      .then(function () {
+        var ctl = navigator.serviceWorker.controller;
+        if (!ctl) return;
+        var ch = new MessageChannel();
+        ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+      })
+      .catch(function () { /* standalone cache optional */ });
   }
 
   function rebaseChrome() {
