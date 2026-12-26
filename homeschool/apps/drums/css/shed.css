@@ -3244,11 +3244,15 @@ html:has(#app[data-screen="history"]) body {
     radial-gradient(ellipse 70% 40% at 100% 100%, oklch(0.62 0.1 70 / 0.28), transparent 60%);
 }
 
-#app .onboard-stage .sheet,
-#app .journey-stage .sheet {
+#app .onboard-stage .sheet {
   background:
     radial-gradient(ellipse 90% 46% at 50% 0%, oklch(0.9 0.08 85 / 0.85), transparent 72%),
     var(--paper);
+}
+
+/* Journey sheet stays quiet so per-unit WebP scenes read full-bleed. */
+#app .journey-stage .sheet {
+  background: oklch(0.94 0.03 85 / 0.72);
 }
 
 #app .onboard-stage .sheet {
@@ -3551,21 +3555,79 @@ html:has(#app[data-screen="history"]) body {
 #app .journey-path {
   position: relative;
   padding: 4px 0 32px;
-  background:
-    radial-gradient(ellipse 46% 10% at 16% 18%, oklch(0.78 0.08 85 / 0.22), transparent 70%),
-    radial-gradient(ellipse 40% 12% at 86% 42%, oklch(0.7 0.07 70 / 0.16), transparent 72%),
-    radial-gradient(ellipse 50% 10% at 22% 78%, oklch(0.74 0.06 95 / 0.18), transparent 70%);
+  overflow-x: hidden;
+  background: transparent;
 }
 
 #app .journey-unit {
   position: relative;
 }
 
-#app .map-zone {
-  margin: 0;
-  padding: 6px 4px 4px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, oklch(0.96 0.03 85 / 0.55), oklch(0.92 0.04 80 / 0.28));
+/* Full-bleed unit scenes (WebP). Soft vertical fade + overlap blends neighbors. */
+#app .journey-unit.map-zone {
+  margin: -36px 0 0;
+  padding: 44px 4px 48px;
+  border-radius: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: oklch(0.9 0.03 85);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+#app .journey-unit.map-zone:first-child {
+  margin-top: 0;
+  padding-top: 12px;
+  border-radius: 18px 18px 0 0;
+}
+
+#app .journey-unit.map-zone:last-of-type {
+  border-radius: 0 0 18px 18px;
+}
+
+#app .journey-unit.map-zone::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    oklch(0.94 0.03 85 / 0.72) 0%,
+    oklch(0.94 0.03 85 / 0.18) 10%,
+    oklch(0.94 0.03 85 / 0.08) 50%,
+    oklch(0.94 0.03 85 / 0.18) 90%,
+    oklch(0.94 0.03 85 / 0.72) 100%
+  );
+}
+
+#app .journey-unit[data-unit="0"] {
+  background-image: url("../assets/backgrounds/unit-0.webp");
+}
+#app .journey-unit[data-unit="1"] {
+  background-image: url("../assets/backgrounds/unit-1.webp");
+}
+#app .journey-unit[data-unit="2"] {
+  background-image: url("../assets/backgrounds/unit-2.webp");
+}
+#app .journey-unit[data-unit="3"] {
+  background-image: url("../assets/backgrounds/unit-3.webp");
+}
+#app .journey-unit[data-unit="4"] {
+  background-image: url("../assets/backgrounds/unit-4.webp");
+}
+#app .journey-unit[data-unit="5"] {
+  background-image: url("../assets/backgrounds/unit-5.webp");
+}
+#app .journey-unit[data-unit="6"] {
+  background-image: url("../assets/backgrounds/unit-6.webp");
+}
+#app .journey-unit[data-unit="7"] {
+  background-image: url("../assets/backgrounds/unit-7.webp");
+}
+#app .journey-unit[data-unit="8"] {
+  background-image: url("../assets/backgrounds/unit-8.webp");
 }
 
 #app .map-link {
@@ -3593,9 +3655,7 @@ html:has(#app[data-screen="history"]) body {
   opacity: 0.7;
 }
 
-#app .map-zone.unit-tone-1 {
-  background: linear-gradient(180deg, oklch(0.9 0.03 250 / 0.18), oklch(0.94 0.03 85 / 0.22));
-}
+/* Unit tone classes color banners only; scenic WebPs own the map-zone fill. */
 
 #app .unit-wind {
   position: absolute;

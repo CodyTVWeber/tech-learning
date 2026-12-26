@@ -117,6 +117,20 @@ test.describe("drums onboarding, winding journey, and celebrations", () => {
       "src",
       /assets\/scenery\/landmark-/
     );
+    const unitBgs = await page.locator(".journey-unit.map-zone").evaluateAll((nodes) =>
+      nodes.map((el) => {
+        const bg = getComputedStyle(el).backgroundImage || "";
+        return {
+          unit: el.getAttribute("data-unit"),
+          hasWebp: /assets\/backgrounds\/unit-\d\.webp/i.test(bg),
+          size: getComputedStyle(el).backgroundSize,
+          position: getComputedStyle(el).backgroundPosition
+        };
+      })
+    );
+    expect(unitBgs.length).toBeGreaterThanOrEqual(9);
+    expect(unitBgs.every((u) => u.hasWebp && u.size === "cover")).toBe(true);
+    expect(unitBgs.every((u) => /^(center|50% 50%)$/.test(u.position))).toBe(true);
     await expect(page.locator(".map-sign, .map-flag")).toHaveCount(0);
     await expect(page.locator(".map-buddy").first()).toBeVisible();
     await expect(page.locator(".map-buddy.is-checkpoint").first()).toBeVisible();

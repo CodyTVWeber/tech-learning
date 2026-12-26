@@ -122,7 +122,26 @@ test("app service workers install shell without blocking on every PNG", async ({
   expect(drums).toContain("isShellRel");
   expect(drums).toContain("fillRemaining");
   expect(drums).toContain("BATCH");
-  expect(drums).toMatch(/hs-drums-v40/);
+  expect(drums).toMatch(/hs-drums-v41/);
   // Install waits on shellUrls, not a bare assets.files map of every PNG.
   expect(drums).toMatch(/shellUrls\(\)/);
+  // Journey WebPs are runtime assets but not shell — background fill only.
+  expect(drums).toMatch(/isShellRel/);
+  const drumsAssets = await page.evaluate(async () => {
+    const assets = await (await fetch(new URL("./assets.json", location.href))).json();
+    return (assets.files || []).filter(function (f) {
+      return /assets\/backgrounds\/unit-\d\.webp$/i.test(f);
+    });
+  });
+  expect(drumsAssets).toEqual([
+    "assets/backgrounds/unit-0.webp",
+    "assets/backgrounds/unit-1.webp",
+    "assets/backgrounds/unit-2.webp",
+    "assets/backgrounds/unit-3.webp",
+    "assets/backgrounds/unit-4.webp",
+    "assets/backgrounds/unit-5.webp",
+    "assets/backgrounds/unit-6.webp",
+    "assets/backgrounds/unit-7.webp",
+    "assets/backgrounds/unit-8.webp"
+  ]);
 });
