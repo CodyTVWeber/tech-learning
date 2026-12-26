@@ -351,6 +351,12 @@ html[data-runner] #app .app-bar { display: none; }
   color: var(--maple-deep);
 }
 
+#app .bar-indicator [data-bar-text] {
+  display: inline-block;
+  min-width: 9.5ch;
+  font-variant-numeric: tabular-nums;
+}
+
 #app .audio-status {
   flex: none;
   min-height: var(--target);
@@ -1534,6 +1540,7 @@ html[data-runner] #app .sheet > .audio-status {
   justify-content: space-between;
   gap: 8px;
   min-height: 44px;
+  height: 44px;
   padding: 0 4px 0 0;
   /* Preview strip is pointer-events:none; re-enable so Hear example is tappable. */
   pointer-events: auto;
@@ -1541,13 +1548,14 @@ html[data-runner] #app .sheet > .audio-status {
 
 #app .preview-label {
   flex: 1 1 auto;
-  min-width: 0;
+  min-width: 16ch;
   margin: 0;
   padding: 1px 10px 0;
   font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   color: var(--maple-deep);
 }
 
@@ -1564,6 +1572,7 @@ html[data-runner] #app .sheet > .audio-status {
 }
 
 #app .staff-preview .measure.is-peek {
+  /* Peek highlight uses fill/opacity in SVG — avoid filter (can expand paint bounds). */
   filter: none;
 }
 
@@ -1975,7 +1984,8 @@ html[data-runner] #app .sheet > .audio-status {
 #app .install-row { margin-top: 8px; }
 
 #app .measure.is-peek {
-  filter: saturate(0.92);
+  /* Non-layout highlight only; saturate filter was a CLS risk on some engines. */
+  filter: none;
 }
 
 #app button:focus-visible,
@@ -1993,7 +2003,8 @@ html[data-runner] #app .sheet > .audio-status {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 0;
+  /* Reserve chip row height so live HUD appearing mid-run does not shrink staff. */
+  min-height: 2rem;
   padding: 0 8px;
   pointer-events: none;
   z-index: 2;
@@ -2023,10 +2034,13 @@ html[data-runner] #app .sheet > .audio-status {
   margin: 0;
   padding: 4px 8px;
   min-height: 1.5em;
+  min-width: 7.5ch;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
   border-radius: 10px;
   background: var(--paper);
   color: var(--ink);
