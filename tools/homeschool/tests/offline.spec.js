@@ -5,6 +5,7 @@ import {
   clickKitMuteExpectQuiet,
   offlineReloadToddler,
   trackErrFailed,
+  waitForStandaloneAssetFill,
 } from "./helpers.js";
 
 function onErrors(page, bucket) {
@@ -363,6 +364,7 @@ test("standalone reading reloads offline with band query", async ({ page, contex
   await page.goto(BASE + "apps/reading/index.html?band=toddler", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText(/Garden sounds/);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
+  await waitForStandaloneAssetFill(page);
   await context.setOffline(true);
   let navError = "";
   try {

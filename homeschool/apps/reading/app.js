@@ -332,7 +332,20 @@
         HS.followMute(applyMute);
         muteBound = true;
       }
-      if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", { scope: "./" });
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+          .register("./sw.js", { scope: "./" })
+          .then(function () {
+            return navigator.serviceWorker.ready;
+          })
+          .then(function () {
+            var ctl = navigator.serviceWorker.controller;
+            if (!ctl) return;
+            var ch = new MessageChannel();
+            ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+          })
+          .catch(function () {});
+      }
     }
 
     const b = band();
@@ -478,7 +491,7 @@
         url("assets/lessons/" + kind + ".png") +
         '" width="128" height="128" alt="' +
         esc(alt || (bed && bed.title) || "Garden plot") +
-        '" decoding="async">'
+        '" decoding="async" loading="eager">'
       );
     }
 

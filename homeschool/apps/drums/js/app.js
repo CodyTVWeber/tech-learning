@@ -2000,7 +2000,18 @@
   function registerSW() {
     if (document.documentElement.dataset.runner === "1") return;
     if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("./sw.js").catch(function () {});
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then(function () {
+        return navigator.serviceWorker.ready;
+      })
+      .then(function () {
+        var ctl = navigator.serviceWorker.controller;
+        if (!ctl) return;
+        var ch = new MessageChannel();
+        ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+      })
+      .catch(function () {});
   }
 
   function onMuteEvent() {

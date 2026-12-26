@@ -35,6 +35,27 @@ async function swInfo(page) {
   });
 }
 
+/** Wait until the standalone SW finishes background-caching assets.json. */
+export async function waitForStandaloneAssetFill(page) {
+  const result = await page.evaluate(async () => {
+    const ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (!ctl) return { ok: false, reason: "no-controller" };
+    return await new Promise(function (resolve) {
+      const ch = new MessageChannel();
+      const t = setTimeout(function () {
+        resolve({ ok: false, reason: "timeout" });
+      }, 120000);
+      ch.port1.onmessage = function (ev) {
+        clearTimeout(t);
+        resolve(ev.data || { ok: false, reason: "empty" });
+      };
+      ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+    });
+  });
+  expect(result && result.ok, "standalone asset fill " + JSON.stringify(result)).toBe(true);
+  return result;
+}
+
 export async function offlineReloadToddler(page, context, appId, failed) {
   await context.setOffline(false);
   const url = BASE + "apps/" + encodeURIComponent(appId) + "/?band=toddler";
@@ -68,6 +89,9 @@ export async function offlineReloadToddler(page, context, appId, failed) {
       throw new Error(appId + " sw not controlling " + JSON.stringify(info) + " " + err2);
     }
   }
+  // Shell install is fast; PNG fill continues in the background. Wait for 100%
+  // before cutting the network so offline reload matches a finished install.
+  await waitForStandaloneAssetFill(page);
   failed.length = 0;
   await context.setOffline(true);
   let response = null;
