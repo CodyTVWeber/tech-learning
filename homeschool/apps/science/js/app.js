@@ -1370,6 +1370,13 @@
     }
     const scrim = $("#menu-scrim");
     if (scrim) scrim.addEventListener("click", closeMenu);
+    const menuClose = $("#btn-menu-close");
+    if (menuClose) {
+      menuClose.addEventListener("click", function (e) {
+        e.stopPropagation();
+        closeMenu();
+      });
+    }
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") closeMenu();
     });

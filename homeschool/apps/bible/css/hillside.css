@@ -222,7 +222,7 @@ header.mast .kicker {
 .menu-btn {
   display: none;
   position: relative;
-  z-index: 37;
+  z-index: 34;
   flex: 0 0 auto;
   flex-direction: column;
   justify-content: center;

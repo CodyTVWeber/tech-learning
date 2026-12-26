@@ -418,7 +418,8 @@
       '<button type="button" class="menu-backdrop" data-act="menu-close" aria-label="Close menu"' + (open ? "" : " hidden") + "></button>" +
       '<div id="geo-menu" class="menu-drawer" role="dialog" aria-label="Expedition menu"' +
         (open ? "" : " hidden") + ">" +
-        '<p class="menu-kicker">Chart case</p>' +
+        '<div class="menu-head"><p class="menu-kicker">Chart case</p>' +
+        '<button type="button" class="icon-btn touch" data-act="menu-close" aria-label="Close menu">Close</button></div>' +
         '<div data-hs-pwa-slot class="hs-pwa-slot"></div>' + tools +
       "</div></header>"
     );
