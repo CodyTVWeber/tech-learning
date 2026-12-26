@@ -333,6 +333,25 @@ test("WebAudio unlocks on a first gesture and respects mute", async ({ page }) =
   expect(errors).toEqual([]);
 });
 
+test("topical cardinal poses are listed and cached", async () => {
+  const root = "../../";
+  const assets = JSON.parse(fs.readFileSync(root + "homeschool/apps/singing/assets.json", "utf8"));
+  for (const pose of [
+    "singing-branch",
+    "tuning-fork",
+    "listening-headtilt",
+    "sheet-stand",
+    "warmup-breath",
+    "conducting-wing",
+  ]) {
+    const rel = "assets/mascot/" + pose + ".png";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(root + "homeschool/apps/singing/" + rel)).toBe(true);
+  }
+  const sw = fs.readFileSync(root + "homeschool/apps/singing/sw.js", "utf8");
+  expect(sw).toMatch(/hs-singing-v16/);
+});
+
 test("offline reload with ?band=toddler still renders the loft", async ({ page, context }) => {
   const errors = [];
   const failed = [];

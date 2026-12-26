@@ -130,6 +130,27 @@
     return "";
   }
 
+  function poseForScreen(screen) {
+    if (window.HSHistoryMascot && typeof HSHistoryMascot.poseForScreen === "function") {
+      return HSHistoryMascot.poseForScreen(screen);
+    }
+    return "sit";
+  }
+
+  function poseForUnit(unitId) {
+    if (window.HSHistoryMascot && typeof HSHistoryMascot.poseForUnit === "function") {
+      return HSHistoryMascot.poseForUnit(unitId);
+    }
+    return "sit";
+  }
+
+  function poseForPerch(unitId, perchOrdinal) {
+    if (window.HSHistoryMascot && typeof HSHistoryMascot.poseForPerch === "function") {
+      return HSHistoryMascot.poseForPerch(unitId, perchOrdinal);
+    }
+    return poseForUnit(unitId);
+  }
+
   function guestForUnit(unitId) {
     if (window.HSHistoryMascot && typeof HSHistoryMascot.guestForUnit === "function") {
       return HSHistoryMascot.guestForUnit(unitId);
@@ -640,7 +661,7 @@
       '<div class="app-shell">' + header() +
         deskHero("All aboard. Each stop is an era. Collect tickets and brass stamps.") +
         '<main id="main" class="main hub">' +
-          mascotWrap("wave", "mascot-hero") +
+          mascotWrap(poseForScreen("hub"), "mascot-hero") +
           '<p class="kicker">Time-traveler’s desk</p>' +
           '<h1 class="board-title">Railway of American eras</h1>' +
           (hidesLede() ? "" : '<p class="lede">Original station quizzes aligned to Cycle 3 U.S. history <em>topics</em>. Public-domain documents are quoted; memory-work sentences are not.</p>') +
@@ -662,13 +683,13 @@
     var body = "";
     if (step <= 0) {
       body =
-        mascotWrap("wave", "mascot-hero") +
+        mascotWrap(poseForScreen("onboard0"), "mascot-hero") +
         '<p class="onboard-kicker">Hi, I’m the archive Elephant</p>' +
         '<p class="lede">Ride the era trail, punch tickets, and collect brass stamps. Watch for Badger on early digs.</p>' +
         '<button type="button" class="brass-btn touch" id="onboard-next" data-act="onboard-next">Continue</button>';
     } else if (step === 1) {
       body =
-        mascotWrap("sit") +
+        mascotWrap(poseForScreen("onboard1")) +
         '<p class="onboard-kicker">Daily goal</p>' +
         '<div class="goal-row" role="group" aria-label="Daily goal">' +
           '<button type="button" class="goal-card touch" data-act="onboard-goal" data-goal="3"><strong>3</strong><small>stops</small></button>' +
@@ -677,7 +698,7 @@
         "</div>";
     } else {
       body =
-        mascotWrap("wave") +
+        mascotWrap(poseForScreen("onboard2")) +
         '<p class="onboard-kicker">How well do you know the railway?</p>' +
         '<div class="skill-row" role="group" aria-label="Skill">' +
           '<button type="button" class="skill-card touch" id="skill-new" data-act="onboard-skill" data-skill="new"><strong>Brand new</strong></button>' +
@@ -720,11 +741,14 @@
         var perch = "";
         var perchGuest = guestForUnit(unit.id);
         if (idx % 4 === 1 || idx % 4 === 2) {
-          /* Limited guests (sit/cheer/celebrate only) use sit instead of wave. */
+          /* Guests keep core sit/wave; lead-only units cycle topical extras. */
           var perchPose = info.done ? "sit" : "wave";
           if (perchGuest && window.HSHistoryMascot && HSHistoryMascot.resolveGuest && HSHistoryMascot.guestHasPose) {
             var gMeta = HSHistoryMascot.resolveGuest(perchGuest);
             if (gMeta && !HSHistoryMascot.guestHasPose(gMeta, perchPose)) perchPose = "sit";
+          } else {
+            perchPose = poseForPerch(unit.id, idx);
+            perchGuest = null;
           }
           perch = '<div class="bend-mascot" aria-hidden="true">' +
             mascotWrap(perchPose, "", perchGuest) + "</div>";
@@ -760,7 +784,7 @@
     if (state.gateHint) {
       gate =
         '<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">' +
-          mascotWrap("encourage") +
+          mascotWrap(poseForScreen("clearRetry")) +
           '<p class="gate-hint" id="gate-hint" role="status">' + esc(state.gateHint) + "</p>" +
           (state.gateUnit != null
             ? '<button type="button" class="brass-btn touch testout-btn" data-act="unit-testout" data-unit="' +
@@ -789,7 +813,9 @@
             gate +
             '<div class="journey-path-wrap">' +
               '<div class="journey-lead">' +
-                '<div class="journey-mascot">' + mascotWrap(journey.introSeen ? "sit" : "wave") + "</div>" +
+                '<div class="journey-mascot">' +
+                  mascotWrap(journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro")) +
+                "</div>" +
               "</div>" +
               '<div class="journey-path" id="journey-path">' + path + "</div>" +
             "</div>" +
@@ -838,7 +864,7 @@
         '<main id="main" class="main history-stage">' +
           '<p class="muted"><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the map</button></p>' +
           '<div class="sheet" id="history">' +
-            mascotWrap(low ? "encourage" : "sit") +
+            mascotWrap(low ? poseForScreen("historyFocus") : poseForScreen("history")) +
             "<h1>Past results</h1>" +
             '<p class="lede">See stamped stops and jump back onto the trail.</p>' +
             (rows
@@ -851,7 +877,7 @@
   function clearView() {
     var info = state.clearInfo || {};
     var unitDone = info.unitFinished != null;
-    var pose = unitDone ? "celebrate" : "cheer";
+    var pose = unitDone ? poseForScreen("clearUnit") : poseForScreen("clear");
     var title = unitDone ? "Unit complete" : "Lesson clear";
     var unit = null;
     if (unitDone && window.HSHistoryJourney) {
@@ -889,7 +915,7 @@
       '<div class="app-shell">' + header() +
         '<main id="main" class="main retry-stage">' +
           '<section class="sheet" id="retry-card">' +
-            mascotWrap("encourage", "mascot-hero", guest) +
+            mascotWrap(poseForScreen("clearRetry"), "mascot-hero", guest) +
             "<h1>Try that ticket again</h1>" +
             "<p>" + esc(info.text || "The Elephant thinks another pass will punch the ticket.") + "</p>" +
             '<button type="button" class="brass-btn touch" data-act="' + esc(info.act || "quiz") + '">Try again</button>' +
@@ -910,7 +936,7 @@
       '<div class="app-shell">' + header() +
         '<main id="main" class="main testout-stage">' +
           '<section class="sheet" id="testout">' +
-            mascotWrap(state.testOutReady ? "encourage" : "wave", "mascot-hero") +
+            mascotWrap(state.testOutReady ? poseForScreen("clearRetry") : poseForScreen("testout"), "mascot-hero") +
             "<h1>Test out</h1>" +
             "<p>Stamp this unit if you already know " + esc((unit && unit.title) || "these stops") + ".</p>" +
             '<button type="button" class="brass-btn touch" data-act="unit-testout-go" data-unit="' + esc(unitId) + '">Unlock the trail</button>' +

@@ -1,10 +1,30 @@
 (function (global) {
   "use strict";
 
-  var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
-  /* Tortoise ships sit/cheer/celebrate only; Badger keeps the full set. */
+  var CORE_POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  /* Lead-only topical poses (Elephant). Guests never claim these files. */
+  var EXTRA_POSES = [
+    "scroll-trunk",
+    "hourglass",
+    "lantern-walk",
+    "chronicle-book",
+    "pointing-map",
+    "resting-wisdom"
+  ];
+  var POSES = CORE_POSES.concat(EXTRA_POSES);
+  /* Tortoise ships sit/cheer/celebrate only; Badger keeps the five core poses. */
   var GUEST_POSES = ["sit", "cheer", "celebrate"];
-  var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit", retry: "encourage" };
+  var ALIAS = {
+    fanfare: "celebrate",
+    idle: "sit",
+    journey: "chronicle-book",
+    retry: "encourage",
+    scroll: "scroll-trunk",
+    lantern: "lantern-walk",
+    chronicle: "chronicle-book",
+    map: "pointing-map",
+    rest: "resting-wisdom"
+  };
   var LEAD = "elephant";
   var GUESTS = {
     badger: {
@@ -30,6 +50,32 @@
     tortoise: TORTOISE_UNITS
   };
 
+  /* Distinct lead poses by era unit so the railway rarely reuses one look. */
+  var UNIT_POSE = {
+    0: "lantern-walk",
+    1: "scroll-trunk",
+    2: "pointing-map",
+    3: "hourglass",
+    4: "chronicle-book",
+    5: "resting-wisdom",
+    6: "scroll-trunk"
+  };
+
+  var SCREEN_POSE = {
+    onboard0: "wave",
+    onboard1: "hourglass",
+    onboard2: "pointing-map",
+    map: "chronicle-book",
+    mapIntro: "lantern-walk",
+    history: "resting-wisdom",
+    historyFocus: "encourage",
+    clear: "cheer",
+    clearUnit: "celebrate",
+    clearRetry: "encourage",
+    testout: "scroll-trunk",
+    hub: "pointing-map"
+  };
+
   function resolvePose(pose) {
     pose = String(pose || "sit");
     if (ALIAS[pose]) pose = ALIAS[pose];
@@ -51,7 +97,8 @@
   function guestHasPose(info, pose) {
     if (!info) return false;
     pose = resolvePose(pose);
-    if (info.fullPoses) return POSES.indexOf(pose) >= 0;
+    /* Full-pose guests still never claim lead-only topical extras. */
+    if (info.fullPoses) return CORE_POSES.indexOf(pose) >= 0;
     return GUEST_POSES.indexOf(pose) >= 0;
   }
 
@@ -79,6 +126,29 @@
   function altFor(guest) {
     var info = resolveGuest(guest);
     return info ? info.label : "Elephant archive guide";
+  }
+
+  function poseForUnit(unitId) {
+    var id = Number(unitId);
+    if (Object.prototype.hasOwnProperty.call(UNIT_POSE, id)) return UNIT_POSE[id];
+    if (Object.prototype.hasOwnProperty.call(UNIT_POSE, String(unitId))) {
+      return UNIT_POSE[String(unitId)];
+    }
+    return "sit";
+  }
+
+  function poseForScreen(screen) {
+    screen = String(screen || "");
+    if (SCREEN_POSE[screen]) return SCREEN_POSE[screen];
+    return "sit";
+  }
+
+  function poseForPerch(unitId, perchOrdinal) {
+    var n = Number(perchOrdinal);
+    if (isFinite(n) && n >= 0) {
+      return EXTRA_POSES[n % EXTRA_POSES.length];
+    }
+    return poseForUnit(unitId);
   }
 
   /* When a limited guest PNG is missing, swap back to the Elephant pose. */
@@ -137,17 +207,24 @@
 
   global.HSHistoryMascot = {
     POSES: POSES,
+    CORE_POSES: CORE_POSES,
+    EXTRA_POSES: EXTRA_POSES,
     GUEST_POSES: GUEST_POSES,
     LEAD: LEAD,
     GUESTS: GUESTS,
     BADGER_UNITS: BADGER_UNITS,
     TORTOISE_UNITS: TORTOISE_UNITS,
     GUEST_UNITS: GUEST_UNITS,
+    UNIT_POSE: UNIT_POSE,
+    SCREEN_POSE: SCREEN_POSE,
     resolvePose: resolvePose,
     resolveGuest: resolveGuest,
     guestHasPose: guestHasPose,
     guestForUnit: guestForUnit,
     poseSrc: poseSrc,
+    poseForUnit: poseForUnit,
+    poseForScreen: poseForScreen,
+    poseForPerch: poseForPerch,
     altFor: altFor,
     fallback: fallback,
     art: art,

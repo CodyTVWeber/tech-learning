@@ -24,7 +24,7 @@ Drawings in `images/poses/` are original circus-figure stills, one per move (mod
 No Classical Conversations recitation text, studio syllabi, copyrighted song lyrics, or class audio.
 
 ## Mascot
-Transparent **Cheetah** PNG poses in `assets/mascot/` (`sit`, `wave`, `cheer`, `celebrate`, `encourage`) are the lead parade guide. Supporting **Mountain Goat** poses live in `assets/mascot/guests/mountain-goat/`. Poses switch by state only — no CSS bounce, wobble, or float on the images.
+Transparent **Cheetah** PNG poses in `assets/mascot/` (`sit`, `wave`, `cheer`, `celebrate`, `encourage`, plus topical `stretching`, `balancing-log`, `sprinting-stride`, `high-knees`, `cool-down`, `jumping-arc`) are the lead parade guide. Supporting **Mountain Goat** poses live in `assets/mascot/guests/mountain-goat/`. Poses switch by state only — no CSS bounce, wobble, or float on the images.
 
 ## Type
 System sans only (`Trebuchet MS` / `Segoe UI`). No webfonts, no CDNs.
