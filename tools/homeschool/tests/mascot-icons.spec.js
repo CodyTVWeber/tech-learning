@@ -3,16 +3,16 @@ import { test, expect } from "@playwright/test";
 const BASE = "/tech-learning/homeschool/";
 
 const APPS = [
-  { id: "art", buddy: ".studio-buddy, .chameleon", manifest: "manifest.webmanifest", cache: /hs-art-v19/ },
-  { id: "bible", buddy: ".lion-buddy", manifest: "manifest.webmanifest", cache: /hs-bible-v19/ },
-  { id: "drums", buddy: ".drum-buddy", manifest: "manifest.webmanifest", cache: /hs-drums-v42/ },
-  { id: "geography", buddy: ".geo-falcon", manifest: "manifest.webmanifest", cache: /hs-geography-v19/ },
-  { id: "history", buddy: ".history-buddy", manifest: "manifest.webmanifest", cache: /hs-history-v19/ },
-  { id: "math", buddy: ".math-buddy", manifest: "manifest.webmanifest", cache: /hs-math-v23/ },
-  { id: "movement", buddy: ".cheetah-buddy", manifest: "manifest.webmanifest", cache: /hs-movement-v20/ },
-  { id: "reading", buddy: ".owl-buddy", manifest: "manifest.webmanifest", cache: /hs-reading-v21/ },
-  { id: "science", buddy: ".science-buddy", manifest: "manifest.json", cache: /hs-science-v16/ },
-  { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v17/ }
+  { id: "art", buddy: ".studio-buddy, .chameleon", manifest: "manifest.webmanifest", cache: /hs-art-v22/ },
+  { id: "bible", buddy: ".lion-buddy", manifest: "manifest.webmanifest", cache: /hs-bible-v22/ },
+  { id: "drums", buddy: ".drum-buddy", manifest: "manifest.webmanifest", cache: /hs-drums-v44/ },
+  { id: "geography", buddy: ".geo-falcon", manifest: "manifest.webmanifest", cache: /hs-geography-v22/ },
+  { id: "history", buddy: ".history-buddy", manifest: "manifest.webmanifest", cache: /hs-history-v21/ },
+  { id: "math", buddy: ".math-buddy", manifest: "manifest.webmanifest", cache: /hs-math-v25/ },
+  { id: "movement", buddy: ".cheetah-buddy", manifest: "manifest.webmanifest", cache: /hs-movement-v22/ },
+  { id: "reading", buddy: ".owl-buddy", manifest: "manifest.webmanifest", cache: /hs-reading-v23/ },
+  { id: "science", buddy: ".science-buddy", manifest: "manifest.json", cache: /hs-science-v18/ },
+  { id: "singing", buddy: ".choir-buddy", manifest: "manifest.webmanifest", cache: /hs-singing-v19/ }
 ];
 
 test.beforeEach(async ({ page }) => {
@@ -45,6 +45,8 @@ for (const app of APPS) {
     expect(head.icons.some((h) => /icons\/icon-192\.png/.test(h))).toBe(true);
     expect(head.icons.some((h) => /icons\/icon-512\.png/.test(h))).toBe(true);
     expect(head.apple).toMatch(/icons\/apple-touch-icon\.png/);
+    expect(head.icons.some((h) => /\.svg(\?|$)/i.test(h))).toBe(false);
+    expect(head.apple && /\.svg(\?|$)/i.test(head.apple)).toBe(false);
 
     const iconInfo = await page.evaluate(async () => {
       const url = new URL("./icons/icon-192.png", location.href).href;
@@ -74,6 +76,30 @@ for (const app of APPS) {
     expect(man.purposes).toContain("any");
     expect(man.purposes).toContain("maskable");
     expect(man.iconSrcs.some((s) => /\.svg(\?|$)/i.test(s))).toBe(false);
+    expect(man.iconSrcs.length).toBeGreaterThanOrEqual(4);
+
+    const extraIcons = await page.evaluate(async () => {
+      const files = [
+        "./icons/icon-512.png",
+        "./icons/maskable-192.png",
+        "./icons/maskable-512.png",
+        "./icons/apple-touch-icon.png",
+      ];
+      const out = [];
+      for (const rel of files) {
+        const res = await fetch(new URL(rel, location.href).href);
+        const buf = await res.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const pngSig = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+        out.push({ rel, ok: res.ok, pngSig, bytes: buf.byteLength });
+      }
+      return out;
+    });
+    for (const row of extraIcons) {
+      expect(row.ok, app.id + " " + row.rel).toBe(true);
+      expect(row.pngSig, app.id + " " + row.rel + " png").toBe(true);
+      expect(row.bytes, app.id + " " + row.rel + " size").toBeGreaterThan(1500);
+    }
 
     const swText = await page.evaluate(async () => {
       const res = await fetch(new URL("./sw.js", location.href).href, { cache: "reload" });

@@ -3,10 +3,12 @@
   "title": "Field Expedition",
   "shortTitle": "Science",
   "theme": "naturalist's field expedition",
-  "version": "13",
+  "version": "15",
   "files": [
     "../../kit/pwa-install.css",
+    "../../kit/mascot-session.css",
     "../../kit/pwa-install.js",
+    "../../kit/mascot-session.js",
     "assets.json",
     "assets/mascot/celebrate.png",
     "assets/mascot/cheer.png",

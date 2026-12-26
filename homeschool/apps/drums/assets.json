@@ -7,7 +7,9 @@
   "files": [
     "index.html",
     "../../kit/pwa-install.css",
+    "../../kit/mascot-session.css",
     "../../kit/pwa-install.js",
+    "../../kit/mascot-session.js",
     "manifest.webmanifest",
     "css/shed.css",
     "js/exercises.js",

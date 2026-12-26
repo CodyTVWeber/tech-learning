@@ -147,6 +147,16 @@
     return "";
   }
 
+  function poseForScreen(screen) {
+    if (window.BibleMascot && BibleMascot.poseForScreen) return BibleMascot.poseForScreen(screen);
+    return "sit";
+  }
+
+  function poseForUnit(unitId) {
+    if (window.BibleMascot && BibleMascot.poseForUnit) return BibleMascot.poseForUnit(unitId);
+    return "sit";
+  }
+
   function guestOpts(guest) {
     if (!guest) return undefined;
     return { guest: guest };
@@ -172,10 +182,14 @@
 
   function celebrateFlash(title, sub, pose, opts) {
     opts = opts || {};
+    const resolvedPose = pose ||
+      (opts.unit
+        ? poseForScreen("clearUnit")
+        : (opts.retry ? poseForScreen("clearRetry") : poseForScreen("clear")));
     clearFlash = {
       title: title,
       sub: sub || "",
-      pose: pose || "cheer",
+      pose: resolvedPose,
       unit: !!opts.unit,
       progress: opts.progress || null,
       guest: opts.guest || "",
@@ -189,7 +203,7 @@
     $("#celebrate-sub").textContent = sub || "";
     const host = el.querySelector(".celebrate-mascot");
     /* Guests cheer/celebrate with the unit; retry encourage stays Golden Lion. */
-    if (host) host.innerHTML = mascot(pose || "cheer", "", guestOpts(opts.retry ? "" : opts.guest));
+    if (host) host.innerHTML = mascot(resolvedPose, "", guestOpts(opts.retry ? "" : opts.guest));
     const artHost = $("#celebrate-art");
     if (artHost) {
       const art = (!opts.retry && opts.lessonId) ? lessonArtImg(opts.lessonId, "lesson-clear-png", 96) : "";
@@ -551,7 +565,7 @@
     appEl.innerHTML = `<div class="app pick">
       <main id="stage" class="onboard-stage">
         <div class="panel journey-sheet">
-          ${mascot("wave", "mascot-hero")}
+          ${mascot(poseForScreen("picker"), "mascot-hero")}
           <p class="kicker">Choose a path</p>
           <h2>How high is this climb?</h2>
           ${folioRule()}
@@ -567,12 +581,12 @@
     const step = onboardStep;
     let body = "";
     if (step <= 0) {
-      body = `${mascot("wave", "mascot-hero")}
+      body = `${mascot(poseForScreen("onboard0"), "mascot-hero")}
         <p class="onboard-kicker">Hi</p>
         <p class="lead">Walk the hillside with the Golden Lion. Hide a verse. Gather sheep. Light lanterns.</p>
         <button type="button" class="btn-primary" data-act="onboard-next">Continue</button>`;
     } else if (step === 1) {
-      body = `${mascot("sit")}
+      body = `${mascot(poseForScreen("onboard1"))}
         <p class="onboard-kicker">Daily goal</p>
         <div class="goal-row" role="group" aria-label="Daily goal">
           <button type="button" class="goal-card" data-act="onboard-goal" data-goal="3"><strong>3</strong><small>min</small></button>
@@ -580,7 +594,7 @@
           <button type="button" class="goal-card" data-act="onboard-goal" data-goal="10"><strong>10</strong><small>min</small></button>
         </div>`;
     } else {
-      body = `${mascot("wave")}
+      body = `${mascot(poseForScreen("onboard2"))}
         <p class="onboard-kicker">Ready?</p>
         <p class="lead">Start on the scenic map. The lion waits at the bends.</p>
         <button type="button" class="btn-primary" data-act="onboard-done">Open the map</button>`;
@@ -641,7 +655,7 @@
       review.items.forEach((item, idx) => {
         const side = ["is-left", "is-mid", "is-right"][idx % 3];
         reviewHtml += `<li class="journey-node ${side} is-review" data-state="review" data-id="${esc(item.id)}">
-          ${idx === 0 ? `<div class="journey-mascot perch">${mascot("encourage")}</div>` : ""}
+          ${idx === 0 ? `<div class="journey-mascot perch">${mascot(poseForScreen("review"))}</div>` : ""}
           <button type="button" class="node-btn is-review" data-act="pick-node" data-id="${esc(item.id)}" data-unit="${item.unitId}" aria-label="Review ${esc(item.title)}">
             <span class="start-pill">REVIEW</span>
             ${nodeBadgeHtml(item, true, false)}
@@ -672,8 +686,12 @@
         const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
         const state = locked ? "locked" : (done ? "done" : (active ? "active" : "open"));
         const perchGuest = guestForItem(item) || unitGuest;
+        const unitLeadPose = poseForUnit(unit.id);
+        const perchPose = done ? "cheer" : (perchGuest ? "sit" : unitLeadPose);
+        const guestCanPose = !!(window.BibleMascot && BibleMascot.guestPose && BibleMascot.guestPose(perchPose));
+        const perchGuestResolved = guestCanPose ? perchGuest : "";
         const perch = (idx === 1 || idx === items.length - 1) && !locked
-          ? `<div class="journey-mascot perch">${mascot(done ? "cheer" : "sit", "", guestOpts(perchGuest))}</div>`
+          ? `<div class="journey-mascot perch">${mascot(perchPose, "", guestOpts(perchGuestResolved))}</div>`
           : "";
         unitsHtml += `<li class="journey-node ${side} is-${state}${item.unitFinale ? " is-finale" : ""}" data-state="${state}" data-id="${esc(item.id)}"${perchGuest ? ` data-guest="${esc(perchGuest)}"` : ""}>
           ${perch}
@@ -691,7 +709,7 @@
     const gate = gateHint
       ? `<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">
           <p class="gate-hint" id="gate-hint" role="status">${esc(gateHint)}</p>
-          ${mascot("encourage")}
+          ${mascot(poseForScreen("gate"))}
           ${gateUnit != null ? `<button type="button" class="testout-btn btn-secondary" data-act="unit-testout" data-unit="${esc(gateUnit)}">Test out</button>` : ""}
           <button type="button" class="btn-secondary" data-act="clear-gate">Back to the path</button>
         </div>`
@@ -713,7 +731,7 @@
           ${mapLandmarks()}
           <div class="journey-lead">
             <button type="button" class="history-link" data-go="history">Past results</button>
-            <div class="journey-mascot">${mascot(j.introSeen ? "sit" : "wave")}</div>
+            <div class="journey-mascot">${mascot(j.introSeen ? poseForScreen("map") : poseForScreen("mapIntro"))}</div>
           </div>
           <h2 class="visually-hidden">Come, gather the sheep</h2>
           <p class="lead journey-lede">Walk the winding path. Hide a verse. A sheep comes home.</p>
@@ -741,7 +759,9 @@
         ? { dueItem: due.items[0], reason: due.reason }
         : {})
       : null;
-    const pose = hist.recent && hist.recent.length ? "sit" : "encourage";
+    const pose = hist.recent && hist.recent.length
+      ? poseForScreen("history")
+      : poseForScreen("historyEmpty");
     let rows = "";
     if (!hist.recent.length) {
       rows = '<p class="hist-empty" id="hist-empty">Walk a lesson to start building your history.</p>';

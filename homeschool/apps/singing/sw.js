@@ -1,5 +1,5 @@
 /* Standalone cache for Choir Loft. Shell on install; full assets.json fills in background. */
-const CACHE = "hs-singing-v17";
+const CACHE = "hs-singing-v19";
 const CACHE_PREFIX = "hs-singing-";
 const BASE = new URL("./", self.location);
 const BATCH = 6;
@@ -15,7 +15,8 @@ function isShellRel(rel) {
   if (/\.(html|css|js|json|webmanifest|svg|woff2)$/i.test(path)) return true;
   if (/(^|\/)icons\//i.test(path)) return true;
   if (/pwa-install\.(css|js)$/i.test(path)) return true;
-  if (/(^|\/)mascot\/sit\.png$/i.test(path)) return true;
+  if (/mascot-session\.(css|js)$/i.test(path)) return true;
+  if (/(^|\/)mascot\/(sit|wave|encourage)\.png$/i.test(path)) return true;
   return false;
 }
 

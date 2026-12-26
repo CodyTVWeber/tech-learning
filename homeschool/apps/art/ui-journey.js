@@ -17,6 +17,16 @@
     return "";
   }
 
+  function poseForScreen(screen) {
+    if (global.ArtMascot && global.ArtMascot.poseForScreen) return global.ArtMascot.poseForScreen(screen);
+    return "sit";
+  }
+
+  function poseForUnit(unitId) {
+    if (global.ArtMascot && global.ArtMascot.poseForUnit) return global.ArtMascot.poseForUnit(unitId);
+    return "sit";
+  }
+
   function unitGuest(unit) {
     return unit && unit.guest ? unit.guest : "";
   }
@@ -180,12 +190,12 @@
     var html = '<div class="stage onboard-stage"><div class="sheet" id="onboard">';
     html += '<button type="button" class="onboard-skip btn-action btn-ghost" id="onboard-skip" data-act="onboard-skip">Skip</button>';
     if (step <= 0) {
-      html += mascotWrap("wave", "mascot-hero");
+      html += mascotWrap(poseForScreen("onboard0"), "mascot-hero");
       html += '<p class="onboard-kicker">Welcome to Harbor Studio</p>';
       html += '<p class="lede center">Look, mix, then draw it on paper. The panther chameleon guides the map; a peacock, kingfisher, or bowerbird may visit fitting stops.</p>';
       html += '<button type="button" class="btn-action btn-primary" id="onboard-next" data-act="onboard-next">Continue</button>';
     } else if (step === 1) {
-      html += mascotWrap("sit");
+      html += mascotWrap(poseForScreen("onboard1"));
       html += '<p class="onboard-kicker">Daily goal</p>';
       html += '<div class="goal-row" role="group" aria-label="Daily goal">';
       [3, 5, 10].forEach(function (mins) {
@@ -194,7 +204,7 @@
       });
       html += "</div>";
     } else {
-      html += mascotWrap("wave");
+      html += mascotWrap(poseForScreen("onboard2"));
       html += '<p class="onboard-kicker">Have you drawn before?</p>';
       html += '<div class="skill-row" role="group" aria-label="Skill">';
       html += '<button type="button" class="skill-card btn-action" data-act="onboard-skill" data-skill="new">' +
@@ -220,10 +230,10 @@
     html += mapHud(journey, pathProg);
     html += '<div class="journey-path-wrap scenic-map">';
     html += '<div class="journey-mascot-perch" aria-hidden="true">' +
-      mascotWrap(journey.introSeen ? "sit" : "wave", "map-perch") + "</div>";
+      mascotWrap(journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro"), "map-perch") + "</div>";
     if (gate) {
       html += '<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">';
-      html += mascotWrap("encourage");
+      html += mascotWrap(poseForScreen("gate"));
       html += '<p class="gate-hint" role="status">' + esc(gate.msg) + "</p>";
       if (gate.unit != null) {
         html += '<button type="button" class="btn-action btn-secondary testout-btn" data-act="unit-testout" data-unit="' +
@@ -264,14 +274,14 @@
         html += nodeBadge(ex.id, state);
         html += '<span class="node-title">' + esc(ex.title) + "</span>";
         html += "</button></li>";
-        /* Guest companions on fitting mid-trail bends; chameleon elsewhere */
+        /* Guest companions on fitting mid-trail bends; chameleon elsewhere uses unit pose. */
         if (!locked && (idx === 1 || (guest && items.length === 1 && unlocked))) {
           if (guest && (idx === 1 || items.length === 1)) {
             html += '<li class="journey-perch is-guest" aria-hidden="true">' +
               mascotWrap("sit", "bend-perch", guest) + "</li>";
           } else if (idx === 1 && items.length > 2) {
             html += '<li class="journey-perch" aria-hidden="true">' +
-              mascotWrap("sit", "bend-perch") + "</li>";
+              mascotWrap(poseForUnit(unit.id), "bend-perch") + "</li>";
           }
         }
       });
@@ -292,7 +302,12 @@
   function historyHTML(journey) {
     var html = '<div class="stage history-stage"><div class="sheet" id="history">';
     html += '<div class="history-mascot">' +
-      mascotWrap(journey.history && journey.history.length ? "sit" : "encourage", "mascot-hero") +
+      mascotWrap(
+        journey.history && journey.history.length
+          ? poseForScreen("history")
+          : poseForScreen("historyEmpty"),
+        "mascot-hero"
+      ) +
       "</div>";
     html += "<h1>Past results</h1>";
     html += '<p class="lede">Postcards, stamps, and clears stay on this phone.</p>';
@@ -315,7 +330,10 @@
 
   function celebrateHTML(opts) {
     opts = opts || {};
-    var pose = opts.pose || (opts.unitComplete ? "celebrate" : "cheer");
+    var pose = opts.pose ||
+      (opts.unitComplete
+        ? poseForScreen("clearUnit")
+        : (opts.retry ? poseForScreen("clearRetry") : poseForScreen("clear")));
     var guest = opts.guest || "";
     var html = '<div class="stage celebrate-stage"><div class="sheet celebrate' +
       (opts.unitComplete ? " celebrate-unit" : "") + '" id="celebrate">';
@@ -335,7 +353,7 @@
   function retryHTML(opts) {
     opts = opts || {};
     var html = '<div class="stage celebrate-stage"><div class="sheet" id="retry">';
-    html += mascotWrap("encourage", "mascot-hero", opts.guest || "");
+    html += mascotWrap(poseForScreen("clearRetry"), "mascot-hero", opts.guest || "");
     html += '<p class="celebrate-kicker">Try again</p>';
     html += '<h1 class="celebrate-title">' + esc(opts.title || "Keep the brush moving") + "</h1>";
     html += '<p class="celebrate-lede">' + esc(opts.lede || "Another pass will lock it in.") + "</p>";
@@ -349,7 +367,11 @@
   function testOutHTML(unit) {
     var guest = unitGuest(unit);
     var html = '<div class="stage celebrate-stage"><div class="sheet" id="testout">';
-    html += mascotWrap(guest ? "encourage" : "wave", "mascot-hero", guest);
+    html += mascotWrap(
+      guest ? poseForScreen("clearRetry") : poseForScreen("testout"),
+      "mascot-hero",
+      guest
+    );
     html += '<p class="celebrate-kicker">Test out</p>';
     html += '<h1 class="celebrate-title">' + esc(unit && unit.title ? unit.title : "This zone") + "</h1>";
     html += '<p class="celebrate-lede">Skip ahead if this harbor stop is already familiar. You can still revisit any open node.</p>';

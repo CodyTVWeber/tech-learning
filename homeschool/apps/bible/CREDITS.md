@@ -23,7 +23,7 @@ Photorealistic stills generated for this app (Cursor image generation, 2026-11-1
 | `img/bible-wheat.jpg` | Wheat field and path |
 
 ## Mascot
-Golden Lion transparent PNG poses in `assets/mascot/` (`sit`, `wave`, `cheer`, `celebrate`, `encourage`). Original character art for this app — slender tufted tail; strapped scroll satchel on sit/wave/encourage; paw-held scroll on cheer/celebrate. Supporting Lamb, Donkey, and Dove companions live under `assets/mascot/guests/<id>/` (`sit`, `cheer`, `celebrate`). Poses switch by state; the images are not CSS-animated.
+Golden Lion transparent PNG poses in `assets/mascot/` (`sit`, `wave`, `cheer`, `celebrate`, `encourage`, plus topical shepherd-staff, oil-lamp, open-scroll, harp-listening, lantern-path, resting-hillside). Original character art for this app. Supporting Lamb, Donkey, and Dove companions live under `assets/mascot/guests/<id>/` (`sit`, `cheer`, `celebrate`). Units and screens map to distinct lead poses; poses switch by state; the images are not CSS-animated.
 
 ## Lesson art
 Sixty transparent per-lesson PNGs in `assets/lessons/<lesson-id>.png` (memory, story, book, quality, and welcome-fold stops). Original stills for Journey map nodes, lesson headers, list chips, and clear screens. No CSS float, wobble, or bounce.

@@ -1,9 +1,27 @@
 (function (global) {
   "use strict";
 
-  var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  var CORE_POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  /* Lead-only topical poses (Peregrine Falcon). Guests never claim these files. */
+  var EXTRA_POSES = [
+    "compass",
+    "spyglass",
+    "rolled-map",
+    "globe-perch",
+    "mountain-watch",
+    "gliding-map"
+  ];
+  var POSES = CORE_POSES.concat(EXTRA_POSES);
   var GUEST_POSES = ["sit", "cheer", "celebrate"];
-  var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit" };
+  var ALIAS = {
+    fanfare: "celebrate",
+    idle: "sit",
+    journey: "rolled-map",
+    map: "rolled-map",
+    globe: "globe-perch",
+    mountain: "mountain-watch",
+    glide: "gliding-map"
+  };
 
   /* Optional per-unit guests. Art: assets/mascot/guests/<id>/{sit,cheer,celebrate}.png */
   var GUESTS = {
@@ -22,6 +40,28 @@
       label: "Camel expedition companion",
       topics: "deserts / arid west / landmarks"
     }
+  };
+
+  /* Distinct lead poses by expedition unit id. */
+  var UNIT_POSE = {
+    0: "spyglass",
+    1: "rolled-map",
+    2: "mountain-watch",
+    3: "gliding-map",
+    4: "globe-perch"
+  };
+
+  var SCREEN_POSE = {
+    onboard: "compass",
+    onboard0: "compass",
+    map: "rolled-map",
+    mapIntro: "wave",
+    gate: "encourage",
+    history: "spyglass",
+    historyEmpty: "encourage",
+    clear: "cheer",
+    clearUnit: "celebrate",
+    clearRetry: "encourage"
   };
 
   function resolvePose(pose) {
@@ -92,6 +132,21 @@
     return new URL(rel, assetBase()).href;
   }
 
+  function poseForUnit(unitId) {
+    var id = Number(unitId);
+    if (Object.prototype.hasOwnProperty.call(UNIT_POSE, id)) return UNIT_POSE[id];
+    if (Object.prototype.hasOwnProperty.call(UNIT_POSE, String(unitId))) {
+      return UNIT_POSE[String(unitId)];
+    }
+    return "sit";
+  }
+
+  function poseForScreen(screen) {
+    screen = String(screen || "");
+    if (SCREEN_POSE[screen]) return SCREEN_POSE[screen];
+    return "sit";
+  }
+
   /* When a guest PNG is missing, swap back to the Peregrine Falcon pose for this wrap. */
   function fallback(img) {
     var wrap;
@@ -123,7 +178,7 @@
     opts = attrsFromOpts(opts);
     guest = resolveGuest(opts.guest);
     gPose = guest ? guestPose(pose) : null;
-    /* Guests only ship sit/cheer/celebrate; wave/encourage stay Peregrine Falcon. */
+    /* Guests only ship sit/cheer/celebrate; wave/encourage/extras stay Peregrine Falcon. */
     if (guest && gPose) {
       cls = "geo-falcon geo-guest is-guest is-" + gPose +
         (extraClass ? " " + extraClass : "");
@@ -157,13 +212,19 @@
 
   global.GeoMascot = {
     POSES: POSES,
+    CORE_POSES: CORE_POSES,
+    EXTRA_POSES: EXTRA_POSES,
     GUEST_POSES: GUEST_POSES,
     GUESTS: GUESTS,
+    UNIT_POSE: UNIT_POSE,
+    SCREEN_POSE: SCREEN_POSE,
     resolvePose: resolvePose,
     guestPose: guestPose,
     resolveGuest: resolveGuest,
     poseSrc: poseSrc,
     guestSrc: guestSrc,
+    poseForUnit: poseForUnit,
+    poseForScreen: poseForScreen,
     fallback: fallback,
     art: art,
     wrap: wrap

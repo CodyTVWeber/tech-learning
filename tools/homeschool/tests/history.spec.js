@@ -312,5 +312,5 @@ test("topical elephant poses are listed and cached", async () => {
     expect(fs.existsSync(root + "homeschool/apps/history/" + rel)).toBe(true);
   }
   const sw = fs.readFileSync(root + "homeschool/apps/history/sw.js", "utf8");
-  expect(sw).toMatch(/hs-history-v19/);
+  expect(sw).toMatch(/hs-history-v21/);
 });

@@ -16,7 +16,7 @@ Looks nothing like Shepherd’s Hillside (Bible) or Songbird Forest leftovers: m
 - Progress: `HS.progressKey('singing')` (`hs.progress.<folder>.singing`).
 - Microphone is optional, local, never uploaded. Pitch matching still works by tapping matching calls if the mic is off.
 - Melodies are WebAudio oscillators, not audio files. First gesture primes a silent buffer and sets `navigator.audioSession.type = "playback"` when that API exists. `HS.followMute` zeros master gain, cancels speech, and reports `html[data-app-quiet]`.
-- Registers folder-scoped `sw.js` for standalone offline, unless `document.documentElement.dataset.runner === "1"` (the learner runner already controls the page). Cache name is `hs-singing-v17`.
+- Registers folder-scoped `sw.js` for standalone offline, unless `document.documentElement.dataset.runner === "1"` (the learner runner already controls the page). Cache name is `hs-singing-v19`.
 - Results / celebrate uses the shared music pass bar: 1★ pass at ≥75% (`C`/`C+`), 2★ at ≥85% (`B`/`B+`), 3★ at ≥92% (`A`/`A+`). Stars reveal one-by-one with a letter-grade pill; mascot PNGs stay still.
 - Journey map nodes and lesson headers use still `assets/lessons/<lesson-id>.png` art (41 stops). Decorative emoji/SVG lesson badges are gone; path connectors plus lock/check SVG primitives stay.
 - Standalone chrome hides the app’s own “Untested, awaiting parent test.” banner so it does not clash with the loft hero. The kit still shows that banner in the runner (`html[data-runner]`). App mast is hidden in the runner.

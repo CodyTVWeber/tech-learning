@@ -202,6 +202,16 @@
     return "";
   }
 
+  function poseForScreen(screen) {
+    if (window.GeoMascot && GeoMascot.poseForScreen) return GeoMascot.poseForScreen(screen);
+    return "sit";
+  }
+
+  function poseForUnit(unitId) {
+    if (window.GeoMascot && GeoMascot.poseForUnit) return GeoMascot.poseForUnit(unitId);
+    return "sit";
+  }
+
   function journeyOf(prog) {
     if (window.GeoJourney && typeof GeoJourney.read === "function") return GeoJourney.read(prog);
     return { xp: 0, streak: 0, onboarded: true, introSeen: true, placed: {} };
@@ -501,9 +511,13 @@
             ? '<button type="button" class="brass-btn secondary touch testout-btn" data-act="testout" data-unit="' +
               u.id + '">Test out</button>'
             : "") +
-          (unitGuest && unlocked
+          (unlocked
             ? '<div class="unit-guest-perch" aria-hidden="true">' +
-              mascotHtml("sit", "unit-perch", unitGuest) +
+              mascotHtml(
+                unitGuest ? "sit" : poseForUnit(u.id),
+                "unit-perch",
+                unitGuest
+              ) +
               "</div>"
             : "") +
           nodes +
@@ -524,7 +538,7 @@
     if (!journey.onboarded) {
       onboard =
         '<div class="onboard-card">' +
-          mascotHtml("wave", "mascot-hero") +
+          mascotHtml(poseForScreen("onboard"), "mascot-hero") +
           "<p>Peregrine is ready. Follow the trail, drop pins, and collect stamps.</p>" +
           '<div class="actions">' +
             '<button type="button" class="brass-btn touch" data-act="onboard">Start the trail</button>' +
@@ -543,7 +557,9 @@
           '<div class="basket-panel">' +
             '<div class="journey-path-wrap">' +
               '<div class="flight-list">' + list + "</div>" +
-              '<div class="mascot-perch">' + mascotHtml(journey.onboarded ? "sit" : "wave") + "</div>" +
+              '<div class="mascot-perch">' +
+                mascotHtml(journey.onboarded ? poseForScreen("map") : poseForScreen("mapIntro")) +
+              "</div>" +
             "</div>" +
             '<div class="actions">' +
               (state.band === "baby" ? "" : '<button type="button" class="brass-btn touch" data-act="map">Open the chart</button>') +
@@ -566,7 +582,7 @@
       '<div class="app-shell">' + header() +
         '<main id="main" class="main clear-screen">' +
           '<section class="basket-panel celebrate-panel">' +
-            mascotHtml("cheer", "mascot-hero", clearGuest) +
+            mascotHtml(poseForScreen("clear"), "mascot-hero", clearGuest) +
             (fl ? '<div class="lesson-clear-art">' + lessonArtImg(fl.id, "lesson-clear-png", 96) + "</div>" : "") +
             "<h1>Lesson clear</h1>" +
             "<p>Stamp earned for " + esc(title) + ".</p>" +
@@ -584,7 +600,7 @@
       '<div class="app-shell">' + header() +
         '<main id="main" class="main clear-screen">' +
           '<section class="basket-panel celebrate-panel">' +
-            mascotHtml("celebrate", "mascot-hero", unitGuest) +
+            mascotHtml(poseForScreen("clearUnit"), "mascot-hero", unitGuest) +
             "<h1>Unit complete</h1>" +
             "<p>" + esc(unit.title || "This map zone") + " is stamped. The next stretch of trail is open.</p>" +
             '<div class="actions">' +
@@ -599,7 +615,7 @@
     var unit = null;
     var i;
     for (i = 0; i < units.length; i++) if (String(units[i].id) === String(state.gateUnit)) unit = units[i];
-    var pose = unit ? "encourage" : "wave";
+    var pose = unit ? poseForScreen("gate") : poseForScreen("mapIntro");
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
@@ -621,7 +637,7 @@
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
           '<section class="basket-panel celebrate-panel">' +
-            mascotHtml("encourage", "mascot-hero") +
+            mascotHtml(poseForScreen("clearRetry"), "mascot-hero") +
             "<h1>Try that pin again</h1>" +
             "<p>A missed landmark is a chance to look twice. The trail is still here.</p>" +
             '<div class="actions">' +
@@ -822,7 +838,11 @@
         '<main id="main" class="main">' +
           '<p class="crumb"><button type="button" class="brass-btn secondary touch" data-act="hub">Back</button></p>' +
           '<section class="basket-panel">' +
-            mascotHtml(Object.keys(p.stamps).length ? "sit" : "encourage") +
+            mascotHtml(
+              Object.keys(p.stamps).length
+                ? poseForScreen("history")
+                : poseForScreen("historyEmpty")
+            ) +
             "<h2>Expedition log</h2>" +
             "<p>Stars: " + p.stars + ". Pins collected: " + p.pins.length +
               ". XP " + (journey.xp || 0) + ". Day streak " + (journey.streak || 0) + ".</p>" +
