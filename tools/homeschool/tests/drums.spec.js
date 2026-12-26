@@ -481,13 +481,21 @@ test("drums page staff peeks the incoming page beyond four measures", async ({ p
   expect(pageSize).toBeGreaterThanOrEqual(1);
   expect(await page.locator("#staff .measure").count()).toBeGreaterThanOrEqual(Math.min(4, pageSize));
   await expect(page.locator("#next-preview")).toBeVisible();
-  if (pageSize < 8) {
+  if (pageSize >= 2 && pageSize < 8) {
+    const peekM = pageSize - 1;
     await expect(page.locator("#preview-label")).toContainText(/Next page/);
-    await expect(page.locator("#preview-staff .measure.is-peek")).toBeVisible();
-    await expect(page.locator("#preview-staff .measure.is-peek")).toHaveAttribute(
+    await expect(page.locator("#preview-label")).toContainText(String(peekM + 1));
+    await expect(page.locator("#staff .measure.is-peek")).toBeVisible();
+    await expect(page.locator("#staff .measure.is-peek")).toHaveAttribute(
       "data-m",
-      String(pageSize)
+      String(peekM)
     );
+    const peekBox = await page.locator("#staff .measure.is-peek .measure-paper, #staff .measure.is-peek .measure-bg").first().boundingBox();
+    const winBox = await page.locator(".staff-window").boundingBox();
+    expect(peekBox).toBeTruthy();
+    expect(winBox).toBeTruthy();
+    expect(peekBox.height).toBeGreaterThan(40);
+    expect(peekBox.y + peekBox.height).toBeLessThanOrEqual(winBox.y + winBox.height + 1);
   }
   await page.evaluate(() => {
     window.__drums.setCountIn(false);
@@ -503,10 +511,23 @@ test("drums page staff peeks the incoming page beyond four measures", async ({ p
   });
   expect(await page.evaluate(() => window.__drums.bars())).toBe(8);
   await expect(page.locator("#bar-indicator")).toHaveText(/Bar [1-8] \/ 8/);
-  const nowM = await page.locator("#staff .measure.is-now").getAttribute("data-m");
-  const nextM = await page.locator("#staff .measure.is-next").getAttribute("data-m");
-  expect(Number(nowM)).toBeGreaterThanOrEqual(0);
-  if (nextM != null) expect(Number(nextM)).toBe(Number(nowM) + 1);
+  const follow = await page.evaluate(() => {
+    const now = document.querySelector("#staff .measure.is-now");
+    const next = document.querySelector("#staff .measure.is-next");
+    const peek = document.querySelector("#staff .measure.is-peek");
+    const nowM = now ? Number(now.getAttribute("data-m")) : -1;
+    const nextM = next ? Number(next.getAttribute("data-m")) : null;
+    const peekM = peek ? Number(peek.getAttribute("data-m")) : null;
+    const want = nowM + 1;
+    return {
+      nowM,
+      nextM,
+      peekM,
+      ok: nowM >= 0 && (nextM === want || peekM === want)
+    };
+  });
+  expect(follow.nowM).toBeGreaterThanOrEqual(0);
+  expect(follow.ok, JSON.stringify(follow)).toBe(true);
   const boxes = await page.evaluate(() => {
     const ph = document.getElementById("playhead");
     const win = document.querySelector(".staff-window");
@@ -972,7 +993,9 @@ test("drums staff does not jump on same-page bars, page turns, or streak", async
     const before = snap();
     const samples = [];
     const same = [];
-    for (let b = 2; b <= ps; b++) same.push(b);
+    /* Playable rows only — bar `ps` is the look-ahead peek and turns the page. */
+    const lastPlayable = Math.max(1, ps - 1);
+    for (let b = 2; b <= lastPlayable; b++) same.push(b);
     if (!same.length) same.push(1);
     same.forEach((b) => {
       window.__drums.advanceToBar(b);
@@ -1006,7 +1029,8 @@ test("drums staff does not jump on same-page bars, page turns, or streak", async
     const before = snap();
     const samples = [];
     const ps = window.__drums.barsPerPage();
-    window.__drums.advanceToBar(ps + 1);
+    /* Advance onto the peek bar so it promotes to Now on the next page. */
+    window.__drums.advanceToBar(Math.max(2, ps));
     const t0 = performance.now();
     function step() {
       samples.push(snap());
