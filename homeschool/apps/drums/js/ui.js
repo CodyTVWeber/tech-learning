@@ -1267,6 +1267,19 @@
   }
 
   var staffFitHooked = false;
+  var lastPlayhead = { state: null, beat: 0 };
+
+  function hostContentBox(host) {
+    var cs = global.getComputedStyle(host);
+    var pl = parseFloat(cs.paddingLeft) || 0;
+    var pr = parseFloat(cs.paddingRight) || 0;
+    var pt = parseFloat(cs.paddingTop) || 0;
+    var pb = parseFloat(cs.paddingBottom) || 0;
+    return {
+      w: Math.max(0, host.clientWidth - pl - pr),
+      h: Math.max(0, host.clientHeight - pt - pb)
+    };
+  }
 
   function fitStaffWindow() {
     var host = document.getElementById("staff-host");
@@ -1277,19 +1290,18 @@
     var svgRows = svg ? Number(svg.getAttribute("data-rows") || 2) : 2;
     var lock = Number(win.getAttribute("data-fit-rows") || 0);
     var rows = lock > 0 ? lock : Math.min(global.DrumStaff.PAGE || 4, Math.max(1, svgRows));
-    var r = host.getBoundingClientRect();
+    var box = hostContentBox(host);
     var aw = global.DrumStaff.VW;
     var ah = global.DrumStaff.TOP + rows * global.DrumStaff.MH + 6;
-    var w = r.width;
-    var h = r.height;
+    var w = box.w;
+    var h = box.h;
     if (w < 8 || h < 8) return;
-    if (w / h > aw / ah) {
-      win.style.height = h + "px";
-      win.style.width = Math.max(8, Math.round(h * aw / ah)) + "px";
-    } else {
-      win.style.width = w + "px";
-      win.style.height = Math.max(8, Math.round(w * ah / aw)) + "px";
-    }
+    /* Fit both axes inside the host content box so bottom measures are never clipped
+       by padding / max-width / max-height clamping on phone viewports. */
+    var scale = Math.min(w / aw, h / ah);
+    win.style.width = Math.max(8, Math.round(aw * scale)) + "px";
+    win.style.height = Math.max(8, Math.round(ah * scale)) + "px";
+    if (lastPlayhead.state) placePlayhead(lastPlayhead.state, lastPlayhead.beat);
   }
 
   function hookStaffFit() {
@@ -1410,15 +1422,17 @@
         state.prevPage = current;
         host.innerHTML = frameHtml(null);
         var winDone = host.querySelector(".staff-window");
-        if (winDone && lockW >= 8 && lockH >= 8) {
-          winDone.style.width = lockW + "px";
-          winDone.style.height = lockH + "px";
+        /* Unlock after the roll so phone resize / orientation can refit.
+           Keep data-fit-rows so the post-turn page still sizes for PAGE rows. */
+        if (winDone) {
           winDone.setAttribute("data-fit-rows", String(global.DrumStaff.PAGE || 4));
-          winDone.setAttribute("data-locked", "1");
+          winDone.removeAttribute("data-locked");
+          winDone.style.width = "";
+          winDone.style.height = "";
         }
         mountPreview(state, toPlan.peek);
         if (stack) stack.classList.remove("is-promote");
-        if (!(lockW >= 8 && lockH >= 8)) fitStaffWindow();
+        fitStaffWindow();
         placePlayhead(state, raw);
       };
       roll.addEventListener("animationend", done);
@@ -1482,26 +1496,73 @@
   }
 
   function placePlayhead(state, absBeat) {
+    lastPlayhead.state = state;
+    lastPlayhead.beat = absBeat;
     var visual = absBeat;
     var looping = loopOpts(state).looping;
     var total = global.DrumStaff.measureCount(state.totalBeats);
     var plan = global.DrumStaff.pagePlan(state.page || 0, total, looping);
-    var pt = global.DrumStaff.playheadPoint(visual < 0 ? 0 : visual, state.totalBeats, plan.slots.indexOf(state.page || 0));
+    var el = document.getElementById("playhead");
+    var svg = document.getElementById("staff");
+    var win = el && el.closest ? el.closest(".staff-window") : null;
+    if (!win && el && el.parentElement) win = el.parentElement;
+    var slot = plan.slots.indexOf(state.page || 0);
+    if (slot < 0) slot = 0;
+    /* Prefer the rendered SVG row order (page-turn merges can differ from pagePlan). */
+    if (svg) {
+      var shown = [];
+      var nodes = svg.querySelectorAll(".measure:not(.is-end)");
+      var i;
+      for (i = 0; i < nodes.length; i++) shown.push(Number(nodes[i].getAttribute("data-m")));
+      var row = shown.indexOf(state.page || 0);
+      if (row >= 0) slot = row;
+    }
+    var pt = global.DrumStaff.playheadPoint(visual < 0 ? 0 : visual, state.totalBeats, slot);
     var inBar = visual < 0 ? 0 : Math.min(3.999, visual - (state.page || 0) * 4);
     if (inBar < 0) inBar = 0;
     var x = global.DrumStaff.xForBeat(inBar);
-    var pct = (x / global.DrumStaff.VW) * 100;
-    var el = document.getElementById("playhead");
+    if (el && svg && win) {
+      var nowGroup = svg.querySelector(".measure.is-now")
+        || svg.querySelector('.measure[data-m="' + (state.page || 0) + '"]');
+      var staffLine = nowGroup && nowGroup.querySelector(".staff-line");
+      var paper = nowGroup && (nowGroup.querySelector(".measure-paper") || nowGroup.querySelector(".measure-bg"));
+      var winBox = win.getBoundingClientRect();
+      if (staffLine && paper && winBox.width >= 4) {
+        var lineBox = staffLine.getBoundingClientRect();
+        var paperBox = paper.getBoundingClientRect();
+        /* measure-paper user width is 400 (PAPER_X=10 … PAPER_X+PAPER_W). */
+        var sx = paperBox.width / 400;
+        var screenX = paperBox.left + (x - 10) * sx;
+        var hPx = Math.max(8, paperBox.height * 0.7);
+        el.style.left = (screenX - winBox.left) + "px";
+        el.style.top = (lineBox.top - winBox.top - hPx / 2) + "px";
+        el.style.height = hPx + "px";
+        return pt;
+      }
+      var vb = svg.viewBox && svg.viewBox.baseVal;
+      var vw = vb && vb.width ? vb.width : global.DrumStaff.VW;
+      var rows = Math.max(1, Number(svg.getAttribute("data-rows")) || plan.slots.length || 1);
+      var vh = vb && vb.height
+        ? vb.height
+        : (global.DrumStaff.TOP + rows * global.DrumStaff.MH + 6);
+      var svgBox = svg.getBoundingClientRect();
+      if (svgBox.width >= 4 && svgBox.height >= 4 && vw > 0 && vh > 0) {
+        var scaleX = svgBox.width / vw;
+        var scaleY = svgBox.height / vh;
+        var hFallback = Math.max(8, (pt.y2 - pt.y1) * scaleY);
+        var staffY = pt.y != null ? pt.y : (pt.y1 + 32);
+        el.style.left = (svgBox.left - winBox.left + x * scaleX) + "px";
+        el.style.top = (svgBox.top - winBox.top + staffY * scaleY - hFallback / 2) + "px";
+        el.style.height = hFallback + "px";
+        return pt;
+      }
+    }
     if (el) {
-      var rows = Math.max(1, plan.slots.length);
-      var slot = plan.slots.indexOf(state.page || 0);
-      if (slot < 0) slot = 0;
+      var pct = (x / global.DrumStaff.VW) * 100;
+      var rowCount = Math.max(1, plan.slots.length);
       el.style.left = pct + "%";
-      var tagH = global.DrumStaff.TAG_H || 18;
-      var rowH = global.DrumStaff.MH || 126;
-      var tagPct = (tagH / Math.max(1, rows * rowH)) * 100;
-      el.style.top = ((slot / rows) * 100 + tagPct) + "%";
-      el.style.height = (100 / rows * 0.7) + "%";
+      el.style.top = ((slot / rowCount) * 100) + "%";
+      el.style.height = (100 / rowCount * 0.7) + "%";
     }
     return pt;
   }

@@ -448,8 +448,11 @@ html[data-runner] #app .sheet > .audio-status {
   position: relative;
   width: 100%;
   max-width: 100%;
-  max-height: 100%;
+  /* Height is set by fitStaffWindow to the host content box aspect.
+     Avoid max-height:100% fighting that size (phone padding clipped bottom rows). */
+  max-height: none;
   overflow: hidden;
+  flex: none;
 }
 
 #app .staff-roll {

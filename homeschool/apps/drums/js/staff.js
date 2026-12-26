@@ -48,7 +48,7 @@
     var inBar = Math.min(BEATS - 0.001, beat - m * BEATS);
     var row = slot == null ? 0 : slot;
     var y = yStaff(row);
-    return { x: xForBeat(inBar), y1: y - 32, y2: y + 42, measure: m, inBar: inBar, slot: row };
+    return { x: xForBeat(inBar), y: y, y1: y - 32, y2: y + 42, measure: m, inBar: inBar, slot: row };
   }
 
   function esc(text) {
