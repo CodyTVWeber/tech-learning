@@ -211,19 +211,26 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     const math = await page.evaluate(() => {
       const S = window.DrumScore;
       const rows = [
-        { n: 39, stars: 0 },
-        { n: 40, stars: 1 },
-        { n: 69, stars: 1 },
-        { n: 70, stars: 2 },
-        { n: 84, stars: 2 },
-        { n: 85, stars: 3 },
-        { n: 100, stars: 3 }
+        { n: 74, stars: 0, grade: "" },
+        { n: 75, stars: 1, grade: "C" },
+        { n: 80, stars: 1, grade: "C+" },
+        { n: 85, stars: 2, grade: "B" },
+        { n: 89, stars: 2, grade: "B+" },
+        { n: 92, stars: 3, grade: "A" },
+        { n: 97, stars: 3, grade: "A+" },
+        { n: 100, stars: 3, grade: "A+" }
       ];
       return {
         weights: { t: S.TIMING_WEIGHT, s: S.STICK_WEIGHT, d: S.DYN_WEIGHT },
         cuts: { three: S.STAR_THREE, two: S.STAR_TWO, one: S.STAR_ONE },
         table: rows.map(function (row) {
-          return { n: row.n, got: S.starRating(row.n), want: row.stars };
+          return {
+            n: row.n,
+            got: S.starRating(row.n),
+            want: row.stars,
+            grade: S.letterGrade(row.n),
+            wantGrade: row.grade
+          };
         }),
         perfect: S.summarize([
           { rest: false, judge: "Perfect", offsetMs: 0, dynamic: "mf" },
@@ -232,12 +239,14 @@ test.describe("drums live dual indicators, score, and results UX", () => {
       };
     });
     expect(math.weights).toEqual({ t: 50, s: 25, d: 25 });
-    expect(math.cuts).toEqual({ three: 85, two: 70, one: 40 });
+    expect(math.cuts).toEqual({ three: 92, two: 85, one: 75 });
     math.table.forEach((row) => {
       expect(row.got, "stars for " + row.n).toBe(row.want);
+      expect(row.grade, "grade for " + row.n).toBe(row.wantGrade);
     });
     expect(math.perfect.composite).toBe(100);
     expect(math.perfect.stars).toBe(3);
+    expect(math.perfect.grade).toBe("A+");
 
     await page.evaluate(() => window.__drums.finishNow());
     await expect(page.locator("#score-stars")).toBeVisible();
@@ -261,6 +270,39 @@ test.describe("drums live dual indicators, score, and results UX", () => {
     expect(card.notes).toMatch(/\d+\/\d+|—/);
     await expect(page.locator("#score-timing")).toHaveAttribute("data-cat", "timing");
     await expect(page.locator("#score-hits")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("drums results reveal earned stars and letter grade without animating the mascot", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await openPlay(page, "upper");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const painted = await page.evaluate(() => {
+      window.__drums.choose("four-steady");
+      const notes = window.__drums.notes();
+      notes.forEach((n) => {
+        if (n.rest) return;
+        n.judge = "Perfect";
+        n.hand = n.stick || "R";
+        n.vel = n.dynamic || "mf";
+      });
+      return window.__drums.finishNow();
+    });
+    expect(painted.report.stars).toBe(3);
+    expect(painted.report.grade).toBe("A+");
+    await expect(page.locator("#report")).toHaveAttribute("data-stars", "3");
+    await expect(page.locator("#report")).toHaveAttribute("data-grade", "A+");
+    await expect(page.locator("#score-grade")).toContainText("A+");
+    await expect(page.locator("#score-stars .star.is-on")).toHaveCount(3);
+    await expect.poll(async () => {
+      return page.locator("#score-grade").evaluate((el) => el.classList.contains("is-shown") ||
+        document.getElementById("report").classList.contains("is-stars-done"));
+    }).toBe(true);
+    const mascotAnim = await page.locator(".drum-buddy").first()
+      .evaluate((el) => getComputedStyle(el).animationName);
+    expect(mascotAnim === "none" || !mascotAnim).toBeTruthy();
+    await noHorizontalOverflow(page);
     expect(errors).toEqual([]);
   });
 

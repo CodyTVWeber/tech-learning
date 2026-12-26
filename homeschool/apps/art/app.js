@@ -1479,6 +1479,7 @@
     paintChrome();
     setMenuOpen(false);
     if (window.ArtJourneyUI && ArtJourneyUI.setBuddyRedraw) ArtJourneyUI.setBuddyRedraw(render);
+    try { window.__HS_BUDDY_OPEN = function () { if (window.ArtJourneyUI && ArtJourneyUI.openBuddyPicker) ArtJourneyUI.openBuddyPicker(); }; } catch (e) {}
     render();
     window.scrollTo(0, 0);
     window.addEventListener("hashchange", function () {

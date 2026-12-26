@@ -1006,6 +1006,9 @@
     }
     paint();
     hookResultsChrome();
+    if (global.DrumUI && global.DrumUI.revealResultStars) {
+      global.DrumUI.revealResultStars();
+    }
   }
 
   var resultsChromeBound = false;
@@ -1342,6 +1345,12 @@
       };
     }
   }
+
+  try {
+    global.__HS_BUDDY_OPEN = function () {
+      if (global.DrumUI && global.DrumUI.openBuddyPicker) global.DrumUI.openBuddyPicker();
+    };
+  } catch (e) {}
 
   function onStart() {
     if (state.phase === "run" || state.phase === "demo") {

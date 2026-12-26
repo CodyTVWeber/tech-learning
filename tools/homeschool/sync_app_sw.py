@@ -14,18 +14,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "homeschool" / "apps"
 
-# Bump targets for this change (current main pins + 1).
+# Bump targets for this change (mascot splash/welcome kit).
 CACHE_NAMES = {
-    "art": "hs-art-v20",
-    "bible": "hs-bible-v20",
-    "drums": "hs-drums-v42",
-    "geography": "hs-geography-v20",
-    "history": "hs-history-v19",
-    "math": "hs-math-v24",
-    "movement": "hs-movement-v20",
-    "reading": "hs-reading-v22",
-    "science": "hs-science-v17",
-    "singing": "hs-singing-v16",
+    "art": "hs-art-v23",
+    "bible": "hs-bible-v23",
+    "drums": "hs-drums-v45",
+    "geography": "hs-geography-v23",
+    "history": "hs-history-v22",
+    "math": "hs-math-v26",
+    "movement": "hs-movement-v23",
+    "reading": "hs-reading-v24",
+    "science": "hs-science-v19",
+    "singing": "hs-singing-v20",
 }
 
 SW_TEMPLATE = r"""/* Standalone cache for __TITLE__. Shell on install; full assets.json fills in background. */
@@ -45,7 +45,8 @@ function isShellRel(rel) {
   if (/\.(html|css|js|json|webmanifest|svg|woff2)$/i.test(path)) return true;
   if (/(^|\/)icons\//i.test(path)) return true;
   if (/pwa-install\.(css|js)$/i.test(path)) return true;
-  if (/(^|\/)mascot\/sit\.png$/i.test(path)) return true;
+  if (/mascot-session\.(css|js)$/i.test(path)) return true;
+  if (/(^|\/)mascot\/(sit|wave|encourage)\.png$/i.test(path)) return true;
   return false;
 }
 

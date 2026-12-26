@@ -215,6 +215,8 @@
       }
     });
   }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
 
   function guestOpts(guest) {
     if (!guest) return undefined;

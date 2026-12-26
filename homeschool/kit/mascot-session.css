@@ -1,0 +1,203 @@
+/* Shared mascot splash + fresh-session greeting. Kit paints no subject theme.
+   Mascot PNGs stay still (no animation/transform on images). Overlay may fade. */
+
+.hs-mascot-splash,
+.hs-mascot-welcome,
+.hs-mascot-splash *,
+.hs-mascot-welcome * {
+  box-sizing: border-box;
+}
+
+/* Runner embeds app markup; splash must never cover kit chrome. */
+html[data-runner] #hs-mascot-splash,
+html.hs-runner #hs-mascot-splash,
+html[data-runner] .hs-mascot-splash,
+html.hs-runner .hs-mascot-splash,
+html[data-runner] #hs-mascot-welcome,
+html.hs-runner #hs-mascot-welcome {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
+
+.hs-mascot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  background: var(--hs-splash-bg, #f4ebe0);
+  color: var(--hs-splash-ink, #3a2a1c);
+  font-family: Georgia, "Times New Roman", serif;
+  text-align: center;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+.hs-mascot-splash.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hs-mascot-splash img {
+  display: block;
+  width: min(42vw, 168px);
+  height: auto;
+  max-width: 168px;
+  max-height: 168px;
+  object-fit: contain;
+  margin: 0 auto;
+  animation: none !important;
+  transform: none !important;
+}
+
+.hs-mascot-splash-title {
+  margin: 0;
+  font-size: clamp(1.05rem, 4.2vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  max-width: 16rem;
+}
+
+.hs-mascot-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 10120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: rgba(58, 42, 28, 0.28);
+}
+
+.hs-mascot-welcome[hidden] {
+  display: none !important;
+}
+
+.hs-mascot-welcome-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  width: min(100%, 22rem);
+  max-width: 100%;
+  margin: auto;
+  padding: 1.1rem 1rem 1rem;
+  border-radius: 18px;
+  background: #f7f0e6;
+  color: #3a2a1c;
+  border: 1px solid rgba(58, 42, 28, 0.12);
+  box-shadow: 0 10px 28px rgba(58, 42, 28, 0.18);
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.hs-mascot-welcome-card img {
+  display: block;
+  width: min(38vw, 132px);
+  height: auto;
+  max-width: 132px;
+  max-height: 132px;
+  object-fit: contain;
+  margin: 0 auto;
+  animation: none !important;
+  transform: none !important;
+}
+
+.hs-mascot-welcome-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.hs-mascot-welcome-topic {
+  margin: 0;
+  font-size: clamp(1.05rem, 4vw, 1.28rem);
+  font-weight: 700;
+  line-height: 1.25;
+  max-width: 18rem;
+}
+
+.hs-mascot-welcome-tip {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  max-width: 18rem;
+}
+
+.hs-mascot-welcome-go {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  min-width: min(100%, 12rem);
+  margin-top: 0.35rem;
+  padding: 0.65rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: #3a2a1c;
+  color: #f7f0e6;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hs-mascot-welcome-go:focus-visible {
+  outline: 3px solid #3a2a1c;
+  outline-offset: 3px;
+}
+
+.hs-mascot-welcome-pick {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  min-width: min(100%, 12rem);
+  margin-top: 0.35rem;
+  padding: 0.55rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #3a2a1c;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.hs-mascot-welcome-pick:focus-visible {
+  outline: 3px solid #3a2a1c;
+  outline-offset: 3px;
+}
+
+html.hs-welcome-lock,
+html.hs-welcome-lock body {
+  overflow: hidden;
+}

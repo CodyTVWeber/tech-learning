@@ -123,7 +123,7 @@
     var recent = hist.recent || [];
     if (!recent.length) return null;
     var windowed = recent.slice(0, 12);
-    var fails = windowed.filter(function (r) { return !r.passed || r.score < 70; });
+    var fails = windowed.filter(function (r) { return !r.passed || r.score < 75; });
     var pool = fails.length ? fails : windowed.slice();
     pool.sort(function (a, b) { return a.score - b.score; });
     var pick = pool[0] || recent[0];

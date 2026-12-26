@@ -17,7 +17,7 @@
 
   var TIER_XP = { bronze: 10, silver: 25, gold: 50 };
   var TIER_RANK = { "": 0, bronze: 1, silver: 2, gold: 3 };
-  var PASS_RANK = 2; /* Silver+ counts toward unit unlock */
+  var PASS_RANK = 1; /* Bronze / 1★ (≥75%) counts toward unit unlock */
   var REVIEW_GAPS = [1, 3, 7];
   var VALID_TIERS = { bronze: 1, silver: 1, gold: 1 };
 
@@ -261,14 +261,22 @@
 
   function tierFor(summary, exercise, bpm) {
     if (!summary || !summary.need || summary.landed <= 0) return "";
-    var start = Number(exercise && exercise.bpm) || 60;
-    var goldAt = Number(exercise && (exercise.bpmTarget || exercise.bpm)) || start;
-    var played = Number(bpm) || 0;
-    var dynNeed = summary.dynNeed || 0;
-    var dynOk = !dynNeed || summary.dynHit >= dynNeed * 0.6;
-    if (summary.hitRate >= 0.85 && played >= goldAt * 0.9 && dynOk) return "gold";
-    if (summary.hitRate >= 0.7 && played >= start * 0.9) return "silver";
-    return "bronze";
+    var stars = summary.stars;
+    if (stars == null) {
+      var score = summary.composite != null
+        ? summary.composite
+        : Math.round((summary.hitRate || 0) * 100);
+      stars = global.DrumScore && global.DrumScore.starRating
+        ? global.DrumScore.starRating(score)
+        : (score >= 92 ? 3 : score >= 85 ? 2 : score >= 75 ? 1 : 0);
+    }
+    if (global.DrumScore && global.DrumScore.tierFromStars) {
+      return global.DrumScore.tierFromStars(stars);
+    }
+    if (stars >= 3) return "gold";
+    if (stars >= 2) return "silver";
+    if (stars >= 1) return "bronze";
+    return "";
   }
 
   function goldBpm(exercise) {
@@ -519,7 +527,7 @@
       TIER_RANK[prev] < PASS_RANK;
     if (next) {
       bumpStreak(journey);
-      /* Expanding spaced return: each Silver+ replay after the first bumps 1 → 3 → 7. */
+      /* Expanding spaced return: each pass (1★+) replay after the first bumps 1 → 3 → 7. */
       if (TIER_RANK[prev] >= PASS_RANK && TIER_RANK[next] >= PASS_RANK) {
         journey.reviewCount = journey.reviewCount || {};
         journey.reviewCount[id] = Math.min(8, (Number(journey.reviewCount[id]) || 0) + 1);
@@ -635,7 +643,7 @@
   function gateHint(unit) {
     if (unit <= 0) return "Open";
     var prev = unit - 1;
-    return "Earn Silver+ on every lesson in Unit " + prev;
+    return "Earn a pass (1★ / 75%+) on every lesson in Unit " + prev;
   }
 
   function statsLine(journey) {
@@ -643,7 +651,7 @@
     var streak = journey.streak || 0;
     if (!xp && !streak) {
       return journey.introSeen
-        ? "Pads ready · first Silver+ starts the streak"
+        ? "Pads ready · first pass (1★) starts the streak"
         : "Welcome · try the pads for a free start";
     }
     return "XP " + xp + " · Day streak " + streak;
@@ -660,7 +668,7 @@
       done += tally.done;
       total += tally.total;
     }
-    /* Endowed Progress: credit one free stamp before the first Silver+. */
+    /* Endowed Progress: credit one free stamp before the first pass. */
     var endowed = 0;
     if (done === 0 && total > 0) {
       endowed = 1;

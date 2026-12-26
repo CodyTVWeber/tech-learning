@@ -1,10 +1,29 @@
 (function (global) {
   "use strict";
 
-  var POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
-  /* Mountain Goat ships the full pose set; kangaroo/gibbon ship sit/cheer/celebrate. */
+  var CORE_POSES = ["sit", "wave", "cheer", "celebrate", "encourage"];
+  /* Lead-only topical poses (Cheetah). Guests never claim these files. */
+  var EXTRA_POSES = [
+    "stretching",
+    "balancing-log",
+    "sprinting-stride",
+    "high-knees",
+    "cool-down",
+    "jumping-arc"
+  ];
+  var POSES = CORE_POSES.concat(EXTRA_POSES);
+  /* Mountain Goat ships the five core poses; kangaroo/gibbon ship sit/cheer/celebrate. */
   var GUEST_POSES = ["sit", "cheer", "celebrate"];
-  var ALIAS = { fanfare: "celebrate", idle: "sit", journey: "sit", hello: "wave" };
+  var ALIAS = {
+    fanfare: "celebrate",
+    idle: "sit",
+    journey: "sprinting-stride",
+    hello: "wave",
+    stretch: "stretching",
+    balance: "balancing-log",
+    sprint: "sprinting-stride",
+    jump: "jumping-arc"
+  };
 
   /* Optional per-unit guests. Art: assets/mascot/guests/<id>/{pose}.png */
   var GUESTS = {
@@ -28,6 +47,31 @@
     }
   };
 
+  /* Distinct lead poses by parade unit so the trail rarely reuses one look. */
+  var UNIT_POSE = {
+    0: "stretching",
+    1: "balancing-log",
+    2: "high-knees",
+    3: "jumping-arc",
+    4: "sprinting-stride",
+    5: "cool-down"
+  };
+
+  var SCREEN_POSE = {
+    picker: "jumping-arc",
+    onboard0: "wave",
+    onboard1: "stretching",
+    onboard2: "high-knees",
+    map: "sprinting-stride",
+    mapIntro: "wave",
+    history: "cool-down",
+    historyFocus: "encourage",
+    clear: "cheer",
+    clearUnit: "celebrate",
+    clearRetry: "encourage",
+    testout: "balancing-log"
+  };
+
   function resolvePose(pose) {
     pose = String(pose || "sit");
     if (ALIAS[pose]) pose = ALIAS[pose];
@@ -38,7 +82,8 @@
     var g = typeof guest === "object" ? guest : GUESTS[guest];
     pose = resolvePose(pose);
     if (!g) return null;
-    if (g.fullPoses) return POSES.indexOf(pose) >= 0 ? pose : null;
+    /* Full-pose guests still never claim lead-only topical extras. */
+    if (g.fullPoses) return CORE_POSES.indexOf(pose) >= 0 ? pose : null;
     return GUEST_POSES.indexOf(pose) >= 0 ? pose : null;
   }
 
@@ -79,7 +124,7 @@
     id = parts[parts.length - 1] || "";
     if (/\.png$/i.test(id)) {
       if ((GUEST_POSES.indexOf(id.replace(/\.png$/i, "")) >= 0 ||
-          POSES.indexOf(id.replace(/\.png$/i, "")) >= 0) && parts.length >= 2) {
+          CORE_POSES.indexOf(id.replace(/\.png$/i, "")) >= 0) && parts.length >= 2) {
         id = parts[parts.length - 2];
       } else {
         id = id.replace(/\.png$/i, "");
@@ -102,6 +147,29 @@
     var rel = guestRelPath(guest, pose);
     if (!rel) return "";
     return new URL(rel, assetBase()).href;
+  }
+
+  function poseForUnit(unitId) {
+    var id = Number(unitId);
+    if (Object.prototype.hasOwnProperty.call(UNIT_POSE, id)) return UNIT_POSE[id];
+    if (Object.prototype.hasOwnProperty.call(UNIT_POSE, String(unitId))) {
+      return UNIT_POSE[String(unitId)];
+    }
+    return "sit";
+  }
+
+  function poseForScreen(screen) {
+    screen = String(screen || "");
+    if (SCREEN_POSE[screen]) return SCREEN_POSE[screen];
+    return "sit";
+  }
+
+  function poseForPerch(unitId, perchOrdinal) {
+    var n = Number(perchOrdinal);
+    if (isFinite(n) && n >= 0) {
+      return EXTRA_POSES[n % EXTRA_POSES.length];
+    }
+    return poseForUnit(unitId);
   }
 
   /* When a guest PNG is missing, swap back to the Cheetah pose for this wrap. */
@@ -188,14 +256,21 @@
 
   global.MovementMascot = {
     POSES: POSES,
+    CORE_POSES: CORE_POSES,
+    EXTRA_POSES: EXTRA_POSES,
     GUEST_POSES: GUEST_POSES,
     GUESTS: GUESTS,
+    UNIT_POSE: UNIT_POSE,
+    SCREEN_POSE: SCREEN_POSE,
     resolvePose: resolvePose,
     guestPose: guestPose,
     resolveGuest: resolveGuest,
     poseSrc: poseSrc,
     guestSrc: guestSrc,
     guestPath: guestRelPath,
+    poseForUnit: poseForUnit,
+    poseForScreen: poseForScreen,
+    poseForPerch: poseForPerch,
     fallback: fallback,
     art: art,
     wrap: wrap

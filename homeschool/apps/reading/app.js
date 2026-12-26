@@ -363,6 +363,8 @@
       }
     });
   }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
 
   function poseForScreen(screen) {
     if (window.ReadingMascot && ReadingMascot.poseForScreen) return ReadingMascot.poseForScreen(screen);

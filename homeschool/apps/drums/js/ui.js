@@ -110,16 +110,32 @@
       "</div>";
   }
 
-  function starRow(stars, id) {
+  function starRow(stars, id, opts) {
     var n = Math.max(0, Math.min(3, Number(stars) || 0));
+    var reveal = !!(opts && opts.reveal);
     var i;
     var glyphs = "";
     for (i = 1; i <= 3; i++) {
-      glyphs += '<span class="star' + (i <= n ? " is-on" : " is-off") + '" aria-hidden="true">' +
+      glyphs += '<span class="star' + (i <= n ? " is-on" : " is-off") +
+        (reveal && i <= n ? " is-reveal" : "") +
+        '" data-i="' + i + '" aria-hidden="true">' +
         (i <= n ? "★" : "☆") + "</span>";
     }
-    return '<span class="star-row" id="' + (id || "score-stars") + '" data-stars="' + n +
+    return '<span class="star-row' + (reveal ? " is-reveal-row" : "") +
+      '" id="' + (id || "score-stars") + '" data-stars="' + n +
       '" aria-label="' + n + " of 3 stars" + '">' + glyphs + "</span>";
+  }
+
+  function gradePill(grade, id) {
+    var g = String(grade || "");
+    if (!g) return "";
+    return '<span class="grade-pill" id="' + (id || "score-grade") +
+      '" data-grade="' + esc(g) + '" aria-label="Grade ' + esc(g) + '">' +
+      esc(g) + "</span>";
+  }
+
+  function passLabel() {
+    return "Passed";
   }
 
   function frac(hit, need) {
@@ -147,12 +163,18 @@
     var miss = (r.miss || 0) + (r.extra || 0);
     var unitDone = !!(r.unitFinished && !r.failed);
     var deferredPass = !!(!r.failed && r.deferred && r.passProgress);
-    var lessonPass = !!(!r.failed && r.tier && r.tier !== "bronze" && !unitDone && !deferredPass);
+    var starsN = Math.max(0, Math.min(3, Number(r.stars) || 0));
+    var lessonPass = !!(!r.failed && starsN >= 1 && !unitDone && !deferredPass);
+    var grade = r.grade || (global.DrumScore && global.DrumScore.letterGrade
+      ? global.DrumScore.letterGrade(r.composite) : "");
     var html = '<div class="report" id="report" data-sequence="' + esc(seq.status || "") + '"' +
+      ' data-stars="' + starsN + '"' +
+      (grade ? ' data-grade="' + esc(grade) + '"' : "") +
       (r.unlockedUnit ? ' data-unlock="1"' : "") +
       (unitDone ? ' data-unit-complete="1"' : "") +
       (lessonPass ? ' data-lesson-pass="1"' : "") +
-      (deferredPass ? ' data-pass-progress="1"' : "") + ">";
+      (deferredPass ? ' data-pass-progress="1"' : "") +
+      (starsN >= 1 ? ' data-star-reveal="1"' : "") + ">";
     if (r.pathLabel) {
       html += '<p class="path-crumb" id="path-crumb">' + esc(r.pathLabel) + "</p>";
     }
@@ -179,15 +201,18 @@
         html += '<span class="celebrate-meter-fill is-full" style="--fill-scale:1"></span>';
         html += "</div>";
         html += '<span class="celebrate-meter-label">' + esc(r.unitProgress.done) + " of " +
-          esc(r.unitProgress.total) + " Silver+</span>";
+          esc(r.unitProgress.total) + " " + passLabel() + "</span>";
       }
       html += "</div>";
     } else if (lessonPass) {
       html += '<div class="celebrate celebrate-lesson" id="celebrate-lesson" role="status">';
       html += '<span class="celebrate-burst" aria-hidden="true"></span>';
+      if (starsN >= 2) html += '<span class="celebrate-sparkle" aria-hidden="true"></span>';
+      if (starsN >= 3) html += '<span class="celebrate-confetti" aria-hidden="true"></span>';
       html += journeyBuddy("cheer", "");
       html += companionBadge();
-      html += '<p class="celebrate-kicker">Lesson clear</p>';
+      html += '<p class="celebrate-kicker">' +
+        (starsN >= 3 ? "Gold clear" : starsN >= 2 ? "Silver clear" : "Passed!") + "</p>";
       if (r.unitProgress) {
         html += '<div class="celebrate-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
           esc(r.unitProgress.total) + '" aria-valuenow="' + esc(r.unitProgress.done) +
@@ -196,12 +221,13 @@
           esc((Number(r.unitProgress.pct) || 0) / 100) + '"></span>';
         html += "</div>";
         html += '<span class="celebrate-meter-label">' + esc(r.unitProgress.done) + " of " +
-          esc(r.unitProgress.total) + " Silver+</span>";
+          esc(r.unitProgress.total) + " " + passLabel() + "</span>";
       }
       html += "</div>";
     }
     html += '<div class="report-head">';
-    html += starRow(r.stars, "score-stars");
+    html += starRow(r.stars, "score-stars", { reveal: starsN >= 1 });
+    html += gradePill(grade, "score-grade");
     html += '<span class="score-line" id="score-composite">' + esc(r.composite) + "%</span>";
     html += '<span class="hit-miss" id="score-hits" aria-label="' +
       (r.landed || 0) + " hits, " + miss + ' misses">';
@@ -212,7 +238,7 @@
       html += '<div class="reward-strip" id="reward-strip" role="status">';
       if (r.tier) {
         html += '<span class="stamp stamp-' + esc(r.tier) + '" id="reward-tier">' +
-          (r.tier === "bronze" ? "tried" : esc(r.tier)) + "</span>";
+          esc(r.tier) + "</span>";
       }
       if (r.xpGain) {
         html += '<span class="xp-gain" id="reward-xp">+' + esc(r.xpGain) + " XP</span>";
@@ -346,7 +372,7 @@
           var tier = (journey.tiers && journey.tiers[ex.id]) || "";
           var stamp = tier
             ? '<span class="stamp stamp-' + esc(tier) + '">' +
-              (tier === "bronze" ? "tried" : esc(tier)) + "</span>"
+              esc(tier) + "</span>"
             : "";
           html += '<button type="button" class="line-btn" data-act="pick-line" data-id="' + esc(ex.id) + '">' +
             lessonIcon(ex.id) +
@@ -569,7 +595,7 @@
       var tierName = journey.tiers && journey.tiers[ex.id];
       var tier = tierName
         ? '<span class="stamp stamp-' + esc(tierName) + '">' +
-          (tierName === "bronze" ? "tried" : esc(tierName)) + "</span>"
+          esc(tierName) + "</span>"
         : "";
       var note = locked
         ? "Practice · journey gated"
@@ -672,11 +698,25 @@
     return { guest: guest };
   }
 
+  function guestForUnit(unitId) {
+    if (global.DrumJourney && global.DrumJourney.guestForUnit) {
+      return global.DrumJourney.guestForUnit(unitId) || "";
+    }
+    return "";
+  }
+
   function poseForUnit(unitId) {
     if (global.DrumJourney && global.DrumJourney.poseForUnit) {
       return global.DrumJourney.poseForUnit(unitId) || "woodpecker-listening";
     }
     return "woodpecker-listening";
+  }
+
+  function guestForItem(item) {
+    if (global.DrumJourney && global.DrumJourney.guestForItem) {
+      return global.DrumJourney.guestForItem(item) || "";
+    }
+    return "";
   }
 
   function mascotWrap(pose, extra, guest) {
@@ -944,7 +984,7 @@
       });
       html += "</div>";
     } else {
-      html += journeyBuddy(SCREEN_POSES.onboardSkill);
+      html += mascotWrap(SCREEN_POSES.onboardSkill);
       html += '<p class="onboard-kicker">Skill</p>';
       html += '<div class="skill-row" role="group" aria-label="Skill">';
       html += '<button type="button" class="skill-card" id="skill-new" data-act="onboard-skill" data-skill="new">' +
@@ -1063,9 +1103,8 @@
   }
 
   function mapBuddy(pose, extra, guest) {
-    var inner = guest ? mascotWrap(pose, "", guest) : journeyBuddy(pose, "");
     return '<div class="map-buddy' + (extra ? " " + extra : "") +
-      (guest ? " is-guest" : "") + '">' + inner + "</div>";
+      (guest ? " is-guest" : "") + '">' + mascotWrap(pose, "", guest) + "</div>";
   }
 
   function firstOpenLessonId(journey, band) {
@@ -1121,7 +1160,7 @@
     if (pathProg.total) {
       var meterLabel = pathProg.endowed
         ? ("Head start credited · " + pathProg.done + " of " + pathProg.total)
-        : (pathProg.done + " of " + pathProg.total + " Silver+ · " + pathProg.pct + "%");
+        : (pathProg.done + " of " + pathProg.total + " " + passLabel() + " · " + pathProg.pct + "%");
       var mapScale = (Number(pathProg.pct) || 0) / 100;
       html += '<div class="path-meter top-meter map-progress" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
         esc(pathProg.total) + '" aria-valuenow="' + esc(pathProg.done) + '" aria-label="' + esc(meterLabel) + '"' +
@@ -1136,12 +1175,11 @@
     html += '<button type="button" class="history-link map-history" id="journey-history" data-act="history" aria-label="Past results">' +
       historyMark() + '<span>History</span></button>';
     html += "</div>";
-    html += companionBadge();
     html += '<p class="journey-stats sr-only" id="journey-stats">' +
       esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>";
     if (!journey.introSeen) {
       html += '<div class="journey-intro" id="journey-intro">';
-      html += journeyBuddy(SCREEN_POSES.journeyIntro, "mascot-inline");
+      html += mascotWrap(SCREEN_POSES.journeyIntro, "mascot-inline");
       html += '<button type="button" class="btn-primary" id="journey-howto" data-act="journey-howto">Try the pads</button>';
       html += "</div>";
     }
@@ -1195,8 +1233,9 @@
       html += windSvg(items.length, unit.id);
       html += mapScenery(items.length, unit.id);
       if (perch) {
+        /* Distinct Woodpecker pose per unit — keep guests on celebrate screens only. */
         html += '<div class="journey-mascot map-buddy is-perch">' +
-          journeyBuddy(unitPose, "") +
+          mascotWrap(unitPose, "") +
           "</div>";
       } else if (checkpoint) {
         html += mapBuddy(unitPose, "is-checkpoint", "");
@@ -1248,7 +1287,7 @@
     html += '<span class="hist-meta">' + esc(run.day) + " · " + esc(run.bpm) + " BPM";
     if (run.tier) {
       html += ' · <span class="stamp stamp-' + esc(run.tier) + '">' +
-        (run.tier === "bronze" ? "tried" : esc(run.tier)) + "</span>";
+        esc(run.tier) + "</span>";
     }
     html += esc(bestMark) + "</span>";
     html += '<span class="hist-legs">';
@@ -1282,8 +1321,7 @@
     var html = '<div class="stage history-stage"><div class="sheet" id="history"' +
       (lessonId ? ' data-lesson="' + esc(lessonId) + '"' : "") + ">";
     html += '<button type="button" id="back" data-act="back">Back to the drum</button>';
-    html += journeyBuddy(SCREEN_POSES.history, "mascot-inline");
-    html += companionBadge();
+    html += mascotWrap(SCREEN_POSES.history, "mascot-inline");
     html += "<h1>" + (lessonId ? "Previous results" : "Past results") + "</h1>";
     if (lessonId && lessonTitle) {
       html += '<p class="lede" id="hist-lesson-title">' + esc(lessonTitle) + "</p>";
@@ -2035,6 +2073,49 @@
     if (vol) vol.value = String(Math.round((state.volume == null ? 1 : state.volume) * 100));
   }
 
+  var starRevealTimers = [];
+
+  function clearStarRevealTimers() {
+    while (starRevealTimers.length) {
+      clearTimeout(starRevealTimers.pop());
+    }
+  }
+
+  function revealResultStars() {
+    clearStarRevealTimers();
+    var report = document.getElementById("report");
+    if (!report || report.getAttribute("data-star-reveal") !== "1") return;
+    var row = document.getElementById("score-stars");
+    var grade = document.getElementById("score-grade");
+    var stars = row ? row.querySelectorAll(".star.is-on") : [];
+    var reduce = prefersReduce();
+    var stagger = 280;
+    var i;
+    if (reduce) {
+      report.classList.add("is-stars-done");
+      for (i = 0; i < stars.length; i++) stars[i].classList.add("is-popped");
+      if (grade) grade.classList.add("is-shown");
+      return;
+    }
+    report.classList.add("is-revealing");
+    for (i = 0; i < stars.length; i++) {
+      (function (el, delay) {
+        starRevealTimers.push(setTimeout(function () {
+          el.classList.add("is-popped");
+        }, delay));
+      })(stars[i], i * stagger);
+    }
+    if (grade) {
+      starRevealTimers.push(setTimeout(function () {
+        grade.classList.add("is-shown");
+      }, Math.max(0, (stars.length - 1) * stagger + 80)));
+    }
+    starRevealTimers.push(setTimeout(function () {
+      report.classList.add("is-stars-done");
+      report.classList.remove("is-revealing");
+    }, stars.length * stagger + 120));
+  }
+
   global.DrumUI = {
     esc: esc,
     html: html,
@@ -2063,8 +2144,9 @@
     isFullscreen: isFullscreen,
     refreshFsButton: refreshFsButton,
     nativeFullscreenAvailable: nativeFullscreenAvailable,
-    journeyPick: journeyPick,
+    revealResultStars: revealResultStars,
     openBuddyPicker: openBuddyPicker,
-    setBuddyRedraw: setBuddyRedraw
+    setBuddyRedraw: setBuddyRedraw,
+    journeyPick: journeyPick
   };
 })(window);

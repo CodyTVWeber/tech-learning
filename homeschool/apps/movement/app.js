@@ -160,6 +160,8 @@
       }
     });
   }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
 
   function ensureBuddyMenuBtn() {
     if (!window.HSBuddy) return;

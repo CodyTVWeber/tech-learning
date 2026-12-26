@@ -130,6 +130,8 @@
       }
     });
   }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
   function guestForIsland(island) {
     if (window.MathMascot && MathMascot.guestForIsland) return MathMascot.guestForIsland(island);
     return null;

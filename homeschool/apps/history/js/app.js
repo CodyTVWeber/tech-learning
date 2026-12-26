@@ -198,6 +198,8 @@
       }
     });
   }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
   function bindBuddyUi() {
     var pickBtn = document.getElementById("history-buddy-pick");
     if (pickBtn) {

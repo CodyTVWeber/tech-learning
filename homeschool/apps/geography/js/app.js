@@ -273,6 +273,8 @@
       }
     });
   }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
   function bindBuddyUi() {
     var buttons = root.querySelectorAll(".hs-buddy-menu-btn");
     var i;

@@ -2,6 +2,56 @@ import { expect } from "@playwright/test";
 
 export const BASE = "/tech-learning/homeschool/";
 export const PWA_DISMISS_KEY = "hs.pwa.install.dismissed";
+export const APP_IDS = [
+  "art",
+  "bible",
+  "drums",
+  "geography",
+  "history",
+  "math",
+  "movement",
+  "reading",
+  "science",
+  "singing",
+];
+
+/** Opt into the real fresh-session mascot greeting under Playwright.
+ * Runs on every navigation: arm force once, and only clear seen flags the
+ * first time so a same-session reload can prove the greeting stays dismissed.
+ */
+export function forceWelcomeInit() {
+  return () => {
+    try {
+      if (sessionStorage.getItem("hs.session.welcome.force") === "1") return;
+      sessionStorage.setItem("hs.session.welcome.force", "1");
+      sessionStorage.removeItem("hs.session.welcome.__skip");
+      [
+        "art",
+        "bible",
+        "drums",
+        "geography",
+        "history",
+        "math",
+        "movement",
+        "reading",
+        "science",
+        "singing",
+      ].forEach(function (id) {
+        sessionStorage.removeItem("hs.session.welcome." + id);
+      });
+    } catch (e) {}
+  };
+}
+
+/** Dismiss the session greeting if it is on screen (safe no-op otherwise). */
+export async function dismissMascotWelcome(page) {
+  const go = page.locator("#hs-mascot-welcome-go");
+  if ((await go.count()) === 0) return;
+  if (await go.isVisible().catch(() => false)) {
+    await go.click();
+  }
+  await expect(page.locator("#hs-mascot-welcome")).toHaveCount(0);
+}
 
 export function trackErrFailed(page, bucket) {
   page.on("requestfailed", (req) => {
