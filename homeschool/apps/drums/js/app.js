@@ -890,7 +890,7 @@
   }
 
   function beginExample() {
-    if (!state.exercise || state.exercise.id === "import") return;
+    if (!state.exercise || state.exercise.id === "import") return Promise.resolve(state.phase);
     if (state.screen !== "play") {
       state.screen = "play";
       if (state.exercise) prepare();
@@ -905,7 +905,7 @@
       state.phase = "ready";
       state.endText = "This browser needs Web Audio so the example can play.";
       paint();
-      return;
+      return Promise.resolve(state.phase);
     }
     var start = function () {
       if (ctx.state !== "running") {
@@ -942,19 +942,22 @@
       state.phase = "demo";
       paint();
       state.raf = requestAnimationFrame(demoFrame);
+      return state.phase;
     };
     var ready = global.DrumAudio.ensureCountVoice
       ? global.DrumAudio.ensureCountVoice()
       : Promise.resolve();
-    ready.then(function () {
+    return ready.then(function () {
       if (ctx.state !== "running") {
         try {
           var p = ctx.resume();
           if (p && typeof p.then === "function") return p.then(start);
         } catch (e) {}
       }
-      start();
-    }).catch(start);
+      return start();
+    }).catch(function () {
+      return start();
+    });
   }
 
   function grooveAllowed() {
@@ -2751,7 +2754,9 @@
     },
     startTestOut: function (id) { startTestOut(id); return { id: state.exercise && state.exercise.id, testOutUnit: state.testOutUnit }; },
     startHowToPlay: function () { startHowToPlay(); return state.exercise && state.exercise.id; },
-    hearExample: function () { beginExample(); return state.phase; },
+    hearExample: function () {
+      return Promise.resolve(beginExample()).then(function () { return state.phase; });
+    },
     stopToReady: function () { stopToReady(); return state.phase; },
     probeLookAhead: function (opts) {
       opts = opts || {};
@@ -2891,8 +2896,10 @@
       var t0 = state.t0;
       var beat = state.beatDur;
       var origin = global.DrumAudio.origin ? global.DrumAudio.origin() : { t0: t0, beatDur: beat, now: now };
+      /* Include accent metro clicks (bus "count") and spoken pulses (bus "voice").
+         Count-in pulses fall before t0 and are excluded by the time gate. */
       var pieceClicks = clicks.filter(function (c) {
-        return c.bus !== "count" && t0 && c.when >= t0 - 0.0005;
+        return t0 != null && c.when >= t0 - 0.0005;
       });
       var rows = [];
       var maxAbs = 0;

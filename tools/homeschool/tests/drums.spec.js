@@ -144,7 +144,7 @@ test("drums page loads, judges a pad tap, and stays within the screen", async ({
   await expect(page.locator("h1")).toContainText("Set list");
   await noHorizontalOverflow(page);
   await page.locator('[data-act="lineup"]').click();
-  await expect(page.locator("h1")).toContainText("Line up taps");
+  await expect(page.locator("h1")).toContainText("Audio delay");
   await noHorizontalOverflow(page);
   await page.locator("#back").click();
 
