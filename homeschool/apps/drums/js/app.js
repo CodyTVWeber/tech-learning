@@ -15,6 +15,8 @@
   var SPEEDS = [0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.25];
   var LOOP_CYCLE = ["off", "bar", "phrase", "piece"];
   var DYN_LADDER = ["pp", "p", "mp", "mf", "f", "ff"];
+  /* Auto spoken-counting through this inclusive lesson (Unit 0 + early Unit 1). */
+  var PULSE_VOICE_COUNT_THROUGH_ID = "stroke-full";
 
   var state = {
     band: "",
@@ -28,6 +30,8 @@
     raf: 0,
     metro: true,
     pulseVoice: "count",
+    pulseVoiceOverride: null,
+    audioDeviceKey: "default",
     bpm: 80,
     lastJudge: "",
     tapWord: "",
@@ -36,7 +40,7 @@
     stampedThis: false,
     lineupClicks: [],
     lineupTaps: [],
-    lineupMsg: "Tap the pad each time you hear a click.",
+    lineupMsg: "Tap the pad each time you hear a click (~8 beats).",
     lineupMs: null,
     extraTaps: 0,
     streak: 0,
@@ -137,8 +141,139 @@
     return ms;
   }
 
-  function latencySec() {
+  function countDefaultLessonIds() {
+    var ids = {};
+    var list = global.DRUM_STROKES || [];
+    var past = false;
+    var i;
+    var row;
+    var u;
+    for (i = 0; i < list.length; i++) {
+      row = list[i];
+      if (!row || row.track || row.optional) continue;
+      if (row.unit != null && row.unit !== "") u = Number(row.unit);
+      else if (row.unitFinale != null && row.unitFinale !== "") u = Number(row.unitFinale);
+      else continue;
+      if (u === 0) {
+        ids[row.id] = true;
+        continue;
+      }
+      if (u === 1) {
+        if (past) continue;
+        ids[row.id] = true;
+        if (row.id === PULSE_VOICE_COUNT_THROUGH_ID) past = true;
+      }
+    }
+    return ids;
+  }
+
+  function autoPulseVoiceFor(ex) {
+    if (!ex || !ex.id) return "count";
+    var ids = countDefaultLessonIds();
+    return ids[ex.id] ? "count" : "metro";
+  }
+
+  function effectivePulseVoice() {
+    if (state.pulseVoiceOverride === "count" || state.pulseVoiceOverride === "metro") {
+      return state.pulseVoiceOverride;
+    }
+    return autoPulseVoiceFor(state.exercise);
+  }
+
+  function syncPulseVoice() {
+    state.pulseVoice = effectivePulseVoice();
+    if (global.DrumAudio && global.DrumAudio.setPulseVoice) {
+      global.DrumAudio.setPulseVoice(state.pulseVoice);
+    }
+    return state.pulseVoice;
+  }
+
+  function refreshAudioLatency() {
+    if (global.DrumAudio && global.DrumAudio.refreshOutputLatency) {
+      global.DrumAudio.refreshOutputLatency();
+    }
+  }
+
+  function reportedLatencySec() {
+    if (global.DrumAudio && global.DrumAudio.reportedLatencySec) {
+      var n = Number(global.DrumAudio.reportedLatencySec());
+      if (isFinite(n) && n > 0) return n;
+    }
+    return 0;
+  }
+
+  function manualLatencySec() {
     return clampLatency(state.latencyMs) / 1000;
+  }
+
+  /* One lookAhead term: reported output latency + saved manual Audio delay. */
+  function latencySec() {
+    return manualLatencySec() + reportedLatencySec();
+  }
+
+  function lookAheadMs() {
+    return Math.round(latencySec() * 1000);
+  }
+
+  function loadLatencyMap() {
+    try {
+      var raw = localStorage.getItem("hs.drums.audioDelayByDevice");
+      if (!raw) return {};
+      var map = JSON.parse(raw);
+      return map && typeof map === "object" ? map : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveLatencyMap(map) {
+    try {
+      localStorage.setItem("hs.drums.audioDelayByDevice", JSON.stringify(map || {}));
+    } catch (e) {}
+  }
+
+  function deviceLatencyKey() {
+    return state.audioDeviceKey || "default";
+  }
+
+  function readManualLatencyForDevice() {
+    var map = loadLatencyMap();
+    var key = deviceLatencyKey();
+    if (map[key] != null && map[key] !== "") return clampLatency(map[key]);
+    if (key !== "default" && map.default != null && map.default !== "") {
+      return clampLatency(map.default);
+    }
+    try {
+      var legacy = localStorage.getItem("hs.drums.latencyMs");
+      if (legacy != null && legacy !== "") return clampLatency(legacy);
+    } catch (e) {}
+    return 0;
+  }
+
+  function resolveAudioDeviceKey() {
+    var md = global.navigator && navigator.mediaDevices;
+    if (!md || typeof md.enumerateDevices !== "function") {
+      state.audioDeviceKey = "default";
+      return Promise.resolve("default");
+    }
+    return md.enumerateDevices().then(function (list) {
+      var outs = (list || []).filter(function (d) { return d && d.kind === "audiooutput"; });
+      var preferred = outs.filter(function (d) {
+        return d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications";
+      })[0];
+      var key = (preferred && preferred.deviceId) || (outs[0] && outs[0].deviceId) || "default";
+      state.audioDeviceKey = key || "default";
+      return state.audioDeviceKey;
+    }).catch(function () {
+      state.audioDeviceKey = "default";
+      return "default";
+    });
+  }
+
+  function applyDeviceLatency() {
+    state.latencyMs = readManualLatencyForDevice();
+    state.lineupMs = state.latencyMs;
+    refreshAudioLatency();
   }
 
   function loadProgress() {
@@ -176,6 +311,11 @@
     var prog = loadProgress();
     prog.metroOn = state.metro;
     prog.pulseVoice = state.pulseVoice === "metro" ? "metro" : "count";
+    if (state.pulseVoiceOverride === "count" || state.pulseVoiceOverride === "metro") {
+      prog.pulseVoiceOverride = state.pulseVoiceOverride;
+    } else {
+      delete prog.pulseVoiceOverride;
+    }
     prog.countIn = state.countIn;
     prog.speed = state.speed;
     prog.loopMode = state.loopMode;
@@ -183,14 +323,25 @@
     prog.latencyMs = clampLatency(state.latencyMs);
     saveProgress(prog);
     try { localStorage.setItem("hs.drums.latencyMs", String(prog.latencyMs)); } catch (e) {}
+    var map = loadLatencyMap();
+    map[deviceLatencyKey()] = prog.latencyMs;
+    saveLatencyMap(map);
   }
 
   function applyPulseVoice(mode) {
-    state.pulseVoice = mode === "metro" ? "metro" : "count";
-    if (global.DrumAudio && global.DrumAudio.setPulseVoice) {
-      global.DrumAudio.setPulseVoice(state.pulseVoice);
+    state.pulseVoiceOverride = mode === "metro" ? "metro" : "count";
+    return syncPulseVoice();
+  }
+
+  function migratePulseVoice(saved) {
+    if (saved.pulseVoiceOverride === "count" || saved.pulseVoiceOverride === "metro") {
+      state.pulseVoiceOverride = saved.pulseVoiceOverride;
+      return;
     }
-    return state.pulseVoice;
+    /* Old builds always defaulted to "count" and persisted it. Only an explicit
+       metro choice is treated as a user override during migration. */
+    if (saved.pulseVoice === "metro") state.pulseVoiceOverride = "metro";
+    else state.pulseVoiceOverride = null;
   }
 
   function readBand() {
@@ -288,7 +439,7 @@
     });
     var snapped = Math.round(beat / 4) * 4;
     state.totalBeats = Math.abs(beat - snapped) < 1e-3 ? snapped : beat;
-    state.t0 = 0;
+    state.t0 = null;
     state.page = 0;
     state.prevPage = 0;
     state.tapWord = "";
@@ -316,6 +467,10 @@
       state.importChart = false;
     }
     prepare();
+    syncPulseVoice();
+    if (global.DrumUI && global.DrumUI.refreshPulseVoiceButton) {
+      global.DrumUI.refreshPulseVoiceButton(state.pulseVoice);
+    }
   }
 
   function adoptBand(band) {
@@ -646,7 +801,7 @@
   }
 
   function visualRaw(now) {
-    if (!state.t0 || !state.beatDur) return 0;
+    if (state.t0 == null || !state.beatDur) return 0;
     return (now - state.t0 - latencySec()) / state.beatDur;
   }
 
@@ -707,8 +862,12 @@
     var beat = state.beatDur;
     var clicks = Math.round(state.totalBeats);
     var b;
-    if (state.pulseVoice === "count" && global.DrumCount && global.DrumCount.planRhythmCounts) {
-      var plan = global.DrumCount.planRhythmCounts(state.notes, state.totalBeats);
+    /* Examples always speak rhythm counting, regardless of pulseVoice toggle/default. */
+    var plan =
+      global.DrumCount && global.DrumCount.planRhythmCounts
+        ? global.DrumCount.planRhythmCounts(state.notes, state.totalBeats)
+        : null;
+    if (plan && plan.length) {
       plan.forEach(function (ev) {
         global.DrumAudio.scheduleCountSyllable(t0 + ev.onset * beat, ev.syllable, {
           sub: ev.kind === "sub"
@@ -752,6 +911,7 @@
       if (ctx.state !== "running") {
         try { ctx.resume(); } catch (e) {}
       }
+      refreshAudioLatency();
       var bpm = clampBpm(state.bpm * (state.speed || 1));
       var beat = 60 / bpm;
       var t0 = ctx.currentTime + 0.12;
@@ -770,6 +930,7 @@
         n.primaryHit = null;
         if (n.grace) n.graceTime = n.time - flamLeadFor(n);
       });
+      /* Keep pulseVoice for practice; example counting is scheduled separately. */
       global.DrumAudio.setPulseVoice(state.pulseVoice);
       global.DrumAudio.setMetro(true);
       scheduleDemo(t0);
@@ -782,10 +943,9 @@
       paint();
       state.raf = requestAnimationFrame(demoFrame);
     };
-    var ready =
-      state.pulseVoice === "count" && global.DrumAudio.ensureCountVoice
-        ? global.DrumAudio.ensureCountVoice()
-        : Promise.resolve();
+    var ready = global.DrumAudio.ensureCountVoice
+      ? global.DrumAudio.ensureCountVoice()
+      : Promise.resolve();
     ready.then(function () {
       if (ctx.state !== "running") {
         try {
@@ -818,6 +978,7 @@
       return;
     }
     var start = function () {
+      refreshAudioLatency();
       var bpm = clampBpm(state.bpm * (state.speed || 1));
       var beat = 60 / bpm;
       var first = ctx.currentTime + 0.12;
@@ -832,6 +993,7 @@
         n.primaryHit = null;
         if (n.grace) n.graceTime = n.time - flamLeadFor(n);
       });
+      syncPulseVoice();
       global.DrumAudio.setPulseVoice(state.pulseVoice);
       global.DrumAudio.setMetro(state.metro);
       schedulePiece(t0, countBeats);
@@ -1151,11 +1313,12 @@
     var start = function () {
       var audio = global.DrumAudio.ensure();
       if (!audio) {
-        state.lineupMsg = "This browser needs Web Audio to line up taps.";
+        state.lineupMsg = "This browser needs Web Audio to measure audio delay.";
         state.phase = "ready";
         paint();
         return;
       }
+      refreshAudioLatency();
       var beat = 60 / 72;
       var first = audio.currentTime + 0.12;
       state.lineupClicks = [];
@@ -1163,7 +1326,7 @@
       for (i = 0; i < 8; i++) state.lineupClicks.push(first + i * beat);
       state.lineupTaps = [];
       state.lineupMs = null;
-      state.lineupMsg = "Tap with each click.";
+      state.lineupMsg = "Tap with each click (~8 beats).";
       state.phase = "lineup";
       state.lineupClicks.forEach(function (t) { global.DrumAudio.scheduleClick(t, "count"); });
       paint();
@@ -1180,11 +1343,11 @@
     var offsets = pairOffsets(state.lineupClicks, state.lineupTaps);
     if (offsets.length < 4) {
       state.lineupMs = null;
-      state.lineupMsg = "Tap along with more of the clicks, then try the lineup again.";
+      state.lineupMsg = "Tap along with more of the clicks, then try Audio delay again.";
     } else {
       var ms = clampLatency(median(offsets));
       state.lineupMs = ms;
-      state.lineupMsg = "The lineup shift is " + ms + " milliseconds. Save it if the clicks and your taps felt together.";
+      state.lineupMsg = "Manual audio delay is " + ms + " ms (median). Save it if the clicks and your taps felt together.";
     }
     paint();
   }
@@ -1192,7 +1355,7 @@
   function saveLineup() {
     if (state.lineupMs == null) return;
     setLatency(state.lineupMs);
-    state.lineupMsg = "Saved on this phone. The drum line will meet your taps.";
+    state.lineupMsg = "Saved for this output. Total look-ahead is " + lookAheadMs() + " ms.";
     paint();
   }
 
@@ -1200,7 +1363,22 @@
     state.latencyMs = clampLatency(ms);
     state.lineupMs = state.latencyMs;
     savePractice();
-    global.DrumUI.refreshPractice(state);
+    if (global.DrumUI.refreshPractice) global.DrumUI.refreshPractice(state);
+    if (state.screen === "lineup" && global.DrumUI.refreshLatencyReadout) {
+      global.DrumUI.refreshLatencyReadout(state, {
+        reportedMs: Math.round(reportedLatencySec() * 1000),
+        manualMs: state.latencyMs,
+        totalMs: lookAheadMs()
+      });
+    }
+  }
+
+  function resetAudioDelay() {
+    setLatency(0);
+    state.lineupMs = 0;
+    state.lineupMsg = "Manual audio delay reset to 0 ms for this output.";
+    if (state.screen === "lineup") paint();
+    else if (global.DrumUI.refreshPractice) global.DrumUI.refreshPractice(state);
   }
 
   function applyMotion(vel) {
@@ -1508,7 +1686,9 @@
   }
 
   function togglePulseVoice() {
-    applyPulseVoice(state.pulseVoice === "count" ? "metro" : "count");
+    var next = state.pulseVoice === "count" ? "metro" : "count";
+    state.pulseVoiceOverride = next;
+    syncPulseVoice();
     savePractice();
     if (global.DrumUI.refreshPulseVoiceButton) {
       global.DrumUI.refreshPulseVoiceButton(state.pulseVoice);
@@ -1927,9 +2107,19 @@
     else if (act === "bpm-up") nudgeBpm(2);
     else if (act === "start") onStart();
     else if (act === "back") backToPlay();
-    else if (act === "lineup") { stopQuiet(); state.screen = "lineup"; state.phase = "ready"; paint(); }
+    else if (act === "lineup") {
+      stopQuiet();
+      refreshAudioLatency();
+      resolveAudioDeviceKey().then(function () {
+        applyDeviceLatency();
+        state.screen = "lineup";
+        state.phase = "ready";
+        paint();
+      });
+    }
     else if (act === "lineup-go") beginLineup();
     else if (act === "save-lineup") saveLineup();
+    else if (act === "reset-audio-delay") resetAudioDelay();
     else if (act === "pick-band") chooseBand(btn.getAttribute("data-band"));
     else if (act === "pick-line") chooseLine(btn.getAttribute("data-id"));
     else if (act === "next") goNext();
@@ -2157,7 +2347,8 @@
     }
     var saved = loadProgress();
     if (saved.metroOn === false) state.metro = false;
-    applyPulseVoice(saved.pulseVoice === "metro" ? "metro" : "count");
+    migratePulseVoice(saved);
+    syncPulseVoice();
     if (saved.countIn === false) state.countIn = false;
     if (typeof saved.speed === "number") state.speed = saved.speed;
     if (saved.loopMode === "bar" || saved.loopMode === "phrase" || saved.loopMode === "piece") state.loopMode = saved.loopMode;
@@ -2174,6 +2365,24 @@
     } catch (e) {
       state.latencyMs = clampLatency(saved.latencyMs || 0);
     }
+    refreshAudioLatency();
+    resolveAudioDeviceKey().then(function () {
+      applyDeviceLatency();
+      if (global.DrumUI.refreshPractice) global.DrumUI.refreshPractice(state);
+    });
+    try {
+      var md = global.navigator && navigator.mediaDevices;
+      if (md && typeof md.addEventListener === "function") {
+        md.addEventListener("devicechange", function () {
+          refreshAudioLatency();
+          resolveAudioDeviceKey().then(function () {
+            applyDeviceLatency();
+            if (global.DrumUI.refreshPractice) global.DrumUI.refreshPractice(state);
+            if (state.screen === "lineup") paint();
+          });
+        });
+      }
+    } catch (e) {}
     var app = document.getElementById("app");
     var unlock = function () { global.DrumAudio.unlockSync(); };
     app.addEventListener("pointerdown", onPointerDown, true);
@@ -2474,6 +2683,18 @@
     bpm: function () { return state.bpm; },
     metro: function () { return state.metro; },
     pulseVoice: function () { return state.pulseVoice; },
+    pulseVoiceOverride: function () { return state.pulseVoiceOverride; },
+    autoPulseVoice: function (ex) { return autoPulseVoiceFor(ex || state.exercise); },
+    pulseVoiceCountThroughId: function () { return PULSE_VOICE_COUNT_THROUGH_ID; },
+    clearPulseVoiceOverride: function () {
+      state.pulseVoiceOverride = null;
+      syncPulseVoice();
+      savePractice();
+      if (global.DrumUI.refreshPulseVoiceButton) {
+        global.DrumUI.refreshPulseVoiceButton(state.pulseVoice);
+      }
+      return state.pulseVoice;
+    },
     setPulseVoice: function (mode) {
       applyPulseVoice(mode);
       savePractice();
@@ -2531,6 +2752,36 @@
     startTestOut: function (id) { startTestOut(id); return { id: state.exercise && state.exercise.id, testOutUnit: state.testOutUnit }; },
     startHowToPlay: function () { startHowToPlay(); return state.exercise && state.exercise.id; },
     hearExample: function () { beginExample(); return state.phase; },
+    stopToReady: function () { stopToReady(); return state.phase; },
+    probeLookAhead: function (opts) {
+      opts = opts || {};
+      refreshAudioLatency();
+      global.DrumAudio.unlockSync();
+      var now = global.DrumAudio.now();
+      if (!isFinite(now) || now < 0.05) now = 1;
+      var beat = Number(opts.beatDur);
+      if (!isFinite(beat) || beat <= 0) beat = 0.5;
+      var saved = { t0: state.t0, beatDur: state.beatDur, phase: state.phase };
+      state.t0 = now;
+      state.beatDur = beat;
+      state.phase = "run";
+      var vis = visualRaw(now);
+      var raw = (now - state.t0) / state.beatDur;
+      var out = {
+        lookAheadMs: lookAheadMs(),
+        reportedMs: Math.round(reportedLatencySec() * 1000),
+        manualMs: clampLatency(state.latencyMs),
+        latencySec: latencySec(),
+        visualRaw: vis,
+        rawNoLook: raw,
+        shiftBeats: raw - vis,
+        expectedShiftBeats: latencySec() / beat
+      };
+      state.t0 = saved.t0;
+      state.beatDur = saved.beatDur;
+      state.phase = saved.phase;
+      return out;
+    },
     passStatus: function () {
       if (!global.DrumJourney || !global.DrumJourney.passStatus || !state.exercise) return null;
       return global.DrumJourney.passStatus(global.DrumJourney.read(loadProgress()), state.exercise.id);
@@ -2558,6 +2809,16 @@
     countIn: function () { return state.countIn; },
     loopMode: function () { return state.loopMode; },
     latencyMs: function () { return state.latencyMs; },
+    lookAheadMs: function () { return lookAheadMs(); },
+    reportedLatencyMs: function () { return Math.round(reportedLatencySec() * 1000); },
+    manualLatencyMs: function () { return clampLatency(state.latencyMs); },
+    visualRaw: function (now) { return visualRaw(now == null ? global.DrumAudio.now() : now); },
+    refreshAudioLatency: refreshAudioLatency,
+    resetAudioDelay: resetAudioDelay,
+    setManualLatencyMs: function (ms) {
+      setLatency(ms);
+      return state.latencyMs;
+    },
     setBpm: function (n) {
       if (state.phase === "run") return state.bpm;
       state.bpm = clampBpm(n);

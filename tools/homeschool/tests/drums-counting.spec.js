@@ -46,7 +46,11 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     try {
-      localStorage.clear();
+      /* Clear once per tab so reload can verify persistence. */
+      if (!sessionStorage.getItem("hs.drums.test.storage")) {
+        localStorage.clear();
+        sessionStorage.setItem("hs.drums.test.storage", "1");
+      }
       localStorage.setItem("hs.pwa.install.dismissed", "1");
     } catch (e) {}
   });
@@ -54,53 +58,138 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("drums spoken counting voice", () => {
-  test("pulseVoice defaults to count, toggles to metro and persists", async ({ page }) => {
+  test("lesson auto-default is count early and metro later; override persists", async ({ page }) => {
     const errors = [];
     onErrors(page, errors);
     await openPlay(page, "upper");
-    await page.evaluate(() => window.__drums.choose("four-steady"));
 
-    const initial = await page.evaluate(() => ({
-      state: window.__drums.pulseVoice(),
-      audio: window.DrumAudio.pulseVoice(),
-      prog: (JSON.parse(localStorage.getItem("hs.progress.drums") || "{}").pulseVoice) || null
-    }));
-    expect(initial.state).toBe("count");
-    expect(initial.audio).toBe("count");
+    const throughId = await page.evaluate(() => window.__drums.pulseVoiceCountThroughId());
+    expect(throughId).toBe("stroke-full");
+
+    const early = await page.evaluate(() => {
+      window.__drums.clearPulseVoiceOverride();
+      window.__drums.choose("how-to-hands");
+      return {
+        state: window.__drums.pulseVoice(),
+        auto: window.__drums.autoPulseVoice(),
+        override: window.__drums.pulseVoiceOverride()
+      };
+    });
+    expect(early.auto).toBe("count");
+    expect(early.state).toBe("count");
+    expect(early.override).toBe(null);
+
+    const through = await page.evaluate(() => {
+      window.__drums.choose("stroke-full");
+      return window.__drums.pulseVoice();
+    });
+    expect(through).toBe("count");
+
+    const later = await page.evaluate(() => {
+      window.__drums.choose("stroke-down");
+      return {
+        state: window.__drums.pulseVoice(),
+        auto: window.__drums.autoPulseVoice(),
+        override: window.__drums.pulseVoiceOverride()
+      };
+    });
+    expect(later.auto).toBe("metro");
+    expect(later.state).toBe("metro");
+    expect(later.override).toBe(null);
 
     await openSettings(page);
     const voice = page.locator("#pulse-voice");
     await expect(voice).toBeVisible();
-    await expect(voice).toHaveText("Counting");
-    await expect(voice).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".metro-bar #metro")).toBeVisible();
-    await expect(page.locator(".metro-bar")).toContainText("Counting");
-    await expect(page.locator(".metro-bar")).toContainText(/Clicks on|Clicks off/);
-
-    await voice.click();
     await expect(voice).toHaveText("Metronome");
     await expect(voice).toHaveAttribute("aria-pressed", "false");
-    const afterMetro = await page.evaluate(() => ({
-      state: window.__drums.pulseVoice(),
-      prog: JSON.parse(localStorage.getItem("hs.progress.drums") || "{}").pulseVoice
-    }));
-    expect(afterMetro.state).toBe("metro");
-    expect(afterMetro.prog).toBe("metro");
+    await expect(page.locator(".metro-bar #metro")).toBeVisible();
 
     await voice.click();
     await expect(voice).toHaveText("Counting");
-    const afterCount = await page.evaluate(() => ({
-      state: window.__drums.pulseVoice(),
-      prog: JSON.parse(localStorage.getItem("hs.progress.drums") || "{}").pulseVoice
-    }));
-    expect(afterCount.state).toBe("count");
-    expect(afterCount.prog).toBe("count");
+    const afterOverride = await page.evaluate(() => {
+      const keys = Object.keys(localStorage).filter((k) => /progress.*drums/.test(k));
+      const rows = keys.map((k) => {
+        try { return { key: k, prog: JSON.parse(localStorage.getItem(k) || "{}") }; }
+        catch (e) { return { key: k, prog: {} }; }
+      });
+      return {
+        state: window.__drums.pulseVoice(),
+        override: window.__drums.pulseVoiceOverride(),
+        rows: rows
+      };
+    });
+    expect(afterOverride.state).toBe("count");
+    expect(afterOverride.override).toBe("count");
+    expect(afterOverride.rows.some((r) => r.prog.pulseVoiceOverride === "count")).toBe(true);
 
     await page.reload({ waitUntil: "load" });
     await enterPlayIfNeeded(page);
-    const restored = await page.evaluate(() => window.__drums.pulseVoice());
-    expect(restored).toBe("count");
+    const restored = await page.evaluate(() => {
+      window.__drums.choose("stroke-down");
+      return {
+        state: window.__drums.pulseVoice(),
+        override: window.__drums.pulseVoiceOverride(),
+        auto: window.__drums.autoPulseVoice()
+      };
+    });
+    expect(restored.auto).toBe("metro");
+    expect(restored.override).toBe("count");
+    expect(restored.state).toBe("count");
     expect(errors.filter((e) => !/favicon/i.test(e))).toEqual([]);
+  });
+
+  test("example schedules counting voices while pulseVoice is metro", async ({ page }) => {
+    const errors = [];
+    onErrors(page, errors);
+    await openPlay(page, "upper");
+    await page.evaluate(async () => {
+      window.__drums.choose("time-eighths");
+      window.__drums.setPulseVoice("metro");
+      await window.DrumAudio.unlockSync();
+      await window.__drums.ensureCountVoice();
+    });
+    await expect.poll(async () => page.evaluate(() => window.DrumAudio.countBuffersReady())).toBe(true);
+    expect(await page.evaluate(() => window.__drums.pulseVoice())).toBe("metro");
+
+    await page.locator("#hear-example").click();
+    await expect.poll(async () => page.evaluate(() => window.__drums.phase())).toBe("demo");
+
+    const scheduled = await page.evaluate(() => {
+      const clicks = window.DrumAudio.scheduledClicks();
+      const voices = clicks.filter((c) => c.bus === "voice");
+      return {
+        pulse: window.__drums.pulseVoice(),
+        voiceCount: voices.length,
+        syllables: voices.map((v) => v.syllable),
+        hasBeat: voices.some((v) => !v.sub),
+        hasSub: voices.some((v) => v.sub)
+      };
+    });
+    expect(scheduled.pulse).toBe("metro");
+    expect(scheduled.voiceCount).toBeGreaterThan(0);
+    expect(scheduled.hasBeat).toBe(true);
+    expect(scheduled.hasSub).toBe(true);
+    expect(scheduled.syllables).toEqual(expect.arrayContaining(["one", "and"]));
+    expect(errors.filter((e) => !/favicon/i.test(e))).toEqual([]);
+  });
+
+  test("latency look-ahead shifts cursor timing by reported + manual ms", async ({ page }) => {
+    await openPlay(page, "upper");
+    const result = await page.evaluate(() => {
+      window.__drums.choose("how-to-hands");
+      window.DrumAudio.unlockSync();
+      window.DrumAudio.setReportedLatencySecForTest(0.1);
+      window.__drums.setManualLatencyMs(50);
+      window.__drums.refreshAudioLatency();
+      return window.__drums.probeLookAhead({ beatDur: 0.5 });
+    });
+
+    expect(result.reportedMs).toBe(100);
+    expect(result.manualMs).toBe(50);
+    expect(result.lookAheadMs).toBe(150);
+    expect(result.latencySec).toBeCloseTo(0.15, 5);
+    expect(result.shiftBeats).toBeCloseTo(result.expectedShiftBeats, 5);
+    expect(result.shiftBeats).toBeCloseTo(0.3, 5);
   });
 
   test("subdivision counting planner covers grids, rests, held notes, and grace", async ({ page }) => {

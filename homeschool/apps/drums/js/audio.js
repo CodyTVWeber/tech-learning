@@ -37,6 +37,8 @@
   var SUB_GAIN = Math.pow(10, -2 / 20);
   var VOICE_FADE_MS = 0.01;
   var VOICE_GAP_MS = 0.008;
+  var reportedLatencySec = 0;
+  var reportedLatencyOverride = null;
 
   function muted() {
     try {
@@ -136,14 +138,29 @@
     voiceBus.connect(master);
     ctx.addEventListener("statechange", function () {
       if (ctx && ctx.state === "running") unlocked = true;
+      refreshOutputLatency();
       notify();
     });
+    refreshOutputLatency();
     return ctx;
   }
 
   function setPulseVoice(mode) {
     pulseVoice = mode === "metro" ? "metro" : "count";
     return pulseVoice;
+  }
+
+  function refreshOutputLatency() {
+    if (reportedLatencyOverride != null && isFinite(reportedLatencyOverride)) {
+      reportedLatencySec = Math.max(0, Number(reportedLatencyOverride));
+      return reportedLatencySec;
+    }
+    if (!ctx) return reportedLatencySec;
+    var out = Number(ctx.outputLatency);
+    if (!isFinite(out) || out < 0) out = Number(ctx.baseLatency);
+    if (!isFinite(out) || out < 0) out = 0;
+    reportedLatencySec = out;
+    return reportedLatencySec;
   }
 
   function countFileMap() {
@@ -327,6 +344,7 @@
           p.then(function () {
             unlocked = true;
             prime(c);
+            refreshOutputLatency();
             applyMute();
             notify();
             if (pulseVoice === "count") {
@@ -337,6 +355,7 @@
       } catch (e) {}
     }
     if (c.state === "running") unlocked = true;
+    refreshOutputLatency();
     applyMute();
     notify();
     if (pulseVoice === "count") {
@@ -772,6 +791,7 @@
       countTotal: countKeys.length,
       wired: !!(ctx && master && countBus && metroBus && voiceBus),
       sampleRate: ctx ? ctx.sampleRate : 0,
+      outputLatency: reportedLatencySec,
       label: muted() ? "Sound: Muted" : (unlocked && ctx && ctx.state === "running" ? "Audio: On" : "Tap to enable")
     };
   }
@@ -814,6 +834,16 @@
     },
     setPulseVoice: setPulseVoice,
     pulseVoice: function () { return pulseVoice; },
+    refreshOutputLatency: refreshOutputLatency,
+    reportedLatencySec: function () { return reportedLatencySec; },
+    setReportedLatencySecForTest: function (sec) {
+      if (sec == null || sec === "") {
+        reportedLatencyOverride = null;
+      } else {
+        reportedLatencyOverride = Math.max(0, Number(sec) || 0);
+      }
+      return refreshOutputLatency();
+    },
     setMetro: setMetro,
     metroOn: function () { return metroOn; },
     startFreeMetro: startFreeMetro,
