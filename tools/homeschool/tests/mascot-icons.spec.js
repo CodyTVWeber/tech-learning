@@ -5,7 +5,7 @@ const BASE = "/tech-learning/homeschool/";
 const APPS = [
   { id: "art", buddy: ".studio-buddy, .chameleon", manifest: "manifest.webmanifest", cache: /hs-art-v28/ },
   { id: "bible", buddy: ".lion-buddy", manifest: "manifest.webmanifest", cache: /hs-bible-v28/ },
-  { id: "drums", buddy: ".drum-buddy", manifest: "manifest.webmanifest", cache: /hs-drums-v54/ },
+  { id: "drums", buddy: ".drum-buddy", manifest: "manifest.webmanifest", cache: /hs-drums-v55/ },
   { id: "geography", buddy: ".geo-falcon", manifest: "manifest.webmanifest", cache: /hs-geography-v28/ },
   { id: "history", buddy: ".history-buddy", manifest: "manifest.webmanifest", cache: /hs-history-v27/ },
   { id: "math", buddy: ".math-buddy", manifest: "manifest.webmanifest", cache: /hs-math-v31/ },

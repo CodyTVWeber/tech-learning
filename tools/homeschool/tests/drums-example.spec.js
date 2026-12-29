@@ -138,10 +138,19 @@ test.describe("drums hear example and two-pass mastery", () => {
 
   test("after Hear example, first pass is 1 of 2 and reloads; second pass locks", async ({ page }) => {
     await openPlay(page, "upper");
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       window.__drums.choose("four-steady");
-      window.__drums.hearExample();
+      await window.__drums.hearExample();
     });
+    await expect.poll(async () => page.evaluate(() => window.__drums.phase())).toBe("demo");
+    await expect.poll(async () => page.evaluate(() => {
+      const raw = localStorage.getItem("hs.progress.drums")
+        || localStorage.getItem("hs.progress.standalone.drums")
+        || "{}";
+      const prog = JSON.parse(raw);
+      const j = prog.journey || {};
+      return !!(j.exampleHeard && j.exampleHeard["four-steady"]);
+    })).toBe(true);
     await page.evaluate(() => {
       window.__drums.silenceResults();
       if (window.__drums.phase() === "demo") document.getElementById("start").click();

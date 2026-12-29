@@ -96,12 +96,19 @@
     return "Loop off";
   }
 
+  function lookAheadDisplayMs(state) {
+    if (global.__drums && typeof global.__drums.lookAheadMs === "function") {
+      return global.__drums.lookAheadMs();
+    }
+    var lat = state.lineupMs != null ? state.lineupMs : Math.round(state.latencyMs || 0);
+    return isFinite(lat) ? lat : 0;
+  }
+
   function practiceTray(ctx) {
     var s = ctx.state;
     var running = s.phase === "run";
     var spdDis = running ? " disabled" : "";
-    var lat = s.lineupMs != null ? s.lineupMs : Math.round((s.latencyMs || 0));
-    if (lat == null || !isFinite(lat)) lat = 0;
+    var lat = lookAheadDisplayMs(s);
     var vol = Math.round((s.volume == null ? 1 : s.volume) * 100);
     return '<div class="practice-tray" id="practice-tray">' +
       '<button type="button" id="count-in" data-act="count-in" aria-pressed="' +
@@ -111,9 +118,9 @@
       '<button type="button" data-act="speed-up" aria-label="Faster practice"' + spdDis + ">+</button>" +
       '<button type="button" id="loop-mode" data-act="loop-mode" aria-pressed="' +
       (s.loopMode === "off" ? "false" : "true") + '">' + esc(loopLabel(s.loopMode)) + "</button>" +
-      '<button type="button" data-act="latency-down" aria-label="Less offset">−</button>' +
-      '<span class="practice-ms" id="latency-ms">' + esc(lat) + " ms</span>" +
-      '<button type="button" data-act="latency-up" aria-label="More offset">+</button>' +
+      '<button type="button" data-act="latency-down" aria-label="Less audio delay">−</button>' +
+      '<span class="practice-ms" id="latency-ms" title="Total audio look-ahead">' + esc(lat) + " ms</span>" +
+      '<button type="button" data-act="latency-up" aria-label="More audio delay">+</button>' +
       '<label class="vol-row">Volume <input id="volume" type="range" min="0" max="100" step="5" value="' +
       esc(vol) + '" data-act="volume"></label>' +
       "</div>";
@@ -409,7 +416,7 @@
     html += '<div data-hs-pwa-slot class="hs-pwa-slot"></div>';
     html += '<button type="button" id="journey-menu" class="journey-menu-btn" data-act="journey">Snare Journey</button>';
     html += '<button type="button" id="patterns" data-act="patterns">Patterns and units</button>';
-    html += '<button type="button" data-act="lineup">Line up taps</button>';
+    html += '<button type="button" data-act="lineup">Audio delay</button>';
     html += '<button type="button" id="fs-toggle-menu" class="fs-btn" data-act="fullscreen" aria-pressed="' +
       (fsOn ? "true" : "false") + '" aria-label="' + (fsOn ? "Exit fullscreen" : "Enter fullscreen") + '">' +
       (fsOn ? "Exit full screen" : "Full screen") + "</button>";
@@ -655,7 +662,7 @@
     return '<div class="stage"><div class="sheet">' +
       audioStatusButton(false, "audio-status") +
       '<button type="button" id="back" data-act="back">Back to the drum</button>' +
-      '<button type="button" data-act="lineup">Line up taps</button>' +
+      '<button type="button" data-act="lineup">Audio delay</button>' +
       "<h1>Set list</h1>" +
       '<p class="journey-stats">' + esc(global.DrumJourney ? global.DrumJourney.statsLine(journey) : "") + "</p>" +
       '<p class="lede">Set list is free practice. Snare Journey gates the path.</p>' +
@@ -672,27 +679,43 @@
       "</div></div>";
   }
 
+  function latencyParts(state) {
+    var reported = 0;
+    var manual = Math.round(Number(state.latencyMs) || 0);
+    var total = lookAheadDisplayMs(state);
+    if (global.__drums && typeof global.__drums.reportedLatencyMs === "function") {
+      reported = global.__drums.reportedLatencyMs();
+    }
+    if (global.__drums && typeof global.__drums.manualLatencyMs === "function") {
+      manual = global.__drums.manualLatencyMs();
+    }
+    return { reported: reported, manual: manual, total: total };
+  }
+
   function lineupStage(ctx) {
     var save = ctx.state.lineupMs == null ? "" :
-      '<button type="button" class="btn-primary" data-act="save-lineup">Save lineup</button>';
-    var lat = Number(ctx.state.latencyMs) || 0;
+      '<button type="button" class="btn-primary" data-act="save-lineup">Save audio delay</button>';
+    var parts = latencyParts(ctx.state);
     var motion = ctx.state.motionBoost ? "true" : "false";
     return '<div class="stage lineup-stage">' +
       '<div class="sheet">' +
       audioStatusButton(false, "audio-status") +
       '<button type="button" id="back" data-act="back">Back to the drum</button>' +
-      "<h1>Line up taps</h1>" +
-      "<p class=\"lede\">You will hear eight clicks. Tap a pad with each click. We store the shift on this phone.</p>" +
+      "<h1>Audio delay</h1>" +
+      "<p class=\"lede\">Bluetooth and headphones often lag behind the screen. Tap along to eight clicks to measure a manual delay for this output.</p>" +
       '<p class="end-line" id="lineup-msg">' + esc(ctx.state.lineupMsg) + "</p>" +
+      '<p class="lede" id="latency-readout">Device ' + esc(parts.reported) +
+      " ms · Manual " + esc(parts.manual) + " ms · Total " + esc(parts.total) + " ms</p>" +
       '<button type="button" class="btn-primary" id="lineup-go" data-act="lineup-go">Hear the clicks</button>' +
       save +
-      '<h2>Offset</h2>' +
-      '<p class="lede">Shift audio and the playhead for headphone or phone lag.</p>' +
+      '<button type="button" data-act="reset-audio-delay">Reset manual delay</button>' +
+      '<h2>Manual delay</h2>' +
+      '<p class="lede">Total look-ahead = device latency + this manual delay. The playhead and tap windows use the total.</p>' +
       '<div class="latency-row">' +
-      '<label for="latency-slider">Offset</label>' +
-      '<input id="latency-slider" type="range" min="-250" max="250" step="5" value="' + esc(lat) +
-      '" data-act="latency-slider" aria-valuemin="-250" aria-valuemax="250" aria-valuenow="' + esc(lat) + '">' +
-      '<span id="latency-slider-ms">' + esc(lat) + " ms</span>" +
+      '<label for="latency-slider">Audio delay</label>' +
+      '<input id="latency-slider" type="range" min="-250" max="250" step="5" value="' + esc(parts.manual) +
+      '" data-act="latency-slider" aria-valuemin="-250" aria-valuemax="250" aria-valuenow="' + esc(parts.manual) + '">' +
+      '<span id="latency-slider-ms">' + esc(parts.manual) + " ms</span>" +
       "</div>" +
       '<button type="button" id="motion" data-act="motion" aria-pressed="' + motion + '">' +
       (ctx.state.motionBoost ? "Motion boost on" : "Motion boost off") + "</button>" +
@@ -1539,9 +1562,13 @@
     }
     var raw = 0;
     if (state.t0 && state.beatDur && state.phase === "run") {
-      raw = (global.DrumAudio.now() - state.t0) / state.beatDur;
-      var lat = Number(state.latencyMs) || 0;
-      raw -= (lat / 1000) / state.beatDur;
+      if (global.__drums && typeof global.__drums.visualRaw === "function") {
+        raw = global.__drums.visualRaw(global.DrumAudio.now());
+      } else {
+        raw = (global.DrumAudio.now() - state.t0) / state.beatDur;
+        var latSec = lookAheadDisplayMs(state) / 1000;
+        raw -= latSec / state.beatDur;
+      }
     }
     var fromPlan = from != null ? global.DrumStaff.pagePlan(from, total, looping, ps) : null;
     var toPlan = global.DrumStaff.pagePlan(current, total, looping, ps);
@@ -2023,17 +2050,26 @@
       cin.setAttribute("aria-pressed", state.countIn ? "true" : "false");
     }
     var ms = document.getElementById("latency-ms");
-    var shown = state.lineupMs != null ? state.lineupMs : Math.round(state.latencyMs || 0);
-    if (ms) ms.textContent = shown + " ms";
+    var parts = latencyParts(state);
+    if (ms) ms.textContent = parts.total + " ms";
     var slider = document.getElementById("latency-slider");
     if (slider) {
-      slider.value = String(shown);
-      slider.setAttribute("aria-valuenow", String(shown));
+      slider.value = String(parts.manual);
+      slider.setAttribute("aria-valuenow", String(parts.manual));
     }
     var sliderMs = document.getElementById("latency-slider-ms");
-    if (sliderMs) sliderMs.textContent = shown + " ms";
+    if (sliderMs) sliderMs.textContent = parts.manual + " ms";
+    refreshLatencyReadout(state, parts);
     var vol = document.getElementById("volume");
     if (vol) vol.value = String(Math.round((state.volume == null ? 1 : state.volume) * 100));
+  }
+
+  function refreshLatencyReadout(state, parts) {
+    var el = document.getElementById("latency-readout");
+    if (!el) return;
+    parts = parts || latencyParts(state || {});
+    el.textContent = "Device " + parts.reported + " ms · Manual " + parts.manual +
+      " ms · Total " + parts.total + " ms";
   }
 
   var starRevealTimers = [];
@@ -2101,6 +2137,7 @@
     refreshPulseVoiceButton: refreshPulseVoiceButton,
     refreshBpm: refreshBpm,
     refreshPractice: refreshPractice,
+    refreshLatencyReadout: refreshLatencyReadout,
     refreshBar: refreshBar,
     loopOpts: loopOpts,
     nextFor: nextFor,
