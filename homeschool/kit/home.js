@@ -19,6 +19,13 @@
   };
 
   HS.mountLearnerHome = async function mountLearnerHome() {
+    const load = HS.loading;
+    const token = load
+      ? load.begin({ id: "hs-home-mount", label: "Loading home…", timeoutMs: 20000 })
+      : null;
+    function endLoad() {
+      if (load && token) load.end(token);
+    }
     const folder = folderFromPath();
     const stages = await HS.loadStages();
     const me = (stages.stages || []).find(function (s) {
@@ -26,6 +33,7 @@
     });
     const root = document.getElementById("home-root");
     if (!me || !root) {
+      endLoad();
       if (root) root.innerHTML = "<p>Unknown home.</p>";
       return;
     }
@@ -49,6 +57,13 @@
     for (let i = 0; i < subjects.length; i++) {
       const id = subjects[i];
       if (present.indexOf(id) === -1) continue;
+      if (load && token) {
+        load.update(token, {
+          label: "Loading home…",
+          done: i,
+          total: Math.max(1, subjects.length),
+        });
+      }
       const assets = await HS.fetchJson(new URL("../apps/" + id + "/assets.json", global.location.href));
       if (!assets) continue;
       cards.push({ id: id, assets: assets });
@@ -100,7 +115,11 @@
       "</div></section>";
 
     root.innerHTML = html;
+    endLoad();
     document.getElementById("hs-band-select").addEventListener("change", function (e) {
+      if (HS.loading) {
+        HS.loading.begin({ id: "hs-band-switch", label: "Switching band…", delayMs: 0 });
+      }
       HS.setLearnerBand(me.folder, e.target.value);
       HS.setBand(e.target.value);
       global.location.reload();
@@ -132,6 +151,7 @@
     HS.registerPWA({ swUrl: "./sw.js", scope: "./" });
     HS.mountLearnerHome().catch(function (err) {
       console.error(err);
+      if (HS.loading) HS.loading.endAll();
     });
   });
 })(window);

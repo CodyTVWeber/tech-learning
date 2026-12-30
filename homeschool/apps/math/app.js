@@ -53,6 +53,151 @@
     fraction: 1,
   };
   const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+  const XP_CHEST = 25;
+  const HISTORY_MAX = 24;
+
+  function pad2(n) {
+    return (n < 10 ? "0" : "") + n;
+  }
+  function todayStamp() {
+    const d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  /* Octopus is the lead guide; Beaver, Honeybee, and Nautilus are optional guests. */
+  function buddy(pose, extra, character) {
+    if (window.MathMascot && MathMascot.wrap) return MathMascot.wrap(pose, extra, character);
+    return "";
+  }
+  function buddyRoster() {
+    if (!window.HSBuddy || !window.MathMascot) return [];
+    var M = MathMascot;
+    var names = {
+      octopus: "Octopus",
+      beaver: "Beaver",
+      honeybee: "Honeybee",
+      nautilus: "Nautilus"
+    };
+    var guests = Object.keys(M.GUESTS || {}).map(function (id) {
+      return {
+        id: id,
+        label: names[id] || id,
+        defaultName: names[id] || id,
+        sitSrc: M.poseSrc("sit", id)
+      };
+    });
+    return HSBuddy.makeRoster(
+      {
+        id: M.LEAD,
+        label: names[M.LEAD] || "Octopus",
+        defaultName: names[M.LEAD] || "Octopus",
+        sitSrc: M.poseSrc("sit", M.LEAD)
+      },
+      guests
+    );
+  }
+  function journeyPick() {
+    if (!window.HSBuddy || !window.MathMascot) {
+      return { characterId: "octopus", name: "Octopus", isLead: true };
+    }
+    return HSBuddy.resolve(SUBJECT, buddyRoster(), MathMascot.LEAD);
+  }
+  /* Chosen journey buddy for greetings, map lead, and celebrations (not live play). */
+  function journeyBuddy(pose, extra) {
+    var pick = journeyPick();
+    var character = pick.isLead ? undefined : pick.characterId;
+    return buddy(pose, extra, character);
+  }
+  function companionBadge() {
+    if (!window.HSBuddy || !window.MathMascot) return "";
+    var pick = journeyPick();
+    return HSBuddy.badgeHTML({
+      src: MathMascot.poseSrc("sit", pick.characterId),
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Voyage buddy"
+    });
+  }
+  var buddyRedraw = null;
+  function openBuddyPicker() {
+    if (!window.HSBuddy || !window.MathMascot) return;
+    HSBuddy.openSheet({
+      appId: SUBJECT,
+      roster: buddyRoster(),
+      leadId: MathMascot.LEAD,
+      cssHref: new URL("../kit/buddy-picker.css", location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
+  function guestForIsland(island) {
+    if (window.MathMascot && MathMascot.guestForIsland) return MathMascot.guestForIsland(island);
+    return null;
+  }
+  function guestForPerch(island, perchOrdinal) {
+    if (window.MathMascot && MathMascot.guestForPerch) return MathMascot.guestForPerch(island, perchOrdinal);
+    return null;
+  }
+  function poseForScreen(screen) {
+    if (window.MathMascot && MathMascot.poseForScreen) return MathMascot.poseForScreen(screen);
+    return "sit";
+  }
+  function poseForPerch(island, perchOrdinal) {
+    if (window.MathMascot && MathMascot.poseForPerch) return MathMascot.poseForPerch(island, perchOrdinal);
+    return "sit";
+  }
+  function emptyJourney() {
+    return { xp: 0, streak: 0, lastDay: "", introSeen: false, placed: {} };
+  }
+  function clampXp(n) {
+    n = Number(n);
+    if (!isFinite(n) || n < 0) return 0;
+    if (n > 100000) return 100000;
+    return Math.floor(n);
+  }
+  function clampStreak(n) {
+    n = Number(n);
+    if (!isFinite(n) || n < 0) return 0;
+    if (n > 3650) return 3650;
+    return Math.floor(n);
+  }
+  function readJourney(prog) {
+    const j = (prog && prog.journey) || {};
+    const placed = {};
+    if (j.placed && typeof j.placed === "object") {
+      Object.keys(j.placed).forEach(function (k) {
+        if (j.placed[k]) placed[k] = true;
+      });
+    }
+    return {
+      xp: clampXp(j.xp),
+      streak: clampStreak(j.streak),
+      lastDay: /^\d{4}-\d{2}-\d{2}$/.test(String(j.lastDay || "")) ? String(j.lastDay) : "",
+      introSeen: !!j.introSeen,
+      placed: placed,
+    };
+  }
+  function bumpStreak(journey) {
+    const today = todayStamp();
+    if (!journey.lastDay) {
+      journey.streak = 1;
+    } else if (journey.lastDay === today) {
+      return;
+    } else {
+      const prev = new Date(journey.lastDay + "T12:00:00");
+      const cur = new Date(today + "T12:00:00");
+      const diff = Math.round((cur - prev) / 86400000);
+      journey.streak = diff === 1 ? (journey.streak || 0) + 1 : 1;
+    }
+    journey.lastDay = today;
+  }
+  function pushHistory(prog, entry) {
+    prog.history = prog.history || [];
+    prog.history.unshift(entry);
+    if (prog.history.length > HISTORY_MAX) prog.history.length = HISTORY_MAX;
+  }
 
   function hs() {
     return window.HS || {};
@@ -213,7 +358,31 @@
       };
     }
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js", { scope: "./" });
+      navigator.serviceWorker
+        .register("./sw.js", { scope: "./" })
+        .then(function () {
+          return navigator.serviceWorker.ready;
+        })
+        .then(function () {
+          var load = (window.HS && window.HS.loading) || null;
+
+          if (load && typeof load.trackServiceWorkerFill === "function") {
+
+            load.trackServiceWorkerFill({ label: "Caching offline assets…", type: "ensure-apps" });
+
+            return;
+
+          }
+
+          var ctl = navigator.serviceWorker.controller;
+
+          if (!ctl) return;
+
+          var ch = new MessageChannel();
+
+          ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+        })
+        .catch(function () {});
     }
   }
   function readBand() {
@@ -655,12 +824,24 @@
     writeBand(band);
     document.documentElement.dataset.mathBand = band;
 
-    const [data] = await Promise.all([
-      fetch(url("data/" + band + ".json")).then(function (r) {
-        if (!r.ok) throw new Error("no data");
-        return r.json();
-      }),
-    ]);
+    const load = (window.HS && HS.loading) || null;
+    const loadToken = load
+      ? load.begin({ id: "math-boot", label: "Loading lessons…", timeoutMs: 20000 })
+      : null;
+    let data;
+    try {
+      const packed = await Promise.all([
+        fetch(url("data/" + band + ".json")).then(function (r) {
+          if (!r.ok) throw new Error("no data");
+          return r.json();
+        }),
+      ]);
+      data = packed[0];
+    } catch (err) {
+      if (load && loadToken) load.end(loadToken);
+      throw err;
+    }
+    if (load && loadToken) load.end(loadToken);
 
     const lid = learnerId();
     const store = (hs().readProgress && hs().readProgress(SUBJECT)) || {};
@@ -672,6 +853,8 @@
         tablesMul: store.tablesMul && !store.by.standalone ? store.tablesMul : {},
         tablesDiv: store.tablesDiv && !store.by.standalone ? store.tablesDiv : {},
         lastItem: store.lastItem,
+        journey: emptyJourney(),
+        history: [],
       };
     }
     const progress = store.by[lid];
@@ -679,6 +862,8 @@
     progress.crew = progress.crew || [];
     progress.tablesMul = progress.tablesMul || {};
     progress.tablesDiv = progress.tablesDiv || {};
+    progress.journey = readJourney(progress);
+    progress.history = Array.isArray(progress.history) ? progress.history : [];
     progress.band = band;
     let visitDoubloons = 0;
     let difficulty = "steady";
@@ -700,7 +885,7 @@
       return artIsland(slot, cls, opts);
     };
 
-    let screen = "map";
+    let screen = progress.journey.introSeen ? "map" : "onboard";
     let menuOpen = false;
     let extrasOpen = false;
     let justStowed = null;
@@ -715,9 +900,77 @@
     let workItemId = null;
     let work = {};
     let missTeach = "";
+    let gateIsland = null;
+    let unitJustDone = false;
+    let onboardStep = 0;
 
     function chestKey(id) {
       return band + ":" + id;
+    }
+    function islandUnlocked(idx) {
+      if (idx <= 0) return true;
+      const prev = data.islands[idx - 1];
+      if (!prev) return true;
+      if (progress.chests[chestKey(prev.id)]) return true;
+      if (progress.journey.placed[chestKey(data.islands[idx].id)]) return true;
+      /* Placing the previous island via test-out also opens this one. */
+      if (progress.journey.placed[chestKey(prev.id)]) return true;
+      return false;
+    }
+    function pathProgress() {
+      const total = data.islands.length || 0;
+      let done = 0;
+      data.islands.forEach(function (isl) {
+        if (progress.chests[chestKey(isl.id)]) done += 1;
+      });
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      return { done: done, total: total, pct: pct, endowed: done === 0 && total > 0 };
+    }
+    /* Painted band trail lives in assets/img/bg-unit-N.webp — no SVG road or roadside landmarks.
+       --unit-art is set on the unit section so desktop gutter ::before/::after can reuse it. */
+    function bandBgIndex(b) {
+      const i = BANDS.indexOf(b);
+      return i >= 0 ? i : 0;
+    }
+    function unitBgSrc(b) {
+      return url("assets/img/bg-unit-" + bandBgIndex(b) + ".webp");
+    }
+    function unitArtVar(b) {
+      return "--unit-art:url('" + esc(unitBgSrc(b)) + "')";
+    }
+    function unitBg(b) {
+      return (
+        '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+        esc(unitBgSrc(b)) +
+        "'))\"></div>"
+      );
+    }
+
+    function nodeCheckMark() {
+      return (
+        '<img class="node-check" src="' + url("assets/ui/ui-check-badge.png") +
+        '" width="28" height="28" alt="" decoding="async">'
+      );
+    }
+
+    function nodeLockMark() {
+      return (
+        '<img class="node-lock" src="' + url("assets/ui/ui-lock.png") +
+        '" width="16" height="16" alt="" decoding="async">'
+      );
+    }
+
+    function islandNodeBadge(isl, unlocked, stowed) {
+      return (
+        '<span class="node-badge' +
+        (!unlocked ? " is-locked" : "") +
+        (stowed ? " is-stowed" : "") +
+        '">' +
+        art(isl.slot, "voyage-island-pic", { id: isl.id, crew: isl.crew }) +
+        (stowed ? nodeCheckMark() : "") +
+        (!unlocked ? nodeLockMark() : "") +
+        "</span>"
+      );
     }
     function islandItems(isl) {
       return (data.items || []).filter(function (it) {
@@ -894,7 +1147,10 @@
         "</button>" +
         '<button type="button" class="voyage-band-btn" id="math-reband">' +
         esc(BAND_LABEL[band] || band) +
-        "</button>"
+        "</button>" +
+        (window.HSBuddy
+          ? HSBuddy.menuButtonHTML("math-buddy-pick", "Pick your character")
+          : "")
       );
     }
     function chrome(inner) {
@@ -921,6 +1177,7 @@
         '<div class="voyage-menu-head"><p>Chart tools</p>' +
         '<button type="button" id="math-menu-close">Close</button></div>' +
         '<div data-hs-pwa-slot class="hs-pwa-slot"></div>' +
+        '<button type="button" class="voyage-history-menu" id="math-history-menu">Past results</button>' +
         toolButtons(muteOn) +
         "</div></div>";
       return tools + inner;
@@ -1001,31 +1258,102 @@
           if (panel) panel.classList.toggle("is-open", extrasOpen);
         };
       }
+      const histMenu = document.getElementById("math-history-menu");
+      if (histMenu) {
+        histMenu.onclick = function () {
+          setMenuOpen(false);
+          screen = "history";
+          render();
+        };
+      }
+      const buddyPick = document.getElementById("math-buddy-pick");
+      if (buddyPick) {
+        buddyPick.onclick = function () {
+          setMenuOpen(false);
+          openBuddyPicker();
+        };
+      }
+    }
+
+    function renderOnboard() {
+      const step = onboardStep;
+      const pick = journeyPick();
+      const greetCta =
+        window.HSBuddy && step <= 0
+          ? HSBuddy.greetingCTAHTML("math-buddy-greet")
+          : "";
+      let body = "";
+      if (step <= 0) {
+        body =
+          journeyBuddy(poseForScreen("onboard0"), "mascot-hero") +
+          '<p class="onboard-kicker">Ahoy</p>' +
+          "<p class=\"lede\">" +
+          esc(pick.name) +
+          " charts the islands with you. Stow chests. Build the streak.</p>" +
+          greetCta +
+          '<button type="button" class="btn-primary" id="onboard-next">Continue</button>';
+      } else if (step === 1) {
+        body =
+          journeyBuddy(poseForScreen("onboard1"), "mascot-hero") +
+          '<p class="onboard-kicker">Course</p>' +
+          "<p class=\"lede\">" +
+          esc(BAND_LABEL[band]) +
+          " · " +
+          esc(data.title) +
+          "</p>" +
+          '<button type="button" class="btn-primary" id="onboard-next">See the chart</button>';
+      } else {
+        body =
+          journeyBuddy(poseForScreen("onboard2"), "mascot-hero") +
+          '<p class="onboard-kicker">Ready</p>' +
+          "<p class=\"lede\">Follow the winding trail. Silver chests open the next island.</p>" +
+          '<button type="button" class="btn-primary" id="onboard-next">Cast off</button>';
+      }
+      host.innerHTML = chrome(
+        '<div class="voyage-onboard">' +
+          '<button type="button" class="onboard-skip" id="onboard-skip">Skip</button>' +
+          body +
+          "</div>"
+      );
+      bindTools();
+      function finishIntro() {
+        progress.journey.introSeen = true;
+        saveProgress();
+        screen = "map";
+        render();
+      }
+      const skip = document.getElementById("onboard-skip");
+      if (skip) skip.onclick = finishIntro;
+      const next = document.getElementById("onboard-next");
+      if (next) {
+        next.onclick = function () {
+          if (step >= 2) finishIntro();
+          else {
+            onboardStep = step + 1;
+            render();
+          }
+        };
+      }
+      const greetBuddy = document.getElementById("math-buddy-greet");
+      if (greetBuddy) {
+        greetBuddy.onclick = function () {
+          openBuddyPicker();
+        };
+      }
+      speak(
+        step <= 0
+          ? "Ahoy. " + pick.name + " is ready."
+          : "Ready when you are."
+      );
     }
 
     function renderMap() {
-      const done = data.islands.filter(function (isl) {
-        return progress.chests[chestKey(isl.id)];
-      }).length;
+      const path = pathProgress();
       const sailing = nowIslandId();
-      const crewHtml = data.islands
-        .map(function (isl) {
-          const member = CREW[isl.crew];
-          if (!member) return "";
-          const here = progress.crew.indexOf(isl.crew) !== -1;
-          return (
-            '<div class="voyage-crew' +
-            (here ? " is-aboard" : "") +
-            '">' +
-            art("crew-" + isl.crew, "voyage-porthole") +
-            "<span>" +
-            (here ? esc(member.name) : "—") +
-            "</span><small>" +
-            esc(member.role) +
-            "</small></div>"
-          );
-        })
-        .join("");
+      const journey = progress.journey;
+      const meterLabel = path.endowed
+        ? "Chart open · " + path.done + " of " + path.total + " chests"
+        : path.done + " of " + path.total + " chests · " + path.pct + "%";
       const hail = justStowed
         ? (function () {
             const hailed = data.islands.find(function (x) {
@@ -1033,32 +1361,104 @@
             });
             const member = hailed && CREW[hailed.crew];
             return member
-              ? '<p class="voyage-hail">' + esc(member.name) + " is aboard. The chest is on the chart.</p>"
+              ? '<p class="voyage-hail" role="status">' + esc(member.name) + " is aboard. The chest is on the chart.</p>"
               : "";
           })()
         : "";
+      let nodes = "";
+      let perchOrdinal = 0;
+      data.islands.forEach(function (isl, idx) {
+        const stowed = !!progress.chests[chestKey(isl.id)];
+        const unlocked = islandUnlocked(idx);
+        const now = sailing === isl.id && unlocked;
+        const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
+        const state = !unlocked ? "locked" : stowed ? "completed" : now ? "active" : "open";
+        const perch = idx > 0 && idx % 3 === 0;
+        let perchHtml = "";
+        if (perch) {
+          const guest = guestForPerch(isl, perchOrdinal);
+          /* Guests only ship sit/cheer/celebrate; lead perches cycle topical poses. */
+          const perchPose = guest ? "sit" : poseForPerch(isl, perchOrdinal);
+          perchHtml =
+            '<div class="trail-perch" aria-hidden="true">' +
+            buddy(perchPose, "mascot-perch", guest || undefined) +
+            "</div>";
+          perchOrdinal += 1;
+        }
+        nodes +=
+          '<li class="journey-node ' +
+          side +
+          " is-" +
+          state +
+          '" data-state="' +
+          state +
+          '">' +
+          perchHtml +
+          '<button type="button" class="voyage-island-btn node-btn' +
+          (stowed ? " is-stowed" : "") +
+          (now ? " is-now" : "") +
+          (!unlocked ? " is-locked" : "") +
+          '" data-island="' +
+          esc(isl.id) +
+          '" data-idx="' +
+          idx +
+          '"' +
+          (unlocked ? "" : ' aria-label="Locked. Stow the island before this, or test out."') +
+          ">" +
+          (now ? '<span class="start-pill">START</span>' : "") +
+          islandNodeBadge(isl, unlocked, stowed) +
+          '<span class="node-title">' +
+          esc(isl.label) +
+          "</span>" +
+          '<span class="voyage-island-meta sr-only">' +
+          esc(isl.label) +
+          (stowed ? " · chest stowed" : "") +
+          (now ? " · now sailing" : "") +
+          (!unlocked ? " · locked" : "") +
+          "</span></button>";
+        if (!unlocked && idx >= 1) {
+          nodes +=
+            '<button type="button" class="testout-btn" data-testout="' +
+            esc(isl.id) +
+            '" data-idx="' +
+            idx +
+            '">Test out</button>';
+        }
+        nodes += "</li>";
+      });
       host.innerHTML = chrome(
-        '<header class="voyage-mast">' +
-          art("hero", "voyage-hero-art") +
-          '<div class="voyage-mast-copy">' +
-          (window.VoyageArt ? VoyageArt.compass("voyage-compass") : "") +
-          '<p class="voyage-kicker">Island chart</p>' +
-          "<h1>Treasure Voyage</h1>" +
-          "<p>" +
-          esc(data.title) +
-          " · " +
-          esc(BAND_LABEL[band]) +
-          "</p></div></header>" +
-          '<div class="voyage-map">' +
-          '<aside class="voyage-legend">' +
-          '<p class="voyage-doubloons">This visit: ' +
-          visitDoubloons +
-          " doubloons · " +
-          done +
-          "/" +
-          data.islands.length +
-          " chests</p>" +
+        '<div class="voyage-map-home">' +
+          '<div class="map-hud" role="group" aria-label="Voyage progress">' +
+          '<span class="streak-flame" id="streak-flame" aria-label="Day streak ' +
+          esc(journey.streak || 0) +
+          '">🔥 ' +
+          esc(journey.streak || 0) +
+          "</span>" +
+          '<span class="xp-chip" id="xp-chip">XP ' +
+          esc(journey.xp || 0) +
+          "</span>" +
+          '<div class="path-meter top-meter" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+          esc(path.total) +
+          '" aria-valuenow="' +
+          esc(path.done) +
+          '" aria-label="Island progress">' +
+          '<span class="path-meter-fill" style="--fill-scale:' +
+          esc((path.pct || 0) / 100) +
+          '"></span>' +
+          '<span class="path-meter-label">' +
+          esc(meterLabel) +
+          "</span></div>" +
+          '<button type="button" class="history-link hud-trophy" id="math-history" aria-label="Past results">🏆</button>' +
+          "</div>" +
+          '<div class="journey-lead">' +
+          '<div class="journey-mascot">' +
+          journeyBuddy(journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro")) +
+          "</div>" +
+          companionBadge() +
           '<button type="button" class="voyage-hear" id="math-hear-map">Hear the chart</button>' +
+          "</div>" +
+          hail +
+          '<div class="voyage-extras-compact">' +
           '<button type="button" class="voyage-extras-toggle" id="math-extras" aria-expanded="' +
           (extrasOpen ? "true" : "false") +
           '" aria-controls="math-extras-panel">Crew and watch</button>' +
@@ -1066,9 +1466,25 @@
           (extrasOpen ? " is-open" : "") +
           '">' +
           '<div class="voyage-crew-row" aria-label="Crew">' +
-          crewHtml +
+          data.islands
+            .map(function (isl) {
+              const member = CREW[isl.crew];
+              if (!member) return "";
+              const here = progress.crew.indexOf(isl.crew) !== -1;
+              return (
+                '<div class="voyage-crew' +
+                (here ? " is-aboard" : "") +
+                '">' +
+                art("crew-" + isl.crew, "voyage-porthole") +
+                "<span>" +
+                (here ? esc(member.name) : "—") +
+                "</span><small>" +
+                esc(member.role) +
+                "</small></div>"
+              );
+            })
+            .join("") +
           "</div>" +
-          hail +
           '<div class="voyage-diff" role="group" aria-label="Difficulty">' +
           ["easier", "steady", "harder"]
             .map(function (d) {
@@ -1083,37 +1499,41 @@
               );
             })
             .join("") +
-          "</div></div></aside>" +
-          '<ol class="voyage-chart">' +
-          data.islands
-            .map(function (isl, idx) {
-              const stowed = progress.chests[chestKey(isl.id)];
-              const now = sailing === isl.id;
-              const n = String(idx + 1).padStart(2, "0");
-              return (
-                '<li><button type="button" class="voyage-island-btn' +
-                (stowed ? " is-stowed" : "") +
-                (now ? " is-now" : "") +
-                '" data-island="' +
-                esc(isl.id) +
-                '">' +
-                art(isl.slot, "voyage-island-pic", { id: isl.id, stowed: !!stowed, crew: isl.crew }) +
-                '<span class="voyage-island-meta"><span class="voyage-island-idx">' +
-                n +
-                '</span><span class="voyage-island-label">' +
-                esc(isl.label) +
-                (stowed ? " · chest stowed" : "") +
-                (now ? '<span class="voyage-now-tag">Now sailing</span>' : "") +
-                "</span></span></button></li>"
-              );
-            })
-            .join("") +
-          "</ol></div>"
+          "</div>" +
+          '<p class="voyage-doubloons">This visit: ' +
+          visitDoubloons +
+          " doubloons</p></div></div>" +
+          '<div class="voyage-path-wrap journey-path">' +
+          '<section class="journey-unit" style="' +
+          unitArtVar(band) +
+          '">' +
+          unitBg(band) +
+          '<header class="unit-banner unit-tone-' +
+          (BANDS.indexOf(band) % 4) +
+          '">' +
+          (window.VoyageArt ? VoyageArt.compass("voyage-compass") : "") +
+          "<strong>" +
+          esc(BAND_LABEL[band]) +
+          " · " +
+          esc(data.title) +
+          "</strong>" +
+          '<span class="unit-tally">' +
+          path.done +
+          "/" +
+          path.total +
+          "</span></header>" +
+          '<ol class="voyage-chart unit-nodes" id="voyage-chart">' +
+          nodes +
+          "</ol></section></div></div>"
       );
       bindTools();
       document.getElementById("math-hear-map").onclick = function () {
         if (window.Ship) Ship.wind();
         speak(data.intro.audioText);
+      };
+      document.getElementById("math-history").onclick = function () {
+        screen = "history";
+        render();
       };
       host.querySelectorAll("[data-diff]").forEach(function (btn) {
         btn.onclick = function () {
@@ -1126,11 +1546,167 @@
       });
       host.querySelectorAll("[data-island]").forEach(function (btn) {
         btn.onclick = function () {
+          const idx = Number(btn.getAttribute("data-idx"));
+          if (!islandUnlocked(idx)) {
+            gateIsland = data.islands[idx];
+            screen = "gate";
+            render();
+            return;
+          }
           openIsland(btn.getAttribute("data-island"));
         };
       });
+      host.querySelectorAll("[data-testout]").forEach(function (btn) {
+        btn.onclick = function () {
+          const id = btn.getAttribute("data-testout");
+          gateIsland = data.islands.find(function (x) {
+            return x.id === id;
+          });
+          screen = "testout";
+          render();
+        };
+      });
       if (window.Ship) Ship.creak();
-      speak(data.intro.audioText);
+      if (!justStowed) speak(data.intro.audioText);
+      justStowed = null;
+    }
+
+    function renderGate() {
+      const isl = gateIsland || data.islands[1];
+      host.innerHTML = chrome(
+        '<div class="voyage-cabin voyage-gate">' +
+          buddy(poseForScreen("gate")) +
+          '<p class="celebrate-kicker">Locked island</p>' +
+          "<h2>" +
+          esc(isl.label) +
+          "</h2>" +
+          "<p>Stow the chest on the island before this, or test out if you already know it.</p>" +
+          '<button type="button" class="btn-primary" id="math-testout-go">Test out</button>' +
+          '<button type="button" class="btn-secondary" id="math-gate-back">Back to the chart</button></div>'
+      );
+      bindTools();
+      document.getElementById("math-testout-go").onclick = function () {
+        screen = "testout";
+        render();
+      };
+      document.getElementById("math-gate-back").onclick = function () {
+        screen = "map";
+        render();
+      };
+    }
+
+    function renderTestOut() {
+      const isl = gateIsland || data.islands[1];
+      host.innerHTML = chrome(
+        '<div class="voyage-cabin voyage-testout">' +
+          buddy(poseForScreen("testout")) +
+          '<p class="celebrate-kicker">Test out</p>' +
+          "<h2>" +
+          esc(isl.label) +
+          "</h2>" +
+          "<p>Skip ahead if this island is already solid. You can still sail it later for practice.</p>" +
+          '<button type="button" class="btn-primary" id="math-place">Unlock this island</button>' +
+          '<button type="button" class="btn-secondary" id="math-testout-back">Keep sailing in order</button></div>'
+      );
+      bindTools();
+      document.getElementById("math-place").onclick = function () {
+        progress.journey.placed[chestKey(isl.id)] = true;
+        bumpStreak(progress.journey);
+        progress.journey.xp = clampXp(progress.journey.xp + 5);
+        pushHistory(progress, {
+          day: todayStamp(),
+          island: isl.id,
+          label: isl.label,
+          band: band,
+          kind: "testout",
+          at: Date.now(),
+        });
+        saveProgress();
+        cue("reward");
+        screen = "map";
+        render();
+      };
+      document.getElementById("math-testout-back").onclick = function () {
+        screen = "map";
+        render();
+      };
+      speak("Test out if you already know " + isl.label);
+    }
+
+    function renderHistory() {
+      const rows = progress.history || [];
+      const empty = !rows.length;
+      let list = "";
+      if (empty) {
+        list = '<p class="hist-empty">Sail an island and stow a chest to build your log.</p>';
+      } else {
+        list = '<ol class="hist-list">';
+        rows.slice(0, 16).forEach(function (run) {
+          list +=
+            '<li class="hist-row"><button type="button" class="hist-btn" data-hist-island="' +
+            esc(run.island) +
+            '"><strong>' +
+            esc(run.label || run.island) +
+            "</strong><span class=\"hist-meta\">" +
+            esc(run.day || "") +
+            " · " +
+            esc(run.kind === "testout" ? "Test out" : run.kind === "chest" ? "Chest stowed" : "Sail") +
+            "</span></button></li>";
+        });
+        list += "</ol>";
+      }
+      host.innerHTML = chrome(
+        '<div class="voyage-cabin voyage-history">' +
+          journeyBuddy(empty ? poseForScreen("historyEmpty") : poseForScreen("history")) +
+          companionBadge() +
+          "<h2>Past results</h2>" +
+          '<p class="lede">Chests stowed and test-outs on this course.</p>' +
+          list +
+          '<button type="button" class="btn-primary" id="math-hist-back">Back to the chart</button></div>'
+      );
+      bindTools();
+      document.getElementById("math-hist-back").onclick = function () {
+        screen = "map";
+        render();
+      };
+      host.querySelectorAll("[data-hist-island]").forEach(function (btn) {
+        btn.onclick = function () {
+          openIsland(btn.getAttribute("data-hist-island"));
+        };
+      });
+    }
+
+    function renderUnitComplete() {
+      const path = pathProgress();
+      host.innerHTML = chrome(
+        '<div class="voyage-cabin voyage-unit-complete">' +
+          journeyBuddy(poseForScreen("unit"), "mascot-hero") +
+          companionBadge() +
+          '<p class="celebrate-kicker">Unit complete</p>' +
+          "<h2>" +
+          esc(BAND_LABEL[band]) +
+          " chart cleared</h2>" +
+          "<p>Every chest on this course is stowed. " +
+          path.done +
+          " of " +
+          path.total +
+          ".</p>" +
+          '<button type="button" class="btn-primary" id="math-unit-continue">Back to the chart</button>' +
+          '<button type="button" class="btn-secondary" id="math-unit-history">Past results</button></div>'
+      );
+      bindTools();
+      document.getElementById("math-unit-continue").onclick = function () {
+        unitJustDone = false;
+        screen = "map";
+        render();
+      };
+      document.getElementById("math-unit-history").onclick = function () {
+        unitJustDone = false;
+        screen = "history";
+        render();
+      };
+      if (window.Ship) Ship.fanfare();
+      speak("Unit complete. The chart is clear.");
     }
 
     function openIsland(id) {
@@ -1138,6 +1714,13 @@
         return x.id === id;
       });
       if (!island) return;
+      const idx = data.islands.indexOf(island);
+      if (idx >= 0 && !islandUnlocked(idx) && !progress.journey.placed[chestKey(island.id)]) {
+        gateIsland = island;
+        screen = "gate";
+        render();
+        return;
+      }
       tableN = null;
       i = 0;
       resetItemState();
@@ -1224,8 +1807,10 @@
 
     function renderLesson() {
       host.innerHTML = chrome(
-        art(island.slot, "voyage-hero-art", { id: island.id, crew: island.crew }) +
-          '<div class="voyage-cabin">' +
+        '<div class="voyage-cabin">' +
+          '<div class="lesson-head">' +
+          art(island.slot, "lesson-head-art", { id: island.id, crew: island.crew, size: 96 }) +
+          "<div>" +
           '<p class="voyage-kicker">' +
           esc(island.label) +
           "</p>" +
@@ -1234,6 +1819,7 @@
           "</h2><p>" +
           esc(island.technique.body) +
           "</p></div>" +
+          "</div></div>" +
           '<div class="voyage-actions">' +
           '<button type="button" class="voyage-hear" id="math-hear">Hear the technique</button>' +
           '<button type="button" class="btn-primary" id="math-start">Cast off</button></div>' +
@@ -2052,8 +2638,7 @@
 
     function renderPaper() {
       host.innerHTML = chrome(
-        art("paper", "voyage-hero-art") +
-          '<div class="voyage-cabin voyage-paper">' +
+        '<div class="voyage-cabin voyage-paper">' +
           "<h2>Drop anchor. Now do this on paper.</h2>" +
           "<p>The voyage showed the technique. Finish these at the desk. Do not tap answers here — write them.</p>" +
           "<ol>" +
@@ -2067,16 +2652,31 @@
           visitDoubloons +
           " doubloons</p>" +
           '<div class="voyage-actions"><button type="button" class="btn-primary" id="math-stow">Stow the chest</button>' +
-          '<button type="button" class="voyage-back" id="math-again">Sail this island again</button></div></div>'
+          '<button type="button" class="btn-secondary voyage-back" id="math-again">Sail this island again</button></div></div>'
       );
       bindTools();
       document.getElementById("math-stow").onclick = function () {
+        const already = !!progress.chests[chestKey(island.id)];
         progress.chests[chestKey(island.id)] = true;
         if (island.crew && progress.crew.indexOf(island.crew) === -1) progress.crew.push(island.crew);
         if (island.drill && tableN != null) {
           const map = island.drill.kind === "div" ? progress.tablesDiv : progress.tablesMul;
           map[String(tableN)] = true;
         }
+        if (!already) {
+          bumpStreak(progress.journey);
+          progress.journey.xp = clampXp(progress.journey.xp + XP_CHEST);
+        }
+        pushHistory(progress, {
+          day: todayStamp(),
+          island: island.id,
+          label: island.label,
+          band: band,
+          kind: "chest",
+          at: Date.now(),
+        });
+        const path = pathProgress();
+        unitJustDone = path.total > 0 && path.done >= path.total;
         saveProgress();
         screen = "chest";
         if (window.Ship) {
@@ -2098,8 +2698,10 @@
     function renderChest() {
       const member = CREW[island.crew];
       host.innerHTML = chrome(
-        art("chest-open", "voyage-hero-art") +
-          '<div class="voyage-cabin voyage-reward">' +
+        '<div class="voyage-cabin voyage-reward">' +
+          journeyBuddy(poseForScreen("chest"), "mascot-hero") +
+          companionBadge() +
+          '<p class="celebrate-kicker">Lesson clear</p>' +
           "<h2>Chest stowed</h2>" +
           "<p>" +
           esc(island.chest || "A brass latch clicks shut.") +
@@ -2117,7 +2719,11 @@
       bindTools();
       document.getElementById("math-chart").onclick = function () {
         justStowed = island.id;
-        screen = "map";
+        if (unitJustDone) {
+          screen = "unit";
+        } else {
+          screen = "map";
+        }
         if (window.Ship) Ship.gull();
         render();
       };
@@ -2126,14 +2732,20 @@
 
     function render() {
       window.scrollTo(0, 0);
-      if (screen === "map") renderMap();
+      if (screen === "onboard") renderOnboard();
+      else if (screen === "map") renderMap();
       else if (screen === "tables") renderTables();
       else if (screen === "lesson") renderLesson();
       else if (screen === "play") renderPlay();
       else if (screen === "paper") renderPaper();
       else if (screen === "chest") renderChest();
+      else if (screen === "history") renderHistory();
+      else if (screen === "gate") renderGate();
+      else if (screen === "testout") renderTestOut();
+      else if (screen === "unit") renderUnitComplete();
     }
 
+    buddyRedraw = render;
     render();
   }
 
@@ -2142,6 +2754,7 @@
       '<div class="voyage-picker">' +
       (window.VoyageArt ? VoyageArt.ship("voyage-hero-art") : "") +
       '<div class="voyage-mast-copy">' +
+      buddy(poseForScreen("picker"), "mascot-hero") +
       (window.VoyageArt ? VoyageArt.compass("voyage-compass") : "") +
       '<p class="voyage-kicker">Island chart</p>' +
       "<h1>Treasure Voyage</h1>" +

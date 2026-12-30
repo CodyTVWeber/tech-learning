@@ -24,6 +24,12 @@
     preambleLock: false,
     babyOrder: [],
     menuOpen: false,
+    onboardStep: 0,
+    gateHint: "",
+    gateUnit: null,
+    quizMisses: 0,
+    clearInfo: null,
+    retryInfo: null,
   };
 
   function isNarrow() {
@@ -109,6 +115,273 @@
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   }
 
+  function usesJourney() {
+    return !!(state.band && hsBandAtLeast(state.band, "early"));
+  }
+
+  function showsJourneyMap() {
+    return !!(state.band && state.band !== "baby");
+  }
+
+  function mascotWrap(pose, extra, guest) {
+    if (window.HSHistoryMascot && typeof HSHistoryMascot.wrap === "function") {
+      return HSHistoryMascot.wrap(pose, extra, guest || null);
+    }
+    return "";
+  }
+
+  var SUBJECT = "history";
+
+  function buddyRoster() {
+    if (!window.HSBuddy || !window.HSHistoryMascot) return [];
+    var M = HSHistoryMascot;
+    var names = {
+      elephant: "Elephant",
+      badger: "Badger",
+      tortoise: "Tortoise"
+    };
+    var guests = Object.keys(M.GUESTS || {}).map(function (id) {
+      return {
+        id: id,
+        label: names[id] || id,
+        defaultName: names[id] || id,
+        sitSrc: M.poseSrc("sit", id)
+      };
+    });
+    return HSBuddy.makeRoster(
+      {
+        id: M.LEAD,
+        label: names[M.LEAD] || "Elephant",
+        defaultName: names[M.LEAD] || "Elephant",
+        sitSrc: M.poseSrc("sit")
+      },
+      guests
+    );
+  }
+  function journeyPick() {
+    if (!window.HSBuddy || !window.HSHistoryMascot) {
+      return { characterId: "elephant", name: "Elephant", isLead: true };
+    }
+    return HSBuddy.resolve(SUBJECT, buddyRoster(), HSHistoryMascot.LEAD);
+  }
+  /* Chosen journey buddy for greetings, map lead, and celebrations (not live play). */
+  function journeyBuddy(pose, extra) {
+    var pick = journeyPick();
+    if (pick.isLead) return mascotWrap(pose, extra);
+    var usePose = pose;
+    var meta = HSHistoryMascot.resolveGuest && HSHistoryMascot.resolveGuest(pick.characterId);
+    if (meta && HSHistoryMascot.guestHasPose && !HSHistoryMascot.guestHasPose(meta, pose)) {
+      usePose = "sit";
+    }
+    return mascotWrap(usePose, extra, pick.characterId);
+  }
+  function companionBadge() {
+    if (!window.HSBuddy || !window.HSHistoryMascot) return "";
+    var pick = journeyPick();
+    return HSBuddy.badgeHTML({
+      src: HSHistoryMascot.poseSrc("sit", pick.isLead ? null : pick.characterId),
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Archive buddy"
+    });
+  }
+  var buddyRedraw = null;
+  function openBuddyPicker() {
+    if (!window.HSBuddy || !window.HSHistoryMascot) return;
+    HSBuddy.openSheet({
+      appId: SUBJECT,
+      roster: buddyRoster(),
+      leadId: HSHistoryMascot.LEAD,
+      cssHref: new URL("../kit/buddy-picker.css", location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
+  function bindBuddyUi() {
+    var pickBtn = document.getElementById("history-buddy-pick");
+    if (pickBtn) {
+      pickBtn.onclick = function () {
+        state.menuOpen = false;
+        syncMenu();
+        openBuddyPicker();
+      };
+    }
+    var greet = document.getElementById("history-buddy-greet");
+    if (greet) {
+      greet.onclick = function () {
+        openBuddyPicker();
+      };
+    }
+  }
+
+  function guestForUnit(unitId) {
+    if (window.HSHistoryMascot && typeof HSHistoryMascot.guestForUnit === "function") {
+      return HSHistoryMascot.guestForUnit(unitId);
+    }
+    return null;
+  }
+
+  function guestForStation(stationId) {
+    var unitId = unitIdForStation(stationId);
+    return unitId == null ? null : guestForUnit(unitId);
+  }
+
+  function loadJourney() {
+    var prog = HSProgress.load();
+    if (window.HSHistoryJourney) return HSHistoryJourney.read(prog);
+    return prog.journey || { xp: 0, streak: 0, tiers: {}, onboarded: false, results: [] };
+  }
+
+  function saveJourneyPatch(patch) {
+    if (!window.HSHistoryJourney) return loadJourney();
+    var prog = HSProgress.load();
+    var journey = HSHistoryJourney.read(prog);
+    var key;
+    for (key in patch) {
+      if (Object.prototype.hasOwnProperty.call(patch, key)) journey[key] = patch[key];
+    }
+    HSHistoryJourney.writeInto(prog, journey);
+    HSProgress.save(prog);
+    return HSHistoryJourney.read(prog);
+  }
+
+  function unitIdForStation(stationId) {
+    if (!window.HSHistoryJourney) return null;
+    var units = HSHistoryJourney.unitsForBand(state.band);
+    var u;
+    var items;
+    var i;
+    for (u = 0; u < units.length; u++) {
+      items = HSHistoryJourney.itemsForUnit(units[u].id, state.band);
+      for (i = 0; i < items.length; i++) {
+        if (items[i].id === stationId) return units[u].id;
+      }
+    }
+    return null;
+  }
+
+  function awardStation(stationId, opts) {
+    opts = opts || {};
+    var st = stationById(stationId);
+    var title = opts.title || (st && st.sign) || stationId;
+    var prog = HSProgress.load();
+    var beforeUnit = unitIdForStation(stationId);
+    var wasComplete = beforeUnit != null && window.HSHistoryJourney
+      ? HSHistoryJourney.unitComplete(HSHistoryJourney.read(prog), beforeUnit, state.band)
+      : false;
+    var result = { newly: false, journey: loadJourney(), unitFinished: null };
+    if (window.HSHistoryJourney) {
+      result = HSHistoryJourney.markComplete(prog, stationId, {
+        tier: opts.tier || "silver",
+        title: title,
+        score: opts.score != null ? opts.score : 100
+      });
+      HSProgress.save(prog);
+      if (beforeUnit != null && !wasComplete && HSHistoryJourney.unitComplete(result.journey, beforeUnit, state.band)) {
+        result.unitFinished = beforeUnit;
+      }
+    }
+    return result;
+  }
+
+  /* Painted band trail lives in assets/img/bg-unit-N.webp — no SVG road or roadside landmarks.
+     --unit-art is set on the unit section so desktop gutter ::before/::after can reuse it.
+     Runner play.html?app=history resolves via dataset.appBase (same as HS.url). */
+  function assetBase() {
+    var marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    if (window.HS && typeof window.HS.url === "function") {
+      return new URL(".", window.HS.url("index.html")).href;
+    }
+    return new URL("./", location.href).href;
+  }
+
+  function unitBgIndex(unitId) {
+    var n = Number(unitId);
+    return isFinite(n) && n >= 0 ? n : 0;
+  }
+
+  function unitBgSrc(unitId) {
+    return new URL("assets/img/bg-unit-" + unitBgIndex(unitId) + ".webp", assetBase()).href;
+  }
+
+  function unitArtVar(unitId) {
+    return "--unit-art:url('" + esc(unitBgSrc(unitId)) + "')";
+  }
+
+  function unitBg(unitId) {
+    return (
+      '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+      esc(unitBgSrc(unitId)) +
+      "'))\"></div>"
+    );
+  }
+
+  /* Per-stop transparent museum PNGs on the map and lesson headers. Still — no float/wobble. */
+  function lessonArtSrc(id) {
+    if (!id) return "";
+    return assetUrl("assets/lessons/" + encodeURIComponent(String(id)) + ".png");
+  }
+
+  function lessonArtImg(id, extraClass, size) {
+    var src = lessonArtSrc(id);
+    if (!src) return "";
+    var dim = size || 72;
+    return (
+      '<img class="lesson-art' + (extraClass ? " " + extraClass : "") +
+      '" src="' + src + '" alt="" width="' + dim + '" height="' + dim +
+      '" decoding="async" loading="eager" draggable="false">'
+    );
+  }
+
+  function nodeCheckMark() {
+    return (
+      '<img class="node-check" src="' + assetUrl("assets/ui/ui-check-badge.png") +
+      '" width="28" height="28" alt="" decoding="async">'
+    );
+  }
+
+  function nodeLockMark() {
+    return (
+      '<img class="node-lock" src="' + assetUrl("assets/ui/ui-lock.png") +
+      '" width="16" height="16" alt="" decoding="async">'
+    );
+  }
+
+  function nodeBadgeHtml(item, info) {
+    var art = lessonArtImg(item.id, "node-art", 60);
+    if (!art) {
+      if (info.state === "locked") return '<span class="node-badge is-locked">' + nodeLockMark() + "</span>";
+      return '<span class="node-badge">' + (info.done ? "✓" : "★") + "</span>";
+    }
+    return (
+      '<span class="node-badge' +
+        (info.state === "locked" ? " is-locked" : "") +
+        (info.done ? " is-done" : "") +
+        (item.unitFinale != null && item.unitFinale !== "" ? " is-finale" : "") +
+      '">' +
+        art +
+        (info.done ? nodeCheckMark() : "") +
+        (info.state === "locked" ? '<span class="node-lock-chip" aria-hidden="true">' + nodeLockMark() + "</span>" : "") +
+      "</span>"
+    );
+  }
+
+  function nodeState(item, journey, activeId) {
+    var locked = window.HSHistoryJourney
+      ? HSHistoryJourney.isJourneyLocked(item, state.band, journey)
+      : false;
+    var tier = (journey.tiers && journey.tiers[item.id]) || "";
+    var done = !!tier;
+    if (locked) return { state: "locked", tier: tier, done: false };
+    if (done) return { state: "completed", tier: tier, done: true };
+    if (item.id === activeId) return { state: "active", tier: tier, done: false };
+    return { state: "open", tier: tier, done: false };
+  }
+
   function quizzesFor(st) {
     if (!st) return [];
     var pack = HS_HISTORY_QUIZZES[st.id] || {};
@@ -185,6 +458,7 @@
           '<button type="button" class="icon-btn touch" data-act="stamps">Stamps</button>' +
           '<button type="button" class="icon-btn touch" data-act="mute" aria-pressed="' + mute + '">' + (mute ? "Off" : "Sound") + "</button>" +
           '<button type="button" class="icon-btn touch" data-act="band">Band</button>' +
+          (window.HSBuddy ? HSBuddy.menuButtonHTML("history-buddy-pick", "Pick your character") : "") +
         "</nav>" +
       "</header>"
     );
@@ -401,7 +675,25 @@
     );
   }
 
-  function hub() {
+  function extraCars() {
+    return (
+      '<div class="actions journey-cars">' +
+        (state.band === "baby" ? '<button type="button" class="brass-btn touch" data-act="baby">Play car</button>' : "") +
+        (pictureBand() ? '<button type="button" class="brass-btn touch" data-act="pictures">Picture tickets</button>' : "") +
+        (state.band !== "baby" ? '<button type="button" class="brass-btn touch" data-act="timeline">Timeline car</button>' : "") +
+      "</div>" +
+      foldBlock("cars", "More cars",
+        '<div class="actions">' +
+          (hsBandAtLeast(state.band, "early") ? '<button type="button" class="brass-btn secondary touch" data-act="preamble">Preamble fill-in</button>' : "") +
+          (hsBandAtLeast(state.band, "primary") ? '<button type="button" class="brass-btn secondary touch" data-act="presidents">Presidents car</button>' : "") +
+          '<button type="button" class="brass-btn secondary touch" data-act="songs">Song car</button>' +
+          (window.HS && HS.inRunner ? '<button type="button" class="brass-btn secondary touch" data-act="stamps">Stamps</button>' : "") +
+        "</div>"
+      )
+    );
+  }
+
+  function littleHub() {
     var list = stationsForBand();
     var p = HSProgress.load();
     var week = qs().get("week");
@@ -419,24 +711,14 @@
       '<div class="app-shell">' + header() +
         deskHero("All aboard. Each stop is an era. Collect tickets and brass stamps.") +
         '<main id="main" class="main hub">' +
+          journeyBuddy("wave", "mascot-hero") +
+          companionBadge() +
           '<p class="kicker">Time-traveler’s desk</p>' +
           '<h1 class="board-title">Railway of American eras</h1>' +
           (hidesLede() ? "" : '<p class="lede">Original station quizzes aligned to Cycle 3 U.S. history <em>topics</em>. Public-domain documents are quoted; memory-work sentences are not.</p>') +
           '<div class="track-wrap"><div class="track">' + engineSvg() + stops +
             '<span class="track-end" aria-hidden="true"></span></div></div>' +
-          '<div class="actions">' +
-            (state.band === "baby" ? '<button type="button" class="brass-btn touch" data-act="baby">Play car</button>' : "") +
-            (pictureBand() ? '<button type="button" class="brass-btn touch" data-act="pictures">Picture tickets</button>' : "") +
-            (state.band !== "baby" ? '<button type="button" class="brass-btn touch" data-act="timeline">Timeline car</button>' : "") +
-          "</div>" +
-          foldBlock("cars", "More cars",
-            '<div class="actions">' +
-              (hsBandAtLeast(state.band, "early") ? '<button type="button" class="brass-btn secondary touch" data-act="preamble">Preamble fill-in</button>' : "") +
-              (hsBandAtLeast(state.band, "primary") ? '<button type="button" class="brass-btn secondary touch" data-act="presidents">Presidents car</button>' : "") +
-              '<button type="button" class="brass-btn secondary touch" data-act="songs">Song car</button>' +
-              (window.HS && HS.inRunner ? '<button type="button" class="brass-btn secondary touch" data-act="stamps">Stamps</button>' : "") +
-            "</div>"
-          ) +
+          extraCars() +
           (inRunner() ? "" : foldBlock("photos", "Desk photos",
             '<div class="photo-row">' +
               '<img src="' + assetUrl("images/tickets.jpg") + '" alt="Antique railway tickets and a brass punch on a wooden counter">' +
@@ -445,6 +727,274 @@
           )) +
         "</main></div>";
     HSAudio.chuff();
+  }
+
+  function onboardView() {
+    var step = Number(state.onboardStep) || 0;
+    var pick = journeyPick();
+    var greetCta =
+      window.HSBuddy && step <= 0
+        ? HSBuddy.greetingCTAHTML("history-buddy-greet")
+        : "";
+    var body = "";
+    if (step <= 0) {
+      body =
+        journeyBuddy("wave", "mascot-hero") +
+        '<p class="onboard-kicker">Hi, I’m ' + esc(pick.name) + "</p>" +
+        '<p class="lede">Ride the era trail, punch tickets, and collect brass stamps. Watch for Badger on early digs.</p>' +
+        greetCta +
+        '<button type="button" class="brass-btn touch" id="onboard-next" data-act="onboard-next">Continue</button>';
+    } else if (step === 1) {
+      body =
+        journeyBuddy("sit") +
+        '<p class="onboard-kicker">Daily goal</p>' +
+        '<div class="goal-row" role="group" aria-label="Daily goal">' +
+          '<button type="button" class="goal-card touch" data-act="onboard-goal" data-goal="3"><strong>3</strong><small>stops</small></button>' +
+          '<button type="button" class="goal-card touch" data-act="onboard-goal" data-goal="5"><strong>5</strong><small>stops</small></button>' +
+          '<button type="button" class="goal-card touch" data-act="onboard-goal" data-goal="10"><strong>10</strong><small>stops</small></button>' +
+        "</div>";
+    } else {
+      body =
+        journeyBuddy("wave") +
+        '<p class="onboard-kicker">How well do you know the railway?</p>' +
+        '<div class="skill-row" role="group" aria-label="Skill">' +
+          '<button type="button" class="skill-card touch" id="skill-new" data-act="onboard-skill" data-skill="new"><strong>Brand new</strong></button>' +
+          '<button type="button" class="skill-card touch" id="skill-played" data-act="onboard-skill" data-skill="played"><strong>I’ve ridden before</strong></button>' +
+        "</div>";
+    }
+    root.innerHTML =
+      '<div class="app-shell">' + header() +
+        '<main id="main" class="main onboard-stage">' +
+          '<div class="sheet" id="onboard">' +
+            '<button type="button" class="onboard-skip touch" id="onboard-skip" data-act="onboard-skip">Skip</button>' +
+            body +
+          "</div>" +
+        "</main></div>";
+  }
+
+  function journeyHub() {
+    var journey = loadJourney();
+    var rec = window.HSHistoryJourney ? HSHistoryJourney.nextRecommended(journey, state.band) : null;
+    var units = window.HSHistoryJourney ? HSHistoryJourney.unitsForBand(state.band) : [];
+    var pathProg = window.HSHistoryJourney
+      ? HSHistoryJourney.pathProgress(journey, state.band)
+      : { done: 0, total: 0, pct: 0 };
+    var activeId = rec && rec.exercise ? rec.exercise.id : "";
+    var meterLabel = pathProg.endowed
+      ? ("Head start credited · " + pathProg.done + " of " + pathProg.total)
+      : (pathProg.done + " of " + pathProg.total + " stops · " + pathProg.pct + "%");
+    var path = units.map(function (unit) {
+      var unlocked = !window.HSHistoryJourney || HSHistoryJourney.unitUnlocked(journey, unit.id, state.band);
+      var tally = window.HSHistoryJourney
+        ? HSHistoryJourney.unitTally(journey, unit.id, state.band)
+        : { total: 0, done: 0 };
+      var items = window.HSHistoryJourney ? HSHistoryJourney.itemsForUnit(unit.id, state.band) : [];
+      var nodes = items.map(function (item, idx) {
+        var info = nodeState(item, journey, activeId);
+        var side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
+        var finale = item.unitFinale != null && item.unitFinale !== "";
+        var cls = "journey-node " + side + " is-" + info.state + (finale ? " is-finale" : "");
+        var act = info.state === "locked" ? "lesson-gate" : (item.synthetic ? "aboard" : "pick-station");
+        var perch = "";
+        var perchGuest = guestForUnit(unit.id);
+        if (idx % 4 === 1 || idx % 4 === 2) {
+          /* Limited guests (sit/cheer/celebrate only) use sit instead of wave. */
+          var perchPose = info.done ? "sit" : "wave";
+          if (perchGuest && window.HSHistoryMascot && HSHistoryMascot.resolveGuest && HSHistoryMascot.guestHasPose) {
+            var gMeta = HSHistoryMascot.resolveGuest(perchGuest);
+            if (gMeta && !HSHistoryMascot.guestHasPose(gMeta, perchPose)) perchPose = "sit";
+          }
+          perch = '<div class="bend-mascot" aria-hidden="true">' +
+            mascotWrap(perchPose, "", perchGuest) + "</div>";
+        }
+        return (
+          '<li class="' + cls + '" data-state="' + info.state + '" data-id="' + esc(item.id) + '" data-unit="' + unit.id + '">' +
+            perch +
+            '<button type="button" class="node-btn station-stop touch' + (info.done ? " stamped" : "") +
+              '" data-act="' + act + '" data-id="' + esc(item.id) + '" data-unit="' + unit.id + '"' +
+              (item.synthetic ? "" : ' data-station="' + esc(item.id) + '"') +
+              ' aria-label="' + esc(item.title) + (info.state === "locked" ? ". Locked" : "") + '">' +
+              (info.state === "active" ? '<span class="start-pill">START</span>' : "") +
+              nodeBadgeHtml(item, info) +
+              '<span class="sign">' + esc(item.title) + '<span class="year">' + esc(item.year || "") + "</span></span>" +
+            "</button>" +
+          "</li>"
+        );
+      }).join("");
+      return (
+        '<section class="journey-unit' + (unlocked ? "" : " is-locked") + '" data-unit="' + unit.id +
+          '" style="' + unitArtVar(unit.id) + '">' +
+          unitBg(unit.id) +
+          '<header class="unit-banner unit-tone-' + (unit.id % 4) + '">' +
+            '<span class="unit-num">' + unit.id + "</span>" +
+            "<strong>" + esc(unit.title) + "</strong>" +
+            '<span class="unit-tally">' + tally.done + "/" + tally.total + "</span>" +
+          "</header>" +
+          '<ol class="unit-nodes">' + nodes + "</ol>" +
+        "</section>"
+      );
+    }).join("");
+    var gate = "";
+    if (state.gateHint) {
+      gate =
+        '<div class="gate-pop" id="gate-pop" role="dialog" aria-label="Locked">' +
+          mascotWrap("encourage") +
+          '<p class="gate-hint" id="gate-hint" role="status">' + esc(state.gateHint) + "</p>" +
+          (state.gateUnit != null
+            ? '<button type="button" class="brass-btn touch testout-btn" data-act="unit-testout" data-unit="' +
+              esc(state.gateUnit) + '">Test out</button>'
+            : "") +
+        "</div>";
+    }
+    root.innerHTML =
+      '<div class="app-shell journey-shell">' + header() +
+        '<main id="main" class="main hub journey-stage">' +
+          '<div class="sheet" id="journey">' +
+            '<div class="journey-hud" id="map-hud">' +
+              '<span class="streak-flame" id="streak-flame" aria-label="Day streak ' + esc(journey.streak || 0) + '">' +
+                esc(journey.streak || 0) + " day</span>" +
+              '<span class="xp-chip" id="xp-chip">XP ' + esc(journey.xp || 0) + "</span>" +
+              '<div class="path-meter top-meter" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+                esc(pathProg.total) + '" aria-valuenow="' + esc(pathProg.done) + '" aria-label="' + esc(meterLabel) + '">' +
+                '<span class="path-meter-fill" style="--fill-scale:' + esc((Number(pathProg.pct) || 0) / 100) + '"></span>' +
+                '<span class="path-meter-label">' + esc(pathProg.done + "/" + pathProg.total) + "</span>" +
+              "</div>" +
+              '<button type="button" class="history-link touch" id="journey-history" data-act="past">Past results</button>' +
+            "</div>" +
+            '<p class="journey-stats sr-only" id="journey-stats">' +
+              esc(window.HSHistoryJourney ? HSHistoryJourney.statsLine(journey) : "") + "</p>" +
+            '<h1 class="board-title">Railway of American eras</h1>' +
+            gate +
+            '<div class="journey-path-wrap">' +
+              '<div class="journey-lead">' +
+                '<div class="journey-mascot">' + journeyBuddy(journey.introSeen ? "sit" : "wave") + "</div>" +
+                companionBadge() +
+              "</div>" +
+              '<div class="journey-path" id="journey-path">' + path + "</div>" +
+            "</div>" +
+            extraCars() +
+            (inRunner() ? "" : foldBlock("photos", "Desk photos",
+              '<div class="photo-row">' +
+                '<img src="' + assetUrl("images/tickets.jpg") + '" alt="Antique railway tickets and a brass punch on a wooden counter">' +
+                '<img src="' + assetUrl("images/stamp-album.jpg") + '" alt="Open leather stamp album with wax seals">' +
+              "</div>"
+            )) +
+          "</div>" +
+        "</main></div>";
+    HSAudio.chuff();
+  }
+
+  function hub() {
+    if (usesJourney() && !loadJourney().onboarded) {
+      onboardView();
+      return;
+    }
+    if (showsJourneyMap()) {
+      journeyHub();
+      return;
+    }
+    littleHub();
+  }
+
+  function pastResultsView() {
+    var journey = loadJourney();
+    var rows = (journey.results || []).map(function (row) {
+      var pose = row.score < 70 ? "encourage" : "sit";
+      return (
+        '<li class="hist-row">' +
+          '<button type="button" class="hist-btn touch" data-act="pick-station" data-id="' + esc(row.id) + '"' +
+            (row.id === "aboard" ? "" : ' data-station="' + esc(row.id) + '"') + ">" +
+            "<strong>" + esc(row.title) + "</strong>" +
+            '<span class="hist-meta">' + esc(row.day) + " · " + esc(row.score) + "% · " + esc(row.tier) + "</span>" +
+          "</button>" +
+          '<span class="hist-pose" hidden>' + pose + "</span>" +
+        "</li>"
+      );
+    }).join("");
+    var low = (journey.results || []).some(function (row) { return row.score < 70; });
+    root.innerHTML =
+      '<div class="app-shell">' + header() +
+        '<main id="main" class="main history-stage">' +
+          '<p class="muted"><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the map</button></p>' +
+          '<div class="sheet" id="history">' +
+            journeyBuddy(low ? "encourage" : "sit") +
+            companionBadge() +
+            "<h1>Past results</h1>" +
+            '<p class="lede">See stamped stops and jump back onto the trail.</p>' +
+            (rows
+              ? '<ol class="hist-list" id="hist-list">' + rows + "</ol>"
+              : '<p class="hist-empty" id="hist-empty">Stamp a stop to start this chronicle.</p>') +
+          "</div>" +
+        "</main></div>";
+  }
+
+  function clearView() {
+    var info = state.clearInfo || {};
+    var unitDone = info.unitFinished != null;
+    var pose = unitDone ? "celebrate" : "cheer";
+    var title = unitDone ? "Unit complete" : "Lesson clear";
+    var unit = null;
+    if (unitDone && window.HSHistoryJourney) {
+      HSHistoryJourney.unitsForBand(state.band).forEach(function (u) {
+        if (u.id === info.unitFinished) unit = u;
+      });
+    }
+    root.innerHTML =
+      '<div class="app-shell">' + header() +
+        '<main id="main" class="main clear-stage">' +
+          '<section class="sheet celebrate" id="lesson-clear">' +
+            journeyBuddy(pose, "mascot-hero") +
+            companionBadge() +
+            (info.stationId
+              ? '<div class="lesson-clear-art">' + lessonArtImg(info.stationId, "lesson-clear-png", 96) + "</div>"
+              : "") +
+            "<h1>" + title + "</h1>" +
+            "<p>" + esc(info.title || "Stamp earned") +
+              (unit ? " · " + esc(unit.title) : "") + "</p>" +
+            '<p class="xp-chip">+' + esc(info.xp != null ? info.xp : 0) + " XP</p>" +
+            '<button type="button" class="brass-btn touch" data-act="hub">Back to the map</button>' +
+            (info.stationId && info.stationId !== "aboard"
+              ? '<button type="button" class="brass-btn secondary touch" data-act="station">Stay at this stop</button>'
+              : "") +
+          "</section>" +
+        "</main></div>";
+  }
+
+  function retryView() {
+    var info = state.retryInfo || {};
+    var guest = info.stationId ? guestForStation(info.stationId) : null;
+    root.innerHTML =
+      '<div class="app-shell">' + header() +
+        '<main id="main" class="main retry-stage">' +
+          '<section class="sheet" id="retry-card">' +
+            mascotWrap("encourage", "mascot-hero", guest) +
+            "<h1>Try that ticket again</h1>" +
+            "<p>" + esc(info.text || "The Elephant thinks another pass will punch the ticket.") + "</p>" +
+            '<button type="button" class="brass-btn touch" data-act="' + esc(info.act || "quiz") + '">Try again</button>' +
+            '<button type="button" class="brass-btn secondary touch" data-act="hub">Back to the map</button>' +
+          "</section>" +
+        "</main></div>";
+  }
+
+  function testOutView() {
+    var unitId = state.gateUnit;
+    var unit = null;
+    if (window.HSHistoryJourney) {
+      HSHistoryJourney.unitsForBand(state.band).forEach(function (u) {
+        if (String(u.id) === String(unitId)) unit = u;
+      });
+    }
+    root.innerHTML =
+      '<div class="app-shell">' + header() +
+        '<main id="main" class="main testout-stage">' +
+          '<section class="sheet" id="testout">' +
+            mascotWrap(state.testOutReady ? "encourage" : "wave", "mascot-hero") +
+            "<h1>Test out</h1>" +
+            "<p>Stamp this unit if you already know " + esc((unit && unit.title) || "these stops") + ".</p>" +
+            '<button type="button" class="brass-btn touch" data-act="unit-testout-go" data-unit="' + esc(unitId) + '">Unlock the trail</button>' +
+            '<button type="button" class="brass-btn secondary touch" data-act="hub">Back to the map</button>' +
+          "</section>" +
+        "</main></div>";
   }
 
   function stationView() {
@@ -463,8 +1013,14 @@
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main station">' +
-          '<p class="muted"><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the railway</button> · Week ' + st.week + " · " + st.topic + "</p>" +
-          "<h1>" + st.sign + "</h1>" +
+          '<p class="muted station-nav"><button type="button" class="brass-btn secondary touch" data-act="hub">Back to the map</button></p>' +
+          '<div class="lesson-head">' +
+            lessonArtImg(st.id, "lesson-head-art", 96) +
+            "<div>" +
+              '<p class="station-meta">Week ' + st.week + " · " + esc(st.topic) + "</p>" +
+              "<h1>" + st.sign + "</h1>" +
+            "</div>" +
+          "</div>" +
           img +
           '<section class="fact-card">' +
             "<h2>Conductor’s note</h2>" +
@@ -495,7 +1051,8 @@
     if (state.quizIndex >= items.length) {
       celebrateStamp(st);
       state.activity = "fact";
-      stationView();
+      state.screen = "clear";
+      clearView();
       return;
     }
     var raw = items[state.quizIndex];
@@ -509,7 +1066,7 @@
     root.innerHTML =
       '<div class="app-shell">' + header() +
         '<main id="main" class="main">' +
-          '<p class="muted"><button type="button" class="brass-btn secondary touch" data-act="station">Back</button></p>' +
+          '<p class="muted"><button type="button" class="brass-btn secondary touch" data-act="quiz-back">Back</button></p>' +
           '<section class="quiz-card">' +
             "<h2>Ticket " + (state.quizIndex + 1) + " of " + items.length + "</h2>" +
             "<p>" + item.q + "</p>" +
@@ -518,12 +1075,21 @@
             '<button type="button" class="brass-btn touch" data-act="talk" data-text="' + encodeURIComponent(item.q) + '">Read the question</button>' +
           "</section>" +
         "</main></div>";
-    HSAudio.talk(item.q);
+    /* Opt-in speech: only speak when the learner taps Read the question. */
   }
 
   function celebrateStamp(st) {
+    var beforeXp = loadJourney().xp || 0;
     var fresh = HSProgress.addStamp(st.id);
     HSProgress.mark(st.id, "quiz");
+    var award = awardStation(st.id, { tier: "silver", title: st.sign, score: 100 });
+    var gained = Math.max(0, (loadJourney().xp || 0) - beforeXp);
+    state.clearInfo = {
+      stationId: st.id,
+      title: st.sign,
+      unitFinished: award.unitFinished,
+      xp: gained || (award.newly ? 15 : 0)
+    };
     HSAudio.punch();
     HSAudio.celebrate();
     if (fresh) HSAudio.bell();
@@ -785,19 +1351,29 @@
 
   function render() {
     window.scrollTo(0, 0);
-    if (!state.band) { picker(); return; }
+    if (!state.band) {
+      picker();
+      bindBuddyUi();
+      return;
+    }
     document.body.className = "band-" + state.band;
-    if (state.screen === "picker") { picker(); return; }
-    if (state.screen === "stamps") { stampBook(); return; }
-    if (state.screen === "baby") { babyView(); return; }
-    if (state.screen === "pictures") { picturesView(); return; }
-    if (state.screen === "songs") { songView(state.songId); return; }
-    if (state.screen === "timeline") { timelineView(); return; }
-    if (state.screen === "preamble") { preambleView(); return; }
-    if (state.screen === "presidents") { presidentsView(); return; }
-    if (state.screen === "quiz") { quizView(); return; }
-    if (state.screen === "station") { stationView(); return; }
-    hub();
+    if (state.screen === "picker") picker();
+    else if (state.screen === "onboard") onboardView();
+    else if (state.screen === "stamps") stampBook();
+    else if (state.screen === "baby") babyView();
+    else if (state.screen === "pictures") picturesView();
+    else if (state.screen === "songs") songView(state.songId);
+    else if (state.screen === "timeline") timelineView();
+    else if (state.screen === "preamble") preambleView();
+    else if (state.screen === "presidents") presidentsView();
+    else if (state.screen === "quiz") quizView();
+    else if (state.screen === "station") stationView();
+    else if (state.screen === "past") pastResultsView();
+    else if (state.screen === "clear") clearView();
+    else if (state.screen === "retry") retryView();
+    else if (state.screen === "testout") testOutView();
+    else hub();
+    bindBuddyUi();
   }
 
   root.addEventListener("click", function (ev) {
@@ -807,7 +1383,12 @@
 
     if (t.dataset.band) {
       setBand(t.dataset.band);
-      state.screen = t.dataset.band === "baby" ? "baby" : (t.dataset.band === "toddler" || t.dataset.band === "preschool" ? "pictures" : "hub");
+      state.onboardStep = 0;
+      state.gateHint = "";
+      state.gateUnit = null;
+      if (t.dataset.band === "baby") state.screen = "baby";
+      else if (t.dataset.band === "toddler" || t.dataset.band === "preschool") state.screen = "pictures";
+      else state.screen = loadJourney().onboarded ? "hub" : "onboard";
       HSAudio.whistle();
       render();
       return;
@@ -826,7 +1407,114 @@
     }
     if (act === "band") { state.menuOpen = false; state.band = null; state.screen = "picker"; render(); return; }
     if (act === "stamps") { state.menuOpen = false; state.screen = "stamps"; render(); return; }
-    if (act === "hub") { state.screen = "hub"; HSAudio.stopTalk(); render(); return; }
+    if (act === "hub") {
+      state.screen = "hub";
+      state.gateHint = "";
+      HSAudio.stopTalk();
+      render();
+      return;
+    }
+    if (act === "onboard-next") { state.onboardStep = 1; state.screen = "onboard"; render(); return; }
+    if (act === "onboard-skip") {
+      saveJourneyPatch({ onboarded: true });
+      if (window.HSHistoryJourney) {
+        var skipProg = HSProgress.load();
+        HSHistoryJourney.markAboard(skipProg);
+        HSProgress.save(skipProg);
+      }
+      state.screen = "hub";
+      render();
+      return;
+    }
+    if (act === "onboard-goal") {
+      saveJourneyPatch({ dailyGoal: Number(t.dataset.goal) || 5 });
+      state.onboardStep = 2;
+      state.screen = "onboard";
+      render();
+      return;
+    }
+    if (act === "onboard-skill") {
+      var skill = t.dataset.skill === "played" ? "played" : "new";
+      saveJourneyPatch({ onboarded: true, skill: skill, introSeen: skill === "played" });
+      if (window.HSHistoryJourney) {
+        var skillProg = HSProgress.load();
+        HSHistoryJourney.markAboard(skillProg);
+        HSProgress.save(skillProg);
+      }
+      if (skill === "played") {
+        state.gateUnit = 1;
+        state.testOutReady = false;
+        state.screen = "testout";
+      } else {
+        state.screen = "hub";
+      }
+      render();
+      return;
+    }
+    if (act === "past") { state.screen = "past"; render(); return; }
+    if (act === "quiz-back") {
+      if (state.quizMisses > 0) {
+        state.retryInfo = { act: "quiz", text: "Missed tickets still count as practice. Punch them on the next ride." };
+        state.screen = "retry";
+      } else {
+        state.screen = "station";
+      }
+      render();
+      return;
+    }
+    if (act === "lesson-gate") {
+      state.gateHint = window.HSHistoryJourney ? HSHistoryJourney.gateHint(t.dataset.unit) : "Stamp the stops before this unit.";
+      state.gateUnit = t.dataset.unit;
+      state.screen = "hub";
+      render();
+      return;
+    }
+    if (act === "unit-testout") {
+      state.gateUnit = t.dataset.unit;
+      state.testOutReady = false;
+      state.screen = "testout";
+      render();
+      return;
+    }
+    if (act === "unit-testout-go") {
+      if (window.HSHistoryJourney) {
+        var testProg = HSProgress.load();
+        HSHistoryJourney.testOutUnit(testProg, Number(t.dataset.unit), state.band);
+        HSProgress.save(testProg);
+      }
+      state.gateHint = "";
+      state.gateUnit = null;
+      state.clearInfo = { title: "Trail unlocked", unitFinished: Number(t.dataset.unit), xp: 5 };
+      state.screen = "clear";
+      render();
+      return;
+    }
+    if (act === "aboard") {
+      if (window.HSHistoryJourney) {
+        var aboardProg = HSProgress.load();
+        var aboard = HSHistoryJourney.markAboard(aboardProg);
+        HSProgress.save(aboardProg);
+        state.clearInfo = { stationId: "aboard", title: "All Aboard", unitFinished: 0, xp: aboard.newly ? 15 : 5 };
+      }
+      state.screen = "clear";
+      render();
+      return;
+    }
+    if (act === "pick-station") {
+      if (t.dataset.id === "aboard") {
+        state.screen = "hub";
+        render();
+        return;
+      }
+      if (t.dataset.station || t.dataset.id) {
+        state.stationId = t.dataset.station || t.dataset.id;
+        state.screen = "station";
+        state.quizMisses = 0;
+        HSAudio.bell();
+        render();
+        return;
+      }
+    }
     if (act === "baby") { state.screen = "baby"; state.babyOrder = []; render(); return; }
     if (act === "pictures") { state.screen = "pictures"; render(); return; }
     if (act === "songs") { state.screen = "songs"; render(); return; }
@@ -857,6 +1545,7 @@
       state.quizIndex = 0;
       state.quizLock = false;
       state.quizCard = null;
+      state.quizMisses = 0;
       render();
       return;
     }
@@ -873,8 +1562,10 @@
     }
     if (t.dataset.song) { state.songId = t.dataset.song; state.screen = "songs"; render(); return; }
     if (t.dataset.station) {
+      if (t.dataset.act === "lesson-gate") return;
       state.stationId = t.dataset.station;
       state.screen = "station";
+      state.quizMisses = 0;
       HSAudio.bell();
       render();
       return;
@@ -901,6 +1592,7 @@
         }, 550);
       } else {
         t.classList.add("miss");
+        state.quizMisses = (state.quizMisses || 0) + 1;
         if (live) live.textContent = "Wrong track. Try another ticket.";
         HSAudio.wrong();
       }
@@ -950,8 +1642,16 @@
           state.preambleLock = false;
           if (state.preambleIndex >= preambleItems().length) {
             HSProgress.addStamp("preamble");
+            var preBefore = loadJourney().xp || 0;
+            var preAward = awardStation("preamble", { tier: "silver", title: "We the People", score: 100 });
             HSAudio.celebrate();
-            state.screen = "hub";
+            state.clearInfo = {
+              stationId: "preamble",
+              title: "We the People",
+              unitFinished: preAward.unitFinished,
+              xp: Math.max(0, (loadJourney().xp || 0) - preBefore)
+            };
+            state.screen = "clear";
           }
           render();
         }, 500);
@@ -994,10 +1694,21 @@
         HSAudio.celebrate();
         HSProgress.addStamp("timeline");
         HSProgress.addStar();
+        var tlBefore = loadJourney().xp || 0;
+        var tlAward = awardStation("timeline", { tier: "silver", title: "Timeline car", score: 100 });
+        state.clearInfo = {
+          stationId: "timeline",
+          title: "Timeline car",
+          unitFinished: tlAward.unitFinished,
+          xp: Math.max(0, (loadJourney().xp || 0) - tlBefore)
+        };
+        state.screen = "clear";
+        render();
       } else {
         if (live3) live3.textContent = "Not yet. Reset your eyes and try the order again.";
         HSAudio.wrong();
-        state.screen = "timeline";
+        state.retryInfo = { act: "timeline", text: "Line the cars from earliest to latest, then punch the order." };
+        state.screen = "retry";
         setTimeout(render, 700);
       }
       return;
@@ -1036,7 +1747,31 @@
     var standaloneBase = new URL("./", location.href).href;
     document.documentElement.dataset.appBase = document.documentElement.dataset.appBase || standaloneBase;
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+      navigator.serviceWorker
+        .register("./sw.js", { scope: "./" })
+        .then(function () {
+          return navigator.serviceWorker.ready;
+        })
+        .then(function () {
+          var load = (window.HS && window.HS.loading) || null;
+
+          if (load && typeof load.trackServiceWorkerFill === "function") {
+
+            load.trackServiceWorkerFill({ label: "Caching offline assets…", type: "ensure-apps" });
+
+            return;
+
+          }
+
+          var ctl = navigator.serviceWorker.controller;
+
+          if (!ctl) return;
+
+          var ch = new MessageChannel();
+
+          ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+        })
+        .catch(function () {});
     }
   }
 
@@ -1052,6 +1787,9 @@
       state.stationId = match.id;
       state.screen = "station";
     }
+  } else if (usesJourney() && !loadJourney().onboarded) {
+    state.screen = "onboard";
+    state.onboardStep = 0;
   }
   document.body.className = state.band ? "band-" + state.band : "";
 
@@ -1080,5 +1818,6 @@
     syncMenu();
   });
 
+  buddyRedraw = render;
   render();
 })();

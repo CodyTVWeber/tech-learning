@@ -6,12 +6,16 @@
   var TOP = 4;
   var STAFF_Y = 70;
   var TAG_H = 18;
+  /* Fixed pill width = longest live label ("Next page") so measure switches
+     never resize or slide the badge lane (right-aligned variable widths caused CLS). */
+  var TAG_W = 68;
   var LEFT = 78;
   var RIGHT = 402;
   var PAPER_X = 10;
   var PAPER_W = 400;
   var BEATS = 4;
   var PAGE = 4;
+  var PAGE_MAX = 12;
   var INK = "#141210";
   var ACCENT = "#b45a16";
   var NOW = "#c2410c";
@@ -48,7 +52,7 @@
     var inBar = Math.min(BEATS - 0.001, beat - m * BEATS);
     var row = slot == null ? 0 : slot;
     var y = yStaff(row);
-    return { x: xForBeat(inBar), y1: y - 32, y2: y + 42, measure: m, inBar: inBar, slot: row };
+    return { x: xForBeat(inBar), y: y, y1: y - 32, y2: y + 42, measure: m, inBar: inBar, slot: row };
   }
 
   function esc(text) {
@@ -385,10 +389,8 @@
       '<text x="46" y="' + (y + 15) + '" font-size="18" font-family="Georgia, Palatino Linotype, serif" font-weight="700" fill="' + INK + '">4</text>';
   }
 
-  function tagWidth(tag) {
-    var t = String(tag || "");
-    if (!t) return 0;
-    return Math.ceil(Math.max(34, 12 + t.length * 6.15));
+  function tagWidth() {
+    return TAG_W;
   }
 
   function tagFill(opts) {
@@ -406,7 +408,7 @@
   function drawMeasureTag(tag, y0, opts) {
     opts = opts || {};
     var t = String(tag || "");
-    var w = tagWidth(t) || 34;
+    var w = TAG_W;
     var h = 14;
     var x = PAPER_X + PAPER_W - 8 - w;
     var y = y0 + 3;
@@ -430,7 +432,7 @@
     if (!tagEl || !pill) return;
     var t = String(tag || "");
     var y0 = bg ? Number(bg.getAttribute("y")) || 0 : 0;
-    var w = tagWidth(t) || 34;
+    var w = TAG_W;
     var h = 14;
     var x = PAPER_X + PAPER_W - 8 - w;
     var y = y0 + 3;
@@ -628,9 +630,11 @@
     var bgFill = endSlot ? END : (isNow ? NOW : ACCENT);
     var bgOp = endSlot ? "0.94" : (isNow ? "0.22" : isPeek ? "0.1" : "0.05");
     var line = endSlot ? "#d7cbb3" : INK;
-    var rail = isNow
-      ? '<rect class="now-rail" x="' + PAPER_X + '" y="' + y0 + '" width="7" height="' + (MH - 6) + '" rx="3" fill="' + NOW + '"/>'
-      : "";
+    /* Always reserve the now-rail geometry; toggle opacity only (no insert/remove CLS). */
+    var rail = endSlot
+      ? ""
+      : '<rect class="now-rail" x="' + PAPER_X + '" y="' + y0 + '" width="7" height="' + (MH - 6) +
+        '" rx="3" fill="' + NOW + '" opacity="' + (isNow ? "1" : "0") + '"/>';
     var paper = endSlot
       ? ""
       : '<rect class="measure-paper" x="' + PAPER_X + '" y="' + y0 + '" width="' + PAPER_W + '" height="' + (MH - 6) +
@@ -659,48 +663,121 @@
     return drawNotes(rowNotes, xOfNote, y, 1, showWords !== false);
   }
 
-  function nextPageBar(current, total, looping) {
+  function resolvePageSize(pageSize) {
+    var n = Number(pageSize);
+    if (!isFinite(n) || n < 1) n = PAGE;
+    return Math.max(1, Math.min(PAGE_MAX, Math.floor(n)));
+  }
+
+  /* True sheet-music pages: each page holds `ps` playable measures that stay
+     stationary while the playhead walks them. Page turns advance by `ps`
+     (`pageStart = floor(active / ps) * ps`). A full-size look-ahead row shows
+     the first measure of the next page (`pageStart + ps`), or an End pad on
+     the final page so row count (and CLS) stays locked at `ps + 1`. */
+  function pageStep(pageSize) {
+    return Math.max(1, resolvePageSize(pageSize));
+  }
+
+  function lastPageStart(total, pageSize) {
+    var ps = resolvePageSize(pageSize);
+    total = Math.max(1, total || 1);
+    if (total <= ps || ps <= 1) return 0;
+    return Math.floor((total - 1) / ps) * ps;
+  }
+
+  function pageStartFor(current, total, pageSize) {
+    var ps = resolvePageSize(pageSize);
     total = Math.max(1, total || 1);
     current = Math.max(0, Math.min(current || 0, total - 1));
-    if (total <= PAGE) {
-      if (looping && total > 1) return 0;
+    if (total <= ps) return 0;
+    if (ps <= 1) return current;
+    var last = lastPageStart(total, ps);
+    var start = Math.floor(current / ps) * ps;
+    if (start > last) start = last;
+    return start;
+  }
+
+  function nextPageBar(current, total, looping, pageSize) {
+    var ps = resolvePageSize(pageSize);
+    total = Math.max(1, total || 1);
+    current = Math.max(0, Math.min(current || 0, total - 1));
+    /* Everything fits on one page — no look-ahead row or footer peek. */
+    if (total <= ps) return -1;
+    if (ps <= 1) {
+      if (current + 1 < total) return current + 1;
+      if (looping) return 0;
       return -1;
     }
-    var page = Math.floor(current / PAGE);
-    var nextStart = (page + 1) * PAGE;
-    if (nextStart < total) return nextStart;
+    var start = pageStartFor(current, total, ps);
+    var peek = start + ps;
+    if (peek < total) return peek;
     if (looping) return 0;
     return -1;
   }
 
-  function pagePlan(current, total, looping) {
+  function pagePlan(current, total, looping, pageSize) {
+    var ps = resolvePageSize(pageSize);
     total = Math.max(1, total || 1);
     current = Math.max(0, Math.min(current || 0, total - 1));
+    var step = pageStep(ps);
     var next = current + 1 < total ? current + 1 : (looping ? 0 : -1);
-    var peek = nextPageBar(current, total, looping);
-    if (total <= PAGE) {
+    var peek = nextPageBar(current, total, looping, ps);
+    if (total <= ps) {
       var all = [];
       var i;
       for (i = 0; i < total; i++) all.push(i);
-      return { page: 0, slots: all, current: current, next: next, peek: peek, pageSize: PAGE };
+      return { page: 0, slots: all, current: current, next: next, peek: peek, pageSize: ps, step: step };
     }
-    var page = Math.floor(current / PAGE);
-    var start = page * PAGE;
+    if (ps <= 1) {
+      var onePeek = peek;
+      var oneSlots = [current];
+      /* Keep a stable second row (peek or End) so 1-bar pages do not jump. */
+      oneSlots.push(onePeek >= 0 ? onePeek : -1);
+      return {
+        page: current,
+        slots: oneSlots,
+        current: current,
+        next: next,
+        peek: onePeek,
+        pageSize: ps,
+        step: 1
+      };
+    }
+    var start = pageStartFor(current, total, ps);
+    var last = lastPageStart(total, ps);
     var slots = [];
     var n;
-    for (n = 0; n < PAGE && start + n < total; n++) slots.push(start + n);
-    return { page: page, slots: slots, current: current, next: next, peek: peek, pageSize: PAGE };
+    if (start >= last) {
+      for (n = start; n < total; n++) slots.push(n);
+      /* Pad with End placeholders so the final page keeps `ps` playable rows —
+         SVG viewBox / measure scale must not jump when remaining bars < pageSize. */
+      while (slots.length < ps) slots.push(-1);
+    } else {
+      for (n = 0; n < ps; n++) slots.push(start + n);
+    }
+    /* Multi-page charts always reserve one look-ahead / End row (CLS lock). */
+    slots.push(peek >= 0 ? peek : -1);
+    return {
+      page: start,
+      slots: slots,
+      current: current,
+      next: next,
+      peek: peek,
+      pageSize: ps,
+      step: step
+    };
   }
 
   function rollingSlots(opts) {
     var total = opts.total || 1;
     var current = opts.current == null ? 0 : opts.current;
     var looping = !!opts.looping;
-    var plan = pagePlan(current, total, looping);
+    var ps = resolvePageSize(opts.pageSize);
+    var plan = pagePlan(current, total, looping, ps);
     var from = opts.from;
     var slots = plan.slots.slice();
     if (from != null && from !== current) {
-      var fromPlan = pagePlan(from, total, looping);
+      var fromPlan = pagePlan(from, total, looping, ps);
       if (fromPlan.page !== plan.page) {
         var merged = fromPlan.slots.slice();
         plan.slots.forEach(function (m) {
@@ -715,7 +792,8 @@
       peek: plan.peek,
       slots: slots,
       page: plan.page,
-      pageSize: PAGE
+      pageSize: ps,
+      step: plan.step
     };
   }
 
@@ -733,14 +811,20 @@
     var rows = plan.slots.length;
     var label = "Snare staff, " + rows + " measures on this page";
     return '<svg id="staff" data-rows="' + rows + '" data-page="' + plan.page +
+      '" data-page-size="' + plan.pageSize +
+      '" data-page-step="' + plan.step +
+      '" data-peek="' + (plan.peek == null ? -1 : plan.peek) +
       '" viewBox="0 0 ' + VW + " " + vh +
       '" role="img" aria-label="' + label + '">' + body + "</svg>";
   }
 
+  /* Footer strip no longer mounts a clipped SVG; peek lives in rollingSVG.
+     Keep previewSVG for callers/tests that still ask for a one-bar peek draw. */
   function previewSVG(notes, totalBeats, opts) {
     opts = opts || {};
     var total = measureCount(totalBeats);
-    var peek = opts.peek != null ? opts.peek : nextPageBar(opts.current || 0, total, !!opts.looping);
+    var ps = resolvePageSize(opts.pageSize);
+    var peek = opts.peek != null ? opts.peek : nextPageBar(opts.current || 0, total, !!opts.looping, ps);
     var vh = TOP + MH + 6;
     if (peek < 0) {
       return '<svg id="preview-staff" class="preview-staff is-empty" data-rows="1" data-peek="-1" viewBox="0 0 ' +
@@ -803,8 +887,14 @@
     TOP: TOP,
     STAFF_Y: STAFF_Y,
     TAG_H: TAG_H,
+    TAG_W: TAG_W,
     BEATS: BEATS,
     PAGE: PAGE,
+    PAGE_MAX: PAGE_MAX,
+    resolvePageSize: resolvePageSize,
+    pageStep: pageStep,
+    lastPageStart: lastPageStart,
+    pageStartFor: pageStartFor,
     xForBeat: xForBeat,
     applyMeasureTag: applyMeasureTag,
     measureCount: measureCount,

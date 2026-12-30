@@ -20,6 +20,22 @@ POLICY_DOCS = {
     "CREDITS.md",
     "README.md",
 }
+# public-ai-sync trees and npm install output (agent tooling, not shipped UI).
+SKIP_DIRS = {
+    ".agents",
+    ".ai",
+    ".claude",
+    ".cursor",
+    ".public-ai",
+    "AI-setup",
+    "node_modules",
+    "repo",
+    "rules",
+    "scripts",
+    "shared",
+    "skills",
+    "understand",
+}
 
 PII = [
     (re.compile(r"birth\s*date|birthday|birth\s*month|born\s+on", re.I), "birth date"),
@@ -111,10 +127,16 @@ def checks_for(path: Path) -> list[tuple[re.Pattern, str]]:
     return checks
 
 
+def skip_path(path: Path) -> bool:
+    return any(part in SKIP_DIRS for part in path.relative_to(HS).parts)
+
+
 def main() -> int:
     bad = []
     for p in HS.rglob("*"):
         if not p.is_file():
+            continue
+        if skip_path(p):
             continue
         text = file_text(p)
         if text is None:

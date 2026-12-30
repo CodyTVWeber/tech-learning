@@ -1,9 +1,11 @@
 (function (global) {
   "use strict";
 
-  var PEAK = { pp: 0.06, p: 0.14, mp: 0.32, mf: 0.52, f: 0.84, ff: 1 };
+  /* Peak curve leaves headroom so layered snare voices do not clip at ff. */
+  var PEAK = { pp: 0.05, p: 0.12, mp: 0.26, mf: 0.42, f: 0.62, ff: 0.78 };
   var ctx = null;
   var master = null;
+  var limiter = null;
   var countBus = null;
   var metroBus = null;
   var metroOn = true;
@@ -27,6 +29,16 @@
   var silentBuf = null;
   var onStatus = null;
   var userGain = 1;
+  var pulseVoice = "count";
+  var voiceBus = null;
+  var countBuffers = {};
+  var countLoadPromise = null;
+  var activeVoice = null;
+  var SUB_GAIN = Math.pow(10, -2 / 20);
+  var VOICE_FADE_MS = 0.01;
+  var VOICE_GAP_MS = 0.008;
+  var reportedLatencySec = 0;
+  var reportedLatencyOverride = null;
 
   function muted() {
     try {
@@ -107,18 +119,194 @@
     master = ctx.createGain();
     var g = liveGain();
     master.gain.value = g;
-    master.connect(ctx.destination);
+    limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.setValueAtTime(-8, ctx.currentTime);
+    limiter.knee.setValueAtTime(10, ctx.currentTime);
+    limiter.ratio.setValueAtTime(3.5, ctx.currentTime);
+    limiter.attack.setValueAtTime(0.003, ctx.currentTime);
+    limiter.release.setValueAtTime(0.14, ctx.currentTime);
+    master.connect(limiter);
+    limiter.connect(ctx.destination);
     countBus = ctx.createGain();
     countBus.gain.value = 1;
     countBus.connect(master);
     metroBus = ctx.createGain();
     metroBus.gain.value = metroOn ? 1 : 0;
     metroBus.connect(master);
+    voiceBus = ctx.createGain();
+    voiceBus.gain.value = metroOn ? 1 : 0;
+    voiceBus.connect(master);
     ctx.addEventListener("statechange", function () {
       if (ctx && ctx.state === "running") unlocked = true;
+      refreshOutputLatency();
       notify();
     });
+    refreshOutputLatency();
     return ctx;
+  }
+
+  function setPulseVoice(mode) {
+    pulseVoice = mode === "metro" ? "metro" : "count";
+    return pulseVoice;
+  }
+
+  function refreshOutputLatency() {
+    if (reportedLatencyOverride != null && isFinite(reportedLatencyOverride)) {
+      reportedLatencySec = Math.max(0, Number(reportedLatencyOverride));
+      return reportedLatencySec;
+    }
+    if (!ctx) return reportedLatencySec;
+    var out = Number(ctx.outputLatency);
+    if (!isFinite(out) || out < 0) out = Number(ctx.baseLatency);
+    if (!isFinite(out) || out < 0) out = 0;
+    reportedLatencySec = out;
+    return reportedLatencySec;
+  }
+
+  function countFileMap() {
+    return (global.DrumCount && global.DrumCount.FILES) || {};
+  }
+
+  function assetBase() {
+    var marked = document.documentElement.dataset.appBase;
+    if (marked) return marked;
+    return new URL("./", global.location.href).href;
+  }
+
+  function ensureCountVoice() {
+    var files = countFileMap();
+    var keys = Object.keys(files);
+    if (!keys.length) return Promise.resolve(false);
+    var ready = true;
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      if (!countBuffers[keys[i]]) {
+        ready = false;
+        break;
+      }
+    }
+    if (ready) return Promise.resolve(true);
+    if (countLoadPromise) return countLoadPromise;
+    var c = ensure();
+    if (!c) return Promise.reject(new Error("audio"));
+    var work = function () {
+      return Promise.all(
+        keys.map(function (key) {
+          if (countBuffers[key]) return Promise.resolve(countBuffers[key]);
+          var url = new URL(files[key], assetBase()).href;
+          return fetch(url)
+            .then(function (res) {
+              if (!res.ok) throw new Error("count " + key);
+              return res.arrayBuffer();
+            })
+            .then(function (buf) {
+              return decodeArrayBuffer(buf);
+            })
+            .then(function (decoded) {
+              countBuffers[key] = decoded;
+              return decoded;
+            });
+        })
+      ).then(function () {
+        return true;
+      });
+    };
+    var load = global.HS && global.HS.loading;
+    if (load && typeof load.run === "function") {
+      countLoadPromise = load
+        .run(work, { id: "drums-count-voice", label: "Loading count voice…", timeoutMs: 60000 })
+        .then(function () {
+          return true;
+        })
+        .catch(function (err) {
+          countLoadPromise = null;
+          throw err;
+        });
+    } else {
+      countLoadPromise = work().catch(function (err) {
+        countLoadPromise = null;
+        throw err;
+      });
+    }
+    return countLoadPromise;
+  }
+
+  function stopActiveVoice(at) {
+    if (!activeVoice) return;
+    var c = ctx;
+    var t = isFinite(at) ? at : (c ? c.currentTime : 0);
+    try {
+      activeVoice.src.stop(t);
+    } catch (e) {}
+    activeVoice = null;
+  }
+
+  function fadeVoiceBefore(when) {
+    if (!activeVoice || !ctx) return;
+    var fadeEnd = Math.max(ctx.currentTime, when - VOICE_GAP_MS);
+    var fadeStart = Math.max(ctx.currentTime, fadeEnd - VOICE_FADE_MS);
+    if (activeVoice.endAt <= fadeStart) {
+      activeVoice = null;
+      return;
+    }
+    try {
+      var g = activeVoice.gain.gain;
+      var cur = g.value;
+      g.cancelScheduledValues(fadeStart);
+      g.setValueAtTime(Math.max(0.0001, cur), fadeStart);
+      g.linearRampToValueAtTime(0.0001, fadeEnd);
+      activeVoice.src.stop(fadeEnd + 0.002);
+    } catch (e) {}
+    activeVoice = null;
+  }
+
+  function scheduleCountSyllable(when, syllable, opts) {
+    var c = ctx || unlockSync();
+    if (!c) return false;
+    if (c.state !== "running") unlockSync();
+    if (muted()) return false;
+    if (!metroOn) return false;
+    opts = opts || {};
+    var t = when;
+    if (!isFinite(t)) return false;
+    if (t < c.currentTime - 0.02) return false;
+    var key = String(syllable || "");
+    var buf = countBuffers[key];
+    if (!buf) return false;
+    if (!voiceBus) return false;
+    fadeVoiceBefore(t);
+    var src = c.createBufferSource();
+    src.buffer = buf;
+    var g = c.createGain();
+    var peak = opts.sub ? SUB_GAIN : 1;
+    g.gain.setValueAtTime(Math.max(0.0001, peak), t);
+    src.connect(g);
+    g.connect(voiceBus);
+    src.start(t);
+    track(src);
+    activeVoice = { src: src, gain: g, endAt: t + (buf.duration || 0) };
+    clickCount += 1;
+    scheduledClicks.push({
+      when: t,
+      bus: "voice",
+      accent: !opts.sub,
+      syllable: key,
+      sub: !!opts.sub
+    });
+    return true;
+  }
+
+  function scheduleBeatPulse(when, beatIndex, opts) {
+    opts = opts || {};
+    if (pulseVoice === "count") {
+      var syl =
+        global.DrumCount && global.DrumCount.beatSyllable
+          ? global.DrumCount.beatSyllable(beatIndex)
+          : null;
+      if (syl) return scheduleCountSyllable(when, syl, { sub: false });
+    }
+    var accent = !!opts.accent || ((Math.floor(Number(beatIndex) || 0) % 4) === 0);
+    return scheduleClick(when, accent ? "count" : "metro", { accent: accent });
   }
 
   function applyMute() {
@@ -135,6 +323,9 @@
     metroOn = !!on;
     if (ctx && metroBus) {
       metroBus.gain.setValueAtTime(metroOn ? 1 : 0, ctx.currentTime);
+    }
+    if (ctx && voiceBus) {
+      voiceBus.gain.setValueAtTime(metroOn ? 1 : 0, ctx.currentTime);
     }
   }
 
@@ -153,15 +344,23 @@
           p.then(function () {
             unlocked = true;
             prime(c);
+            refreshOutputLatency();
             applyMute();
             notify();
+            if (pulseVoice === "count") {
+              try { ensureCountVoice().catch(function () {}); } catch (err) {}
+            }
           }).catch(function () {});
         }
       } catch (e) {}
     }
     if (c.state === "running") unlocked = true;
+    refreshOutputLatency();
     applyMute();
     notify();
+    if (pulseVoice === "count") {
+      try { ensureCountVoice().catch(function () {}); } catch (err) {}
+    }
     return c;
   }
 
@@ -213,51 +412,69 @@
       t = playWhen(c, when);
     }
     var peak = peakFor(dynamic);
-    var snap = dynamic === "ff" || dynamic === "f" ? 1 : dynamic === "p" || dynamic === "pp" ? 0 : 0.5;
-    var bodyHz = 132 + snap * 110;
-    var noiseHz = 620 + snap * 1600;
-    var rattleHz = 1600 + snap * 3400;
-    var bodyDrop = 48 + snap * 28;
-    var bodyDur = 0.1 + (1 - snap) * 0.16;
-
+    var dyn = dynamic || "mf";
+    var snap = dyn === "ff" ? 1 : dyn === "f" ? 0.82 : dyn === "mf" ? 0.55 : dyn === "mp" ? 0.38 : dyn === "p" ? 0.18 : 0;
+    /* Drumhead body — warm membrane thump that drops with loudness. */
+    var bodyHz = 168 + snap * 95;
+    var bodyDrop = 72 + snap * 40;
+    var bodyDur = 0.14 + (1 - snap) * 0.18;
     var body = c.createOscillator();
-    body.type = snap > 0.7 ? "triangle" : "sine";
+    body.type = "sine";
     body.frequency.setValueAtTime(bodyHz, t);
-    body.frequency.exponentialRampToValueAtTime(Math.max(40, bodyHz - bodyDrop), t + bodyDur);
-    var bg = env(t, 0.002, 0.012 + snap * 0.008, bodyDur, peak);
-    body.connect(bg);
+    body.frequency.exponentialRampToValueAtTime(Math.max(38, bodyHz - bodyDrop), t + bodyDur);
+    var bodyLp = c.createBiquadFilter();
+    bodyLp.type = "lowpass";
+    bodyLp.frequency.setValueAtTime(420 + snap * 380, t);
+    bodyLp.Q.setValueAtTime(0.7, t);
+    var bg = env(t, 0.0015, 0.018 + snap * 0.01, bodyDur, peak * (0.55 + snap * 0.35));
+    body.connect(bodyLp);
+    bodyLp.connect(bg);
     bg.connect(master);
     body.start(t);
-    body.stop(t + 0.22);
+    body.stop(t + 0.28);
     track(body);
-
-    var noise = c.createBufferSource();
-    noise.buffer = noiseBuffer(c, 0.1);
-    var hp = c.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.setValueAtTime(noiseHz, t);
-    var ng = env(t, 0.001, 0.008, 0.05 + snap * 0.05, peak * (0.35 + snap * 0.6));
-    noise.connect(hp);
-    hp.connect(ng);
-    ng.connect(master);
-    noise.start(t);
-    noise.stop(t + 0.1);
-    track(noise);
-
-    var rattle = c.createBufferSource();
-    rattle.buffer = noiseBuffer(c, 0.055);
-    var hp2 = c.createBiquadFilter();
-    hp2.type = "highpass";
-    hp2.frequency.setValueAtTime(rattleHz, t);
-    var rg = env(t, 0.001, 0.004 + snap * 0.004, 0.025 + snap * 0.03, peak * (0.08 + snap * 0.55));
-    rattle.connect(hp2);
-    hp2.connect(rg);
-    rg.connect(master);
-    rattle.start(t);
-    rattle.stop(t + 0.055);
-    track(rattle);
+    /* Soft shell resonance for ghost notes; brighter for accents. */
+    var shell = c.createOscillator();
+    shell.type = "triangle";
+    shell.frequency.setValueAtTime(240 + snap * 180, t);
+    shell.frequency.exponentialRampToValueAtTime(90 + snap * 40, t + 0.08);
+    var sg = env(t, 0.001, 0.01, 0.07 + snap * 0.04, peak * (0.12 + snap * 0.22));
+    shell.connect(sg);
+    sg.connect(master);
+    shell.start(t);
+    shell.stop(t + 0.12);
+    track(shell);
+    /* Snare-wire buzz — band-passed noise, longer and brighter when loud. */
+    var wires = c.createBufferSource();
+    wires.buffer = noiseBuffer(c, 0.14);
+    var bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1800 + snap * 3200, t);
+    bp.Q.setValueAtTime(0.55 + snap * 0.35, t);
+    var wg = env(t, 0.0008, 0.012 + snap * 0.01, 0.06 + snap * 0.07, peak * (0.28 + snap * 0.55));
+    wires.connect(bp);
+    bp.connect(wg);
+    wg.connect(master);
+    wires.start(t);
+    wires.stop(t + 0.14);
+    track(wires);
+    /* Attack crack / rim sheen on f–ff. */
+    if (snap >= 0.7) {
+      var crack = c.createBufferSource();
+      crack.buffer = noiseBuffer(c, 0.03);
+      var hp = c.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.setValueAtTime(4500 + snap * 2500, t);
+      var cg = env(t, 0.0004, 0.003, 0.018, peak * (0.2 + snap * 0.35));
+      crack.connect(hp);
+      hp.connect(cg);
+      cg.connect(master);
+      crack.start(t);
+      crack.stop(t + 0.03);
+      track(crack);
+    }
     soundCount += 1;
-    var row = { when: t, dynamic: dynamic || "mf", role: opts.role || "stroke" };
+    var row = { when: t, dynamic: dyn, role: opts.role || "stroke" };
     scheduledSnares.push(row);
     return row;
   }
@@ -321,27 +538,107 @@
     track(noise);
   }
 
-  function scheduleClick(when, bus) {
+  function scheduleClick(when, bus, opts) {
     var c = ctx || unlockSync();
     if (!c) return false;
     if (c.state !== "running") unlockSync();
     if (muted()) return false;
+    opts = opts || {};
     var t = when;
     if (!isFinite(t)) return false;
     // Skip late events. Never retarget onto currentTime — that shifts the grid.
     if (t < c.currentTime - 0.02) return false;
-    var osc = c.createOscillator();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(bus === "count" ? 1320 : 1040, t);
-    var g = env(t, 0.002, 0.008, 0.04, bus === "count" ? 0.42 : 0.32);
-    osc.connect(g);
-    g.connect(bus === "metro" ? metroBus : countBus);
-    osc.start(t);
-    osc.stop(t + 0.06);
-    track(osc);
+    var accent = bus === "count" || !!opts.accent;
+    var dest = bus === "count" ? countBus : metroBus;
+    /* Warm studio woodblock / rim click — soft body + short noise tip. */
+    var body = c.createOscillator();
+    body.type = "triangle";
+    body.frequency.setValueAtTime(accent ? 880 : 620, t);
+    body.frequency.exponentialRampToValueAtTime(accent ? 420 : 310, t + 0.05);
+    var bg = env(t, 0.001, 0.008, 0.045, accent ? 0.38 : 0.24);
+    body.connect(bg);
+    bg.connect(dest);
+    body.start(t);
+    body.stop(t + 0.07);
+    track(body);
+    var tip = c.createBufferSource();
+    tip.buffer = noiseBuffer(c, 0.025);
+    var bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(accent ? 2400 : 1700, t);
+    bp.Q.setValueAtTime(1.2, t);
+    var tg = env(t, 0.0005, 0.004, 0.02, accent ? 0.28 : 0.16);
+    tip.connect(bp);
+    bp.connect(tg);
+    tg.connect(dest);
+    tip.start(t);
+    tip.stop(t + 0.025);
+    track(tip);
     clickCount += 1;
-    scheduledClicks.push({ when: t, bus: bus || "metro" });
+    scheduledClicks.push({ when: t, bus: bus || "metro", accent: accent });
     return true;
+  }
+
+  function playFanfare() {
+    var c = unlockSync();
+    if (!c || muted()) return false;
+    var t0 = c.currentTime + 0.04;
+    /* Short studio gesture: woodblock ticks + kick + accent snare (not a beep ladder). */
+    scheduleClick(t0, "metro", { accent: true });
+    scheduleClick(t0 + 0.11, "metro", { accent: false });
+    scheduleClick(t0 + 0.22, "metro", { accent: true });
+    playKick(t0 + 0.08);
+    playHat(t0 + 0.2);
+    playSnare(t0 + 0.34, "f", { exact: true });
+    playSnare(t0 + 0.48, "mf", { exact: true });
+    return true;
+  }
+
+  function playTone(when, freq, dur, gain) {
+    var c = unlockSync();
+    if (!c || muted()) return;
+    var o = c.createOscillator();
+    var g = c.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(freq, when);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(gain || 0.08, when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + (dur || 0.18));
+    o.connect(g);
+    g.connect(master || c.destination);
+    o.start(when);
+    o.stop(when + (dur || 0.18) + 0.02);
+    track(o);
+  }
+
+  function playGradeChime(stars) {
+    var c = unlockSync();
+    if (!c || muted()) return false;
+    var t0 = c.currentTime + 0.03;
+    var n = Math.max(0, Math.min(3, Number(stars) || 0));
+    if (n >= 3) {
+      /* Joyful fanfare chime for 3★ */
+      playTone(t0, 523.25, 0.14, 0.07);
+      playTone(t0 + 0.1, 659.25, 0.14, 0.07);
+      playTone(t0 + 0.2, 783.99, 0.18, 0.08);
+      playTone(t0 + 0.34, 1046.5, 0.28, 0.09);
+      playSnare(t0 + 0.38, "f", { exact: true });
+      return true;
+    }
+    if (n >= 2) {
+      /* Pleasant upbeat chime for 2★ */
+      playTone(t0, 523.25, 0.14, 0.06);
+      playTone(t0 + 0.12, 659.25, 0.16, 0.07);
+      playTone(t0 + 0.24, 783.99, 0.2, 0.07);
+      return true;
+    }
+    if (n >= 1) {
+      /* Soft encouraging chime for 1★ pass */
+      playTone(t0, 392, 0.16, 0.05);
+      playTone(t0 + 0.14, 523.25, 0.2, 0.06);
+      return true;
+    }
+    return false;
   }
 
   function scheduleGroove(t0, beatDur, totalBeats) {
@@ -353,6 +650,26 @@
       if (b % 2 === 0 && (b / 2) % 4 === 0) playKick(when);
       if (b % 2 === 0 && (b / 2) % 4 === 2) playKick(when);
     }
+  }
+
+  function playPayoff(notes, bpm, bars) {
+    var c = unlockSync();
+    if (!c || muted()) return false;
+    var beat = 60 / (Number(bpm) || 80);
+    var t0 = c.currentTime + 0.08;
+    var span = Math.max(1, Math.min(2, Number(bars) || 1)) * 4;
+    scheduleGroove(t0, beat, span);
+    (notes || []).forEach(function (n) {
+      if (!n || n.rest || n.onset == null) return;
+      if (n.onset >= span) return;
+      if (n.judge !== "Perfect" && n.judge !== "Good") return;
+      playSnare(t0 + n.onset * beat, n.vel || n.dynamic || "mf", { exact: true });
+    });
+    return true;
+  }
+
+  function pendingCount() {
+    return nodes.length;
   }
 
   function playBuffer(buffer, when) {
@@ -382,12 +699,14 @@
   function stopAll() {
     stopFreeMetro();
     stopSong();
+    stopActiveVoice(ctx ? ctx.currentTime : 0);
     nodes.forEach(function (node) {
       try { node.stop(); } catch (e) {}
     });
     nodes = [];
     scheduledClicks = [];
     scheduledSnares = [];
+    activeVoice = null;
   }
 
   function stopFreeMetro() {
@@ -412,8 +731,7 @@
     var dur = 60 / metroBpm;
     while (metroNext < horizon) {
       if (!freeMetroLive || gen !== metroGen) return;
-      var accent = metroBeat % 4 === 0;
-      if (metroOn) scheduleClick(metroNext, accent ? "count" : "metro");
+      if (metroOn) scheduleBeatPulse(metroNext, metroBeat, { accent: metroBeat % 4 === 0 });
       (function (beat, t, token) {
         var delay = Math.max(0, (t - ctx.currentTime) * 1000);
         setTimeout(function () {
@@ -452,6 +770,13 @@
     var masterG = master ? master.gain.value : null;
     var metroG = metroBus ? metroBus.gain.value : null;
     var countG = countBus ? countBus.gain.value : null;
+    var voiceG = voiceBus ? voiceBus.gain.value : null;
+    var countKeys = Object.keys(countFileMap());
+    var loaded = 0;
+    var i;
+    for (i = 0; i < countKeys.length; i++) {
+      if (countBuffers[countKeys[i]]) loaded += 1;
+    }
     return {
       hasContext: !!ctx,
       state: ctx ? ctx.state : "none",
@@ -460,8 +785,13 @@
       masterGain: masterG,
       metroGain: metroG,
       countGain: countG,
-      wired: !!(ctx && master && countBus && metroBus),
+      voiceGain: voiceG,
+      pulseVoice: pulseVoice,
+      countLoaded: loaded,
+      countTotal: countKeys.length,
+      wired: !!(ctx && master && countBus && metroBus && voiceBus),
       sampleRate: ctx ? ctx.sampleRate : 0,
+      outputLatency: reportedLatencySec,
       label: muted() ? "Sound: Muted" : (unlocked && ctx && ctx.state === "running" ? "Audio: On" : "Tap to enable")
     };
   }
@@ -484,14 +814,42 @@
     flamLeadSec: flamLeadSec,
     scheduledSnares: function () { return scheduledSnares.slice(); },
     scheduleClick: scheduleClick,
+    scheduleBeatPulse: scheduleBeatPulse,
+    scheduleCountSyllable: scheduleCountSyllable,
     scheduleGroove: scheduleGroove,
+    playPayoff: playPayoff,
+    playFanfare: playFanfare,
+    playGradeChime: playGradeChime,
     playBuffer: playBuffer,
     decodeArrayBuffer: decodeArrayBuffer,
+    ensureCountVoice: ensureCountVoice,
+    countBuffersReady: function () {
+      var files = countFileMap();
+      var keys = Object.keys(files);
+      var i;
+      for (i = 0; i < keys.length; i++) {
+        if (!countBuffers[keys[i]]) return false;
+      }
+      return keys.length > 0;
+    },
+    setPulseVoice: setPulseVoice,
+    pulseVoice: function () { return pulseVoice; },
+    refreshOutputLatency: refreshOutputLatency,
+    reportedLatencySec: function () { return reportedLatencySec; },
+    setReportedLatencySecForTest: function (sec) {
+      if (sec == null || sec === "") {
+        reportedLatencyOverride = null;
+      } else {
+        reportedLatencyOverride = Math.max(0, Number(sec) || 0);
+      }
+      return refreshOutputLatency();
+    },
     setMetro: setMetro,
     metroOn: function () { return metroOn; },
     startFreeMetro: startFreeMetro,
     stopFreeMetro: stopFreeMetro,
-    freeMetroOn: function () { return !!metroTimer; },
+    freeMetroOn: function () { return !!metroTimer || !!freeMetroLive; },
+    pendingCount: pendingCount,
     setMetroBpm: setMetroBpm,
     stopAll: stopAll,
     soundCount: function () { return soundCount; },

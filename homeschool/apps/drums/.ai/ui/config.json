@@ -1,0 +1,87 @@
+{
+  "app": {
+    "name": "Drum Line Shed",
+    "id": "drums"
+  },
+  "vibe": "Lovable and enjoyable FIRST, then dressed in warm drum-shed colors. Duolingo-level delight with a transparent Woodpecker companion, a scenic winding map trail, compact map HUD, centered tactile buttons, and expressive celebrations. Shed brass/wood/navy/cream never goes stiff, muted, or overly serious.",
+  "personality": "Warm playful Woodpecker drum-buddy coach perched along the map; Palm Cockatoo and Kangaroo Rat visit topical stick and tempo units. Charm, cheer, and delight lead; shed styling follows. Icon-first, short titles, calm pads while playing.",
+  "tokens": {
+    "palette": {
+      "navy": "#1b2a4a",
+      "steel": "#24343c",
+      "steelHi": "#314650",
+      "steelLo": "#1c2a31",
+      "maple": "#b57438",
+      "mapleDeep": "#7a4318",
+      "brass": "#c4a15a",
+      "wood": "#8a6230",
+      "paper": "#fbf6ea",
+      "cream": "#f3e2c0",
+      "ink": "#1a1814",
+      "rubber": "#121416",
+      "worklight": "#d4a24a"
+    },
+    "surfaces": {
+      "wall": "var(--navy)",
+      "chart": "var(--paper)",
+      "pad": "var(--rubber)",
+      "path": "var(--cream)"
+    },
+    "accent": "#d4a24a",
+    "typography": {
+      "face": "\"Trebuchet MS\", \"Segoe UI\", Roboto, sans-serif",
+      "chart": "Georgia, \"Palatino Linotype\", Palatino, serif"
+    },
+    "radius": {
+      "inner": 12,
+      "panel": 18,
+      "node": 999
+    },
+    "elevation": {
+      "shade": "chunky 3D lip on bright brass/navy pressables; warm cream path stones"
+    },
+    "motion": {
+      "fast": "150ms",
+      "base": "300ms",
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "reduced": "honor prefers-reduced-motion"
+    },
+    "light": {
+      "worklight": "#d4a24a"
+    },
+    "priority": "Lovable and enjoyable FIRST, then drum-shed colors and styling"
+  },
+  "chrome": {
+    "runner": "When html[data-runner] or HS.inRunner, hide app title/mute/band bar and Untested banner; kit #hs-chrome is the only chrome.",
+    "standalone": "Standalone may keep app header, band picker, and install affordances.",
+    "targets": "Tap targets at least 56px; relative same-origin assets only; no CDN webfonts.",
+    "play": "Live sheet and pads stay crisp; mascot stays off the active playfield. Woodpecker PNG stays still; pose files sit, wave, cheer, celebrate, and encourage show state. Journey is a scenic winding map with a compact HUD. Hamburger keeps Journey and settings. Previous results lives on each lesson screen only after that lesson has a recorded attempt.",
+    "priority": "Warmth, charm, playful mascot, and Duolingo-level delight outrank a stiff or muted shed look. Keep the shed vibe as the dressing, never as a damper."
+  },
+  "avoid": [
+    "kid-friendly or kid-tested claims",
+    "grade labels (K, 1st, upper elementary)",
+    "duplicate mute or second header in the runner",
+    "CDN, analytics, webfonts, or runtime network calls",
+    "Duolingo green or owl IP",
+    "purple-on-white generic AI theme",
+    "bolted-on modal chrome that fights kit nav",
+    "circus, ship, or forest looks",
+    "zone text painted on pad faces",
+    "mascot or celebration chrome covering the live staff or pads",
+    "CSS bounce, wobble, float, or bob on Woodpecker or guest mascot images",
+    "text-heavy unit lists instead of the winding icon path",
+    "stiff, muted, or overly serious shed chrome that dampens warmth, charm, or delight",
+    "letting drum-shed styling outrank lovable, enjoyable play"
+  ],
+  "critics": [
+    "era",
+    "anti-ai-slop",
+    "lovability",
+    "motion",
+    "journey-progress",
+    "peak-end",
+    "audio-craft",
+    "progressive-learning"
+  ]
+}

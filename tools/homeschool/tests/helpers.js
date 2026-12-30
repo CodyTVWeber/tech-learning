@@ -2,6 +2,74 @@ import { expect } from "@playwright/test";
 
 export const BASE = "/tech-learning/homeschool/";
 export const PWA_DISMISS_KEY = "hs.pwa.install.dismissed";
+export const APP_IDS = [
+  "art",
+  "bible",
+  "drums",
+  "geography",
+  "history",
+  "math",
+  "movement",
+  "reading",
+  "science",
+  "singing",
+];
+
+/** Opt into the real fresh-session mascot greeting under Playwright.
+ * Runs on every navigation: arm force once, and only clear seen flags the
+ * first time so a same-session reload can prove the greeting stays dismissed.
+ */
+export function forceWelcomeInit() {
+  return () => {
+    try {
+      if (sessionStorage.getItem("hs.session.welcome.force") === "1") return;
+      sessionStorage.setItem("hs.session.welcome.force", "1");
+      sessionStorage.removeItem("hs.session.welcome.__skip");
+      [
+        "art",
+        "bible",
+        "drums",
+        "geography",
+        "history",
+        "math",
+        "movement",
+        "reading",
+        "science",
+        "singing",
+      ].forEach(function (id) {
+        sessionStorage.removeItem("hs.session.welcome." + id);
+      });
+    } catch (e) {}
+  };
+}
+
+/** Dismiss the session greeting if it is on screen (safe no-op otherwise). */
+export async function dismissMascotWelcome(page) {
+  const go = page.locator("#hs-mascot-welcome-go");
+  if ((await go.count()) === 0) return;
+  if (await go.isVisible().catch(() => false)) {
+    await go.click();
+  }
+  await expect(page.locator("#hs-mascot-welcome")).toHaveCount(0);
+}
+
+/** Wait until boot splash + loading overlay are gone (or fully inert) so clicks reach the app. */
+export async function waitForSplashGone(page, timeout = 5000) {
+  await page.waitForFunction(() => {
+    function inert(el) {
+      if (!el) return true;
+      if (el.hasAttribute("hidden") || el.classList.contains("is-hidden")) return true;
+      if (el.getAttribute("data-hs-done") === "1" || el.classList.contains("is-done")) {
+        const s = getComputedStyle(el);
+        return s.pointerEvents === "none" || s.visibility === "hidden" || s.opacity === "0";
+      }
+      const s = getComputedStyle(el);
+      return s.pointerEvents === "none" || s.visibility === "hidden" || s.opacity === "0" || s.display === "none";
+    }
+    return inert(document.getElementById("hs-mascot-splash")) &&
+      inert(document.getElementById("hs-loading-overlay"));
+  }, null, { timeout });
+}
 
 export function trackErrFailed(page, bucket) {
   page.on("requestfailed", (req) => {
@@ -33,6 +101,29 @@ async function swInfo(page) {
       }),
     };
   });
+}
+
+/** Wait until the standalone SW finishes background-caching assets.json. */
+export async function waitForStandaloneAssetFill(page) {
+  const result = await page.evaluate(async () => {
+    const ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (!ctl) return { ok: false, reason: "no-controller" };
+    return await new Promise(function (resolve) {
+      const ch = new MessageChannel();
+      const t = setTimeout(function () {
+        resolve({ ok: false, reason: "timeout" });
+      }, 120000);
+      ch.port1.onmessage = function (ev) {
+        const data = ev.data || {};
+        if (data.type === "fill-progress") return;
+        clearTimeout(t);
+        resolve(data.ok != null ? data : { ok: false, reason: "empty" });
+      };
+      ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+    });
+  });
+  expect(result && result.ok, "standalone asset fill " + JSON.stringify(result)).toBe(true);
+  return result;
 }
 
 export async function offlineReloadToddler(page, context, appId, failed) {
@@ -68,6 +159,9 @@ export async function offlineReloadToddler(page, context, appId, failed) {
       throw new Error(appId + " sw not controlling " + JSON.stringify(info) + " " + err2);
     }
   }
+  // Shell install is fast; PNG fill continues in the background. Wait for 100%
+  // before cutting the network so offline reload matches a finished install.
+  await waitForStandaloneAssetFill(page);
   failed.length = 0;
   await context.setOffline(true);
   let response = null;

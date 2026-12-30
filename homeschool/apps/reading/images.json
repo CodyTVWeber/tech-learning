@@ -19,22 +19,6 @@
       "slot": "bee"
     },
     {
-      "file": "icon-192.png",
-      "width": 192,
-      "height": 192,
-      "alt": "Garden leaf mark.",
-      "themeNotes": "App icon.",
-      "slot": "icon-192"
-    },
-    {
-      "file": "icon-512.png",
-      "width": 512,
-      "height": 512,
-      "alt": "Garden leaf mark.",
-      "themeNotes": "App icon.",
-      "slot": "icon-512"
-    },
-    {
       "file": "flower-s.png",
       "width": 320,
       "height": 320,

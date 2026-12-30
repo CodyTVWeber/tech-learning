@@ -24,7 +24,11 @@
     quiet: false,
     progress: loadProgress(),
     run: null,
-    menuOpen: false
+    menuOpen: false,
+    onboardStep: 0,
+    gate: null,
+    celebrate: null,
+    pendingTestOut: null
   };
 
   function phoneNav() {
@@ -64,10 +68,13 @@
         p.postcards = p.postcards || [];
         p.stamps = p.stamps || [];
         p.done = p.done || {};
+        if (window.ArtJourney) window.ArtJourney.writeInto(p, window.ArtJourney.read(p));
         return p;
       }
     } catch (e) { /* ignore */ }
-    return { stars: 0, postcards: [], stamps: [], done: {}, updated: null };
+    const empty = { stars: 0, postcards: [], stamps: [], done: {}, updated: null };
+    if (window.ArtJourney) window.ArtJourney.writeInto(empty, window.ArtJourney.empty());
+    return empty;
   }
 
   function saveProgress() {
@@ -76,9 +83,50 @@
     paintChrome();
   }
 
+  function journey() {
+    return window.ArtJourney ? window.ArtJourney.read(state.progress) : { xp: 0, streak: 0 };
+  }
+
+  function saveJourneyPatch(patch) {
+    if (!window.ArtJourney) return;
+    const j = window.ArtJourney.read(state.progress);
+    Object.keys(patch || {}).forEach(function (key) { j[key] = patch[key]; });
+    window.ArtJourney.writeInto(state.progress, j);
+    saveProgress();
+  }
+
+  function nodeIdFromDoneKey(doneKey) {
+    if (!doneKey) return "";
+    if (doneKey === "colors" || doneKey === "shapes" || doneKey === "looking" || doneKey === "artists") return doneKey;
+    if (doneKey === "mix-postcard" || /^mix-/.test(doneKey)) return "mix";
+    if (/^lesson-/.test(doneKey)) return "lesson";
+    if (/^ch-/.test(doneKey)) return "studio";
+    if (doneKey === "canvas" || doneKey === "collection") return doneKey;
+    return doneKey;
+  }
+
+  function unitForActivity(activityId, band) {
+    if (!window.ArtJourney) return null;
+    const units = window.ArtJourney.unitsForBand(band);
+    let i;
+    let items;
+    for (i = 0; i < units.length; i++) {
+      items = window.ArtJourney.itemsForUnit(units[i].id, band);
+      if (items.some(function (ex) { return ex.id === activityId; })) return units[i];
+    }
+    return null;
+  }
+
+  function showCelebrate(opts) {
+    state.celebrate = opts || {};
+    state.view = "celebrate";
+    render();
+  }
+
   function award(opts) {
     opts = opts || {};
-    if (opts.done && state.progress.done[opts.done]) return false;
+    const already = !!(opts.done && state.progress.done[opts.done]);
+    if (already) return false;
     if (opts.stars) state.progress.stars += opts.stars;
     if (opts.postcard && state.progress.postcards.indexOf(opts.postcard) === -1) {
       state.progress.postcards.push(opts.postcard);
@@ -87,9 +135,47 @@
       state.progress.stamps.push(opts.stamp);
     }
     if (opts.done) state.progress.done[opts.done] = 1;
+    const nodeId = opts.node || nodeIdFromDoneKey(opts.done);
+    let unitDone = false;
+    let unitMeta = null;
+    if (nodeId && window.ArtJourney) {
+      window.ArtJourney.markNodeDone(state.progress, nodeId, opts.title || opts.msg || nodeId, opts.stars || 1);
+      unitMeta = unitForActivity(nodeId, state.band);
+      if (unitMeta) unitDone = window.ArtJourney.unitComplete(state.progress, unitMeta.id, state.band);
+    }
     saveProgress();
     toast(opts.msg || "Postcard earned.");
     HSAudio.blip("star");
+    if (opts.silent) return true;
+    /* Explicit celebrate (or unit complete) → peak-end screen; otherwise toast only so mid-drill awards do not yank the learner away. */
+    if (unitDone && unitMeta) {
+      showCelebrate({
+        pose: "celebrate",
+        unitComplete: true,
+        id: nodeId,
+        kicker: "Unit complete",
+        title: unitMeta.title,
+        lede: unitMeta.blurb || "This harbor zone is clear.",
+        guest: unitMeta.guest || "",
+        showHistory: true
+      });
+    } else if (opts.celebrate && nodeId) {
+      showCelebrate({
+        pose: "cheer",
+        id: nodeId,
+        kicker: "Lesson clear",
+        title: opts.title || opts.msg || "Well painted",
+        lede: (unitMeta && unitMeta.guest === "kingfisher")
+          ? "The kingfisher cheers from the pier."
+          : (unitMeta && unitMeta.guest === "bowerbird")
+            ? "The bowerbird cheers from the postcard rack."
+            : (unitMeta && unitMeta.guest === "peacock")
+              ? "The peacock cheers from the color dock."
+              : "The chameleon cheers from the studio.",
+        guest: (unitMeta && unitMeta.guest) || "",
+        showHistory: true
+      });
+    }
     return true;
   }
 
@@ -156,8 +242,10 @@
     const bandChip = document.getElementById("band-chip");
     const quietBtn = document.getElementById("quiet-btn");
     const scoreNum = document.querySelector("#star-count .score-num");
-    if (scoreNum) scoreNum.textContent = String(state.progress.stars);
-    else document.getElementById("star-count").textContent = String(state.progress.stars);
+    const j = journey();
+    const xp = j.xp != null ? j.xp : state.progress.stars;
+    if (scoreNum) scoreNum.textContent = String(xp);
+    else document.getElementById("star-count").textContent = String(xp);
     if (state.band) {
       bandChip.hidden = false;
       bandChip.textContent = bandMeta().label;
@@ -167,11 +255,109 @@
     HSAudio.setQuiet(state.quiet);
   }
 
+  function bindJourneyActions(root) {
+    if (!root) return;
+    root.querySelectorAll("[data-act]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const act = btn.getAttribute("data-act");
+        const id = btn.getAttribute("data-id");
+        const unit = btn.getAttribute("data-unit");
+        if (act === "onboard-next") {
+          state.onboardStep = 1;
+          render();
+        } else if (act === "onboard-skip") {
+          saveJourneyPatch({ onboarded: true, introSeen: true });
+          state.view = "home";
+          render();
+        } else if (act === "onboard-goal") {
+          saveJourneyPatch({ dailyGoal: Number(btn.getAttribute("data-goal")) || 5 });
+          state.onboardStep = 2;
+          render();
+        } else if (act === "onboard-skill") {
+          const skill = btn.getAttribute("data-skill") || "new";
+          saveJourneyPatch({
+            onboarded: true,
+            skill: skill,
+            introSeen: skill === "played"
+          });
+          state.view = "home";
+          render();
+        } else if (act === "history") {
+          state.view = "history";
+          render();
+        } else if (act === "back-journey") {
+          state.celebrate = null;
+          state.gate = null;
+          state.pendingTestOut = null;
+          state.view = "home";
+          const url = new URL(location.href);
+          url.hash = "";
+          history.replaceState({}, "", url);
+          render();
+        } else if (act === "pick-node") {
+          if (id && C.activities.some(function (a) { return a.id === id; })) {
+            go(id);
+          } else {
+            state.view = "home";
+            render();
+          }
+        } else if (act === "lesson-gate") {
+          state.gate = {
+            msg: "Clear the earlier harbor zone first — or test out if you already know it.",
+            unit: unit != null ? Number(unit) : null
+          };
+          render();
+        } else if (act === "unit-testout") {
+          const uId = Number(unit);
+          const meta = ((window.ArtJourney && window.ArtJourney.UNITS) || []).find(function (u) {
+            return u.id === uId;
+          });
+          state.pendingTestOut = meta || { id: uId, title: "Unit " + uId };
+          state.view = "testout";
+          render();
+        } else if (act === "confirm-testout") {
+          if (window.ArtJourney) {
+            window.ArtJourney.testOutUnit(state.progress, Number(unit));
+            saveProgress();
+          }
+          showCelebrate({
+            pose: "celebrate",
+            unitComplete: true,
+            kicker: "Tested out",
+            title: "Zone unlocked",
+            lede: "You can still revisit any open stop on the map.",
+            showHistory: true
+          });
+        } else if (act === "retry-node") {
+          if (id) go(id);
+          else {
+            state.view = "home";
+            render();
+          }
+        }
+      });
+    });
+  }
+
   function go(view) {
     if (view !== "studio" && state.run) state.run.challenge = null;
-    state.view = view;
+    state.gate = null;
+    state.celebrate = null;
+    state.pendingTestOut = null;
+    if (view === "home" && state.band && window.ArtJourney) {
+      const j = window.ArtJourney.read(state.progress);
+      if (!j.onboarded) {
+        state.view = "onboard";
+        state.onboardStep = 0;
+      } else {
+        state.view = "home";
+      }
+    } else {
+      state.view = view;
+    }
     const url = new URL(location.href);
-    url.hash = view === "home" ? "" : view;
+    const hashView = state.view === "home" || state.view === "onboard" ? "" : state.view;
+    url.hash = hashView;
     history.replaceState({}, "", url);
     setMenuOpen(false);
     render();
@@ -196,6 +382,10 @@
     }
     const views = {
       home: renderHome,
+      onboard: renderOnboard,
+      history: renderHistory,
+      celebrate: renderCelebrate,
+      testout: renderTestOut,
       colors: renderColors,
       shapes: renderShapes,
       mix: renderMix,
@@ -219,25 +409,68 @@
     );
   }
 
+  function renderOnboard() {
+    const root = document.getElementById("view");
+    root.innerHTML = window.ArtJourneyUI.onboardHTML(state.onboardStep || 0);
+    bindJourneyActions(root);
+    const greetBuddy = document.getElementById("art-buddy-greet");
+    if (greetBuddy) {
+      greetBuddy.onclick = function () {
+        if (window.ArtJourneyUI && ArtJourneyUI.openBuddyPicker) ArtJourneyUI.openBuddyPicker();
+      };
+    }
+  }
+
+  function renderHistory() {
+    const root = document.getElementById("view");
+    root.innerHTML = window.ArtJourneyUI.historyHTML(journey());
+    bindJourneyActions(root);
+  }
+
+  function renderCelebrate() {
+    const root = document.getElementById("view");
+    root.innerHTML = window.ArtJourneyUI.celebrateHTML(state.celebrate || {});
+    bindJourneyActions(root);
+  }
+
+  function renderTestOut() {
+    const root = document.getElementById("view");
+    root.innerHTML = window.ArtJourneyUI.testOutHTML(state.pendingTestOut);
+    bindJourneyActions(root);
+  }
+
   function renderHome() {
-    const cards = C.activities.filter(function (a) {
-      return a.bands.indexOf(state.band) !== -1;
-    }).map(function (a) {
-      return '<button type="button" class="card" data-go="' + a.id + '">' +
-        '<span class="plate"><img src="' + u(a.img) + '" alt="' + a.alt + '"></span>' +
-        '<span class="copy"><span>' + a.kicker + "</span><strong>" + a.title + "</strong></span></button>";
-    }).join("");
-    document.getElementById("view").innerHTML =
-      '<figure class="hero"><img src="' + u("images/harbor-studio-hero.jpg") + '" alt="Watercolor studio inside a harbor boathouse">' +
-      "<figcaption>Harbor Studio · look, mix, then paper</figcaption></figure>" +
-      '<article class="panel atelier-head"><p class="kicker">Sunlit Atelier</p><h1>Harbor Studio</h1>' +
-      '<p class="tally">' + state.progress.stars + " stars · postcards " + state.progress.postcards.length + "</p>" +
-      extrasFold("Studio notes", '<p class="lede">' + C.parentNotes[state.band] + "</p>") +
-      "</article>" +
-      '<div class="grid two">' + cards + "</div>";
-    document.getElementById("view").querySelectorAll("[data-go]").forEach(function (btn) {
-      btn.addEventListener("click", function () { go(btn.getAttribute("data-go")); });
+    if (window.ArtJourney) {
+      const j = window.ArtJourney.read(state.progress);
+      if (!j.onboarded) {
+        state.view = "onboard";
+        state.onboardStep = state.onboardStep || 0;
+        return renderOnboard();
+      }
+    }
+    const root = document.getElementById("view");
+    const parentNote = (C.parentNotes && C.parentNotes[state.band]) || "";
+    root.innerHTML = window.ArtJourneyUI.journeyHTML({
+      prog: state.progress,
+      band: state.band,
+      gate: state.gate,
+      parentNote: parentNote
     });
+    /* Keep an h1 for a11y / existing tests that look for Harbor Studio */
+    if (!root.querySelector("h1")) {
+      const sr = document.createElement("h1");
+      sr.className = "sr-only";
+      sr.textContent = "Harbor Studio";
+      root.insertBefore(sr, root.firstChild);
+    }
+    bindJourneyActions(root);
+  }
+
+  function lessonArt(id) {
+    if (window.ArtJourneyUI && typeof window.ArtJourneyUI.lessonChip === "function") {
+      return '<div class="lesson-head">' + window.ArtJourneyUI.lessonChip(id) + "</div>";
+    }
+    return "";
   }
 
   function backRow() {
@@ -261,13 +494,14 @@
       if (!state.run) state.run = { named: {} };
       state.run.named[id] = true;
       if (Object.keys(state.run.named).length >= 4) {
-        award({ stars: 1, postcard: "buoy", stamp: "palette", done: "colors", msg: "Color postcard!" });
+        award({ stars: 1, postcard: "buoy", stamp: "palette", done: "colors", msg: "Color postcard!", celebrate: true, title: "Color Dock" });
         state.run.named = {};
       }
     }
     function paint() {
       if (baby) {
         root.innerHTML =
+          lessonArt("colors") +
           '<figure class="hero"><img src="' + u("images/color-boats.jpg") + '" alt="Primary-colored toy boats on harbor planks"><figcaption>Color dock</figcaption></figure>' +
           '<article class="panel"><p class="kicker">Tap a color</p><h1>Color dock</h1>' +
           '<p class="lede">Big patches. Hear the name. Grown-up can say it too.</p></article>' +
@@ -287,6 +521,7 @@
         return;
       }
       root.innerHTML =
+        lessonArt("colors") +
         '<figure class="hero"><img src="' + u("images/color-boats.jpg") + '" alt="Primary-colored toy boats on harbor planks"><figcaption>Color dock</figcaption></figure>' +
         '<article class="panel"><p class="kicker">Say the color</p><h1>' + current.name + "</h1>" +
         '<p class="lede">' + current.say + "</p></article>" +
@@ -322,6 +557,7 @@
     function paint() {
       const s = list[i];
       root.innerHTML =
+        lessonArt("shapes") +
         '<figure class="hero"><img src="' + u("images/harbor-shapes.jpg") + '" alt="Wooden shape blocks"><figcaption>Shape harbor</figcaption></figure>' +
         '<article class="panel"><p class="kicker">Find this shape</p><h1>' + s.name + "</h1>" +
         '<p class="lede">' + s.say + "</p></article>" +
@@ -338,7 +574,7 @@
             speak("Yes. " + s.say);
             HSAudio.blip("star");
             i = (i + 1) % list.length;
-            if (i === 0) award({ stars: 1, postcard: "sail", stamp: "easel", done: "shapes", msg: "Shape postcard!" });
+            if (i === 0) award({ stars: 1, postcard: "sail", stamp: "easel", done: "shapes", msg: "Shape postcard!", celebrate: true, title: "Shape Harbor" });
             setTimeout(paint, 700);
           } else {
             document.getElementById("ok").textContent = "Try another.";
@@ -364,6 +600,7 @@
           ((picked[0] === m.a && picked[1] === m.b) || (picked[0] === m.b && picked[1] === m.a));
       });
       root.innerHTML =
+        lessonArt("mix") +
         '<figure class="hero"><img src="' + u("images/harbor-palette.jpg") + '" alt="Worn wooden palette"><figcaption>Mix pan</figcaption></figure>' +
         '<article class="panel"><p class="kicker">Two dabs</p><h1>What do they make?</h1>' +
         '<p class="lede">Tap two primaries. The pan mixes them. Then mix the same pair on paper.</p></article>' +
@@ -395,7 +632,7 @@
               const trio = ["orange", "green", "purple"].every(function (id) {
                 return state.progress.done["mix-" + id];
               });
-              if (trio) award({ postcard: "shell", done: "mix-postcard", msg: "Mix postcard." });
+              if (trio) award({ postcard: "shell", done: "mix-postcard", msg: "Mix postcard.", celebrate: true, title: "Mix Pan" });
             } else {
               speak("Those two are the same family. Try red, yellow, or blue pairs.");
             }
@@ -507,6 +744,7 @@
       }
       const ready = state.run.step >= lesson.steps.length;
       root.innerHTML =
+        lessonArt("lesson") +
         '<article class="panel"><p class="kicker">Step one on screen</p><h1>' + lesson.title + "</h1>" +
         '<p class="lede">Watch the drawing: shapes overlap, and the strip runs dark to light. Paper is the second step.</p></article>' +
         '<figure class="lesson-model"><img src="' + u("images/harbor-still-life.jpg") + '" alt="Harbor still life, the model for this lesson"><figcaption>Model — the harbor still. Then the steps. Then paper.</figcaption></figure>' +
@@ -548,7 +786,7 @@
           toast("Finish the steps first.");
           return;
         }
-        award({ stars: 1, stamp: "paper", done: "lesson-" + lesson.id, msg: "Paper is the second step." });
+        award({ stars: 1, stamp: "paper", done: "lesson-" + lesson.id, msg: "Paper is the second step.", celebrate: true, title: lesson.title });
       });
       root.querySelectorAll("[data-l]").forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -572,6 +810,7 @@
     const undo = [];
     const root = document.getElementById("view");
     root.innerHTML =
+      lessonArt("canvas") +
       '<article class="panel"><p class="kicker">Open studio</p><h1>Paint canvas</h1>' +
       '<p class="lede">This is play paint. Real pictures still happen on paper.</p></article>' +
       '<div class="paint-wrap"><canvas id="paint" width="720" height="480"></canvas></div>' +
@@ -690,14 +929,14 @@
       const frame = '<figure class="look-frame"><img src="' + u(a.file) + '" alt="' + a.title + " by " + a.artist + '">' +
         '<figcaption>' + (toddler ? a.title : a.artist + " · " + a.year) + "</figcaption></figure>";
       const credit = showCredit ? '<p class="credit">' + a.museum + " · " + a.credit + "</p>" : "";
-      root.innerHTML = toddler
+      root.innerHTML = lessonArt("looking") + (toddler
         ? frame + '<p class="spark">' + prompt + "</p>"
         : '<article class="panel"><p class="kicker">Look closely</p><h1>' + a.title + "</h1>" +
           "<p>" + a.artist + " · " + a.year + "</p></article>" +
           frame + credit +
           '<article class="panel"><p class="prompt">' + prompt + "</p>" +
           '<div class="btn-row"><button type="button" class="btn btn-main" id="hear">Hear it again</button>' +
-          '<button type="button" class="btn" id="nextq">Another look</button></div></article>';
+          '<button type="button" class="btn" id="nextq">Another look</button></div></article>');
       root.innerHTML +=
         '<div class="btn-row">' +
           '<button type="button" class="btn" id="prev">Previous</button>' +
@@ -718,7 +957,7 @@
       document.getElementById("next").addEventListener("click", function () {
         state.run.i = (state.run.i + 1) % list.length;
         state.run.q = 0;
-        if (state.run.i === 0) award({ stars: 1, postcard: "starry", stamp: "looking", done: "looking", msg: "Looking stamp." });
+        if (state.run.i === 0) award({ stars: 1, postcard: "starry", stamp: "looking", done: "looking", msg: "Looking stamp.", celebrate: true, title: "Looking Wall" });
         paint();
       });
       bindBack();
@@ -753,6 +992,7 @@
         return w && w.bands.indexOf(state.band) !== -1;
       });
       root.innerHTML =
+        lessonArt("artists") +
         '<article class="panel"><p class="kicker">Public-domain facts</p><h1>' + a.name + "</h1>" +
         "<p>" + a.years + " · " + a.place + "</p>" +
         '<p class="lede">' + a.fact + "</p></article>" +
@@ -769,7 +1009,7 @@
       });
       document.getElementById("next").addEventListener("click", function () {
         i = (i + 1) % people.length;
-        if (i === 0) award({ stars: 1, postcard: "wave", stamp: "master", done: "artists", msg: "Artist postcard." });
+        if (i === 0) award({ stars: 1, postcard: "wave", stamp: "master", done: "artists", msg: "Artist postcard.", celebrate: true, title: "Artist Cards" });
         paint();
       });
       root.querySelectorAll("[data-work]").forEach(function (btn) {
@@ -826,13 +1066,14 @@
 
   function finishChallenge(id, msg) {
     speak(msg);
-    award({ stars: 1, stamp: "paper", done: "ch-" + id, msg: msg });
+    award({ stars: 1, stamp: "paper", done: "ch-" + id, msg: msg, celebrate: true, title: msg });
   }
 
   function renderStudioList() {
     const list = C.challenges.filter(function (ch) { return ch.bands.indexOf(state.band) !== -1; });
     const root = document.getElementById("view");
     root.innerHTML =
+      lessonArt("studio") +
       '<figure class="hero"><img src="' + u("images/harbor-easel.jpg") + '" alt="Field easel on a harbor pier"><figcaption>Studio challenges</figcaption></figure>' +
       '<article class="panel"><p class="kicker">Work on the screen</p><h1>Challenges</h1>' +
       '<p class="lede">Mirror, copy upside-down, mix shapes, mark a pier. The job happens here.</p></article>' +
@@ -1156,6 +1397,7 @@
       return '<div class="stamp-badge' + (got ? " got" : "") + '">' + s.name + "</div>";
     }).join("");
     root.innerHTML =
+      lessonArt("collection") +
       '<figure class="hero"><img src="' + u("images/harbor-looking-wall.jpg") + '" alt="Studio wall of frames and study cards"><figcaption>Postcard rack</figcaption></figure>' +
       '<article class="panel"><p class="kicker">Collectibles, not grades</p><h1>Postcard rack</h1>' +
       "<p>Stars: <strong>" + state.progress.stars + "</strong></p></article>" +
@@ -1179,6 +1421,22 @@
       applyQuiet(!!(ev.detail && ev.detail.muted), true);
     });
     document.getElementById("home-btn-top").addEventListener("click", function () { go("home"); });
+    (function ensureBuddyMenuBtn() {
+      if (!window.HSBuddy) return;
+      const menu = document.getElementById("atelier-menu");
+      const quiet = document.getElementById("quiet-btn");
+      if (!menu || document.getElementById("art-buddy-pick")) return;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = HSBuddy.menuButtonHTML("art-buddy-pick", "Pick your character");
+      const btn = wrap.firstChild;
+      if (!btn) return;
+      if (quiet && quiet.nextSibling) menu.insertBefore(btn, quiet.nextSibling);
+      else menu.appendChild(btn);
+      btn.addEventListener("click", function () {
+        setMenuOpen(false);
+        if (window.ArtJourneyUI && ArtJourneyUI.openBuddyPicker) ArtJourneyUI.openBuddyPicker();
+      });
+    })();
     document.getElementById("quiet-btn").addEventListener("click", function () {
       applyQuiet(!readQuiet(), false);
     });
@@ -1211,14 +1469,58 @@
       });
     }
     state.band = readBand();
-    const hash = (location.hash || "").replace("#", "");
-    if (hash && hash !== "home") state.view = hash;
+    const known = {
+      home: 1, onboard: 1, history: 1, celebrate: 1, testout: 1,
+      colors: 1, shapes: 1, mix: 1, lesson: 1, canvas: 1,
+      looking: 1, artists: 1, studio: 1, collection: 1
+    };
+    const hash = (location.hash || "").replace(/^#/, "");
+    if (hash && known[hash]) state.view = hash;
     paintChrome();
     setMenuOpen(false);
+    if (window.ArtJourneyUI && ArtJourneyUI.setBuddyRedraw) ArtJourneyUI.setBuddyRedraw(render);
+    try { window.__HS_BUDDY_OPEN = function () { if (window.ArtJourneyUI && ArtJourneyUI.openBuddyPicker) ArtJourneyUI.openBuddyPicker(); }; } catch (e) {}
     render();
     window.scrollTo(0, 0);
+    window.addEventListener("hashchange", function () {
+      const h = (location.hash || "").replace(/^#/, "");
+      if (!state.band) return;
+      if (!h || h === "home") {
+        state.view = "home";
+        render();
+        return;
+      }
+      if (known[h]) {
+        state.view = h;
+        render();
+      }
+    });
     if (!document.documentElement.dataset.runner && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      navigator.serviceWorker
+        .register("sw.js")
+        .then(function () {
+          return navigator.serviceWorker.ready;
+        })
+        .then(function () {
+          var load = (window.HS && window.HS.loading) || null;
+
+          if (load && typeof load.trackServiceWorkerFill === "function") {
+
+            load.trackServiceWorkerFill({ label: "Caching offline assets…", type: "ensure-apps" });
+
+            return;
+
+          }
+
+          var ctl = navigator.serviceWorker.controller;
+
+          if (!ctl) return;
+
+          var ch = new MessageChannel();
+
+          ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+        })
+        .catch(function () {});
     }
   }
 

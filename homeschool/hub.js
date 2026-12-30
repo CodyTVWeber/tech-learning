@@ -2,6 +2,10 @@
   const HS = window.HS;
 
   async function boot() {
+    const load = HS.loading;
+    const token = load
+      ? load.begin({ id: "hs-hub-boot", label: "Loading homes…", timeoutMs: 15000 })
+      : null;
     HS.mountChrome({ atHome: true, title: "Family homes", sub: "Pick a learner" });
     HS.registerPWA({ swUrl: "./sw.js", scope: "./" });
     const stages = await (await fetch("./stages.json")).json();
@@ -33,6 +37,7 @@
       '<a href="./decks/">Public decks</a>' +
       "</div>";
     root.innerHTML = html;
+    if (load && token) load.end(token);
     document.getElementById("hs-export").onclick = function () {
       HS.downloadExport();
     };
@@ -58,6 +63,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     boot().catch(function (err) {
       console.error(err);
+      if (HS.loading) HS.loading.endAll();
     });
   });
 })();

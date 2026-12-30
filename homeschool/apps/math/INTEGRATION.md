@@ -1,6 +1,6 @@
 # Math — Treasure Voyage
 
-Theme: pirate treasure voyage (deep water, rope, brass, island chart, crew, chests). No skulls. Band via `HS.getBand` (`?band=` then `hs.band`); standalone shows a picker if both are unset. Progress: `HS.progressKey('math')` (`hs.progress.<folder>.math`). Art is original SVG/CSS in `art.js` (coins, islands, ship, crew, compass). Placeholder PNGs stay in `images.json` for the later picture wave. Visual identity is a chart table on deep water (Palatino chart type, brass accent, teak cabin) — not the drum shed and not the garden.
+Theme: pirate treasure voyage (deep water, rope, brass, island chart, crew, chests) with a lovable-first Duolingo-style scenic Journey map and Octopus lead mascot poses (Beaver, Honeybee, and Nautilus as supporting guests on topical islands and alternating mid-trail perches). No skulls. Band via `HS.getBand` (`?band=` then `hs.band`); standalone shows a picker if both are unset. Progress: `HS.progressKey('math')` (`hs.progress.<folder>.math`). Journey nodes and lesson headers use still per-island PNGs from `assets/lessons/<island-id>.png` (via `VoyageArt.island`). Ship, coins, chests, crew, compass, and flag use still PNGs from `images/` (via `VoyageArt`). Lock/check overlays stay as simple SVG UI primitives. Static mascot PNGs live in `assets/mascot/` (core sit/wave/cheer/celebrate/encourage plus topical abacus, compass, measuring, juggling-gems, spyglass, charting; guests under `assets/mascot/guests/<id>/`). Honeybee/Nautilus ship `sit`/`cheer`/`celebrate` and fall back to Octopus for other poses; Beaver ships the five core poses only. Visual identity is harbor water + brass/teak chart path — not the drum shed and not the garden. Standalone SW cache `hs-math-v25`.
 
 ## Bands
 
@@ -23,11 +23,13 @@ Standalone installs `HS.getBand`, `HS.setBand`, `HS.speak`, `HS.playCue`, `HS.re
 
 `HS.progressKey('math')` (`hs.progress.<folder>.math`):
 
-- `by.<learnerFolder>` — chests, crew, tables, lastItem for that home (`Joey`, `Hanna`, or `standalone`). Not a shared lifetime pile.
+- `by.<learnerFolder>` — chests, crew, tables, lastItem, journey, history for that home (`Joey`, `Hanna`, or `standalone`). Not a shared lifetime pile.
 - Visit doubloons live in memory for this page load only, labeled **This visit**.
 - `chests` (`{ "<band>:<islandId>": true }`)
 - `crew` (first-name ids aboard)
 - `tablesMul` / `tablesDiv` (completed 0–12 crates)
+- `journey` — `{ xp, streak, lastDay, introSeen, placed }` (day streak + XP; `placed` unlocks islands via Test out)
+- `history` — bounded recent clears / test-outs for Past results (no names or ages)
 - `band`, `lastItem`, `updatedAt`
 
 No last names, ages, or grades.

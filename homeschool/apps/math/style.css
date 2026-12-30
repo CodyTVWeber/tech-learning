@@ -155,7 +155,7 @@ html[data-math-band="toddler"] .voyage button {
 
 .voyage button.voyage-menu-btn {
   position: relative;
-  z-index: 8;
+  z-index: 6;
   flex: none;
   width: var(--target);
   min-width: var(--target);
@@ -191,7 +191,7 @@ html[data-math-band="toddler"] .voyage button {
 .voyage-menu-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 7;
+  z-index: 40;
   display: none;
   background: rgba(4, 28, 36, 0.46);
 }
@@ -202,7 +202,7 @@ html[data-math-band="toddler"] .voyage button {
 
 .voyage-menu-drawer {
   position: fixed;
-  z-index: 8;
+  z-index: 41;
   top: 0;
   left: 0;
   display: none;
@@ -245,6 +245,7 @@ html[data-math-band="toddler"] .voyage button {
 
 .voyage-menu-drawer .voyage-mute,
 .voyage-menu-drawer .voyage-band-btn,
+.voyage-menu-drawer .hs-buddy-menu-btn,
 .voyage-menu-drawer #math-menu-close,
 .voyage-menu-drawer .hs-pwa-slot,
 .voyage-menu-drawer .hs-pwa-slot button {
@@ -279,7 +280,7 @@ html[data-math-band="toddler"] .voyage button {
   margin: 0;
 }
 
-.voyage-hero-art {
+.voyage-hero-art:not(img) {
   position: relative;
   display: block;
   width: 100%;
@@ -297,6 +298,56 @@ html[data-math-band="toddler"] .voyage button {
   height: 100%;
   object-fit: cover;
   object-position: 0% 68%;
+}
+
+img.voyage-hero-art:not(.lesson-island):not(.lesson-head-art) {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: min(28dvh, 220px);
+  min-height: 160px;
+  overflow: hidden;
+  background: linear-gradient(#7ebcc6 0 42%, #1a6a78 42% 100%);
+  object-fit: cover;
+  object-position: center 60%;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  pointer-events: none;
+  user-select: none;
+}
+
+img.voyage-hero-art.lesson-island,
+img.lesson-island.voyage-hero-art,
+img.lesson-head-art,
+img.lesson-island.lesson-head-art {
+  position: relative;
+  display: block;
+  width: 96px;
+  height: 96px;
+  min-height: 0;
+  margin: 0;
+  overflow: visible;
+  background: transparent;
+  object-fit: contain;
+  object-position: center;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  pointer-events: none;
+  user-select: none;
+}
+
+.lesson-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: var(--space-3);
+}
+
+.lesson-head > div {
+  flex: 1;
+  min-width: 0;
 }
 
 .voyage-schooner .voyage-schooner-draw {
@@ -345,7 +396,9 @@ html[data-math-band="toddler"] .voyage button {
   text-wrap: pretty;
 }
 
-.voyage-compass {
+.voyage-compass,
+img.voyage-compass,
+img.voyage-compass-img {
   position: absolute;
   right: clamp(12px, 3vw, 28px);
   top: 14px;
@@ -353,6 +406,11 @@ html[data-math-band="toddler"] .voyage button {
   height: 48px;
   opacity: 0.88;
   filter: drop-shadow(0 4px 8px rgba(4, 28, 36, 0.2));
+  object-fit: contain;
+  object-position: center;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 .voyage-kicker {
@@ -410,10 +468,18 @@ html[data-math-band="toddler"] .voyage button {
   box-shadow: 0 0 0 3px var(--brass);
 }
 
-.voyage-crew-svg {
+.voyage-crew-svg,
+img.voyage-crew-img,
+img.voyage-porthole {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 50%;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 .voyage-hail {
@@ -532,21 +598,33 @@ html[data-math-band="toddler"] .voyage button {
   padding: 0 2px 2px;
 }
 
-.voyage-island-pic {
-  width: 100%;
-  height: 120px;
-  flex: 0 0 120px;
+.voyage-island-pic,
+img.voyage-island-pic,
+img.voyage-isle.voyage-island-pic {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
   position: relative;
-  overflow: hidden;
-  border-radius: calc(var(--radius) - 4px);
-  background: var(--lagoon);
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
+  /* Still island PNGs — never float/wobble/bounce */
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  pointer-events: none;
+  user-select: none;
 }
 
 .voyage-isle.voyage-island-pic,
 .voyage-island-btn .voyage-island-pic {
-  width: 100%;
-  height: 120px;
-  flex: 0 0 120px;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  margin: 0;
 }
 
 .voyage-island-pic svg,
@@ -556,12 +634,26 @@ html[data-math-band="toddler"] .voyage button {
   height: 120px;
 }
 
-.voyage-isle {
+.voyage-isle:not(img) {
   position: relative;
   width: 100%;
   height: 120px;
   background: var(--lagoon);
 }
+
+img.voyage-isle.lesson-island,
+img.lesson-island {
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  pointer-events: none;
+  user-select: none;
+}
+
 
 .voyage-island-label {
   font-size: 1.02rem;
@@ -650,38 +742,17 @@ html[data-math-band="toddler"] .voyage button {
   font-weight: 600;
 }
 
-.voyage-coin-svg {
+.voyage-coin-svg,
+img.voyage-coin-svg,
+img.voyage-coin-img {
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.voyage-coin-svg .c-rim {
-  fill: #d4a54a;
-  stroke: var(--teak);
-  stroke-width: 3;
-}
-
-.voyage-coin-svg .c-inner {
-  fill: none;
-  stroke: var(--chart);
-  stroke-width: 2;
-}
-
-.voyage-coin-svg .c-hull {
-  fill: var(--teak);
-}
-
-.voyage-coin-svg .c-mast {
-  stroke: var(--ink);
-  stroke-width: 2;
-  fill: none;
-}
-
-.voyage-coin-svg .c-sail {
-  fill: var(--chart);
-  stroke: var(--ink);
-  stroke-width: 1;
+  object-fit: contain;
+  object-position: center;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 .voyage-coins {
@@ -1278,6 +1349,19 @@ html[data-math-band="toddler"] .voyage-array .voyage-cell {
   height: 140px;
 }
 
+img.voyage-chest-art,
+img.voyage-chest-img {
+  display: block;
+  width: 140px;
+  height: 140px;
+  margin: var(--space-4) auto;
+  object-fit: contain;
+  object-position: center;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
 .voyage-chest-box {
   width: 140px;
   height: 90px;
@@ -1329,8 +1413,17 @@ html[data-math-band="toddler"] .voyage-array .voyage-cell {
   min-height: 176px;
 }
 
-.voyage-picker .voyage-hero-art svg {
-  object-position: 0% 70%;
+.voyage-picker .voyage-hero-art svg,
+.voyage-picker img.voyage-hero-art {
+  object-position: center 70%;
+}
+
+.voyage-picker img.voyage-hero-art:not(.lesson-island):not(.lesson-head-art) {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: min(32dvh, 260px);
+  min-height: 176px;
 }
 
 .voyage-picker .voyage-mast-copy {
@@ -1606,12 +1699,17 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   .voyage-menu-drawer .hs-pwa-slot {
     display: contents;
   }
-  .voyage-hero-art {
+  .voyage-hero-art:not(img) {
     height: min(38dvh, 320px);
     min-height: 200px;
   }
-  .voyage-hero-art svg {
-    object-position: 0% 58%;
+  .voyage-hero-art svg,
+  img.voyage-hero-art:not(.lesson-island):not(.lesson-head-art) {
+    object-position: center 58%;
+  }
+  img.voyage-hero-art:not(.lesson-island):not(.lesson-head-art) {
+    height: min(38dvh, 320px);
+    min-height: 200px;
   }
   .voyage-mast-copy {
     padding: 20px clamp(20px, 4vw, 40px) 18px;
@@ -1648,8 +1746,16 @@ html[data-runner] .voyage-picker .voyage-hero-art {
     height: 100%;
     min-height: 100%;
   }
-  .voyage-picker .voyage-hero-art svg {
-    object-position: 0% 48%;
+  .voyage-picker .voyage-hero-art svg,
+  .voyage-picker img.voyage-hero-art {
+    object-position: center 48%;
+  }
+  .voyage-picker img.voyage-hero-art:not(.lesson-island):not(.lesson-head-art) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
   }
   .voyage-picker .voyage-mast-copy {
     grid-column: 1;
@@ -1721,5 +1827,753 @@ html[data-runner] .voyage-picker .voyage-hero-art {
   .voyage-chart li:nth-child(even) {
     margin-left: 0;
     margin-top: 28px;
+  }
+}
+
+/* --- Lovable Journey map, Octopus lead + guest companions (static poses), tactile CTAs --- */
+.voyage {
+  --radius: 14px;
+  --radius-cta: 16px;
+}
+
+.voyage button.btn-primary,
+.voyage button.btn-secondary,
+.voyage .history-link,
+.voyage .voyage-hear,
+.voyage .voyage-back,
+.voyage .testout-btn,
+.voyage-cabin #math-start,
+.voyage-cabin #math-stow,
+.voyage-cabin #math-chart,
+.voyage-actions .btn-primary,
+.voyage-actions .btn-secondary,
+.voyage-onboard .btn-primary,
+.voyage-reward .btn-primary,
+.voyage-unit-complete .btn-primary,
+.voyage-unit-complete .btn-secondary,
+.voyage-gate .btn-primary,
+.voyage-gate .btn-secondary,
+.voyage-testout .btn-primary,
+.voyage-testout .btn-secondary,
+.voyage-history .btn-primary,
+.voyage-paper .btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: min(100%, 280px);
+  max-width: 280px;
+  min-height: 48px;
+  margin-inline: auto;
+  border-radius: var(--radius-cta);
+  padding: 10px 18px;
+}
+
+.voyage button.btn-secondary,
+.voyage .voyage-back {
+  background: var(--chart);
+  border-color: var(--teak);
+  color: var(--ink);
+}
+
+.voyage-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.voyage-actions button {
+  width: min(100%, 280px);
+  max-width: 280px;
+  margin-inline: auto;
+  text-align: center;
+  justify-content: center;
+  border-radius: var(--radius-cta);
+}
+
+.mascot-wrap,
+.mascot-perch,
+.journey-mascot {
+  animation: none !important;
+  transition: none !important;
+}
+
+.mascot-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: var(--space-2) 0;
+}
+
+.math-buddy {
+  flex: none;
+  display: block;
+  width: 148px;
+  height: 148px;
+  object-fit: contain;
+  object-position: center bottom;
+  background: transparent;
+  /* Static poses only — never bounce/wobble/float the PNG */
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.mascot-hero .math-buddy,
+.mascot-wrap.mascot-hero .math-buddy {
+  width: 196px;
+  height: 196px;
+}
+
+.mascot-perch .math-buddy,
+.mascot-wrap.mascot-perch .math-buddy {
+  width: 72px;
+  height: 72px;
+}
+
+.voyage-cabin.voyage-play .mascot-wrap,
+.voyage-cabin.voyage-play .math-buddy,
+.voyage [data-screen="play"] .mascot-wrap {
+  display: none !important;
+}
+
+.voyage-map-home {
+  position: relative;
+  padding: var(--space-3) var(--space-3) var(--space-6);
+  max-width: none;
+  margin: 0 auto;
+  overflow-x: clip;
+}
+
+#math-root .voyage-map-home .map-hud,
+#math-root .voyage-map-home .journey-lead,
+#math-root .voyage-map-home .voyage-hail,
+#math-root .voyage-map-home .voyage-extras-compact {
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.map-hud {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(244, 234, 212, 0.92), rgba(232, 244, 242, 0.88));
+  box-shadow: 0 4px 0 rgba(92, 51, 23, 0.35);
+}
+
+.streak-flame,
+.xp-chip,
+.hud-trophy {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--chart);
+  color: var(--ink);
+  font-family: var(--ui-face);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--teak);
+  border: 2px solid var(--teak);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-trophy {
+  cursor: pointer;
+  font-size: 1.1rem;
+  width: 44px;
+  padding: 0;
+  margin: 0;
+}
+
+.path-meter.top-meter {
+  position: relative;
+  min-width: 0;
+  min-height: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(4, 28, 36, 0.14);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(4, 28, 36, 0.2);
+}
+
+.path-meter-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--fill-scale, 0));
+  background: linear-gradient(90deg, var(--brass), #e2c45a);
+  border-radius: 0;
+}
+
+.path-meter-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--ui-face);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.journey-lead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.journey-mascot {
+  flex: none;
+  width: 108px;
+  pointer-events: none;
+}
+
+.journey-mascot .math-buddy {
+  width: 108px;
+  height: 108px;
+}
+
+.journey-lead .voyage-hear {
+  width: min(100%, 200px);
+  max-width: 200px;
+  margin: 0;
+  min-height: 48px;
+}
+
+.voyage-extras-compact {
+  margin: 0 0 var(--space-3);
+  text-align: center;
+}
+
+.voyage-extras-compact .voyage-extras-toggle {
+  width: min(100%, 260px);
+  max-width: 260px;
+  margin-inline: auto;
+  border-radius: 14px;
+}
+
+.unit-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--lagoon), var(--harbor));
+  color: var(--foam);
+  box-shadow: 0 5px 0 rgba(4, 28, 36, 0.45);
+}
+
+.unit-banner .voyage-compass,
+.unit-banner img.voyage-compass,
+.unit-banner img.voyage-compass-img {
+  position: static;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  opacity: 1;
+  filter: none;
+}
+
+.unit-banner strong {
+  flex: 1;
+  font-size: 1rem;
+  color: var(--foam);
+}
+
+.unit-tally {
+  font-family: var(--ui-face);
+  font-weight: 800;
+  color: var(--brass);
+}
+
+.unit-tone-0 { background: linear-gradient(180deg, #1a6a78, #0a3d48); }
+.unit-tone-1 { background: linear-gradient(180deg, #c9a227, #8a6a14); }
+.unit-tone-1 strong,
+.unit-tone-1 .unit-tally { color: var(--ink); }
+.unit-tone-2 { background: linear-gradient(180deg, #5c3317, #3a2010); }
+.unit-tone-3 { background: linear-gradient(180deg, #0a3d48, #041c24); }
+
+.voyage-path-wrap.journey-path {
+  position: relative;
+  padding: 4px 0 0;
+  background: transparent;
+}
+
+#math-root .journey-unit {
+  position: relative;
+  /* Short units fill a 9:16 portrait frame; taller content still grows naturally. */
+  aspect-ratio: 9 / 16;
+  margin: 0;
+  padding: 8px 0 68px;
+  border-radius: 0;
+  overflow: visible;
+  isolation: isolate;
+}
+
+/* Full-bleed painted trail; alpha-mask seams for unit-to-unit melt. */
+#math-root .unit-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--unit-art);
+  background-repeat: no-repeat;
+  background-position: center;
+  /* Cover: never stretch. Tall units crop left/right; trail stays centered. */
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+}
+
+#math-root .journey-unit:first-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+}
+
+#math-root .journey-unit:last-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+}
+
+/* Single band tile: do not fade the only painted trail. */
+#math-root .journey-unit:only-child .unit-bg {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+#math-root .journey-unit .unit-banner,
+#math-root .journey-unit .unit-nodes {
+  position: relative;
+  z-index: 2;
+}
+
+/* Desktop/tablet: portrait journey column + blurred side gutters of each unit's art. */
+@media (min-width: 720px) {
+  #math-root .voyage-map-home .journey-path {
+    position: relative;
+    width: min(430px, 100%);
+    margin-inline: auto;
+  }
+
+  /* Soft inset fade so the 430px column blends into blurred gutters. */
+  #math-root .voyage-map-home .journey-path::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow:
+      inset 28px 0 32px -20px rgb(0 0 0 / 0.38),
+      inset -28px 0 32px -20px rgb(0 0 0 / 0.38);
+  }
+
+  /* Gutters live on the unit (outside masked .unit-bg) so seam masks do not clip them. */
+  #math-root .journey-unit::before,
+  #math-root .journey-unit::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: max(0px, calc((100vw - min(430px, 100%)) / 2 + 8px));
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--unit-art);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    filter: blur(18px);
+    transform: scale(1.06);
+    opacity: 0.92;
+  }
+
+  #math-root .journey-unit::before {
+    right: 100%;
+    transform-origin: right center;
+  }
+
+  #math-root .journey-unit::after {
+    left: 100%;
+    transform-origin: left center;
+  }
+}
+
+.voyage-map-home .voyage-chart.unit-nodes {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  position: relative;
+  z-index: 1;
+  grid-template-columns: none;
+}
+
+.voyage-map-home .voyage-chart::before {
+  display: none;
+}
+
+.voyage-map-home .journey-node {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 96px;
+  position: relative;
+}
+
+.voyage-map-home .journey-node.is-left { justify-content: flex-start; padding-left: 2%; padding-right: 28%; }
+.voyage-map-home .journey-node.is-right { justify-content: flex-end; padding-right: 2%; padding-left: 28%; }
+.voyage-map-home .journey-node.is-mid { justify-content: center; padding-inline: 18%; }
+
+.voyage-map-home .voyage-island-btn.node-btn {
+  position: relative;
+  width: 92px;
+  min-width: 92px;
+  height: 92px;
+  min-height: 92px;
+  padding: 6px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #f7efd8, #e0c878);
+  box-shadow: 0 5px 0 var(--teak), 0 8px 14px rgba(4, 28, 36, 0.28);
+  overflow: visible;
+}
+
+.voyage-map-home .voyage-island-btn .node-badge {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+}
+
+.voyage-map-home .voyage-island-btn .voyage-island-pic {
+  width: 64px;
+  height: 64px;
+  margin: 0;
+}
+
+.voyage-map-home .node-badge .node-check,
+.voyage-map-home .node-badge .node-lock {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #fff6e4;
+  box-shadow:
+    0 0 0 2px #1f4d36,
+    0 2px 0 #1f4d36;
+  box-sizing: border-box;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.voyage-map-home .node-badge .node-check {
+  color: inherit;
+}
+
+.voyage-map-home .node-badge .node-lock {
+  width: 28px;
+  height: 28px;
+}
+
+.voyage-map-home .node-badge.is-locked .voyage-island-pic {
+  opacity: 0.45;
+  filter: grayscale(0.35);
+}
+
+.voyage-map-home .voyage-island-btn .node-title {
+  position: absolute;
+  bottom: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 120px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--foam);
+  text-shadow: 0 1px 2px rgba(4, 28, 36, 0.8);
+  text-align: center;
+}
+
+.voyage-map-home .voyage-island-btn.is-stowed,
+.voyage-map-home .journey-node.is-completed .node-btn {
+  background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
+  box-shadow:
+    0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+    0 6px 0 #1f4d36,
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+.voyage-map-home .voyage-island-btn.is-now,
+.voyage-map-home .journey-node.is-active .node-btn {
+  box-shadow:
+    0 0 0 4px rgba(201, 162, 39, 0.55),
+    0 6px 0 var(--teak);
+}
+
+.voyage-map-home .voyage-island-btn.is-locked,
+.voyage-map-home .journey-node.is-locked .node-btn {
+  background: linear-gradient(180deg, #c5b89a, #9a8a6a);
+  opacity: 0.92;
+}
+
+.start-pill {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--brass);
+  color: var(--ink);
+  font-size: 0.65rem;
+  font-weight: 900;
+  font-family: var(--ui-face);
+  box-shadow: 0 3px 0 var(--teak);
+  z-index: 2;
+}
+
+.trail-perch {
+  position: absolute;
+  top: -28px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.journey-node.is-left .trail-perch { right: 18%; }
+.journey-node.is-right .trail-perch { left: 18%; }
+.journey-node.is-mid .trail-perch { right: 22%; }
+
+.testout-btn {
+  width: min(100%, 160px) !important;
+  max-width: 160px !important;
+  min-height: 44px !important;
+  font-size: 0.85rem;
+  border-radius: 14px !important;
+}
+
+.voyage-onboard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.onboard-skip {
+  align-self: flex-end;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--foam);
+  font-weight: 700;
+}
+
+.onboard-kicker,
+.celebrate-kicker {
+  margin: var(--space-2) 0;
+  font-family: var(--ui-face);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: 1.25rem;
+  color: var(--brass);
+  text-align: center;
+}
+
+.voyage-onboard .lede,
+.voyage-cabin .lede {
+  text-align: center;
+  color: var(--foam);
+  max-width: 28ch;
+  margin-inline: auto;
+}
+
+.voyage-cabin.voyage-reward,
+.voyage-cabin.voyage-unit-complete,
+.voyage-cabin.voyage-history,
+.voyage-cabin.voyage-gate,
+.voyage-cabin.voyage-testout,
+.voyage-cabin.voyage-paper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 440px;
+  margin: var(--space-4) auto;
+  padding: var(--space-5) var(--space-4);
+  background: linear-gradient(180deg, rgba(244, 234, 212, 0.96), rgba(232, 244, 242, 0.9));
+  border-radius: 16px;
+  box-shadow: 0 8px 0 rgba(92, 51, 23, 0.35);
+  color: var(--ink);
+}
+
+.voyage-cabin.voyage-history .mascot-wrap,
+.voyage-cabin.voyage-gate .mascot-wrap,
+.voyage-cabin.voyage-testout .mascot-wrap,
+.voyage-cabin.voyage-reward .mascot-wrap,
+.voyage-cabin.voyage-unit-complete .mascot-wrap {
+  display: flex;
+  margin-bottom: var(--space-3);
+}
+
+.voyage-cabin.voyage-reward .lede,
+.voyage-cabin.voyage-unit-complete .lede,
+.voyage-cabin.voyage-history .lede,
+.voyage-cabin.voyage-gate p,
+.voyage-cabin.voyage-testout p,
+.voyage-cabin.voyage-paper p {
+  color: var(--ink-soft);
+}
+
+.voyage-cabin.voyage-reward h2,
+.voyage-cabin.voyage-unit-complete h2,
+.voyage-cabin.voyage-history h2,
+.voyage-cabin.voyage-gate h2,
+.voyage-cabin.voyage-testout h2 {
+  color: var(--ink);
+}
+
+.hist-list {
+  list-style: none;
+  margin: var(--space-3) 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+.hist-btn {
+  width: 100% !important;
+  max-width: none !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start !important;
+  text-align: left !important;
+  border-radius: 14px !important;
+  min-height: 56px;
+}
+
+.hist-meta {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.hist-empty {
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.voyage-picker .mascot-wrap {
+  margin: var(--space-3) auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 900px) {
+  .voyage-map-home .voyage-chart.unit-nodes {
+    gap: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .math-buddy,
+  .start-pill,
+  .path-meter-fill,
+  .voyage button {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Keep the scenic path single-column even on wide screens */
+@media (min-width: 1080px) {
+  .voyage-map-home .voyage-chart.unit-nodes {
+    display: flex !important;
+    flex-direction: column;
+    grid-template-columns: none !important;
+  }
+  .voyage-map-home .voyage-chart li:nth-child(even) {
+    margin-left: 0;
+    margin-top: 0;
+  }
+  .voyage-extras-compact .voyage-extras-toggle {
+    display: none;
+  }
+  .voyage-extras-compact .voyage-extras-panel,
+  .voyage-extras-compact .voyage-extras-panel.is-open {
+    display: grid;
   }
 }

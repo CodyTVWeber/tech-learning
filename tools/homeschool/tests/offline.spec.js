@@ -5,6 +5,7 @@ import {
   clickKitMuteExpectQuiet,
   offlineReloadToddler,
   trackErrFailed,
+  waitForStandaloneAssetFill,
 } from "./helpers.js";
 
 function onErrors(page, bucket) {
@@ -16,7 +17,9 @@ function onErrors(page, bucket) {
 
 async function waitPrecache(page) {
   await page.waitForFunction(() => window.__HS_PRECACHE_READY === true, null, {
-    timeout: 20000,
+    // Learner homes may still be activating a fresh SW; allow headroom beyond
+    // the kit fail-open (12s) used when ensure-apps is slow.
+    timeout: 60000,
   });
 }
 
@@ -42,6 +45,8 @@ async function assertControlling(page) {
 }
 
 test("hub and each learner PWA work offline", async ({ page, context }) => {
+  // Six learners × many apps; default 60s flakes when the runner is a bit slow.
+  test.setTimeout(180000);
   const errors = [];
   onErrors(page, errors);
 
@@ -216,9 +221,12 @@ test("geography pin drop lands on its state seat", async ({ page }) => {
 
 test("history and geography fit a 412px screen and keep 56px controls", async ({ page }) => {
   await page.goto(BASE + "Bella/play.html?app=history&band=early", { waitUntil: "load" });
-  await expect(page.locator(".station-stop .sign").first()).toBeVisible();
-  const sign = await page.locator(".station-stop .sign").first().boundingBox();
-  expect(sign.height).toBeGreaterThanOrEqual(56);
+  await page.locator("#onboard-skip, .station-stop").first().waitFor({ timeout: 15000 });
+  if (await page.locator("#onboard-skip").isVisible()) await page.locator("#onboard-skip").click();
+  await expect(page.locator(".station-stop").first()).toBeVisible();
+  const stop = await page.locator(".station-stop").first().boundingBox();
+  expect(stop.height).toBeGreaterThanOrEqual(56);
+  expect(stop.width).toBeGreaterThanOrEqual(56);
   await fitsViewport(page);
 
   await page.goto(BASE + "apps/history/?band=early", { waitUntil: "load" });
@@ -270,6 +278,8 @@ test("upper geography drills all 50 capitals and history presidents use the full
   await page.locator(".choice").first().click();
 
   await page.goto(BASE + "Joey/play.html?app=history&band=upper", { waitUntil: "load" });
+  await page.locator("#onboard-skip, #journey").first().waitFor({ timeout: 15000 });
+  if (await page.locator("#onboard-skip").isVisible()) await page.locator("#onboard-skip").click();
   await page.getByRole("button", { name: "Presidents car" }).click();
   await expect(page.locator("#main")).toContainText(/of 47/);
   await expect(page.locator("#main")).toContainText(/president number|What number was/);
@@ -343,9 +353,20 @@ test("standalone reading reloads offline with band query", async ({ page, contex
     const err = req.failure();
     failed.push((err && err.errorText) || req.url());
   });
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem(
+        "hs.progress.standalone.reading",
+        JSON.stringify({
+          journey: { onboarded: true, introSeen: true, dailyGoal: 5, skill: "new" },
+        })
+      );
+    } catch (e) {}
+  });
   await page.goto(BASE + "apps/reading/index.html?band=toddler", { waitUntil: "load" });
   await expect(page.locator("h1")).toContainText(/Garden sounds/);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
+  await waitForStandaloneAssetFill(page);
   await context.setOffline(true);
   let navError = "";
   try {

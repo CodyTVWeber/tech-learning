@@ -1,25 +1,56 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-hs-app="science" data-hs-title="Field Expedition" data-hs-splash-bg="#eef1ef" data-hs-splash-pose="wave" data-hs-greet-pose="encourage">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#3a4540">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="icon" href="./icons/icon-512.png" type="image/png" sizes="512x512">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" sizes="180x180">
+
   <meta name="description" content="Naturalist's Field Expedition — original science walks, specimen cards, and safe home labs.">
   <title>Field Expedition · Science</title>
-  <link rel="icon" href="images/ui/mark.svg" type="image/svg+xml">
-  <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="css/field.css">
+  <link rel="stylesheet" href="../kit/buddy-picker.css">
   <link rel="stylesheet" href="../../kit/pwa-install.css">
-  <script src="../../kit/pwa-install.js"></script>
+  <link rel="stylesheet" href="../../kit/mascot-session.css">
+  <link rel="stylesheet" href="../../kit/loading.css">
+  <style id="hs-mascot-splash-critical">
+    #hs-mascot-splash{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));margin:0;width:100%;max-width:100%;overflow:hidden;background:var(--hs-splash-bg,#f4ebe0);color:#3a2a1c;font-family:Georgia,"Times New Roman",serif;text-align:center}
+    #hs-mascot-splash.is-done{opacity:0;visibility:hidden;pointer-events:none}
+    #hs-mascot-splash img,#hs-mascot-splash .hs-mascot-splash-mascot{display:block;width:min(72vw,48vh,300px);height:auto;max-width:min(72vw,300px);max-height:min(48vh,300px);object-fit:contain;margin:0 auto;animation:none!important;transform:none!important}
+    #hs-mascot-splash .hs-mascot-splash-title{margin:0;font-size:clamp(1.05rem,4.2vw,1.35rem);font-weight:700;line-height:1.25;max-width:16rem}
+    #hs-mascot-splash .hs-mascot-splash-load{display:flex;flex-direction:column;align-items:center;gap:.45rem;width:min(72vw,16.5rem);max-width:100%;margin:.15rem auto 0}
+    #hs-mascot-splash .hs-mascot-splash-status{margin:0;font-size:clamp(.82rem,3.2vw,.95rem);line-height:1.3;opacity:.82}
+    #hs-mascot-splash .hs-mascot-splash-track{display:block;width:100%;height:.42rem;border-radius:999px;background:rgba(58,42,28,.12);overflow:hidden}
+    #hs-mascot-splash .hs-mascot-splash-bar{display:block;height:100%;width:12%;border-radius:999px;background:#8b5a2b}
+    #hs-mascot-splash .hs-mascot-splash-spinner{width:1.05rem;height:1.05rem;margin:.1rem auto 0;border-radius:50%;border:2px solid rgba(58,42,28,.18);border-top-color:rgba(58,42,28,.72)}
+    html[data-runner] #hs-mascot-splash,html.hs-runner #hs-mascot-splash,html[data-runner] #hs-mascot-welcome,html.hs-runner #hs-mascot-welcome{display:none!important;visibility:hidden!important;pointer-events:none!important}
+  </style>
+<script src="../../kit/pwa-install.js"></script>
+  <script src="../../kit/mascot-session.js"></script>
+  <script src="../../kit/loading.js"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to trail</a>
+  <div id="hs-mascot-splash" class="hs-mascot-splash" style="--hs-splash-bg: #eef1ef" role="status" aria-live="polite" data-hs-splash="1" data-hs-phase="init">
+    <img class="hs-mascot-splash-mascot" src="./assets/mascot/wave.png" alt="" width="300" height="300" decoding="async">
+    <p class="hs-mascot-splash-title">Field Expedition</p>
+    <div class="hs-mascot-splash-load">
+      <p class="hs-mascot-splash-status" id="hs-mascot-splash-status">Initializing app…</p>
+      <div class="hs-mascot-splash-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12" aria-labelledby="hs-mascot-splash-status">
+        <div class="hs-mascot-splash-bar" style="width:12%"></div>
+      </div>
+      <div class="hs-mascot-splash-spinner" aria-hidden="true"></div>
+    </div>
+  </div>
+<a class="skip" href="#main">Skip to trail</a>
   <div class="app" id="app">
     <p class="untested-banner" hidden>Untested, awaiting parent test.</p>
     <div class="field-chrome">
       <header class="mast">
         <div class="mast-copy">
-          <p class="kicker">Herbarium bench</p>
+          <p class="kicker">Otter field buddy</p>
           <h1>Field Expedition</h1>
           <p>Science · God's design</p>
         </div>
@@ -28,13 +59,19 @@
         </div>
       </header>
       <nav class="tabs-home" aria-label="Base camp">
-        <button type="button" data-act="nav" data-view="camp" data-id="camp">Map</button>
+        <button type="button" data-act="nav" data-view="journey" data-id="journey">Map</button>
       </nav>
       <button type="button" class="menu-toggle" id="btn-menu" aria-expanded="false" aria-controls="field-menu" aria-label="Open field posts">
         <span class="menu-bars" aria-hidden="true"><span></span><span></span><span></span></span>
       </button>
       <nav class="tabs" id="field-menu" aria-label="Field posts">
+        <div class="menu-head field-menu-head">
+          <p>Field posts</p>
+          <button type="button" class="menu-close" id="btn-menu-close" aria-label="Close field posts">Close</button>
+        </div>
         <div data-hs-pwa-slot class="hs-pwa-slot"></div>
+        <button type="button" data-act="nav" data-view="journey" data-id="journey">Journey</button>
+        <button type="button" data-act="nav" data-view="history" data-id="history">History</button>
         <button type="button" data-act="nav" data-view="habitats" data-id="habitats">Habitats</button>
         <button type="button" data-act="nav" data-view="tin" data-id="tin">Tin</button>
         <button type="button" data-act="nav" data-view="lab" data-id="lab">Lab</button>
@@ -56,6 +93,13 @@
         <div class="band-grid" id="band-grid"></div>
       </section>
 
+      <section class="view" id="view-onboard">
+        <div class="onboard-stage" id="onboard">
+          <button type="button" class="onboard-skip" id="onboard-skip" data-act="onboard-skip">Skip</button>
+          <div id="onboard-body"></div>
+        </div>
+      </section>
+
       <section class="view" id="view-baby">
         <p class="kicker">Nest</p>
         <p class="lede baby-lede">Tap the plate. Rain makes a puddle. A grown-up stays near.</p>
@@ -63,20 +107,44 @@
         <p class="baby-change"><button type="button" data-act="nav" data-id="picker">Change trail</button></p>
       </section>
 
-      <section class="view" id="view-camp">
-        <p class="kicker" id="camp-kicker">Base camp</p>
-        <h2>Naturalist's map</h2>
-        <p class="lede" id="camp-lede"></p>
-        <details class="fold extras" id="camp-satchel">
-          <summary>Field bag</summary>
-          <div class="stats">
-            <div class="stat">Pressed leaves <strong data-stat="stamps">0</strong></div>
-            <div class="stat">Specimen plates <strong data-stat="specimens">0</strong></div>
-            <div class="stat">Field stars <strong data-stat="stars">0</strong></div>
+      <section class="view" id="view-journey">
+        <div class="journey-stage" id="journey">
+          <div class="map-hud" id="map-hud">
+            <span class="streak-flame" id="streak-flame">0</span>
+            <span class="xp-chip" id="xp-chip">XP 0</span>
+            <span class="goal-chip" id="goal-chip">5 min</span>
+            <button type="button" class="history-link" id="journey-history" data-act="nav" data-id="history">History</button>
           </div>
-          <div class="progress-leaves" id="camp-leaves" aria-hidden="true"></div>
-        </details>
-        <div class="grid wide" id="camp-grid"></div>
+          <div class="path-meter" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" aria-label="Journey progress">
+            <span class="path-meter-fill" id="path-meter-fill"></span>
+            <span class="path-meter-label" id="path-meter-label"></span>
+          </div>
+          <div class="journey-lead">
+            <p class="lede" id="journey-lede">Walk the scenic trail with Otter.</p>
+            <div class="journey-mascot" id="journey-mascot"></div>
+          </div>
+          <div class="gate-pop" id="gate-pop" hidden>
+            <p class="gate-hint" id="gate-hint" role="status"></p>
+            <button type="button" class="testout-btn" id="testout-btn" data-act="unit-testout">Test out</button>
+          </div>
+          <div class="journey-path-wrap">
+            <div class="journey-path" id="journey-path"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-history">
+        <div class="history-stage" id="history">
+          <p><button type="button" data-act="nav" data-id="journey">← Journey</button></p>
+          <div id="history-mascot"></div>
+          <h2>Field history</h2>
+          <p class="lede">See what you walked, what needs another look, and jump back in.</p>
+          <div id="history-body"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-celebrate">
+        <div id="celebrate-body"></div>
       </section>
 
       <section class="view" id="view-habitats">
@@ -227,6 +295,10 @@
   <script src="js/audio.js"></script>
   <script src="js/speech.js"></script>
   <script src="js/data.js"></script>
+  <script src="../kit/buddy-picker.js"></script>
+  <script src="js/mascot.js"></script>
+  <script src="js/journey.js"></script>
+  <script src="js/history.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

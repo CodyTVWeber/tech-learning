@@ -254,7 +254,7 @@
       ? 220
       : 700;
   }
-  function celebrate(msg) {
+  function celebrateFlash(msg) {
     const el = document.getElementById("garden-celebrate");
     const p = document.getElementById("garden-celebrate-msg");
     if (!el || !p) return;
@@ -263,6 +263,122 @@
     setTimeout(function () {
       el.hidden = true;
     }, 1200);
+  }
+
+  function guestOpts(guest) {
+    if (!guest) return undefined;
+    return { guest: guest };
+  }
+
+  function guestForBed(bed) {
+    if (window.ReadingMascot && ReadingMascot.guestForBed) return ReadingMascot.guestForBed(bed) || "";
+    return "";
+  }
+
+  function guestForUnit(unit) {
+    if (window.ReadingMascot && ReadingMascot.guestForUnit) return ReadingMascot.guestForUnit(unit) || "";
+    return (unit && unit.guest) || "";
+  }
+
+  function mascotWrap(pose, extra, guest) {
+    if (window.ReadingMascot && ReadingMascot.wrap) {
+      return ReadingMascot.wrap(pose, extra, guestOpts(guest));
+    }
+    return "";
+  }
+
+  var READING_LEAD = "owl";
+
+  function buddyRoster() {
+    if (!window.HSBuddy || !window.ReadingMascot) return [];
+    var M = ReadingMascot;
+    var names = {
+      owl: "Owl",
+      hedgehog: "Hedgehog",
+      raven: "Raven"
+    };
+    var guests = Object.keys(M.GUESTS || {}).map(function (id) {
+      return {
+        id: id,
+        label: names[id] || id,
+        defaultName: names[id] || id,
+        sitSrc: M.guestSrc ? M.guestSrc(id, "sit") : "assets/mascot/guests/" + id + "/sit.png"
+      };
+    });
+    return HSBuddy.makeRoster(
+      {
+        id: READING_LEAD,
+        label: names.owl,
+        defaultName: names.owl,
+        sitSrc: M.poseSrc("sit")
+      },
+      guests
+    );
+  }
+
+  function journeyPick() {
+    if (!window.HSBuddy || !window.ReadingMascot) {
+      return { characterId: READING_LEAD, name: "Owl", isLead: true };
+    }
+    return HSBuddy.resolve(SUBJECT, buddyRoster(), READING_LEAD);
+  }
+
+  /* Chosen journey buddy for greetings, map lead, and celebrations (not live play). */
+  function journeyBuddy(pose, extra) {
+    var pick = journeyPick();
+    if (pick.isLead) return mascotWrap(pose, extra);
+    var usePose = pose;
+    if (window.ReadingMascot && ReadingMascot.guestPose && !ReadingMascot.guestPose(pose)) {
+      usePose = "sit";
+    }
+    return mascotWrap(usePose, extra, pick.characterId);
+  }
+
+  function companionBadge() {
+    if (!window.HSBuddy || !window.ReadingMascot) return "";
+    var pick = journeyPick();
+    var src = pick.isLead
+      ? ReadingMascot.poseSrc("sit")
+      : ReadingMascot.guestSrc
+        ? ReadingMascot.guestSrc(pick.characterId, "sit")
+        : "assets/mascot/guests/" + pick.characterId + "/sit.png";
+    return HSBuddy.badgeHTML({
+      src: src,
+      name: pick.name,
+      alt: pick.name,
+      kicker: "Garden buddy"
+    });
+  }
+
+  var buddyRedraw = null;
+  function openBuddyPicker() {
+    if (!window.HSBuddy || !window.ReadingMascot) return;
+    HSBuddy.openSheet({
+      appId: SUBJECT,
+      roster: buddyRoster(),
+      leadId: READING_LEAD,
+      cssHref: new URL("../kit/buddy-picker.css", location.href).href,
+      onSave: function () {
+        if (typeof buddyRedraw === "function") buddyRedraw();
+      }
+    });
+  }
+  try { window.__HS_BUDDY_OPEN = openBuddyPicker; } catch (e) {}
+
+
+  function poseForScreen(screen) {
+    if (window.ReadingMascot && ReadingMascot.poseForScreen) return ReadingMascot.poseForScreen(screen);
+    return "sit";
+  }
+
+  function poseForBed(bed) {
+    if (window.ReadingMascot && ReadingMascot.poseForBed) return ReadingMascot.poseForBed(bed);
+    return "lantern";
+  }
+
+  function poseForUnit(unit) {
+    if (window.ReadingMascot && ReadingMascot.poseForUnit) return ReadingMascot.poseForUnit(unit);
+    return "lantern";
   }
 
   function loadScript(src) {
@@ -295,7 +411,33 @@
         HS.followMute(applyMute);
         muteBound = true;
       }
-      if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", { scope: "./" });
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+          .register("./sw.js", { scope: "./" })
+          .then(function () {
+            return navigator.serviceWorker.ready;
+          })
+          .then(function () {
+            var load = (window.HS && window.HS.loading) || null;
+
+            if (load && typeof load.trackServiceWorkerFill === "function") {
+
+              load.trackServiceWorkerFill({ label: "Caching offline assets…", type: "ensure-apps" });
+
+              return;
+
+            }
+
+            var ctl = navigator.serviceWorker.controller;
+
+            if (!ctl) return;
+
+            var ch = new MessageChannel();
+
+            ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+          })
+          .catch(function () {});
+      }
     }
 
     const b = band();
@@ -323,24 +465,40 @@
 
     const pre = window.__GARDEN_PRE;
     const usePre = pre && pre.band === b;
-    const [data, manifest, catalog] = await Promise.all([
-      usePre
-        ? pre.data
-        : fetch(url("data/" + b + ".json")).then(function (r) {
-            if (!r.ok) throw new Error("no data");
-            return r.json();
-          }),
-      usePre
-        ? pre.images
-        : fetch(url("images.json")).then(function (r) {
-            return r.json();
-          }),
-      usePre
-        ? pre.books
-        : fetch(url("data/books.json")).then(function (r) {
-            return r.json();
-          }),
-    ]);
+    const load = (window.HS && HS.loading) || null;
+    const loadToken = load
+      ? load.begin({ id: "reading-boot", label: "Loading lessons…", timeoutMs: 25000 })
+      : null;
+    let data;
+    let manifest;
+    let catalog;
+    try {
+      const packed = await Promise.all([
+        usePre
+          ? pre.data
+          : fetch(url("data/" + b + ".json")).then(function (r) {
+              if (!r.ok) throw new Error("no data");
+              return r.json();
+            }),
+        usePre
+          ? pre.images
+          : fetch(url("images.json")).then(function (r) {
+              return r.json();
+            }),
+        usePre
+          ? pre.books
+          : fetch(url("data/books.json")).then(function (r) {
+              return r.json();
+            }),
+      ]);
+      data = packed[0];
+      manifest = packed[1];
+      catalog = packed[2];
+    } catch (err) {
+      if (load && loadToken) load.end(loadToken);
+      throw err;
+    }
+    if (load && loadToken) load.end(loadToken);
     const img = imgFor(manifest);
     const bookMeta = catalog.books || [];
     const progress = (hs().readProgress && hs().readProgress(SUBJECT)) || readProgressLocal();
@@ -351,8 +509,15 @@
     progress.booksRead = progress.booksRead || [];
     progress.totalMinutes = progress.totalMinutes || 0;
     if (progress.soundsDone) progress.bedsDone.sounds = true;
+    let journey =
+      window.ReadingJourney && ReadingJourney.read
+        ? ReadingJourney.read(progress)
+        : { xp: 0, streak: 0, onboarded: true, introSeen: true, history: [], placed: {}, dailyGoal: 5 };
+    if (window.ReadingJourney && ReadingJourney.writeInto) ReadingJourney.writeInto(progress, journey);
+    let lastClearOpts = null;
 
     function save() {
+      if (window.ReadingJourney && ReadingJourney.writeInto) ReadingJourney.writeInto(progress, journey);
       progress.updatedAt = new Date().toISOString();
       if (hs().writeProgress) hs().writeProgress(SUBJECT, progress);
       else {
@@ -361,6 +526,289 @@
           localStorage.setItem(key, JSON.stringify(progress));
         } catch (e) {}
       }
+    }
+
+    function awardXp(amount, entry) {
+      if (window.ReadingJourney && ReadingJourney.award) {
+        journey = ReadingJourney.award(journey, amount, entry);
+      } else {
+        journey.xp = (journey.xp || 0) + (amount || 0);
+      }
+      save();
+    }
+
+    /* Painted band trail lives in assets/img/bg-unit-N.webp — no SVG road or landmarks.
+       Key by band (not unit.id). --unit-art feeds desktop gutter ::before/::after. */
+    const BAND_BG = { toddler: 0, preschool: 1, early: 2, primary: 3, upper: 4 };
+    function bandBgIndex(b) {
+      return Object.prototype.hasOwnProperty.call(BAND_BG, b) ? BAND_BG[b] : 0;
+    }
+    function unitBgSrc(b) {
+      return url("assets/img/bg-unit-" + bandBgIndex(b) + ".webp");
+    }
+    function unitArtVar(b) {
+      return "--unit-art:url('" + esc(unitBgSrc(b)) + "')";
+    }
+    function unitBg(b) {
+      return (
+        '<div class="unit-bg" aria-hidden="true" style="background-image:var(--unit-art,url(\'' +
+        esc(unitBgSrc(b)) +
+        "'))\"></div>"
+      );
+    }
+
+    function lessonBedArt(bed, cls, alt) {
+      const slot = (bed && (bed.slot || bed.id)) || "sounds";
+      if (window.GardenArt && GardenArt.bed) {
+        return GardenArt.bed(cls || "lesson-bed", alt || (bed && bed.title) || "Garden plot", slot);
+      }
+      const kind =
+        window.GardenArt && GardenArt.lessonKind ? GardenArt.lessonKind(slot) : String(slot).replace(/^bed-/, "");
+      return (
+        '<img class="lesson-bed ' +
+        (cls || "") +
+        '" src="' +
+        url("assets/lessons/" + kind + ".png") +
+        '" width="128" height="128" alt="' +
+        esc(alt || (bed && bed.title) || "Garden plot") +
+        '" decoding="async" loading="eager">'
+      );
+    }
+
+    function nodeIcon(bed, state) {
+      const badge =
+        state === "locked"
+          ? '<img class="node-lock" src="' + url("assets/ui/ui-lock.png") + '" width="16" height="16" alt="" decoding="async">'
+          : state === "completed" || state === "done"
+            ? '<img class="node-check" src="' + url("assets/ui/ui-check-badge.png") + '" width="28" height="28" alt="" decoding="async">'
+            : "";
+      return (
+        '<span class="node-ico node-ico-bed' +
+        (state === "locked" ? " is-locked-art" : "") +
+        '" aria-hidden="true">' +
+        lessonBedArt(bed, "node-bed-art", bed.title || "Garden plot") +
+        badge +
+        "</span>"
+      );
+    }
+
+    function openBed(bed) {
+      speak(bed.audioText || bed.title);
+      if (bed.kind === "books") listBooks();
+      else if (bed.kind === "timer") timer(bed);
+      else if (bed.kind === "comprehend") startComprehend();
+      else startItems(bed);
+    }
+
+    function showGate(bed, reason) {
+      host.className = "garden band-" + b + " journey-stage";
+      host.dataset.screen = "journey";
+      host.innerHTML =
+        '<div class="stage journey-stage"><div class="sheet gate-pop" id="gate-pop" role="dialog" aria-labelledby="gate-hint">' +
+        mascotWrap(poseForScreen("gate")) +
+        '<p class="gate-hint" id="gate-hint">' +
+        esc(reason || "Finish the plot before this one first.") +
+        "</p>" +
+        '<button type="button" class="btn-secondary" id="gate-back">Back to map</button>' +
+        (journey.skill === "played"
+          ? '<button type="button" class="btn-primary testout-btn" id="gate-testout" data-id="' +
+            esc(bed.id) +
+            '">Test out</button>'
+          : "") +
+        "</div></div>";
+      document.getElementById("gate-back").onclick = home;
+      const testBtn = document.getElementById("gate-testout");
+      if (testBtn) {
+        testBtn.onclick = function () {
+          journey.placed = journey.placed || {};
+          journey.placed[bed.id] = true;
+          awardXp(10, { kind: "testout", id: bed.id, title: bed.title || bed.id });
+          openBed(bed);
+        };
+      }
+    }
+
+    function showOnboard() {
+      const step = Number(host.dataset.onboardStep) || 0;
+      const pick = journeyPick();
+      const greetCta =
+        window.HSBuddy && step <= 0
+          ? HSBuddy.greetingCTAHTML("reading-buddy-greet")
+          : "";
+      host.className = "garden band-" + b + " onboard-stage";
+      host.dataset.screen = "onboard";
+      let body = "";
+      if (step <= 0) {
+        body =
+          journeyBuddy(poseForScreen("onboard0"), "mascot-hero") +
+          '<p class="onboard-kicker">Hi</p>' +
+          "<p>Garden reading with " +
+          esc(pick.name) +
+          ". Sounds first — then books.</p>" +
+          greetCta +
+          '<button type="button" class="btn-primary" id="onboard-next">Continue</button>';
+      } else if (step === 1) {
+        body =
+          journeyBuddy(poseForScreen("onboard1")) +
+          '<p class="onboard-kicker">Daily goal</p>' +
+          '<div class="goal-row">' +
+          [3, 5, 10]
+            .map(function (g) {
+              return (
+                '<button type="button" class="goal-card" data-goal="' +
+                g +
+                '"><strong>' +
+                g +
+                "</strong><span>min</span></button>"
+              );
+            })
+            .join("") +
+          "</div>";
+      } else {
+        body =
+          journeyBuddy(poseForScreen("onboard2")) +
+          '<p class="onboard-kicker">Starting point</p>' +
+          '<div class="skill-row">' +
+          '<button type="button" class="skill-card" id="skill-new" data-skill="new"><strong>Brand new</strong><span>Start at the first plot</span></button>' +
+          '<button type="button" class="skill-card" id="skill-played" data-skill="played"><strong>I have read before</strong><span>Allow test-out on locked plots</span></button>' +
+          "</div>";
+      }
+      host.innerHTML =
+        '<div class="stage onboard-stage"><div class="sheet" id="onboard">' +
+        topChrome("") +
+        '<button type="button" class="onboard-skip" id="onboard-skip">Skip</button>' +
+        body +
+        "</div></div>";
+      bindDeskChrome();
+      function finishOnboard(skill) {
+        journey.onboarded = true;
+        journey.introSeen = false;
+        if (skill) journey.skill = skill;
+        save();
+        home();
+      }
+      const skip = document.getElementById("onboard-skip");
+      if (skip) skip.onclick = function () {
+        finishOnboard(journey.skill || "new");
+      };
+      const next = document.getElementById("onboard-next");
+      if (next)
+        next.onclick = function () {
+          host.dataset.onboardStep = "1";
+          showOnboard();
+        };
+      host.querySelectorAll(".goal-card").forEach(function (btn) {
+        btn.onclick = function () {
+          journey.dailyGoal = Number(btn.getAttribute("data-goal")) || 5;
+          host.dataset.onboardStep = "2";
+          showOnboard();
+        };
+      });
+      const skillNew = document.getElementById("skill-new");
+      const skillPlayed = document.getElementById("skill-played");
+      if (skillNew)
+        skillNew.onclick = function () {
+          finishOnboard("new");
+        };
+      if (skillPlayed)
+        skillPlayed.onclick = function () {
+          finishOnboard("played");
+        };
+      const greetBuddy = document.getElementById("reading-buddy-greet");
+      if (greetBuddy) {
+        greetBuddy.onclick = function () {
+          openBuddyPicker();
+        };
+      }
+    }
+
+    function showHistory() {
+      host.className = "garden band-" + b + " history-stage";
+      host.dataset.screen = "history";
+      const rows = (journey.history || []).slice(0, 12);
+      const emptyPose = rows.length ? poseForScreen("history") : poseForScreen("historyEmpty");
+      let list = "";
+      if (!rows.length) {
+        list = '<p class="hist-focus">No past results yet. Tend a plot, then check back.</p>';
+      } else {
+        list =
+          '<ul class="hist-list">' +
+          rows
+            .map(function (row) {
+              return (
+                '<li class="hist-row"><strong>' +
+                esc(row.title || row.id) +
+                "</strong><span>+" +
+                esc(row.xp || 0) +
+                " XP</span></li>"
+              );
+            })
+            .join("") +
+          "</ul>";
+      }
+      host.innerHTML =
+        '<div class="stage history-stage"><div class="sheet" id="history">' +
+        topChrome('<button type="button" class="home-back btn-secondary" id="hist-back">Map</button>') +
+        journeyBuddy(emptyPose) +
+        companionBadge() +
+        "<h1>Past results</h1>" +
+        list +
+        '<button type="button" class="btn-primary" id="hist-home">Back to Journey</button>' +
+        "</div></div>";
+      bindDeskChrome();
+      document.getElementById("hist-back").onclick = home;
+      document.getElementById("hist-home").onclick = home;
+    }
+
+    function showClear(opts) {
+      const unitDone = !!opts.unitDone;
+      const pose = unitDone
+        ? poseForScreen("clearUnit")
+        : opts.encourage
+          ? poseForScreen("clearRetry")
+          : poseForScreen("clear");
+      const title = opts.title || (unitDone ? "Unit complete" : "Plot clear");
+      const msg = opts.msg || "That plot is tended.";
+      lastClearOpts = opts;
+      host.className = "garden band-" + b + " celebrate-stage";
+      host.dataset.screen = "celebrate";
+      host.innerHTML =
+        '<div class="stage celebrate-stage"><div class="sheet" id="celebrate">' +
+        '<div class="celebrate ' +
+        (unitDone ? "celebrate-unit" : opts.encourage ? "celebrate-retry" : "celebrate-lesson") +
+        '" role="status">' +
+        (unitDone ? '<span class="celebrate-burst" aria-hidden="true"></span>' : "") +
+        journeyBuddy(pose, opts.encourage ? "mascot-retry" : "") +
+        companionBadge() +
+        "<h1>" +
+        esc(title) +
+        "</h1><p>" +
+        esc(msg) +
+        "</p>" +
+        (opts.xp
+          ? '<p class="celebrate-xp">+' + esc(opts.xp) + " XP · streak " + esc(journey.streak || 0) + "</p>"
+          : "") +
+        '<button type="button" class="btn-primary" id="clear-continue">Continue</button>' +
+        (unitDone
+          ? '<button type="button" class="btn-secondary" id="clear-pause">Pause on map</button>'
+          : "") +
+        '<button type="button" class="history-link" id="clear-history">Past results</button>' +
+        "</div></div></div>";
+      document.getElementById("clear-continue").onclick = function () {
+        if (opts.next) opts.next();
+        else home();
+      };
+      const pause = document.getElementById("clear-pause");
+      if (pause) pause.onclick = home;
+      document.getElementById("clear-history").onclick = showHistory;
+    }
+
+    function allBedsDone() {
+      const beds = data.beds || [];
+      if (!beds.length) return false;
+      return beds.every(function (bed) {
+        return progress.bedsDone[bed.id] || (journey.placed && journey.placed[bed.id]);
+      });
     }
     function readProgressLocal() {
       try {
@@ -413,15 +861,42 @@
     function addStamp(id) {
       if (progress.stamps.indexOf(id) === -1) progress.stamps.push(id);
     }
+    function guestForBed(bed) {
+      if (!bed) return "";
+      const beds = data.beds || [];
+      const groups =
+        window.ReadingJourney && ReadingJourney.unitGroups
+          ? ReadingJourney.unitGroups(beds)
+          : [];
+      let i;
+      let j;
+      let unit;
+      for (i = 0; i < groups.length; i++) {
+        unit = groups[i];
+        for (j = 0; j < (unit.beds || []).length; j++) {
+          if (unit.beds[j] && unit.beds[j].id === bed.id) return guestForUnit(unit);
+        }
+      }
+      return "";
+    }
+
     function finishBed(bed) {
       progress.bedsDone[bed.id] = true;
       if (bed.id === "sounds") progress.soundsDone = true;
       progress.blooms += 1;
       addStamp(bed.id);
-      save();
+      const xp = (window.ReadingJourney && ReadingJourney.XP_PER_BLOOM) || 15;
+      awardXp(xp, { kind: "plot", id: bed.id, title: bed.title || bed.id });
       cue("bloom");
-      celebrate((bed.title || "That plot") + " blooms.");
-      setTimeout(home, wait() + 400);
+      const unitDone = allBedsDone();
+      showClear({
+        unitDone: unitDone,
+        title: unitDone ? "Garden complete" : "Plot clear",
+        msg: (bed.title || "That plot") + (unitDone ? " — every plot on this band blooms." : " blooms."),
+        xp: xp,
+        guest: guestForBed(bed),
+        next: home,
+      });
     }
     function itemsFor(bed) {
       return (data.items || []).filter(function (it) {
@@ -454,6 +929,7 @@
       const sw = switchPlotBtn();
       if (mute) bits.push(mute);
       if (sw) bits.push(sw);
+      if (window.HSBuddy) bits.push(HSBuddy.menuButtonHTML("reading-buddy-pick", "Pick your character"));
       if (more) bits.push(more);
       return bits.join("");
     }
@@ -534,89 +1010,243 @@
         btn.textContent = muted() ? "Sound off" : "Sound on";
       };
     }
+    function bindBuddyPick() {
+      const btn = document.getElementById("reading-buddy-pick");
+      if (!btn) return;
+      btn.onclick = function () {
+        const drawer = document.getElementById("garden-menu-drawer");
+        const menuBtn = document.getElementById("garden-menu");
+        if (drawer && !drawer.hidden) {
+          drawer.hidden = true;
+          if (menuBtn) {
+            menuBtn.setAttribute("aria-expanded", "false");
+            menuBtn.setAttribute("aria-label", "Open menu");
+          }
+        }
+        openBuddyPicker();
+      };
+    }
     function bindDeskChrome() {
       bindMenu();
       bindMute();
       bindSwitch();
+      bindBuddyPick();
     }
 
     function home() {
       window.scrollTo(0, 0);
       silence();
-      host.className = "garden band-" + b;
-      const stamps = (progress.stamps || [])
-        .slice(-12)
-        .map(function (s) {
-          return '<span class="garden-stamp">' + esc(s) + "</span>";
-        })
-        .join("");
-      let plots = "";
-      (data.beds || []).forEach(function (bed) {
-        const lock = bedLocked(bed);
-        const bid = bed.id === "sounds" ? "go-sounds" : "go-" + bed.id;
-        plots +=
-          '<div class="garden-plot' +
-          (lock ? " is-locked" : "") +
-          '">' +
-          img(bed.slot) +
-          '<button type="button" id="' +
-          bid +
+      if (!journey.onboarded) {
+        if (inRunner()) {
+          journey.onboarded = true;
+          journey.introSeen = true;
+          save();
+        } else {
+          host.dataset.onboardStep = "0";
+          showOnboard();
+          return;
+        }
+      }
+      host.className = "garden band-" + b + " journey-stage";
+      host.dataset.screen = "journey";
+      const beds = data.beds || [];
+      const activeBed =
+        window.ReadingJourney && ReadingJourney.nextOpenBed
+          ? ReadingJourney.nextOpenBed(progress, beds)
+          : beds.find(function (bed) {
+              return !progress.bedsDone[bed.id] && !bedLocked(bed);
+            });
+      const activeId = activeBed ? activeBed.id : "";
+      const pathProg =
+        window.ReadingJourney && ReadingJourney.pathProgress
+          ? ReadingJourney.pathProgress(progress, beds)
+          : { done: 0, total: beds.length, pct: 0, endowed: false };
+      const groups =
+        window.ReadingJourney && ReadingJourney.unitGroups
+          ? ReadingJourney.unitGroups(beds)
+          : [{ id: 0, title: "Garden path", tone: 0, beds: beds }];
+      const meterLabel = pathProg.endowed
+        ? "Head start · " + pathProg.done + " of " + pathProg.total
+        : pathProg.done + " of " + pathProg.total + " · " + pathProg.pct + "%";
+      let pathHtml = "";
+      let perchCount = 0;
+      groups.forEach(function (unit) {
+        const items = unit.beds || [];
+        const unitGuest = guestForUnit(unit);
+        const unlocked = items.some(function (bed) {
+          const info =
+            window.ReadingJourney && ReadingJourney.nodeState
+              ? ReadingJourney.nodeState(bed, progress, activeId)
+              : { state: bedLocked(bed) ? "locked" : "open" };
+          return info.state !== "locked";
+        });
+        const tallyDone = items.filter(function (bed) {
+          return progress.bedsDone[bed.id] || (journey.placed && journey.placed[bed.id]);
+        }).length;
+        pathHtml +=
+          '<section class="journey-unit' +
+          (unlocked ? "" : " is-locked") +
+          (unitGuest ? " has-guest" : "") +
+          '" data-unit="' +
+          unit.id +
           '"' +
-          (lock ? " disabled" : "") +
-          ">" +
-          esc(bed.title) +
-          (lock ? " — " + esc(lock) : "") +
-          "</button></div>";
+          (unitGuest ? ' data-guest="' + esc(unitGuest) + '"' : "") +
+          ' style="' +
+          unitArtVar(b) +
+          '">' +
+          unitBg(b) +
+          '<header class="unit-banner unit-tone-' +
+          (unit.tone % 4) +
+          '">' +
+          '<span class="unit-num">' +
+          unit.id +
+          "</span><strong>Unit " +
+          unit.id +
+          " · " +
+          esc(unit.title) +
+          '</strong><span class="unit-tally">' +
+          tallyDone +
+          "/" +
+          items.length +
+          "</span></header>" +
+          '<ol class="unit-nodes">';
+        items.forEach(function (bed, idx) {
+          const info =
+            window.ReadingJourney && ReadingJourney.nodeState
+              ? ReadingJourney.nodeState(bed, progress, activeId)
+              : {
+                  state: progress.bedsDone[bed.id]
+                    ? "completed"
+                    : bedLocked(bed)
+                      ? "locked"
+                      : bed.id === activeId
+                        ? "active"
+                        : "open",
+                };
+          const side = ["is-left", "is-mid", "is-right", "is-mid"][idx % 4];
+          const bid = bed.id === "sounds" ? "go-sounds" : "go-" + bed.id;
+          const cls =
+            "journey-node " + side + " is-" + info.state + (bed.kind === "books" ? " is-finale" : "");
+          pathHtml +=
+            '<li class="' +
+            cls +
+            '" data-state="' +
+            info.state +
+            '" data-id="' +
+            esc(bed.id) +
+            '">' +
+            '<button type="button" class="node-btn" id="' +
+            bid +
+            '" data-act="' +
+            (info.state === "locked" ? "lesson-gate" : "pick-plot") +
+            '" data-id="' +
+            esc(bed.id) +
+            '" aria-label="' +
+            esc(bed.title) +
+            (info.state === "locked" ? ". Locked" : "") +
+            '">' +
+            (info.state === "active" ? '<span class="start-pill">START</span>' : "") +
+            nodeIcon(bed, info.state) +
+            '<span class="node-title">' +
+            esc(bed.title) +
+            "</span></button></li>";
+          if (idx === 1 || (items.length > 3 && idx === items.length - 2)) {
+            perchCount += 1;
+            const perchGuest = guestForBed(bed) || unitGuest;
+            /* Guests only have sit; lead perches use distinct bed poses. */
+            const perchPose = perchGuest ? "sit" : poseForBed(bed);
+            pathHtml +=
+              '<li class="owl-perch is-' +
+              side +
+              (perchGuest && perchPose === "sit" ? " is-guest" : "") +
+              '" aria-hidden="true">' +
+              mascotWrap(perchPose, "owl-perch-art", perchPose === "sit" ? perchGuest : "") +
+              "</li>";
+          }
+        });
+        pathHtml += "</ol></section>";
       });
-      const extrasOpen = !phoneChrome();
-      const extrasInner = stamps
-        ? '<div class="garden-stamps">' + stamps + "</div>"
-        : "";
-      const deskTools = extrasOpen ? extraBtns() : "";
+      const pose = journey.introSeen ? poseForScreen("map") : poseForScreen("mapIntro");
       host.innerHTML =
-        (extrasOpen ? "" : topChrome("")) +
-        '<div class="garden-home">' +
-        '<header class="garden-mast">' +
-        img("hero", "garden-hero") +
-        "</header>" +
-        '<div class="garden-desk-copy">' +
-        lampMark() +
+        (phoneChrome() ? topChrome("") : "") +
+        '<div class="stage journey-stage"><div class="sheet" id="journey">' +
+        (!phoneChrome()
+          ? '<div class="garden-desk-tools journey-tools">' +
+            lampMark() +
+            extraBtns() +
+            "</div>"
+          : "") +
+        '<div class="journey-hud" role="group" aria-label="Journey progress">' +
+        '<span class="streak-flame" id="streak-flame" aria-label="Day streak ' +
+        esc(journey.streak || 0) +
+        '"><span aria-hidden="true">★</span> ' +
+        esc(journey.streak || 0) +
+        '</span><span class="xp-chip" id="xp-chip">XP ' +
+        esc(journey.xp || 0) +
+        '</span><span class="goal-chip" id="goal-chip" title="Daily goal">' +
+        esc(journey.dailyGoal || 5) +
+        ' min</span><button type="button" class="history-chip" id="journey-history" aria-label="Past results" title="Past results">Past</button>' +
+        "</div>" +
+        '<div class="path-meter top-meter" id="path-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+        esc(pathProg.total) +
+        '" aria-valuenow="' +
+        esc(pathProg.done) +
+        '" aria-label="' +
+        esc(meterLabel) +
+        '"><span class="path-meter-fill" style="--fill-scale:' +
+        esc((Number(pathProg.pct) || 0) / 100) +
+        '"></span><span class="path-meter-shine" aria-hidden="true"></span><span class="path-meter-label">' +
+        esc(meterLabel) +
+        "</span></div>" +
         "<h1>" +
         esc(data.title) +
-        "</h1><p>" +
-        esc(data.intro.body) +
-        '</p><p class="garden-blooms">' +
+        "</h1>" +
+        (!journey.introSeen
+          ? '<div class="journey-intro" id="journey-intro"><p>Follow the winding garden path. The owl waits at the bends.</p>' +
+            '<button type="button" class="btn-primary" id="journey-howto">Got it</button></div>'
+          : "") +
+        '<div class="journey-path-wrap">' +
+        '<div class="journey-lead">' +
+        '<div class="journey-mascot">' +
+        journeyBuddy(pose) +
+        "</div>" +
+        companionBadge() +
+        "</div>" +
+        '<div class="journey-map">' +
+        '<div class="garden-path journey-path" id="journey-path">' +
+        pathHtml +
+        "</div></div></div>" +
+        '<p class="garden-blooms sr-only">' +
         bloomLabel(progress.blooms) +
         " · " +
         stampLabel(progress.stamps.length || 0) +
-        (progress.totalMinutes ? " · " + progress.totalMinutes + " min in the sundial" : "") +
-        "</p>" +
-        (deskTools ? '<div class="garden-desk-tools">' + deskTools + "</div>" : "") +
-        (extrasInner
-          ? '<details class="garden-extras"' +
-            (extrasOpen ? " open" : "") +
-            "><summary>Stamps and notes</summary>" +
-            extrasInner +
-            "</details>"
-          : "") +
-        "</div>" +
-        '<div class="garden-path">' +
-        plots +
-        "</div></div>";
+        "</p></div></div>";
       bindDeskChrome();
-      (data.beds || []).forEach(function (bed) {
+      const hist = document.getElementById("journey-history");
+      if (hist) hist.onclick = showHistory;
+      const howto = document.getElementById("journey-howto");
+      if (howto)
+        howto.onclick = function () {
+          journey.introSeen = true;
+          save();
+          home();
+        };
+      beds.forEach(function (bed) {
         const bid = bed.id === "sounds" ? "go-sounds" : "go-" + bed.id;
         const btn = document.getElementById(bid);
-        if (!btn || btn.disabled) return;
+        if (!btn) return;
         btn.onclick = function () {
-          speak(bed.audioText || bed.title);
-          if (bed.kind === "books") listBooks();
-          else if (bed.kind === "timer") timer(bed);
-          else if (bed.kind === "comprehend") startComprehend();
-          else startItems(bed);
+          const lock = bedLocked(bed);
+          const placed = journey.placed && journey.placed[bed.id];
+          if (lock && !placed && !progress.bedsDone[bed.id]) {
+            showGate(bed, lock);
+            return;
+          }
+          openBed(bed);
         };
       });
-      speak(data.intro.audioText);
+      if (!journey.introSeen) speak("Follow the winding garden path.");
+      else speak(data.intro.audioText);
     }
 
     function startItems(bed) {
@@ -640,6 +1270,8 @@
       }
       function show() {
         window.scrollTo(0, 0);
+        host.className = "garden band-" + b + " garden-drill";
+        host.dataset.screen = "drill";
         const item = items[itemIndex];
         if (!item) {
           finishBed(bed);
@@ -648,14 +1280,15 @@
         const expect = item.answer || item.blend;
         const isSound = bed.kind === "sounds" || (!item.kind && item.phoneme);
         const isBlend = !!(item.sounds && item.sounds.length) && !item.kind;
-        host.className = "garden band-" + b;
 
         if (isBlend) {
           const sounds = item.sounds || [];
           const line = phonemeLine(sounds);
           host.innerHTML =
             chrome("Hear the sounds") +
-            '<div class="garden-prompt"><h2>Blend</h2><p>Tap each seed in order, then blend.</p></div>' +
+            '<div class="garden-prompt">' +
+            lessonBedArt(bed, "lesson-bed-header", bed.title) +
+            "<h2>Blend</h2><p>Tap each seed in order, then blend.</p></div>" +
             '<div class="garden-seeds" id="seeds">' +
             sounds
               .map(function (g, idx) {
@@ -713,6 +1346,7 @@
         let hearLabel = "Hear it";
         if (isSound) {
           promptHtml =
+            lessonBedArt(bed, "lesson-bed-header", bed.title) +
             img("bee", "garden-bee") +
             "<h2>Find the sound</h2>" +
             "<p>The bee says a sound — not a letter name. Tap the picture.</p>" +
@@ -726,6 +1360,7 @@
           hearLabel = "Hear the sound";
         } else if (item.kind === "helper" || item.kind === "sight") {
           promptHtml =
+            lessonBedArt(bed, "lesson-bed-header", bed.title) +
             "<h2>Helper word</h2><p>" +
             esc(item.prompt || "Look and say. This word is not sounded out letter by letter.") +
             "</p>";
@@ -733,6 +1368,7 @@
           hearLabel = "Hear it";
         } else if (item.kind === "vocab" || bed.kind === "vocab") {
           promptHtml =
+            lessonBedArt(bed, "lesson-bed-header", bed.title) +
             "<h2>" +
             esc(item.word || "Vocabulary bloom") +
             "</h2><p>" +
@@ -741,7 +1377,13 @@
           autoSpeak = item.audioText || item.word;
           hearLabel = "Hear the word";
         } else {
-          promptHtml = "<h2>" + esc(bed.title || "Garden") + "</h2><p>" + esc(item.prompt || "") + "</p>";
+          promptHtml =
+            lessonBedArt(bed, "lesson-bed-header", bed.title) +
+            "<h2>" +
+            esc(bed.title || "Garden") +
+            "</h2><p>" +
+            esc(item.prompt || "") +
+            "</p>";
           autoSpeak = item.audioText || expect;
         }
         const choiceHtml = choices
@@ -899,7 +1541,9 @@
       host.innerHTML =
         topChrome('<button type="button" id="back-home">Garden</button>') +
         img("hero", "garden-hero") +
-        '<div class="garden-intro"><h1>Garden books</h1><p>The next book is on the path. Tap a word to hear it.</p></div>' +
+        '<div class="garden-intro">' +
+        lessonBedArt({ id: "books", slot: "bed-books", title: "Picture books" }, "lesson-bed-header", "Picture books") +
+        "<h1>Garden books</h1><p>The next book is on the path. Tap a word to hear it.</p></div>" +
         '<div class="garden-path" id="book-list">' +
         plots +
         "</div>" +
@@ -948,10 +1592,16 @@
           progress.blooms += 1;
           if (progress.booksRead.indexOf(id) === -1) progress.booksRead.push(id);
           addStamp(id);
-          save();
+          const xp = (window.ReadingJourney && ReadingJourney.XP_PER_BOOK) || 20;
+          awardXp(xp, { kind: "book", id: id, title: titleOfBook(id) });
           cue("bloom");
-          celebrate(titleOfBook(id) + " is tended.");
-          setTimeout(listBooks, 900);
+          showClear({
+            title: "Book clear",
+            msg: titleOfBook(id) + " is tended.",
+            xp: xp,
+            guest: "raven",
+            next: listBooks,
+          });
         },
       });
     }
@@ -970,7 +1620,9 @@
             '<button type="button" id="t-books">Books</button>'
           ) +
           img("hero", "garden-hero") +
-          '<div class="garden-intro"><h1>Sundial reading</h1><p class="garden-timer">' +
+          '<div class="garden-intro">' +
+          lessonBedArt(bed || { id: "timer", title: "Sundial reading" }, "lesson-bed-header", "Sundial reading") +
+          "<h1>Sundial reading</h1><p class=\"garden-timer\">" +
           m +
           ":" +
           s +
@@ -995,9 +1647,17 @@
               progress.totalMinutes += spent;
               progress.blooms += 1;
               addStamp("sundial");
-              save();
+              const xp =
+                ((window.ReadingJourney && ReadingJourney.XP_PER_MINUTE) || 2) * spent;
+              awardXp(xp, { kind: "sundial", id: "sundial", title: "Sundial" });
               cue("bloom");
-              celebrate("The sundial is done.");
+              showClear({
+                title: "Sundial clear",
+                msg: "The sundial is done.",
+                xp: xp,
+                guest: "raven",
+                next: home,
+              });
               left = startLeft;
             }
             const tm = Math.floor(left / 60);
@@ -1038,6 +1698,11 @@
               '<button type="button" class="garden-hear" id="hear">Hear the story</button>'
           ) +
           '<div class="garden-passage">' +
+          lessonBedArt(
+            { id: "comprehend", slot: "bed-comprehend", title: "Story bench" },
+            "lesson-bed-header",
+            "Story bench"
+          ) +
           img(pas.slot) +
           "<h2>" +
           esc(pas.title) +
@@ -1115,6 +1780,13 @@
       showPassage();
     }
 
+    buddyRedraw = function () {
+      const screen = host.dataset.screen;
+      if (screen === "onboard") showOnboard();
+      else if (screen === "history") showHistory();
+      else if (screen === "celebrate" && lastClearOpts) showClear(lastClearOpts);
+      else home();
+    };
     home();
   }
 

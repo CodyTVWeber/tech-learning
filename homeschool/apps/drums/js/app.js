@@ -15,6 +15,8 @@
   var SPEEDS = [0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.25];
   var LOOP_CYCLE = ["off", "bar", "phrase", "piece"];
   var DYN_LADDER = ["pp", "p", "mp", "mf", "f", "ff"];
+  /* Auto spoken-counting through this inclusive lesson (Unit 0 + early Unit 1). */
+  var PULSE_VOICE_COUNT_THROUGH_ID = "stroke-full";
 
   var state = {
     band: "",
@@ -27,6 +29,9 @@
     beatDur: 1,
     raf: 0,
     metro: true,
+    pulseVoice: "count",
+    pulseVoiceOverride: null,
+    audioDeviceKey: "default",
     bpm: 80,
     lastJudge: "",
     tapWord: "",
@@ -35,7 +40,7 @@
     stampedThis: false,
     lineupClicks: [],
     lineupTaps: [],
-    lineupMsg: "Tap the pad each time you hear a click.",
+    lineupMsg: "Tap the pad each time you hear a click (~8 beats).",
     lineupMs: null,
     extraTaps: 0,
     streak: 0,
@@ -69,13 +74,19 @@
     canInstall: false,
     unitOpen: 0,
     deferredPrompt: null,
-    fsTip: ""
+    fsTip: "",
+    gateHint: "",
+    gateUnit: null,
+    testOutUnit: null,
+    onboardStep: 0,
+    historyLessonId: ""
   };
   var downs = new Set();
   var motionMag = 0;
   var motionHooked = false;
   var lastTapAt = 0;
   var lastTapPos = null;
+  var payoffTimer = 0;
   var DYN_NAME = {
     pp: "pianissimo",
     p: "piano",
@@ -130,20 +141,157 @@
     return ms;
   }
 
-  function latencySec() {
+  function countDefaultLessonIds() {
+    var ids = {};
+    var list = global.DRUM_STROKES || [];
+    var past = false;
+    var i;
+    var row;
+    var u;
+    for (i = 0; i < list.length; i++) {
+      row = list[i];
+      if (!row || row.track || row.optional) continue;
+      if (row.unit != null && row.unit !== "") u = Number(row.unit);
+      else if (row.unitFinale != null && row.unitFinale !== "") u = Number(row.unitFinale);
+      else continue;
+      if (u === 0) {
+        ids[row.id] = true;
+        continue;
+      }
+      if (u === 1) {
+        if (past) continue;
+        ids[row.id] = true;
+        if (row.id === PULSE_VOICE_COUNT_THROUGH_ID) past = true;
+      }
+    }
+    return ids;
+  }
+
+  function autoPulseVoiceFor(ex) {
+    if (!ex || !ex.id) return "count";
+    var ids = countDefaultLessonIds();
+    return ids[ex.id] ? "count" : "metro";
+  }
+
+  function effectivePulseVoice() {
+    if (state.pulseVoiceOverride === "count" || state.pulseVoiceOverride === "metro") {
+      return state.pulseVoiceOverride;
+    }
+    return autoPulseVoiceFor(state.exercise);
+  }
+
+  function syncPulseVoice() {
+    state.pulseVoice = effectivePulseVoice();
+    if (global.DrumAudio && global.DrumAudio.setPulseVoice) {
+      global.DrumAudio.setPulseVoice(state.pulseVoice);
+    }
+    return state.pulseVoice;
+  }
+
+  function refreshAudioLatency() {
+    if (global.DrumAudio && global.DrumAudio.refreshOutputLatency) {
+      global.DrumAudio.refreshOutputLatency();
+    }
+  }
+
+  function reportedLatencySec() {
+    if (global.DrumAudio && global.DrumAudio.reportedLatencySec) {
+      var n = Number(global.DrumAudio.reportedLatencySec());
+      if (isFinite(n) && n > 0) return n;
+    }
+    return 0;
+  }
+
+  function manualLatencySec() {
     return clampLatency(state.latencyMs) / 1000;
   }
 
-  function loadProgress() {
+  /* One lookAhead term: reported output latency + saved manual Audio delay. */
+  function latencySec() {
+    return manualLatencySec() + reportedLatencySec();
+  }
+
+  function lookAheadMs() {
+    return Math.round(latencySec() * 1000);
+  }
+
+  function loadLatencyMap() {
     try {
-      if (global.HS && typeof global.HS.readProgress === "function") return global.HS.readProgress("drums") || {};
-      return JSON.parse(localStorage.getItem("hs.progress.drums") || "{}");
+      var raw = localStorage.getItem("hs.drums.audioDelayByDevice");
+      if (!raw) return {};
+      var map = JSON.parse(raw);
+      return map && typeof map === "object" ? map : {};
     } catch (e) {
       return {};
     }
   }
 
+  function saveLatencyMap(map) {
+    try {
+      localStorage.setItem("hs.drums.audioDelayByDevice", JSON.stringify(map || {}));
+    } catch (e) {}
+  }
+
+  function deviceLatencyKey() {
+    return state.audioDeviceKey || "default";
+  }
+
+  function readManualLatencyForDevice() {
+    var map = loadLatencyMap();
+    var key = deviceLatencyKey();
+    if (map[key] != null && map[key] !== "") return clampLatency(map[key]);
+    if (key !== "default" && map.default != null && map.default !== "") {
+      return clampLatency(map.default);
+    }
+    try {
+      var legacy = localStorage.getItem("hs.drums.latencyMs");
+      if (legacy != null && legacy !== "") return clampLatency(legacy);
+    } catch (e) {}
+    return 0;
+  }
+
+  function resolveAudioDeviceKey() {
+    var md = global.navigator && navigator.mediaDevices;
+    if (!md || typeof md.enumerateDevices !== "function") {
+      state.audioDeviceKey = "default";
+      return Promise.resolve("default");
+    }
+    return md.enumerateDevices().then(function (list) {
+      var outs = (list || []).filter(function (d) { return d && d.kind === "audiooutput"; });
+      var preferred = outs.filter(function (d) {
+        return d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications";
+      })[0];
+      var key = (preferred && preferred.deviceId) || (outs[0] && outs[0].deviceId) || "default";
+      state.audioDeviceKey = key || "default";
+      return state.audioDeviceKey;
+    }).catch(function () {
+      state.audioDeviceKey = "default";
+      return "default";
+    });
+  }
+
+  function applyDeviceLatency() {
+    state.latencyMs = readManualLatencyForDevice();
+    state.lineupMs = state.latencyMs;
+    refreshAudioLatency();
+  }
+
+  function loadProgress() {
+    var prog = {};
+    try {
+      if (global.HS && typeof global.HS.readProgress === "function") prog = global.HS.readProgress("drums") || {};
+      else prog = JSON.parse(localStorage.getItem("hs.progress.drums") || "{}");
+    } catch (e) {
+      prog = {};
+    }
+    if (global.DrumJourney && global.DrumJourney.sanitizeProg) global.DrumJourney.sanitizeProg(prog);
+    if (global.DrumHistory && global.DrumHistory.sanitizeProg) global.DrumHistory.sanitizeProg(prog);
+    return prog;
+  }
+
   function saveProgress(data) {
+    if (global.DrumJourney && global.DrumJourney.sanitizeProg) global.DrumJourney.sanitizeProg(data);
+    if (global.DrumHistory && global.DrumHistory.sanitizeProg) global.DrumHistory.sanitizeProg(data);
     if (global.HS && typeof global.HS.writeProgress === "function") global.HS.writeProgress("drums", data);
     else {
       data.updatedAt = new Date().toISOString();
@@ -151,9 +299,23 @@
     }
   }
 
+  function showGate(text, unit) {
+    state.gateHint = text || "";
+    state.gateUnit = unit == null ? null : Number(unit);
+    if (global.DrumUI && global.DrumUI.setLive) global.DrumUI.setLive(state.gateHint);
+    showFsTip(state.gateHint);
+    if (state.screen === "journey" || state.screen === "onboard" || state.menuOpen) paint();
+  }
+
   function savePractice() {
     var prog = loadProgress();
     prog.metroOn = state.metro;
+    prog.pulseVoice = state.pulseVoice === "metro" ? "metro" : "count";
+    if (state.pulseVoiceOverride === "count" || state.pulseVoiceOverride === "metro") {
+      prog.pulseVoiceOverride = state.pulseVoiceOverride;
+    } else {
+      delete prog.pulseVoiceOverride;
+    }
     prog.countIn = state.countIn;
     prog.speed = state.speed;
     prog.loopMode = state.loopMode;
@@ -161,6 +323,25 @@
     prog.latencyMs = clampLatency(state.latencyMs);
     saveProgress(prog);
     try { localStorage.setItem("hs.drums.latencyMs", String(prog.latencyMs)); } catch (e) {}
+    var map = loadLatencyMap();
+    map[deviceLatencyKey()] = prog.latencyMs;
+    saveLatencyMap(map);
+  }
+
+  function applyPulseVoice(mode) {
+    state.pulseVoiceOverride = mode === "metro" ? "metro" : "count";
+    return syncPulseVoice();
+  }
+
+  function migratePulseVoice(saved) {
+    if (saved.pulseVoiceOverride === "count" || saved.pulseVoiceOverride === "metro") {
+      state.pulseVoiceOverride = saved.pulseVoiceOverride;
+      return;
+    }
+    /* Old builds always defaulted to "count" and persisted it. Only an explicit
+       metro choice is treated as a user override during migration. */
+    if (saved.pulseVoice === "metro") state.pulseVoiceOverride = "metro";
+    else state.pulseVoiceOverride = null;
   }
 
   function readBand() {
@@ -173,17 +354,8 @@
     return "";
   }
 
-  function speak(text) {
-    if (!text || global.DrumAudio.muted()) return;
-    try {
-      if (global.HS && typeof global.HS.speak === "function") global.HS.speak(text);
-      else if (global.speechSynthesis && global.SpeechSynthesisUtterance) {
-        var u = new global.SpeechSynthesisUtterance(text);
-        u.rate = 0.92;
-        global.speechSynthesis.cancel();
-        global.speechSynthesis.speak(u);
-      }
-    } catch (e) {}
+  function speak() {
+    /* Robotic TTS removed: score text stays in Details as #score-tts. */
   }
 
   function cancelSpeech() {
@@ -212,18 +384,27 @@
 
   function startIdleMetro() {
     if (state.screen !== "play") return;
-    if (state.phase === "run" || state.phase === "done" || state.phase === "lineup") return;
+    if (state.phase === "run" || state.phase === "demo" || state.phase === "done" || state.phase === "lineup") return;
     if (!state.metro) {
       stopIdleMetro();
       return;
     }
     global.DrumAudio.setMetro(state.metro);
+    global.DrumAudio.setPulseVoice(state.pulseVoice);
     global.DrumAudio.setMetroBpm(state.bpm);
-    global.DrumAudio.startFreeMetro(state.bpm, onMetroPulse);
+    var kick = function () {
+      global.DrumAudio.startFreeMetro(state.bpm, onMetroPulse);
+    };
+    if (state.pulseVoice === "count" && global.DrumAudio.ensureCountVoice) {
+      global.DrumAudio.ensureCountVoice().then(kick).catch(kick);
+      return;
+    }
+    kick();
   }
 
   function stopQuiet() {
     cancelFrame();
+    clearPayoffTimer();
     stopIdleMetro();
     global.DrumAudio.stopAll();
     cancelSpeech();
@@ -258,7 +439,7 @@
     });
     var snapped = Math.round(beat / 4) * 4;
     state.totalBeats = Math.abs(beat - snapped) < 1e-3 ? snapped : beat;
-    state.t0 = 0;
+    state.t0 = null;
     state.page = 0;
     state.prevPage = 0;
     state.tapWord = "";
@@ -286,6 +467,10 @@
       state.importChart = false;
     }
     prepare();
+    syncPulseVoice();
+    if (global.DrumUI && global.DrumUI.refreshPulseVoiceButton) {
+      global.DrumUI.refreshPulseVoiceButton(state.pulseVoice);
+    }
   }
 
   function adoptBand(band) {
@@ -299,7 +484,48 @@
     var found = list.filter(function (ex) { return ex.id === saved; })[0] || list[0];
     adoptExercise(found);
     state.phase = "ready";
-    state.screen = "play";
+    landHome();
+  }
+
+  function landHome() {
+    var journey = global.DrumJourney ? global.DrumJourney.read(loadProgress()) : null;
+    if (journey && !journey.onboarded) {
+      state.screen = "onboard";
+      state.onboardStep = 0;
+      return;
+    }
+    state.screen = "journey";
+  }
+
+  function saveJourneyPatch(patch) {
+    if (!global.DrumJourney) return null;
+    var prog = loadProgress();
+    var journey = global.DrumJourney.read(prog);
+    var key;
+    for (key in patch) {
+      if (Object.prototype.hasOwnProperty.call(patch, key)) journey[key] = patch[key];
+    }
+    global.DrumJourney.writeInto(prog, journey);
+    saveProgress(prog);
+    return journey;
+  }
+
+  function finishOnboard(skill) {
+    skill = skill === "played" ? "played" : "new";
+    saveJourneyPatch({ onboarded: true, skill: skill, introSeen: skill === "played" });
+    state.menuOpen = false;
+    if (skill === "played") {
+      startTestOut(1);
+      return;
+    }
+    startHowToPlay();
+  }
+
+  function skipOnboard() {
+    saveJourneyPatch({ onboarded: true });
+    state.screen = "journey";
+    state.menuOpen = false;
+    paint();
   }
 
   function specifiedStick(note) {
@@ -366,7 +592,12 @@
     } else {
       state.streak = 0;
     }
-    global.DrumUI.setMarker(i, word);
+    /* Timing judge stays Perfect/Good; marker shows volume miss so Results match the board. */
+    var markerWord = word;
+    if ((word === "Perfect" || word === "Good") && (dyn === "soft" || dyn === "loud")) {
+      markerWord = dyn === "soft" ? "Soft" : "Loud";
+    }
+    global.DrumUI.setMarker(i, markerWord);
     if (!(opts && opts.silentLive)) {
       paintLive(word, dyn, note && note.dynamic, hit && hit.vel);
     }
@@ -523,8 +754,13 @@
     var startT = t0 + region.start * beat;
     var clicks = Math.round(region.beats);
     var b;
-    for (b = 0; b < clicks; b++) global.DrumAudio.scheduleClick(startT + b * beat, "metro");
-    if (!state.importBuffer && state.exercise && state.exercise.backing === "rock") {
+    for (b = 0; b < clicks; b++) {
+      var beatIndex = region.start + b;
+      global.DrumAudio.scheduleBeatPulse(startT + b * beat, beatIndex, {
+        accent: (beatIndex % 4) === 0
+      });
+    }
+    if (!state.importBuffer && grooveAllowed()) {
       global.DrumAudio.scheduleGroove(startT, beat, region.beats);
     }
   }
@@ -565,7 +801,7 @@
   }
 
   function visualRaw(now) {
-    if (!state.t0 || !state.beatDur) return 0;
+    if (state.t0 == null || !state.beatDur) return 0;
     return (now - state.t0 - latencySec()) / state.beatDur;
   }
 
@@ -585,18 +821,150 @@
     state.raf = requestAnimationFrame(frame);
   }
 
+  function demoFrame() {
+    if (state.phase !== "demo") return;
+    var now = global.DrumAudio.now();
+    var vis = visualRaw(now);
+    global.DrumUI.movePlayhead(state, vis);
+    pulsePlayhead(vis);
+    if (pieceOver(now)) {
+      cancelFrame();
+      stopIdleMetro();
+      global.DrumAudio.stopAll();
+      state.phase = "ready";
+      state.lastPulseBeat = null;
+      state.pulseOn = false;
+      paint();
+      return;
+    }
+    state.raf = requestAnimationFrame(demoFrame);
+  }
+
   function schedulePiece(t0, countBeats) {
     var beat = state.beatDur;
     var c;
     var first = t0 - countBeats * beat;
-    for (c = 0; c < countBeats; c++) global.DrumAudio.scheduleClick(first + c * beat, "count");
+    for (c = 0; c < countBeats; c++) {
+      global.DrumAudio.scheduleBeatPulse(first + c * beat, c, { accent: true });
+    }
     var clicks = Math.round(state.totalBeats);
     var b;
-    for (b = 0; b < clicks; b++) global.DrumAudio.scheduleClick(t0 + b * beat, "metro");
+    for (b = 0; b < clicks; b++) {
+      global.DrumAudio.scheduleBeatPulse(t0 + b * beat, b, { accent: (b % 4) === 0 });
+    }
     if (state.importBuffer) global.DrumAudio.playBuffer(state.importBuffer, t0);
-    else if (state.exercise && state.exercise.backing === "rock") {
+    else if (grooveAllowed()) {
       global.DrumAudio.scheduleGroove(t0, beat, state.totalBeats);
     }
+  }
+
+  function scheduleDemo(t0) {
+    var beat = state.beatDur;
+    var clicks = Math.round(state.totalBeats);
+    var b;
+    /* Examples always speak rhythm counting, regardless of pulseVoice toggle/default. */
+    var plan =
+      global.DrumCount && global.DrumCount.planRhythmCounts
+        ? global.DrumCount.planRhythmCounts(state.notes, state.totalBeats)
+        : null;
+    if (plan && plan.length) {
+      plan.forEach(function (ev) {
+        global.DrumAudio.scheduleCountSyllable(t0 + ev.onset * beat, ev.syllable, {
+          sub: ev.kind === "sub"
+        });
+      });
+    } else {
+      for (b = 0; b < clicks; b++) {
+        global.DrumAudio.scheduleBeatPulse(t0 + b * beat, b, { accent: (b % 4) === 0 });
+      }
+    }
+    state.notes.forEach(function (n) {
+      if (!n || n.rest || n.time == null) return;
+      var dyn = n.dynamic || "mf";
+      if (n.grace && global.DrumAudio.playFlam) {
+        global.DrumAudio.playFlam(n.time, dyn, n.grace, beat);
+      } else {
+        global.DrumAudio.playSnare(n.time, dyn, { exact: true });
+      }
+    });
+  }
+
+  function beginExample() {
+    if (!state.exercise || state.exercise.id === "import") return Promise.resolve(state.phase);
+    if (state.screen !== "play") {
+      state.screen = "play";
+      if (state.exercise) prepare();
+    }
+    cancelFrame();
+    clearPayoffTimer();
+    stopIdleMetro();
+    global.DrumAudio.stopAll();
+    prepare();
+    var ctx = global.DrumAudio.unlockSync() || global.DrumAudio.ensure();
+    if (!ctx) {
+      state.phase = "ready";
+      state.endText = "This browser needs Web Audio so the example can play.";
+      paint();
+      return Promise.resolve(state.phase);
+    }
+    var start = function () {
+      if (ctx.state !== "running") {
+        try { ctx.resume(); } catch (e) {}
+      }
+      refreshAudioLatency();
+      var bpm = clampBpm(state.bpm * (state.speed || 1));
+      var beat = 60 / bpm;
+      var t0 = ctx.currentTime + 0.12;
+      state.beatDur = beat;
+      state.t0 = t0;
+      state.lastPulseBeat = null;
+      state.page = 0;
+      state.menuOpen = false;
+      state.report = null;
+      state.endText = "";
+      if (global.DrumAudio.setOrigin) global.DrumAudio.setOrigin(t0, beat);
+      state.notes.forEach(function (n) {
+        n.time = t0 + n.onset * beat;
+        n.judge = "";
+        n.graceHit = null;
+        n.primaryHit = null;
+        if (n.grace) n.graceTime = n.time - flamLeadFor(n);
+      });
+      /* Keep pulseVoice for practice; example counting is scheduled separately. */
+      global.DrumAudio.setPulseVoice(state.pulseVoice);
+      global.DrumAudio.setMetro(true);
+      scheduleDemo(t0);
+      if (global.DrumJourney && global.DrumJourney.markExampleHeard) {
+        var prog = loadProgress();
+        global.DrumJourney.markExampleHeard(prog, state.exercise);
+        saveProgress(prog);
+      }
+      state.phase = "demo";
+      paint();
+      state.raf = requestAnimationFrame(demoFrame);
+      return state.phase;
+    };
+    var ready = global.DrumAudio.ensureCountVoice
+      ? global.DrumAudio.ensureCountVoice()
+      : Promise.resolve();
+    return ready.then(function () {
+      if (ctx.state !== "running") {
+        try {
+          var p = ctx.resume();
+          if (p && typeof p.then === "function") return p.then(start);
+        } catch (e) {}
+      }
+      return start();
+    }).catch(function () {
+      return start();
+    });
+  }
+
+  function grooveAllowed() {
+    if (state.exercise && state.exercise.backing === "rock") return true;
+    if (!global.DrumJourney) return false;
+    var j = global.DrumJourney.read(loadProgress());
+    return !!(j.rewards && Object.keys(j.rewards).length);
   }
 
   function beginPiece() {
@@ -605,48 +973,69 @@
     stopIdleMetro();
     global.DrumAudio.stopAll();
     prepare();
-    var ctx = global.DrumAudio.ensure();
+    var ctx = global.DrumAudio.unlockSync() || global.DrumAudio.ensure();
     if (!ctx) {
       state.phase = "ready";
       state.endText = "This browser needs Web Audio so the line can keep time.";
       paint();
       return;
     }
-    var bpm = clampBpm(state.bpm * (state.speed || 1));
-    var beat = 60 / bpm;
-    var first = ctx.currentTime + 0.12;
-    var countBeats = state.countIn ? 4 : 0;
-    var t0 = first + countBeats * beat;
-    state.beatDur = beat;
-    state.t0 = t0;
-    if (global.DrumAudio.setOrigin) global.DrumAudio.setOrigin(t0, beat);
-    state.notes.forEach(function (n) {
-      n.time = t0 + n.onset * beat;
-      n.graceHit = null;
-      n.primaryHit = null;
-      if (n.grace) n.graceTime = n.time - flamLeadFor(n);
-    });
-    global.DrumAudio.setMetro(state.metro);
-    schedulePiece(t0, countBeats);
-    state.phase = "run";
-    state.screen = "play";
-    if (state.loopMode !== "off") state.loopFrom = 0;
-    if (state.exercise.id !== "import") {
-      var prog = loadProgress();
-      prog.lastId = state.exercise.id;
-      prog.metroOn = state.metro;
-      saveProgress(prog);
-      savePractice();
-    }
-    paint();
-    state.raf = requestAnimationFrame(frame);
+    var start = function () {
+      refreshAudioLatency();
+      var bpm = clampBpm(state.bpm * (state.speed || 1));
+      var beat = 60 / bpm;
+      var first = ctx.currentTime + 0.12;
+      var countBeats = state.countIn ? 4 : 0;
+      var t0 = first + countBeats * beat;
+      state.beatDur = beat;
+      state.t0 = t0;
+      if (global.DrumAudio.setOrigin) global.DrumAudio.setOrigin(t0, beat);
+      state.notes.forEach(function (n) {
+        n.time = t0 + n.onset * beat;
+        n.graceHit = null;
+        n.primaryHit = null;
+        if (n.grace) n.graceTime = n.time - flamLeadFor(n);
+      });
+      syncPulseVoice();
+      global.DrumAudio.setPulseVoice(state.pulseVoice);
+      global.DrumAudio.setMetro(state.metro);
+      schedulePiece(t0, countBeats);
+      state.phase = "run";
+      state.screen = "play";
+      if (state.loopMode !== "off") state.loopFrom = 0;
+      if (state.exercise.id !== "import") {
+        var prog = loadProgress();
+        prog.lastId = state.exercise.id;
+        prog.metroOn = state.metro;
+        prog.pulseVoice = state.pulseVoice;
+        saveProgress(prog);
+        savePractice();
+      }
+      paint();
+      state.raf = requestAnimationFrame(frame);
+    };
+    var ready =
+      state.pulseVoice === "count" && state.metro && global.DrumAudio.ensureCountVoice
+        ? global.DrumAudio.ensureCountVoice()
+        : Promise.resolve();
+    ready.then(function () {
+      if (ctx.state !== "running") {
+        try {
+          var p = ctx.resume();
+          if (p && typeof p.then === "function") return p.then(start);
+        } catch (e) {}
+      }
+      start();
+    }).catch(start);
   }
 
   function writeMastery(summary) {
     var prog = loadProgress();
     var id = state.exercise.id;
-    if (id === "import") return prog;
+    var reward = null;
+    if (id === "import") return { prog: prog, reward: reward };
     prog.lastId = id;
+    prog.band = state.band;
     prog.stamps = prog.stamps || {};
     prog.mastery = prog.mastery || {};
     var prev = prog.mastery[id] || {};
@@ -671,22 +1060,97 @@
       if (!prog.stamps[id]) prog.stamps[id] = new Date().toISOString();
       state.stampedThis = true;
     }
-    if (global.DrumJourney) global.DrumJourney.applyRun(prog, state.exercise, summary, state.bpm);
+    if (global.DrumJourney) {
+      var applied = global.DrumJourney.applyRun(prog, state.exercise, summary, state.bpm, {
+        testOutUnit: state.testOutUnit
+      });
+      reward = applied && applied.reward ? applied.reward : null;
+      if (reward) reward.path = global.DrumJourney.pathMeta(state.exercise, state.band);
+      if (reward && reward.placedUnlock) state.testOutUnit = null;
+    }
+    if (global.DrumHistory && global.DrumHistory.record) {
+      global.DrumHistory.record(
+        prog,
+        state.exercise,
+        summary,
+        state.bpm,
+        (reward && reward.tier) || summary.tier || ""
+      );
+    }
     saveProgress(prog);
-    return prog;
+    return { prog: prog, reward: reward };
   }
 
   function sequenceFor(exercise) {
+    var journey = null;
+    if (global.DrumJourney) {
+      try {
+        journey = global.DrumJourney.read(loadProgress());
+      } catch (e) {
+        journey = global.DrumJourney.empty();
+      }
+    }
+    var unit = global.DrumJourney && global.DrumJourney.lessonUnit
+      ? global.DrumJourney.lessonUnit(exercise)
+      : (exercise && exercise.unit != null && exercise.unit !== "" ? Number(exercise.unit) : null);
+    if (journey && unit != null && global.DrumJourney.nextInUnit) {
+      var pathNext = global.DrumJourney.nextInUnit(exercise, state.band, journey);
+      if (pathNext) {
+        var nextUnit = global.DrumJourney.lessonUnit
+          ? global.DrumJourney.lessonUnit(pathNext)
+          : (pathNext.unit != null ? Number(pathNext.unit) : null);
+        return {
+          status: "next",
+          nextId: pathNext.id,
+          nextTitle: pathNext.title,
+          nextUnit: nextUnit,
+          opensUnit: nextUnit != null && nextUnit !== unit ? nextUnit : null
+        };
+      }
+      return { status: "finale", nextId: "", nextTitle: "Unit complete" };
+    }
     var list = linesFor(state.band);
     var idx = list.findIndex(function (ex) { return exercise && ex.id === exercise.id; });
     if (idx < 0 || idx >= list.length - 1) {
       return { status: "complete", nextId: "", nextTitle: "" };
     }
-    return { status: "next", nextId: list[idx + 1].id, nextTitle: list[idx + 1].title };
+    return { status: "next", nextId: list[idx + 1].id, nextTitle: list[idx + 1].title, nextUnit: null, opensUnit: null };
   }
 
-  function buildReport(summary) {
+  function buildReport(summary, reward) {
     var sequence = sequenceFor(state.exercise);
+    var path = reward && reward.path
+      ? reward.path
+      : (global.DrumJourney && global.DrumJourney.pathMeta
+        ? global.DrumJourney.pathMeta(state.exercise, state.band)
+        : null);
+    var starsN = summary.stars != null
+      ? summary.stars
+      : (global.DrumScore ? global.DrumScore.starRating(summary.composite) : 0);
+    var failed = !summary.landed || starsN < 1;
+    var unlockUnit = reward && reward.unlockedUnit ? reward.unlockedUnit : null;
+    var unitFinished = reward && reward.unitFinished ? reward.unitFinished : null;
+    var opens = sequence.opensUnit;
+    if (unlockUnit && (opens == null || opens !== unlockUnit.id)) {
+      /* Prefer actual next lesson unit for CTA; keep unlock toast separate. */
+      opens = null;
+    }
+    var unitProgress = null;
+    if (global.DrumJourney && state.exercise) {
+      var uId = global.DrumJourney.lessonUnit
+        ? global.DrumJourney.lessonUnit(state.exercise)
+        : (state.exercise.unit != null ? Number(state.exercise.unit) : null);
+      if (uId != null) {
+        var journey = global.DrumJourney.read(loadProgress());
+        var tally = global.DrumJourney.unitTally(journey, uId, state.band);
+        unitProgress = {
+          unit: uId,
+          done: tally.done,
+          total: tally.total,
+          pct: tally.total ? Math.round((tally.done / tally.total) * 100) : 0
+        };
+      }
+    }
     return {
       landedLine: global.DrumScore.landedLine(summary),
       stickLine: global.DrumScore.stickLine(summary),
@@ -695,6 +1159,8 @@
       lean: summary.lean,
       composite: summary.composite,
       stars: summary.stars,
+      grade: summary.grade || (global.DrumScore && global.DrumScore.letterGrade
+        ? global.DrumScore.letterGrade(summary.composite) : ""),
       timingStars: summary.timingStars,
       stickStars: summary.stickStars,
       dynStars: summary.dynStars,
@@ -708,24 +1174,92 @@
       dynNeed: summary.dynNeed,
       sequence: sequence,
       tts: global.DrumScore.ttsSummary(summary, sequence),
-      tip: global.DrumScore.tip(summary, state.exercise)
+      tip: global.DrumScore.tip(summary, state.exercise),
+      tier: (reward && reward.tier) || summary.tier || "",
+      xpGain: (reward && reward.xpGain) || 0,
+      unlockedUnit: unlockUnit,
+      unlockedReward: reward && reward.unlockedReward ? reward.unlockedReward : "",
+      unitFinished: unitFinished,
+      unitProgress: unitProgress,
+      pathLabel: path && path.label ? path.label : "",
+      stamped: !!state.stampedThis,
+      failed: failed,
+      deferred: !!(reward && reward.deferred),
+      passProgress: reward && reward.passProgress ? reward.passProgress : null,
+      opensUnit: opens,
+      goldBpm: global.DrumJourney && global.DrumJourney.goldBpm
+        ? global.DrumJourney.goldBpm(state.exercise)
+        : (state.exercise && (state.exercise.bpmTarget || state.exercise.bpm)) || state.bpm
     };
+  }
+
+  function clearPayoffTimer() {
+    if (payoffTimer) {
+      clearTimeout(payoffTimer);
+      payoffTimer = 0;
+    }
+  }
+
+  function silenceResultsAudio() {
+    clearPayoffTimer();
+    stopIdleMetro();
+    global.DrumAudio.stopAll();
   }
 
   function finish() {
     if (state.phase !== "run") return;
     cancelFrame();
-    stopIdleMetro();
-    global.DrumAudio.stopAll();
+    silenceResultsAudio();
     var summary = global.DrumScore.summarize(state.notes, state.extraTaps, state.bestStreak);
     if (global.DrumJourney) summary.tier = global.DrumJourney.tierFor(summary, state.exercise, state.bpm);
-    writeMastery(summary);
+    var mastery = writeMastery(summary);
     state.phase = "done";
     state.sequence = sequenceFor(state.exercise);
     state.endText = global.DrumScore.ttsSummary(summary, state.sequence);
-    state.report = buildReport(summary);
+    state.report = buildReport(summary, mastery && mastery.reward);
+    if (mastery && mastery.reward && mastery.reward.payoff) {
+      try {
+        /* One-shot cue only — never leave a loop or metro on results. */
+        if (mastery.reward.unitFinished && global.DrumAudio.playFanfare) {
+          global.DrumAudio.playFanfare();
+        } else if (global.DrumAudio.playPayoff) {
+          global.DrumAudio.playPayoff(state.notes, state.bpm, 1);
+        }
+        var beat = 60 / Math.max(40, Number(state.bpm) || 80);
+        var ms = Math.ceil((mastery.reward.unitFinished ? 1.2 : (4 * beat + 0.35)) * 1000);
+        clearPayoffTimer();
+        payoffTimer = setTimeout(function () {
+          payoffTimer = 0;
+          if (state.phase === "done") {
+            stopIdleMetro();
+            global.DrumAudio.stopAll();
+          }
+        }, ms);
+      } catch (e) {}
+    }
     paint();
-    speak(state.report.tts);
+    hookResultsChrome();
+    if (global.DrumUI && global.DrumUI.revealResultStars) {
+      global.DrumUI.revealResultStars();
+    }
+  }
+
+  var resultsChromeBound = false;
+  function hookResultsChrome() {
+    var details = document.getElementById("report-details");
+    var app = document.getElementById("app");
+    if (!app) return;
+    if (!resultsChromeBound) {
+      resultsChromeBound = true;
+      document.addEventListener("toggle", function (e) {
+        if (!e.target || e.target.id !== "report-details") return;
+        var el = document.getElementById("app");
+        if (!el) return;
+        el.classList.toggle("is-details-open", !!e.target.open);
+        if (e.target.open) silenceResultsAudio();
+      }, true);
+    }
+    app.classList.toggle("is-details-open", !!(details && details.open));
   }
 
   function stopToReady() {
@@ -782,11 +1316,12 @@
     var start = function () {
       var audio = global.DrumAudio.ensure();
       if (!audio) {
-        state.lineupMsg = "This browser needs Web Audio to line up taps.";
+        state.lineupMsg = "This browser needs Web Audio to measure audio delay.";
         state.phase = "ready";
         paint();
         return;
       }
+      refreshAudioLatency();
       var beat = 60 / 72;
       var first = audio.currentTime + 0.12;
       state.lineupClicks = [];
@@ -794,7 +1329,7 @@
       for (i = 0; i < 8; i++) state.lineupClicks.push(first + i * beat);
       state.lineupTaps = [];
       state.lineupMs = null;
-      state.lineupMsg = "Tap with each click.";
+      state.lineupMsg = "Tap with each click (~8 beats).";
       state.phase = "lineup";
       state.lineupClicks.forEach(function (t) { global.DrumAudio.scheduleClick(t, "count"); });
       paint();
@@ -811,11 +1346,11 @@
     var offsets = pairOffsets(state.lineupClicks, state.lineupTaps);
     if (offsets.length < 4) {
       state.lineupMs = null;
-      state.lineupMsg = "Tap along with more of the clicks, then try the lineup again.";
+      state.lineupMsg = "Tap along with more of the clicks, then try Audio delay again.";
     } else {
       var ms = clampLatency(median(offsets));
       state.lineupMs = ms;
-      state.lineupMsg = "The lineup shift is " + ms + " milliseconds. Save it if the clicks and your taps felt together.";
+      state.lineupMsg = "Manual audio delay is " + ms + " ms (median). Save it if the clicks and your taps felt together.";
     }
     paint();
   }
@@ -823,7 +1358,7 @@
   function saveLineup() {
     if (state.lineupMs == null) return;
     setLatency(state.lineupMs);
-    state.lineupMsg = "Saved on this phone. The drum line will meet your taps.";
+    state.lineupMsg = "Saved for this output. Total look-ahead is " + lookAheadMs() + " ms.";
     paint();
   }
 
@@ -831,7 +1366,22 @@
     state.latencyMs = clampLatency(ms);
     state.lineupMs = state.latencyMs;
     savePractice();
-    global.DrumUI.refreshPractice(state);
+    if (global.DrumUI.refreshPractice) global.DrumUI.refreshPractice(state);
+    if (state.screen === "lineup" && global.DrumUI.refreshLatencyReadout) {
+      global.DrumUI.refreshLatencyReadout(state, {
+        reportedMs: Math.round(reportedLatencySec() * 1000),
+        manualMs: state.latencyMs,
+        totalMs: lookAheadMs()
+      });
+    }
+  }
+
+  function resetAudioDelay() {
+    setLatency(0);
+    state.lineupMs = 0;
+    state.lineupMsg = "Manual audio delay reset to 0 ms for this output.";
+    if (state.screen === "lineup") paint();
+    else if (global.DrumUI.refreshPractice) global.DrumUI.refreshPractice(state);
   }
 
   function applyMotion(vel) {
@@ -884,16 +1434,10 @@
     return cadence + swipe;
   }
 
-  function velFromHeight(ny, boost) {
-    var t = 1 - Math.max(0, Math.min(1, ny));
-    var idx;
-    if (t < 1 / 6) idx = 0;
-    else if (t < 2 / 6) idx = 1;
-    else if (t < 3 / 6) idx = 2;
-    else if (t < 4 / 6) idx = 3;
-    else if (t < 5 / 6) idx = 4;
-    else idx = 5;
-    idx = Math.max(0, Math.min(5, idx + (boost || 0)));
+  function velFromHeight(ny) {
+    /* Top of pad = ff, bottom = pp. Equal sixths — no swipe/boost shift. */
+    var y = Math.max(0, Math.min(0.999999, Number(ny) || 0));
+    var idx = Math.min(5, Math.floor((1 - y) * 6));
     return DYN_LADDER[idx];
   }
 
@@ -948,13 +1492,14 @@
     var cx = rect.left + rect.width / 2;
     var hand = forcedHand || pad.getAttribute("data-hand") || (clientX < cx ? "L" : "R");
     var ny = (clientY - rect.top) / Math.max(1, rect.height);
-    var vel = velFromHeight(ny, attackBoost(clientX, clientY));
+    var vel = velFromHeight(ny);
     vel = applyMotion(vel);
     if (DYN_LADDER.indexOf(vel) < 0) vel = "mf";
-    return { hand: hand, vel: vel, x: clientX, y: clientY };
+    return { hand: hand, vel: vel, x: clientX, y: clientY, ny: ny };
   }
 
   function onPad(now, hit) {
+    if (state.phase === "demo") return;
     hit = hit || { hand: "R", vel: "mf" };
     state.lastHand = hit.hand || "";
     state.lastVel = hit.vel || "";
@@ -977,16 +1522,45 @@
 
   function uiCtx() {
     var prog = loadProgress();
+    var historyAll = global.DrumHistory ? global.DrumHistory.read(prog) : { recent: [], best: {} };
+    var historyLessonId = state.historyLessonId || "";
+    var history = historyAll;
+    var focus = null;
+    if (historyLessonId && global.DrumHistory && global.DrumHistory.forLesson) {
+      history = global.DrumHistory.forLesson(historyAll, historyLessonId);
+      focus = global.DrumHistory.focusForLesson
+        ? global.DrumHistory.focusForLesson(historyAll, historyLessonId)
+        : (global.DrumHistory.focus ? global.DrumHistory.focus(history) : null);
+    } else if (global.DrumHistory && global.DrumHistory.focus) {
+      focus = global.DrumHistory.focus(historyAll);
+    }
+    var journey = global.DrumJourney ? global.DrumJourney.read(prog) : { xp: 0, streak: 0, tiers: {} };
+    var passNote = null;
+    if (global.DrumJourney && global.DrumJourney.passStatus && state.exercise) {
+      passNote = global.DrumJourney.passStatus(journey, state.exercise.id);
+    }
     return {
       state: state,
       lines: linesFor(state.band),
       groups: groupsFor(state.band),
       stamps: prog.stamps || {},
       mastery: prog.mastery || {},
-      journey: global.DrumJourney ? global.DrumJourney.read(prog) : { xp: 0, streak: 0, tiers: {} },
+      journey: journey,
+      history: history,
+      historyAll: historyAll,
+      focus: focus,
+      passNote: passNote,
       muted: global.DrumAudio.muted(),
       bandLabels: BAND_LABEL
     };
+  }
+
+  function syncResultsScroll() {
+    var on = state.screen === "play" && state.phase === "done";
+    try {
+      document.documentElement.classList.toggle("is-results-scroll", on);
+      if (document.body) document.body.classList.toggle("is-results-scroll", on);
+    } catch (e) {}
   }
 
   function paint() {
@@ -996,17 +1570,42 @@
     app.className = "band-" + (state.band || "none");
     app.setAttribute("data-screen", state.screen);
     app.setAttribute("data-phase", state.phase);
+    app.classList.toggle("is-details-open", false);
+    syncResultsScroll();
     app.innerHTML = global.DrumUI.html(uiCtx());
     if (state.screen === "play") global.DrumUI.mountStaff(state);
+    if (state.phase === "done") hookResultsChrome();
     if (global.HsPwa && typeof global.HsPwa.fillSlots === "function") global.HsPwa.fillSlots();
+    bindBuddyControls();
   }
 
+  function bindBuddyControls() {
+    var pickBtn = document.getElementById("drums-buddy-pick");
+    if (pickBtn) {
+      pickBtn.onclick = function () {
+        toggleMenu(false);
+        if (global.DrumUI.openBuddyPicker) global.DrumUI.openBuddyPicker();
+      };
+    }
+    var greet = document.getElementById("drums-buddy-greet");
+    if (greet) {
+      greet.onclick = function () {
+        if (global.DrumUI.openBuddyPicker) global.DrumUI.openBuddyPicker();
+      };
+    }
+  }
+
+  try {
+    global.__HS_BUDDY_OPEN = function () {
+      if (global.DrumUI && global.DrumUI.openBuddyPicker) global.DrumUI.openBuddyPicker();
+    };
+  } catch (e) {}
+
   function onStart() {
-    if (state.phase === "run") {
+    if (state.phase === "run" || state.phase === "demo") {
       stopToReady();
       return;
     }
-    if (young(state.band) && state.exercise && state.loopCount === 0) speak(state.exercise.audioText);
     state.streak = 0;
     state.bestStreak = 0;
     var ctx = global.DrumAudio.unlockSync();
@@ -1024,6 +1623,7 @@
   function backToPlay() {
     stopQuiet();
     if (state.exercise) prepare();
+    state.historyLessonId = "";
     state.screen = "play";
     state.phase = "ready";
     paint();
@@ -1039,17 +1639,25 @@
   function chooseLine(id) {
     var found = linesFor(state.band).filter(function (ex) { return ex.id === id; })[0];
     if (!found) return;
+    /* Set list and direct picks stay free practice. Journey nodes enforce gates. */
     stopQuiet();
+    state.testOutUnit = null;
     adoptExercise(found);
+    state.historyLessonId = "";
     state.screen = "play";
     state.phase = "ready";
     state.loopCount = 0;
     state.menuOpen = false;
+    state.gateHint = "";
     paint();
   }
 
   function goNext() {
     var seq = state.sequence || sequenceFor(state.exercise);
+    if (seq && seq.status === "finale") {
+      openJourney();
+      return;
+    }
     if (!seq || seq.status !== "next" || !seq.nextId) {
       openPatterns();
       return;
@@ -1078,6 +1686,22 @@
     }
     if (state.metro) startIdleMetro();
     else stopIdleMetro();
+  }
+
+  function togglePulseVoice() {
+    var next = state.pulseVoice === "count" ? "metro" : "count";
+    state.pulseVoiceOverride = next;
+    syncPulseVoice();
+    savePractice();
+    if (global.DrumUI.refreshPulseVoiceButton) {
+      global.DrumUI.refreshPulseVoiceButton(state.pulseVoice);
+    } else {
+      paint();
+    }
+    if (state.phase === "run" || state.phase === "demo" || state.phase === "done" || state.phase === "lineup") {
+      return;
+    }
+    if (state.metro) startIdleMetro();
   }
 
   function nudgeBpm(delta) {
@@ -1129,24 +1753,114 @@
     stopQuiet();
     if (state.exercise) prepare();
     state.menuOpen = false;
+    state.historyLessonId = "";
     state.screen = "journey";
     state.phase = "ready";
+    state.gateHint = "";
+    state.gateUnit = null;
+    paint();
+  }
+
+  function openHistory(lessonId) {
+    stopQuiet();
+    if (state.exercise) prepare();
+    state.menuOpen = false;
+    state.historyLessonId = lessonId ? String(lessonId) : "";
+    state.screen = "history";
+    state.phase = "ready";
+    state.gateHint = "";
+    paint();
+  }
+
+  function openLessonHistory() {
+    var id = state.exercise && state.exercise.id;
+    if (!id || id === "import") return;
+    openHistory(id);
+  }
+
+  function markIntroSeen() {
+    if (!global.DrumJourney) return;
+    var prog = loadProgress();
+    var journey = global.DrumJourney.read(prog);
+    if (journey.introSeen) return;
+    journey.introSeen = true;
+    global.DrumJourney.writeInto(prog, journey);
+    saveProgress(prog);
+  }
+
+  function startHowToPlay() {
+    markIntroSeen();
+    state.testOutUnit = null;
+    var howto = linesFor(state.band).filter(function (ex) { return ex.id === "how-to-hands"; })[0]
+      || (global.DrumJourney && global.DrumJourney.itemsForUnit
+        ? global.DrumJourney.itemsForUnit(0, state.band)[0]
+        : null);
+    if (howto) {
+      chooseLine(howto.id);
+      return;
+    }
+    jumpUnit(0);
+  }
+
+  function startTestOut(id) {
+    var unit = Number(id);
+    if (!isFinite(unit) || unit < 1) return;
+    if (!global.DrumJourney || !global.DrumJourney.unitHasContent(unit, state.band)) {
+      showGate("No lessons in this band for Unit " + unit);
+      return;
+    }
+    var challenge = global.DrumJourney.testOutChallenge
+      ? global.DrumJourney.testOutChallenge(unit, state.band)
+      : (global.DrumJourney.itemsForUnit(unit, state.band)[0] || null);
+    if (!challenge) {
+      showGate("No test-out chart for Unit " + unit);
+      return;
+    }
+    state.testOutUnit = unit;
+    state.gateHint = "";
+    stopQuiet();
+    adoptExercise(challenge);
+    state.screen = "play";
+    state.phase = "ready";
+    state.loopCount = 0;
+    state.menuOpen = false;
     paint();
   }
 
   function jumpUnit(id) {
     var unit = Number(id);
     if (!isFinite(unit) || unit < 0) return;
-    var rec = global.DrumJourney && global.DrumJourney.itemsForUnit
-      ? global.DrumJourney.itemsForUnit(unit, state.band)
-      : [];
-    if (rec[0]) {
-      chooseLine(rec[0].id);
+    var journey = global.DrumJourney ? global.DrumJourney.read(loadProgress()) : null;
+    if (journey && global.DrumJourney.unitUnlocked && !global.DrumJourney.unitUnlocked(journey, unit, state.band)) {
+      showGate(global.DrumJourney.gateHint(unit), unit);
+      return;
+    }
+    if (journey && global.DrumJourney.unitHasContent && !global.DrumJourney.unitHasContent(unit, state.band)) {
+      showGate("No lessons in this band for Unit " + unit);
+      return;
+    }
+    state.testOutUnit = null;
+    var pick = null;
+    if (journey && global.DrumJourney.firstOpenInUnit) {
+      pick = global.DrumJourney.firstOpenInUnit(unit, state.band, journey);
+    }
+    if (!pick && global.DrumJourney && global.DrumJourney.itemsForUnit) {
+      var rec = global.DrumJourney.itemsForUnit(unit, state.band);
+      pick = rec[0] || null;
+    }
+    if (pick) {
+      chooseLine(pick.id);
       return;
     }
     state.unitOpen = unit;
     state.menuOpen = false;
     openPatterns();
+  }
+
+  function gateUnit(id) {
+    var unit = Number(id);
+    if (!isFinite(unit)) return;
+    showGate(global.DrumJourney ? global.DrumJourney.gateHint(unit) : "Finish the unit before this", unit);
   }
 
   var fsTipTimer = 0;
@@ -1304,9 +2018,15 @@
   function loadAudioFile(file) {
     if (!file) return;
     global.DrumAudio.unlockSync();
+    var load = (global.HS && HS.loading) || null;
+    var token = load
+      ? load.begin({ id: "drums-audio", label: "Reading audio…", timeoutMs: 60000 })
+      : null;
     file.arrayBuffer().then(function (buf) {
+      if (load && token) load.update(token, { label: "Decoding audio…" });
       return global.DrumAudio.decodeArrayBuffer(buf);
     }).then(function (audioBuf) {
+      if (load && token) load.end(token);
       state.importBuffer = audioBuf;
       if (!state.importChart) {
         adoptExercise(global.DrumSongs.fromAudio(audioBuf.duration, state.bpm || 90));
@@ -1316,6 +2036,7 @@
       state.phase = "ready";
       paint();
     }).catch(function () {
+      if (load && token) load.end(token);
       state.importMsg = "That audio file could not be read on this phone.";
       paint();
     });
@@ -1348,11 +2069,35 @@
     else if (act === "menu") toggleMenu();
     else if (act === "menu-close") toggleMenu(false);
     else if (act === "journey") openJourney();
+    else if (act === "history") openHistory();
+    else if (act === "lesson-history") openLessonHistory();
+    else if (act === "hear-example") {
+      if (state.phase === "demo") stopToReady();
+      else beginExample();
+    }
     else if (act === "fullscreen") toggleFullscreen();
     else if (act === "unit-jump") jumpUnit(btn.getAttribute("data-unit"));
+    else if (act === "unit-gate") gateUnit(btn.getAttribute("data-unit"));
+    else if (act === "lesson-gate") gateUnit(btn.getAttribute("data-unit"));
+    else if (act === "unit-testout") startTestOut(btn.getAttribute("data-unit"));
+    else if (act === "onboard-next") { state.onboardStep = 1; paint(); }
+    else if (act === "onboard-skip") skipOnboard();
+    else if (act === "onboard-goal") {
+      saveJourneyPatch({ dailyGoal: Number(btn.getAttribute("data-goal")) || 5 });
+      state.onboardStep = 2;
+      paint();
+    }
+    else if (act === "onboard-skill") finishOnboard(btn.getAttribute("data-skill"));
+    else if (act === "journey-howto") startHowToPlay();
+    else if (act === "journey-intro-dismiss") { markIntroSeen(); paint(); }
     else if (act === "install") promptInstall();
     else if (act === "unit") {
       var unit = Number(btn.getAttribute("data-unit"));
+      var j = global.DrumJourney ? global.DrumJourney.read(loadProgress()) : null;
+      if (j && global.DrumJourney.unitUnlocked && !global.DrumJourney.unitUnlocked(j, unit, state.band)) {
+        gateUnit(unit);
+        return;
+      }
       state.unitOpen = state.unitOpen === unit ? -1 : unit;
       state.menuOpen = true;
       paint();
@@ -1360,16 +2105,28 @@
     else if (act === "band") { stopQuiet(); state.screen = "pick"; paint(); }
     else if (act === "patterns") { state.menuOpen = false; openPatterns(); }
     else if (act === "metro") toggleMetro();
+    else if (act === "pulse-voice") togglePulseVoice();
     else if (act === "bpm-down") nudgeBpm(-2);
     else if (act === "bpm-up") nudgeBpm(2);
     else if (act === "start") onStart();
     else if (act === "back") backToPlay();
-    else if (act === "lineup") { stopQuiet(); state.screen = "lineup"; state.phase = "ready"; paint(); }
+    else if (act === "lineup") {
+      stopQuiet();
+      refreshAudioLatency();
+      resolveAudioDeviceKey().then(function () {
+        applyDeviceLatency();
+        state.screen = "lineup";
+        state.phase = "ready";
+        paint();
+      });
+    }
     else if (act === "lineup-go") beginLineup();
     else if (act === "save-lineup") saveLineup();
+    else if (act === "reset-audio-delay") resetAudioDelay();
     else if (act === "pick-band") chooseBand(btn.getAttribute("data-band"));
     else if (act === "pick-line") chooseLine(btn.getAttribute("data-id"));
     else if (act === "next") goNext();
+    else if (act === "pause-journey") openJourney();
     else if (act === "practice") togglePractice();
     else if (act === "count-in") toggleCountIn();
     else if (act === "speed-down") nudgeSpeed(-1);
@@ -1552,7 +2309,31 @@
   function registerSW() {
     if (document.documentElement.dataset.runner === "1") return;
     if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("./sw.js").catch(function () {});
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then(function () {
+        return navigator.serviceWorker.ready;
+      })
+      .then(function () {
+        var load = (window.HS && window.HS.loading) || null;
+
+        if (load && typeof load.trackServiceWorkerFill === "function") {
+
+          load.trackServiceWorkerFill({ label: "Caching offline assets…", type: "ensure-apps" });
+
+          return;
+
+        }
+
+        var ctl = navigator.serviceWorker.controller;
+
+        if (!ctl) return;
+
+        var ch = new MessageChannel();
+
+        ctl.postMessage({ type: "ensure-apps" }, [ch.port2]);
+      })
+      .catch(function () {});
   }
 
   function onMuteEvent() {
@@ -1569,6 +2350,8 @@
     }
     var saved = loadProgress();
     if (saved.metroOn === false) state.metro = false;
+    migratePulseVoice(saved);
+    syncPulseVoice();
     if (saved.countIn === false) state.countIn = false;
     if (typeof saved.speed === "number") state.speed = saved.speed;
     if (saved.loopMode === "bar" || saved.loopMode === "phrase" || saved.loopMode === "piece") state.loopMode = saved.loopMode;
@@ -1585,6 +2368,24 @@
     } catch (e) {
       state.latencyMs = clampLatency(saved.latencyMs || 0);
     }
+    refreshAudioLatency();
+    resolveAudioDeviceKey().then(function () {
+      applyDeviceLatency();
+      if (global.DrumUI.refreshPractice) global.DrumUI.refreshPractice(state);
+    });
+    try {
+      var md = global.navigator && navigator.mediaDevices;
+      if (md && typeof md.addEventListener === "function") {
+        md.addEventListener("devicechange", function () {
+          refreshAudioLatency();
+          resolveAudioDeviceKey().then(function () {
+            applyDeviceLatency();
+            if (global.DrumUI.refreshPractice) global.DrumUI.refreshPractice(state);
+            if (state.screen === "lineup") paint();
+          });
+        });
+      }
+    } catch (e) {}
     var app = document.getElementById("app");
     var unlock = function () { global.DrumAudio.unlockSync(); };
     app.addEventListener("pointerdown", onPointerDown, true);
@@ -1638,6 +2439,7 @@
       global.DrumAudio.stopAll();
       cancelSpeech();
     });
+    if (global.DrumUI.setBuddyRedraw) global.DrumUI.setBuddyRedraw(paint);
     var band = readBand();
     if (band) adoptBand(band);
     else state.screen = "pick";
@@ -1883,6 +2685,39 @@
     phase: function () { return state.phase; },
     bpm: function () { return state.bpm; },
     metro: function () { return state.metro; },
+    pulseVoice: function () { return state.pulseVoice; },
+    pulseVoiceOverride: function () { return state.pulseVoiceOverride; },
+    autoPulseVoice: function (ex) { return autoPulseVoiceFor(ex || state.exercise); },
+    pulseVoiceCountThroughId: function () { return PULSE_VOICE_COUNT_THROUGH_ID; },
+    clearPulseVoiceOverride: function () {
+      state.pulseVoiceOverride = null;
+      syncPulseVoice();
+      savePractice();
+      if (global.DrumUI.refreshPulseVoiceButton) {
+        global.DrumUI.refreshPulseVoiceButton(state.pulseVoice);
+      }
+      return state.pulseVoice;
+    },
+    setPulseVoice: function (mode) {
+      applyPulseVoice(mode);
+      savePractice();
+      if (global.DrumUI.refreshPulseVoiceButton) {
+        global.DrumUI.refreshPulseVoiceButton(state.pulseVoice);
+      }
+      if (state.metro && state.phase !== "run" && state.phase !== "demo" && state.phase !== "lineup") {
+        startIdleMetro();
+      }
+      return state.pulseVoice;
+    },
+    planRhythmCounts: function (notes, totalBeats) {
+      if (!global.DrumCount || !global.DrumCount.planRhythmCounts) return [];
+      return global.DrumCount.planRhythmCounts(notes, totalBeats);
+    },
+    ensureCountVoice: function () {
+      return global.DrumAudio.ensureCountVoice
+        ? global.DrumAudio.ensureCountVoice()
+        : Promise.resolve(false);
+    },
     report: function () { return state.report; },
     liveTiming: function () { return state.liveTiming; },
     liveDyn: function () { return state.liveDyn; },
@@ -1893,7 +2728,78 @@
     },
     sequence: function () { return state.sequence; },
     choose: function (id) { chooseLine(id); return state.exercise && state.exercise.id; },
+    exerciseId: function () { return state.exercise && state.exercise.id; },
+    jumpUnit: function (id) { jumpUnit(id); return state.exercise && state.exercise.id; },
+    openJourney: function () { openJourney(); return state.screen; },
+    screen: function () { return state.screen; },
+    enterPlay: function () {
+      if (state.exercise) {
+        state.screen = "play";
+        state.phase = "ready";
+        paint();
+      }
+      return state.screen;
+    },
+    skipOnboard: function () { skipOnboard(); return state.screen; },
+    openHistory: function (lessonId) { openHistory(lessonId); return state.screen; },
+    openLessonHistory: function () { openLessonHistory(); return state.screen; },
+    historyLessonId: function () { return state.historyLessonId || ""; },
+    history: function () {
+      return global.DrumHistory ? global.DrumHistory.read(loadProgress()) : { recent: [], best: {} };
+    },
+    historyFocus: function () {
+      return global.DrumHistory && global.DrumHistory.focus
+        ? global.DrumHistory.focus(global.DrumHistory.read(loadProgress()))
+        : null;
+    },
+    startTestOut: function (id) { startTestOut(id); return { id: state.exercise && state.exercise.id, testOutUnit: state.testOutUnit }; },
+    startHowToPlay: function () { startHowToPlay(); return state.exercise && state.exercise.id; },
+    hearExample: function () {
+      return Promise.resolve(beginExample()).then(function () { return state.phase; });
+    },
+    stopToReady: function () { stopToReady(); return state.phase; },
+    probeLookAhead: function (opts) {
+      opts = opts || {};
+      refreshAudioLatency();
+      global.DrumAudio.unlockSync();
+      var now = global.DrumAudio.now();
+      if (!isFinite(now) || now < 0.05) now = 1;
+      var beat = Number(opts.beatDur);
+      if (!isFinite(beat) || beat <= 0) beat = 0.5;
+      var saved = { t0: state.t0, beatDur: state.beatDur, phase: state.phase };
+      state.t0 = now;
+      state.beatDur = beat;
+      state.phase = "run";
+      var vis = visualRaw(now);
+      var raw = (now - state.t0) / state.beatDur;
+      var out = {
+        lookAheadMs: lookAheadMs(),
+        reportedMs: Math.round(reportedLatencySec() * 1000),
+        manualMs: clampLatency(state.latencyMs),
+        latencySec: latencySec(),
+        visualRaw: vis,
+        rawNoLook: raw,
+        shiftBeats: raw - vis,
+        expectedShiftBeats: latencySec() / beat
+      };
+      state.t0 = saved.t0;
+      state.beatDur = saved.beatDur;
+      state.phase = saved.phase;
+      return out;
+    },
+    passStatus: function () {
+      if (!global.DrumJourney || !global.DrumJourney.passStatus || !state.exercise) return null;
+      return global.DrumJourney.passStatus(global.DrumJourney.read(loadProgress()), state.exercise.id);
+    },
+    markIntroSeen: function () { markIntroSeen(); },
+    silenceResults: function () { silenceResultsAudio(); },
+    velFromHeight: function (ny) { return velFromHeight(ny); },
+    hitAt: function (clientX, clientY, hand) { return hitFromPoint(clientX, clientY, hand); },
     freeMetro: function () { return global.DrumAudio.freeMetroOn ? global.DrumAudio.freeMetroOn() : false; },
+    audioBusy: function () {
+      return !!(global.DrumAudio.freeMetroOn && global.DrumAudio.freeMetroOn()) ||
+        !!(global.DrumAudio.pendingCount && global.DrumAudio.pendingCount() > 0);
+    },
     finishNow: function () {
       if (state.phase !== "run") state.phase = "run";
       finish();
@@ -1908,6 +2814,16 @@
     countIn: function () { return state.countIn; },
     loopMode: function () { return state.loopMode; },
     latencyMs: function () { return state.latencyMs; },
+    lookAheadMs: function () { return lookAheadMs(); },
+    reportedLatencyMs: function () { return Math.round(reportedLatencySec() * 1000); },
+    manualLatencyMs: function () { return clampLatency(state.latencyMs); },
+    visualRaw: function (now) { return visualRaw(now == null ? global.DrumAudio.now() : now); },
+    refreshAudioLatency: refreshAudioLatency,
+    resetAudioDelay: resetAudioDelay,
+    setManualLatencyMs: function (ms) {
+      setLatency(ms);
+      return state.latencyMs;
+    },
     setBpm: function (n) {
       if (state.phase === "run") return state.bpm;
       state.bpm = clampBpm(n);
@@ -1941,8 +2857,17 @@
     looping: function () { return !!loopRegion(); },
     menuOpen: function () { return !!state.menuOpen; },
     visibleMeasures: function () {
-      var plan = global.DrumStaff.pagePlan(state.page || 0, global.DrumStaff.measureCount(state.totalBeats), !!loopRegion());
+      var ps = global.DrumUI.barsPerPage ? global.DrumUI.barsPerPage() : (global.DrumStaff.PAGE || 4);
+      var plan = global.DrumStaff.pagePlan(
+        state.page || 0,
+        global.DrumStaff.measureCount(state.totalBeats),
+        !!loopRegion(),
+        ps
+      );
       return plan.slots.slice();
+    },
+    barsPerPage: function () {
+      return global.DrumUI.barsPerPage ? global.DrumUI.barsPerPage() : (global.DrumStaff.PAGE || 4);
     },
     nextBar: function () { return global.DrumUI.nextFor(state, state.page || 0); },
     advanceToBar: function (n) {
@@ -1952,10 +2877,12 @@
       return (state.page || 0) + 1;
     },
     previewBar: function () {
+      var ps = global.DrumUI.barsPerPage ? global.DrumUI.barsPerPage() : (global.DrumStaff.PAGE || 4);
       return global.DrumStaff.nextPageBar(
         state.page || 0,
         global.DrumStaff.measureCount(state.totalBeats),
-        !!loopRegion()
+        !!loopRegion(),
+        ps
       );
     },
     fullscreen: function () {
@@ -1969,8 +2896,10 @@
       var t0 = state.t0;
       var beat = state.beatDur;
       var origin = global.DrumAudio.origin ? global.DrumAudio.origin() : { t0: t0, beatDur: beat, now: now };
+      /* Include accent metro clicks (bus "count") and spoken pulses (bus "voice").
+         Count-in pulses fall before t0 and are excluded by the time gate. */
       var pieceClicks = clicks.filter(function (c) {
-        return c.bus !== "count" && t0 && c.when >= t0 - 0.0005;
+        return t0 != null && c.when >= t0 - 0.0005;
       });
       var rows = [];
       var maxAbs = 0;

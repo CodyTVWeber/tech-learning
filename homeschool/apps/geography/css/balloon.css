@@ -19,6 +19,7 @@ html {
   --terra: #b45c3c;
   --terra-deep: #8a3e2a;
   --land: #c4a07a;
+  --path: #d4c4a4;
   --ok: #2f6f4e;
   --ok-wash: #d5e6d4;
   --miss-wash: #edd4c6;
@@ -184,7 +185,8 @@ body.band-early .touch {
 
 .menu-btn {
   position: relative;
-  z-index: 20;
+  /* Above the drawer so the transformed X remains the close control. */
+  z-index: 21;
   flex: 0 0 auto;
   margin-left: auto;
   width: var(--target);
@@ -250,7 +252,8 @@ body.band-early .touch {
   max-width: 100%;
   height: 100dvh;
   overflow: auto;
-  padding: 72px 14px 24px;
+  /* Top padding clears the floating X close control in the top-right. */
+  padding: calc(72px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px));
   background: var(--vellum);
   color: var(--ink);
   box-shadow:
@@ -261,6 +264,27 @@ body.band-early .touch {
 .menu-drawer[hidden],
 .menu-backdrop[hidden] {
   display: none;
+}
+
+.menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.menu-head .menu-kicker {
+  margin: 0;
+}
+
+.menu-head .icon-btn {
+  width: auto;
+  min-width: 56px;
+  min-height: 56px;
+  height: auto;
+  margin: 0;
+  padding: 10px 14px;
 }
 
 .menu-kicker {
@@ -616,7 +640,7 @@ h2 { font-size: 1.25rem; }
   font-size: 0.62rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--brass-deep);
+  color: var(--terra-deep);
   font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;
@@ -759,24 +783,30 @@ h2 { font-size: 1.25rem; }
 }
 
 .flight-list {
-  display: grid;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  position: relative;
+  padding: 4px 0 0;
+  background: transparent;
 }
 
 .flight-btn {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 12px;
   text-align: left;
   background: var(--vellum-lit);
   color: var(--ink);
-  border-radius: var(--r-in);
+  border-radius: 16px;
   padding: 8px 10px;
   box-shadow: var(--lift), var(--edge), var(--ring);
 }
 
 .flight-btn .week {
-  background: var(--terra);
+  background: var(--terra-deep);
   color: var(--foam);
   border-radius: 999px;
   padding: 6px 10px;
@@ -791,12 +821,142 @@ h2 { font-size: 1.25rem; }
   box-shadow: var(--edge);
 }
 
-.flight-btn.stamped {
-  background: var(--ok-wash);
+.flight-art-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+}
+
+.flight-art-wrap .node-art,
+.flight-art-wrap .lesson-art {
+  display: block;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.flight-art-wrap .week-chip {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  min-width: 28px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--terra-deep);
+  color: var(--foam);
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  box-shadow: var(--edge);
+  pointer-events: none;
+}
+
+.flight-art-wrap .node-check {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #fff6e4;
   box-shadow:
-    var(--lift),
-    var(--edge),
-    0 0 0 2px var(--sea);
+    0 0 0 2px #1f4d36,
+    0 2px 0 #1f4d36;
+  box-sizing: border-box;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.flight-art-wrap.is-stamped {
+  border-radius: 50%;
+  background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
+  box-shadow:
+    0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+    0 6px 0 #1f4d36,
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+.flight-art-wrap.is-locked .node-art {
+  opacity: 0.42;
+  filter: grayscale(0.35);
+}
+
+.lesson-art,
+.node-art,
+.seal-art,
+.lesson-head-art,
+.lesson-clear-png {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.lesson-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0 0 12px;
+}
+
+.lesson-head-art {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+}
+
+.lesson-head > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.lesson-head h1 {
+  margin-top: 0;
+}
+
+.lesson-clear-art {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 8px;
+}
+
+.seal-art {
+  width: 40px;
+  height: 40px;
+}
+
+.seal-week {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+}
+
+.seal-title {
+  font-size: 0.68rem;
+  line-height: 1.15;
+  max-width: 100%;
+}
+
+.flight-btn.stamped {
+  background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
+  box-shadow:
+    0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+    0 6px 0 #1f4d36,
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
 .flight-btn[aria-current="true"] {
@@ -916,24 +1076,37 @@ path[data-feature].glow {
 .choice.miss { background: var(--miss-wash); color: var(--ink); }
 
 .brass-btn {
-  background: var(--terra);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: min(100%, 272px);
+  max-width: 280px;
+  margin-inline: auto;
+  background: var(--terra-deep);
   color: var(--foam);
   padding: 10px 16px;
-  border-radius: 999px;
+  border-radius: 16px;
   font-weight: 700;
   box-shadow: var(--lift), var(--edge), var(--ring);
 }
 
 .brass-btn.secondary {
-  background: var(--sea);
+  background: var(--sea-deep);
   color: var(--foam);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
   margin-top: 12px;
+}
+
+.crumb .brass-btn {
+  width: auto;
+  min-width: var(--target);
 }
 
 .live {
@@ -978,24 +1151,30 @@ path[data-feature].glow {
 
 .seal {
   aspect-ratio: 1;
-  border-radius: 50%;
+  border-radius: 16px;
   background: var(--vellum-edge);
   color: var(--ink-soft);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   text-align: center;
   font-size: 11px;
-  padding: 8px;
+  padding: 8px 6px;
   opacity: 0.38;
   box-shadow: var(--ring);
 }
 
 .seal.got {
   opacity: 1;
-  background: var(--terra);
-  color: var(--foam);
-  box-shadow: var(--lift), var(--edge);
+  background: var(--vellum-lit);
+  color: var(--ink);
+  box-shadow: var(--lift), var(--edge), 0 0 0 2px var(--sea);
+}
+
+.seal.got .seal-week {
+  color: var(--terra-deep);
 }
 
 .lyrics {
@@ -1092,6 +1271,424 @@ path[data-feature].glow {
   background: linear-gradient(90deg, #c8d4a8 0 41%, var(--sea) 41% 59%, #c8d4a8 59% 100%);
 }
 
+.journey-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  min-width: 0;
+}
+
+.hud-chip,
+.hud-history {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--vellum);
+  color: var(--ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--edge), var(--ring);
+}
+
+.hud-history {
+  min-width: var(--target);
+  flex: 0 0 auto;
+  background: var(--brass);
+  color: var(--ink);
+}
+
+.path-meter {
+  position: relative;
+  flex: 1 1 88px;
+  min-width: 72px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--path) 70%, var(--table-deep));
+  box-shadow: inset 0 1px 2px hsl(var(--sh) / .25);
+}
+
+.path-meter-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--sea-mist), var(--brass-lit));
+}
+
+.onboard-card,
+.celebrate-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.onboard-card {
+  background: var(--vellum);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: var(--lift), var(--edge), var(--ring);
+}
+
+.onboard-card p,
+.celebrate-panel p {
+  margin: 0;
+  max-width: 28em;
+}
+
+/* Mascot: static PNG poses only — never float/wobble/bob via CSS. */
+.mascot-wrap,
+.mascot-perch,
+.journey-mascot {
+  animation: none !important;
+  transition: none !important;
+}
+
+.mascot-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.geo-falcon,
+.geo-guest,
+.mascot-wrap img,
+.mascot-wrap .geo-falcon,
+.mascot-wrap .geo-guest {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  background: transparent;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.mascot-hero .geo-falcon,
+.mascot-hero .geo-guest,
+.mascot-wrap.mascot-hero img {
+  width: 148px;
+  height: 148px;
+}
+
+.mascot-perch {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 4px 0;
+  pointer-events: none;
+}
+
+.unit-guest-perch {
+  display: flex;
+  justify-content: center;
+  margin: 0.35rem 0 0.15rem;
+  pointer-events: none;
+}
+
+.unit-guest-perch .geo-falcon,
+.unit-guest-perch .geo-guest,
+.unit-guest-perch .mascot-wrap img {
+  width: 96px;
+  height: 96px;
+}
+
+.journey-path-wrap {
+  position: relative;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+#app .flight-list .journey-unit,
+#app .journey-unit {
+  position: relative;
+  /* Short units fill a 9:16 portrait frame; taller content still grows naturally. */
+  aspect-ratio: 9 / 16;
+  /* Overlap neighbors so painted trail anchors melt (≈56px seam). */
+  margin: 0 0 -56px;
+  padding: 8px 0 68px;
+  border-radius: 0;
+  overflow: visible;
+  isolation: isolate;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+#app .flight-list .journey-unit:last-child,
+#app .journey-unit:last-child {
+  margin-bottom: 0;
+  padding-bottom: 28px;
+}
+
+/* Full-bleed painted trail; alpha-mask seams for unit-to-unit melt. */
+#app .unit-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--unit-art);
+  background-repeat: no-repeat;
+  background-position: center;
+  /* Cover: never stretch. Tall units crop left/right; trail stays centered. */
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+}
+
+#app .journey-unit:first-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+}
+
+#app .journey-unit:last-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+}
+
+/* Single band tile: do not fade the only painted trail. */
+#app .journey-unit:only-child .unit-bg {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+#app .journey-unit .unit-banner,
+#app .journey-unit .unit-nodes,
+#app .journey-unit .testout-btn,
+#app .journey-unit .unit-guest-perch {
+  position: relative;
+  z-index: 2;
+}
+
+#app .journey-unit .unit-nodes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Desktop/tablet: portrait journey column + blurred side gutters of each unit's art. */
+@media (min-width: 720px) {
+  #app .journey-path-wrap .flight-list {
+    position: relative;
+    width: min(430px, 100%);
+    margin-inline: auto;
+  }
+
+  /* Soft inset fade so the 430px column blends into blurred gutters. */
+  #app .journey-path-wrap .flight-list::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow:
+      inset 28px 0 32px -20px rgb(0 0 0 / 0.38),
+      inset -28px 0 32px -20px rgb(0 0 0 / 0.38);
+  }
+
+  /* Gutters live on the unit (outside masked .unit-bg) so seam masks do not clip them. */
+  #app .journey-unit::before,
+  #app .journey-unit::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: max(0px, calc((100vw - min(430px, 100%)) / 2 + 8px));
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--unit-art);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    filter: blur(18px);
+    transform: scale(1.06);
+    opacity: 0.92;
+  }
+
+  #app .journey-unit::before {
+    right: 100%;
+    transform-origin: right center;
+  }
+
+  #app .journey-unit::after {
+    left: 100%;
+    transform-origin: left center;
+  }
+}
+
+.unit-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--sea) 18%, var(--vellum-lit));
+  color: var(--sea-deep);
+  box-shadow: var(--ring);
+}
+
+.unit-banner strong {
+  font-family: var(--display);
+  font-size: 1.05rem;
+}
+
+.unit-blurb {
+  flex: 1 1 10em;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.unit-tally {
+  margin-left: auto;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit-tone-1 { background: color-mix(in oklab, var(--brass) 20%, var(--vellum-lit)); }
+.unit-tone-2 { background: color-mix(in oklab, var(--terra) 16%, var(--vellum-lit)); }
+.unit-tone-3 { background: color-mix(in oklab, var(--sea-mist) 28%, var(--vellum-lit)); }
+
+.journey-unit.is-locked .unit-banner {
+  opacity: 0.78;
+}
+
+.testout-btn {
+  margin: 8px auto 0;
+}
+
+.flight-btn.is-locked {
+  opacity: 0.72;
+}
+
+.flight-btn .lock-mark {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--terra-deep);
+}
+
+.history-list {
+  margin: 0 0 12px;
+  padding-left: 1.2em;
+}
+
+.clear-screen .basket-panel {
+  text-align: center;
+}
+
+@media (max-width: 879px) {
+  .flight-btn {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    width: min(100%, 240px);
+    padding: 8px;
+    background: transparent;
+    box-shadow: none;
+  }
+  .flight-btn .week {
+    width: 72px;
+    min-width: 72px;
+    height: 72px;
+    min-height: 72px;
+    border-radius: 50%;
+    font-size: 1rem;
+  }
+  .flight-btn .flight-art-wrap {
+    width: 84px;
+    height: 84px;
+  }
+  .flight-btn .flight-art-wrap .node-art,
+  .flight-btn .flight-art-wrap .lesson-art {
+    width: 60px;
+    height: 60px;
+  }
+  .flight-btn.stamped .flight-art-wrap,
+  .flight-art-wrap.is-stamped {
+    border-radius: 50%;
+    background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
+    box-shadow:
+      0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+      0 6px 0 #1f4d36,
+      inset 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+  .flight-btn[aria-current="true"] .flight-art-wrap {
+    box-shadow: 0 0 0 3px var(--brass-lit);
+    border-radius: 18px;
+  }
+  .flight-btn .flight-copy {
+    max-width: 100%;
+  }
+  .flight-btn.is-left { align-self: flex-start; }
+  .flight-btn.is-mid { align-self: center; }
+  .flight-btn.is-right { align-self: flex-end; }
+  .flight-btn.stamped .week {
+    background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
+  }
+  .flight-btn[aria-current="true"] .week {
+    box-shadow: 0 0 0 3px var(--brass-lit), var(--edge);
+  }
+  .lesson-head {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .lesson-head-art {
+    width: 112px;
+    height: 112px;
+  }
+  .mascot-perch {
+    justify-content: center;
+  }
+}
+
 @media (hover: hover) {
   :where(button.touch):not(.pin):hover,
   :where(button.icon-btn):hover,
@@ -1163,18 +1760,27 @@ path[data-feature].glow {
   .photo-row { display: none; }
   .hero {
     aspect-ratio: auto;
+    max-height: 120px;
   }
   .hero svg,
   .atlas-hero svg {
     height: auto;
+    max-height: 120px;
     aspect-ratio: 720 / 200;
   }
+  .atlas-hero {
+    max-height: 120px;
+    overflow: hidden;
+  }
+  .atlas-hero figcaption,
   .hero figcaption {
     position: static;
     max-width: none;
     border-radius: 0;
     right: auto;
     bottom: auto;
+    font-size: 0.7rem;
+    padding: 4px 8px;
   }
   .main { padding: 8px 10px 20px; }
   h1 { font-size: 1.25rem; }
@@ -1190,8 +1796,19 @@ path[data-feature].glow {
   .topbar-tools {
     display: flex;
   }
-  .flight-list {
-    grid-template-columns: 1fr 1fr;
+  .flight-btn {
+    flex-direction: row;
+    text-align: left;
+    width: auto;
+    background: var(--vellum-lit);
+    box-shadow: var(--lift), var(--edge), var(--ring);
+  }
+  .flight-btn .week {
+    width: auto;
+    height: auto;
+    min-width: 64px;
+    min-height: 40px;
+    border-radius: 999px;
   }
   .place-grid {
     grid-template-columns: repeat(3, 1fr);
@@ -1221,16 +1838,8 @@ path[data-feature].glow {
     aspect-ratio: 720 / 240;
     height: auto;
   }
-  .extras-fold > summary {
-    display: none;
-  }
   .extras-fold {
-    background: transparent;
-    box-shadow: none;
-    margin: 0 0 12px;
-  }
-  .extras-body {
-    padding: 0;
+    margin: 12px 0 16px;
   }
 }
 
@@ -1258,4 +1867,17 @@ path[data-feature].glow {
   .menu-btn[aria-expanded="true"] .menu-bars span:nth-child(2) {
     opacity: 1;
   }
+}
+
+/* Lesson and mascot PNGs stay still even when other UI motion is allowed. */
+img.lesson-art,
+img.node-art,
+img.seal-art,
+img.lesson-head-art,
+img.lesson-clear-png,
+.mascot-wrap img,
+.mascot-wrap .geo-falcon {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }

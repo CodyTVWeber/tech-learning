@@ -173,6 +173,13 @@ test("standalone geography shows a band picker, then the atlas on a phone", asyn
   await expect(page.locator(".atlas-hero svg")).toBeVisible();
   await expect(page.locator(".atlas-hero svg")).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
   await expect(page.locator(".flight-btn").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .map-landmark")).toHaveCount(0);
+  const unitDisplay = await page.locator(".flight-list .journey-unit").first().evaluate((el) => getComputedStyle(el).display);
+  expect(unitDisplay).not.toBe("contents");
+  await expect(page.locator(".unit-guest-perch .geo-guest, .mascot-perch .geo-falcon, .mascot-perch .mascot-wrap").first()).toBeVisible();
   await minTarget(page, ".flight-btn");
   await minTarget(page, ".topbar .icon-btn");
   await noHorizontalOverflow(page);
@@ -217,13 +224,20 @@ test("pin quiz keeps 56px targets and the chart stays on screen", async ({ page 
   expect(errors).toEqual([]);
 });
 
-test("desktop atlas uses two columns and stays on screen", async ({ page }) => {
+test("desktop atlas uses a single painted trail column and stays on screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(BASE + "apps/geography/index.html?band=early", { waitUntil: "load" });
   await expect(page.locator(".flight-list")).toBeVisible();
   await expect(page.locator(".atlas-hero")).toBeVisible();
-  const cols = await page.locator(".flight-list").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
-  expect(cols.split(" ").length).toBeGreaterThanOrEqual(2);
+  await expect(page.locator(".unit-bg").first()).toBeVisible();
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-image", /bg-unit-0\.webp/);
+  await expect(page.locator(".unit-bg").first()).toHaveCSS("background-size", "cover");
+  await expect(page.locator(".unit-wind, .map-landmark")).toHaveCount(0);
+  const unitDisplay = await page.locator(".flight-list .journey-unit").first().evaluate((el) => getComputedStyle(el).display);
+  expect(unitDisplay).not.toBe("contents");
+  const pathBox = await page.locator(".journey-path-wrap .flight-list").boundingBox();
+  expect(pathBox).toBeTruthy();
+  expect(Math.round(pathBox.width)).toBe(430);
   await noHorizontalOverflow(page);
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: "/opt/cursor/artifacts/geography-desktop-1280x800.png", fullPage: true });
@@ -310,6 +324,18 @@ test("landing chart SVG is a US silhouette with engraved hachures", () => {
   expect(svg).toMatch(/ATLANTIC/);
   expect(svg, "no inverted-triangle mountain icons").not.toMatch(/<polygon\b/);
   expect(svg).toMatch(/balloon-craft/);
+});
+
+test("painted trail backgrounds are listed and cached", () => {
+  const root = path.join(process.cwd(), "../../");
+  const assets = JSON.parse(fs.readFileSync(path.join(root, "homeschool/apps/geography/assets.json"), "utf8"));
+  for (let i = 0; i <= 4; i++) {
+    const rel = "assets/img/bg-unit-" + i + ".webp";
+    expect(assets.files).toContain(rel);
+    expect(fs.existsSync(path.join(root, "homeschool/apps/geography", rel))).toBe(true);
+  }
+  const sw = fs.readFileSync(path.join(root, "homeschool/apps/geography/sw.js"), "utf8");
+  expect(sw).toMatch(/hs-geography-v28/);
 });
 
 test("runner hides the atlas bar and kit mute reports quiet", async ({ page }) => {

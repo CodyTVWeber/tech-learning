@@ -81,22 +81,6 @@
       "alt": "A kitchen table set for a safe home lab: bowl, spoon, paper.",
       "themeNotes": "Lab post background.",
       "slot": "lab-bench"
-    },
-    {
-      "file": "icon-192.png",
-      "width": 192,
-      "height": 192,
-      "alt": "Field-journal mark, square icon.",
-      "themeNotes": "PWA icon 192.",
-      "slot": "icon-192"
-    },
-    {
-      "file": "icon-512.png",
-      "width": 512,
-      "height": 512,
-      "alt": "Field-journal mark, large square icon.",
-      "themeNotes": "PWA icon 512.",
-      "slot": "icon-512"
     }
   ]
 }

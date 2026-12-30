@@ -870,19 +870,158 @@ h2 {
 }
 .celebrate.show { display: grid; }
 .celebrate .card {
+  position: relative;
   background: var(--ivory);
   color: var(--ink);
   border-radius: var(--r);
   padding: 22px;
   text-align: center;
   max-width: 320px;
+  width: min(92vw, 320px);
   box-shadow: var(--lift), var(--edge);
+  overflow: hidden;
 }
 .celebrate .card h3 {
   margin: 0 0 8px;
   font-family: var(--display);
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+.celebrate-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.celebrate .star-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 1.35rem;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: oklch(0.55 0.1 75);
+}
+
+.celebrate .star.is-off { opacity: 0.35; }
+
+.celebrate .grade-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.1rem;
+  height: 1.55rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: oklch(0.82 0.08 85);
+  color: var(--ink);
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.celebrate[data-stars="1"] .grade-pill { background: oklch(0.8 0.08 70); }
+.celebrate[data-stars="2"] .grade-pill { background: oklch(0.88 0.04 95); }
+.celebrate[data-stars="3"] .grade-pill {
+  background: linear-gradient(135deg in oklch, oklch(0.92 0.12 90), oklch(0.8 0.14 75));
+  box-shadow: 0 0 16px oklch(0.82 0.14 85 / 0.45);
+}
+
+.celebrate[data-stars="3"] .card {
+  box-shadow: var(--lift), var(--edge), 0 0 28px oklch(0.82 0.14 85 / 0.35);
+}
+
+.celebrate .grade-pill.is-shown,
+.celebrate.is-stars-done .grade-pill {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.celebrate-sparkle,
+.celebrate-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.celebrate-sparkle::before,
+.celebrate-sparkle::after,
+.celebrate-confetti::before,
+.celebrate-confetti::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: oklch(0.86 0.14 85);
+}
+
+.celebrate-sparkle::before { top: 14%; left: 14%; }
+.celebrate-sparkle::after { top: 18%; right: 16%; background: oklch(0.9 0.08 95); }
+.celebrate-confetti::before { top: 10%; left: 46%; width: 5px; height: 10px; background: oklch(0.72 0.16 40); }
+.celebrate-confetti::after { bottom: 24%; right: 18%; width: 6px; height: 6px; border-radius: 50%; background: oklch(0.7 0.14 145); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .celebrate.is-revealing .star.is-reveal {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  .celebrate.is-revealing .star.is-reveal.is-popped {
+    animation: loft-star-pop 280ms cubic-bezier(0.2, 1.2, 0.4, 1) forwards;
+  }
+  .celebrate .grade-pill.is-shown {
+    animation: loft-grade-in 260ms ease-out forwards;
+  }
+  .celebrate-sparkle::before,
+  .celebrate-sparkle::after {
+    animation: loft-sparkle 700ms ease-out both;
+  }
+  .celebrate-confetti::before,
+  .celebrate-confetti::after {
+    animation: loft-confetti 900ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebrate .star.is-reveal,
+  .celebrate .star.is-reveal.is-popped {
+    opacity: 1;
+    transform: none;
+  }
+  .celebrate .grade-pill {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes loft-star-pop {
+  0% { opacity: 0; transform: scale(0.35); }
+  70% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes loft-grade-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes loft-sparkle {
+  0% { opacity: 0; transform: scale(0.4); }
+  40% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0.7; transform: scale(1); }
+}
+
+@keyframes loft-confetti {
+  0% { opacity: 0; transform: translateY(8px) scale(0.5); }
+  40% { opacity: 1; transform: translateY(-6px) scale(1.1); }
+  100% { opacity: 0.65; transform: translateY(0) scale(1); }
 }
 
 body.band-baby .touchy,
@@ -1021,5 +1160,645 @@ body.band-early .dock button {
 @media (prefers-reduced-motion: no-preference) {
   .menu-btn span {
     transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease);
+  }
+}
+
+/* Journey map, Cardinal lead + guest companions, centered loft buttons */
+.app.is-home,
+.app.is-onboard,
+.app.is-history,
+.app.is-intro,
+.app.is-testout {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgb(244 239 228 / 0.16), transparent 46%),
+    radial-gradient(ellipse at 80% 20%, rgb(196 138 74 / 0.12), transparent 40%);
+}
+
+.app .btn,
+.app .choice,
+.app .goal-card,
+.app .skill-card,
+.app .onboard-skip {
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  min-height: var(--target);
+  min-width: var(--target);
+}
+.app .btn {
+  width: min(100%, 270px);
+  margin-left: auto;
+  margin-right: auto;
+  padding: 12px 16px;
+}
+.app .grid .btn,
+.app .celebrate .btn {
+  width: min(100%, 270px);
+}
+.app .btn.wide { width: min(100%, 270px); }
+.app .grid {
+  justify-items: center;
+}
+
+/* Mascot + lesson art: static PNG poses only — never float/wobble via CSS. */
+.mascot-wrap,
+.map-buddy,
+.celebrate-mascot,
+.lesson-art,
+.node-art,
+.lesson-head-art,
+.lesson-chip {
+  animation: none !important;
+  transition: none !important;
+}
+
+.choir-buddy,
+.singing-guest,
+.mascot-wrap .choir-buddy,
+.mascot-wrap .singing-guest,
+img.choir-buddy,
+img.singing-guest {
+  display: block;
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  object-position: center bottom;
+  background: transparent;
+  image-rendering: auto;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+.mascot-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0;
+}
+.mascot-hero .choir-buddy,
+.mascot-hero .singing-guest {
+  width: 168px;
+  height: 168px;
+}
+
+.app.is-pitch .choir-buddy,
+.app.is-rhythm .choir-buddy,
+.app.is-solfege .choir-buddy,
+.app.is-song .choir-buddy,
+.app.is-pitch .singing-guest,
+.app.is-rhythm .singing-guest,
+.app.is-solfege .singing-guest,
+.app.is-song .singing-guest,
+.app.is-pitch .mascot-wrap,
+.app.is-rhythm .mascot-wrap,
+.app.is-solfege .mascot-wrap,
+.app.is-song .mascot-wrap {
+  display: none !important;
+}
+.celebrate .choir-buddy,
+.celebrate .singing-guest,
+.celebrate .mascot-wrap {
+  display: flex !important;
+}
+.celebrate .choir-buddy,
+.celebrate .singing-guest { display: block !important; margin: 0 auto 8px; }
+
+.journey-map {
+  position: relative;
+  max-width: none;
+  overflow-x: clip;
+}
+.map-hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 0 0 10px;
+  background: rgb(18 25 42 / 0.88);
+  color: var(--loft-fg);
+  border-radius: 15px;
+  box-shadow: var(--lift), var(--edge);
+}
+.hud-streak,
+.hud-xp {
+  flex: none;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.86rem;
+}
+.hud-meter {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 14px;
+  border-radius: 999px;
+  background: rgb(244 239 228 / 0.18);
+  position: relative;
+  overflow: hidden;
+}
+.hud-meter-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--maple), var(--amber));
+  transform: scaleX(var(--fill-scale, 0));
+  transform-origin: left center;
+}
+.hud-meter-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--ivory);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+.hud-history {
+  flex: none;
+  width: var(--target);
+  min-width: var(--target);
+  min-height: var(--target);
+  border-radius: 15px;
+  background: var(--navy-lit);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hud-trophy { width: 28px; height: 28px; }
+
+.map-stage { position: relative; padding: 8px 0 16px; }
+.map-buddy {
+  position: absolute;
+  right: 2%;
+  top: 62px;
+  z-index: 3;
+  pointer-events: none;
+  width: 72px;
+}
+.map-buddy.is-checkpoint {
+  right: 1%;
+  top: auto;
+  bottom: 18px;
+}
+.map-buddy .mascot-wrap { width: auto; margin: 0; }
+.map-buddy .choir-buddy,
+.map-buddy .singing-guest { width: 72px; height: 72px; }
+.map-buddy.is-unit-guest {
+  right: 2%;
+  top: 96px;
+  width: 56px;
+}
+.map-buddy.is-unit-guest .choir-buddy,
+.map-buddy.is-unit-guest .singing-guest {
+  width: 56px;
+  height: 56px;
+}
+
+.map-zone {
+  position: relative;
+  margin: 0;
+  padding: 8px 0 12px;
+}
+
+#app .journey-unit.map-zone {
+  position: relative;
+  /* Short units fill a 9:16 portrait frame; taller content still grows naturally. */
+  aspect-ratio: 9 / 16;
+  /* Overlap neighbors so painted trail anchors melt (≈56px seam).
+     Higher specificity than .map-zone { margin: 0 }. */
+  margin: 0 0 -56px;
+  padding: 8px 0 68px;
+  border-radius: 0;
+  overflow: visible;
+  isolation: isolate;
+}
+
+#app .journey-unit.map-zone:last-child {
+  margin-bottom: 0;
+  padding-bottom: 28px;
+}
+
+/* Full-bleed painted trail; alpha-mask seams for unit-to-unit melt. */
+#app .unit-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--unit-art);
+  background-repeat: no-repeat;
+  background-position: center;
+  /* Cover: never stretch. Tall units crop left/right; trail stays centered. */
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+}
+
+#app .journey-unit.map-zone:first-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+}
+
+#app .journey-unit.map-zone:last-child .unit-bg {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 100%
+  );
+}
+
+/* Single band tile: do not fade the only painted trail. */
+#app .journey-unit.map-zone:only-child .unit-bg {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+#app .journey-unit.map-zone .unit-banner,
+#app .journey-unit.map-zone .unit-nodes {
+  position: relative;
+  z-index: 2;
+}
+
+#app .journey-unit.map-zone .map-buddy {
+  z-index: 3;
+}
+
+/* Desktop/tablet: portrait journey column + blurred side gutters of each unit's art. */
+@media (min-width: 720px) {
+  #app .journey-map .journey-path {
+    position: relative;
+    width: min(430px, 100%);
+    margin-inline: auto;
+  }
+
+  /* Soft inset fade so the 430px column blends into blurred gutters. */
+  #app .journey-map .journey-path::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow:
+      inset 28px 0 32px -20px rgb(0 0 0 / 0.38),
+      inset -28px 0 32px -20px rgb(0 0 0 / 0.38);
+  }
+
+  /* Gutters live on the unit (outside masked .unit-bg) so seam masks do not clip them. */
+  #app .journey-unit.map-zone::before,
+  #app .journey-unit.map-zone::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: max(0px, calc((100vw - min(430px, 100%)) / 2 + 8px));
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--unit-art);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    filter: blur(18px);
+    transform: scale(1.06);
+    opacity: 0.92;
+  }
+
+  #app .journey-unit.map-zone::before {
+    right: 100%;
+    transform-origin: right center;
+  }
+
+  #app .journey-unit.map-zone::after {
+    left: 100%;
+    transform-origin: left center;
+  }
+}
+
+.unit-banner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--maple-pale);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.18);
+}
+.unit-tone-1 { background: var(--navy-lit); color: var(--loft-fg); }
+.unit-tone-2 { background: var(--amber); }
+.unit-tone-3 { background: var(--ivory); }
+.unit-post {
+  width: 10px;
+  height: 28px;
+  border-radius: 3px;
+  background: var(--maple-deep);
+  flex: none;
+}
+.unit-num {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.28);
+  font-weight: 800;
+}
+.unit-tally { margin-left: auto; font-weight: 800; }
+.unit-banner strong { font-family: var(--display); letter-spacing: -0.02em; }
+
+.unit-nodes {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  position: relative;
+  z-index: 1;
+}
+.journey-node {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  min-height: 84px;
+}
+.journey-node.is-left { justify-content: flex-start; padding-left: 6%; }
+.journey-node.is-right { justify-content: flex-end; padding-right: 6%; }
+.journey-node.is-mid { justify-content: center; }
+.journey-node .node-btn {
+  position: relative;
+  width: 84px;
+  min-width: 84px;
+  height: 84px;
+  min-height: 84px;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #f0d8a8, #e0a03a);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--maple-deep);
+}
+.journey-node .node-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.journey-node .node-badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.journey-node .node-badge .node-art,
+.journey-node .node-badge .lesson-art {
+  display: block;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+.journey-node .node-badge.is-locked .node-art {
+  opacity: 0.42;
+  filter: grayscale(0.35);
+}
+.journey-node .node-badge .node-check {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #fff6e4;
+  box-shadow:
+    0 0 0 2px #1f4d36,
+    0 2px 0 #1f4d36;
+  box-sizing: border-box;
+  object-fit: contain;
+}
+.journey-node .node-badge .node-lock-chip {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: #fff6e4;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #1f4d36,
+    0 2px 0 #1f4d36;
+}
+.journey-node .node-badge .node-lock-chip .node-lock {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+.lesson-art,
+.node-art,
+.lesson-head-art,
+.lesson-chip {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+.lesson-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0 0 12px;
+  text-align: left;
+}
+.lesson-head-art {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+}
+.lesson-head > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.lesson-head h2 {
+  margin-top: 0;
+}
+.lesson-chip {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+}
+.row .row-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: left;
+}
+.start-pill {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--amber-hot);
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--maple-deep);
+}
+.journey-node.is-active .node-btn {
+  box-shadow: 0 0 0 4px rgb(240 192 96 / 0.7), 0 6px 0 var(--maple-deep);
+}
+.journey-node.is-done .node-btn,
+.journey-node.is-completed .node-btn {
+  background: linear-gradient(165deg, #8fce9a, #3f8f5c 55%, #2c6b4c);
+  box-shadow:
+    0 0 0 2px oklch(0.55 0.12 145 / 0.55),
+    0 6px 0 #1f4d36,
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.journey-node.is-locked .node-btn {
+  background: linear-gradient(180deg, #c5c0b4, #8a8478);
+  color: var(--ivory);
+}
+
+.gate-pop {
+  position: relative;
+  z-index: 4;
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--ivory);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: var(--lift);
+}
+.gate-hint { margin: 8px 0; font-weight: 700; }
+
+.onboard-stage { text-align: center; }
+.onboard-skip {
+  margin: 0 0 8px auto;
+  background: transparent;
+  box-shadow: none;
+  color: var(--maple-deep);
+  min-width: 56px;
+}
+.onboard-kicker {
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: 1.2rem;
+  color: var(--ink);
+}
+.goal-row, .skill-row { display: grid; gap: 12px; justify-items: center; }
+.goal-card, .skill-card {
+  width: min(100%, 270px);
+  min-height: 72px;
+  flex-direction: column;
+  background: linear-gradient(180deg, #fbf6ea, #e2c08a);
+  color: var(--ink);
+  box-shadow: var(--lift), var(--edge);
+}
+.goal-card strong { font-size: 1.6rem; }
+
+.testout-mascots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.history-stage { text-align: center; }
+.hist-list { list-style: none; padding: 0; margin: 0 0 12px; text-align: left; }
+.hist-row {
+  padding: 10px 12px;
+  margin: 0 0 8px;
+  background: var(--ivory-line);
+  border-radius: 12px;
+}
+.hist-row.is-low { box-shadow: inset 3px 0 0 var(--miss); }
+.celebrate-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.celebrate .card { max-width: 340px; }
+
+body.band-baby .hud-history,
+body.band-toddler .hud-history,
+body.band-preschool .hud-history,
+body.band-early .hud-history,
+body.band-baby .journey-node .node-btn,
+body.band-toddler .journey-node .node-btn,
+body.band-preschool .journey-node .node-btn,
+body.band-early .journey-node .node-btn {
+  min-height: 64px;
+  min-width: 64px;
+}
+
+@media (max-width: 719px) {
+  .map-buddy { width: 72px; }
+  .map-buddy .choir-buddy,
+  .map-buddy .singing-guest { width: 72px; height: 72px; }
+  .map-buddy.is-unit-guest { width: 56px; }
+  .map-buddy.is-unit-guest .choir-buddy,
+  .map-buddy.is-unit-guest .singing-guest { width: 56px; height: 56px; }
+  .lesson-head { gap: 10px; }
+  .lesson-head-art { width: 72px; height: 72px; }
+  .journey-node .node-badge .node-art,
+  .journey-node .node-badge .lesson-art {
+    width: 60px;
+    height: 60px;
   }
 }

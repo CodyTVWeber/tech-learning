@@ -151,6 +151,31 @@
       voice(c, 880, t, 0.12, 0.08);
       voice(c, 1320, t + 0.08, 0.16, 0.07);
     },
+    gradeChime(stars) {
+      const c = ac();
+      if (!c) return false;
+      const t = c.currentTime;
+      const n = Math.max(0, Math.min(3, Number(stars) || 0));
+      if (n >= 3) {
+        voice(c, 523.25, t, 0.14, 0.07);
+        voice(c, 659.25, t + 0.1, 0.14, 0.07);
+        voice(c, 783.99, t + 0.2, 0.18, 0.08);
+        voice(c, 1046.5, t + 0.34, 0.28, 0.09);
+        return true;
+      }
+      if (n >= 2) {
+        voice(c, 523.25, t, 0.14, 0.06);
+        voice(c, 659.25, t + 0.12, 0.16, 0.07);
+        voice(c, 783.99, t + 0.24, 0.2, 0.07);
+        return true;
+      }
+      if (n >= 1) {
+        voice(c, 392, t, 0.16, 0.05);
+        voice(c, 523.25, t + 0.14, 0.2, 0.06);
+        return true;
+      }
+      return false;
+    },
     miss() {
       const c = ac();
       if (!c) return;

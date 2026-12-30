@@ -14,10 +14,39 @@ TEMPL = HS / "pwa-templates"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from png import parse_hex, write_png  # noqa: E402
 
-RUNTIME_EXT = {".html", ".css", ".js", ".json", ".png", ".webmanifest", ".svg", ".woff2"}
-SKIP_NAMES = {"INTEGRATION.md"}
+RUNTIME_EXT = {".html", ".css", ".js", ".json", ".png", ".webp", ".webmanifest", ".svg", ".woff2", ".wav"}
+SKIP_NAMES = {
+    "INTEGRATION.md",
+    "package.json",
+    "package-lock.json",
+}
+# Agent-tooling trees from public-ai-sync (not part of the offline PWA).
+SKIP_DIRS = {
+    ".agents",
+    ".ai",
+    ".claude",
+    ".cursor",
+    ".public-ai",
+    "AI-setup",
+    "node_modules",
+    "repo",
+    "rules",
+    "scripts",
+    "shared",
+    "skills",
+    "understand",
+}
 # Shared PWA overlay lives in kit/; every standalone app must list and cache it.
 SHARED_PWA_FILES = ["../../kit/pwa-install.css", "../../kit/pwa-install.js"]
+# Shared mascot splash + mid-session loading overlay (kit/).
+SHARED_MASCOT_FILES = [
+    "../../kit/mascot-session.css",
+    "../../kit/mascot-session.js",
+    "../../kit/loading.css",
+    "../../kit/loading.js",
+]
+# Shared buddy picker under apps/kit/; every standalone app must list and cache it.
+SHARED_BUDDY_FILES = ["../kit/buddy-picker.css", "../kit/buddy-picker.js"]
 
 APP_TINTS = {
     "math": (14, 74, 87),
@@ -191,7 +220,7 @@ def validate_app(app_dir: Path) -> list[str]:
     listed = set(files)
     if assets.get("id") != app_dir.name:
         errors.append(f"{app_dir.name}: assets.json id must match folder")
-    for shared in SHARED_PWA_FILES:
+    for shared in SHARED_PWA_FILES + SHARED_MASCOT_FILES + SHARED_BUDDY_FILES:
         if shared not in listed:
             errors.append(f"{app_dir.name}: {shared} not in assets.json")
         elif not (app_dir / shared).is_file():
@@ -204,6 +233,8 @@ def validate_app(app_dir: Path) -> list[str]:
             continue
         rel = p.relative_to(app_dir).as_posix()
         if p.name in SKIP_NAMES:
+            continue
+        if any(part in SKIP_DIRS for part in p.relative_to(app_dir).parts):
             continue
         if p.suffix.lower() not in RUNTIME_EXT:
             continue
@@ -232,6 +263,23 @@ def write_apps_index(stages: dict) -> None:
     (HS / "apps-index.json").write_text(json.dumps(payload, indent=2) + "\n")
 
 
+def check_app_service_workers() -> list[str]:
+    """Require shell install + batched background fill in each standalone SW."""
+    from sync_app_sw import check_sw, CACHE_NAMES  # noqa: WPS433
+
+    errors = []
+    for app in apps():
+        errors.extend(check_sw(app.name))
+        expected = CACHE_NAMES.get(app.name)
+        if not expected:
+            errors.append("%s: not listed in sync_app_sw CACHE_NAMES" % app.name)
+            continue
+        text = (app / "sw.js").read_text(encoding="utf-8")
+        if expected not in text:
+            errors.append("%s: sw.js CACHE should be %s" % (app.name, expected))
+    return errors
+
+
 def main(check: bool) -> int:
     stages = load_stages()
     write_hub_icons()
@@ -243,6 +291,7 @@ def main(check: bool) -> int:
         gen_placeholders(app)
         errors.extend(validate_app(app))
         errors.extend(check_runtime_images(app))
+    errors.extend(check_app_service_workers())
     index = json.loads((HS / "apps-index.json").read_text())
     found = [p.name for p in apps()]
     if index.get("apps") != found:
