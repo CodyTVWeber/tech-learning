@@ -9,10 +9,14 @@
  * Env:
  *   MONITOR_SHA (required), GITHUB_REPOSITORY, GITHUB_TOKEN
  *   DEPLOY_PROBE_URL, DEPLOY_PROBE_NEEDLE
+ *   DEPLOY_BASE_URL / PRODUCTION_APP_URL — site root returned as JSON `url`
+ *     for post-merge smoke (routes are joined onto this base; do not return the
+ *     probe path here or smoke will double the path).
  *   DEPLOY_WAIT_MS (default 600000), DEPLOY_POLL_MS (default 15000)
  */
 const PAGES_WORKFLOW_PATH = "dynamic/pages/pages-build-deployment";
-const DEFAULT_URL = "https://codytvweber.github.io/tech-learning/homeschool/";
+const DEFAULT_PROBE_URL = "https://codytvweber.github.io/tech-learning/homeschool/";
+const DEFAULT_BASE_URL = "https://codytvweber.github.io/tech-learning";
 const DEFAULT_NEEDLE = "Family learning homes";
 const DEFAULT_WAIT_MS = 10 * 60 * 1000;
 const DEFAULT_POLL_MS = 15_000;
@@ -23,18 +27,21 @@ async function main() {
   const sha = required(env.MONITOR_SHA, "MONITOR_SHA");
   const repo = required(env.GITHUB_REPOSITORY, "GITHUB_REPOSITORY");
   const token = String(env.GITHUB_TOKEN || env.DEPLOY_TOKEN || "").trim();
-  const url = String(env.DEPLOY_PROBE_URL || DEFAULT_URL).replace(/\/?$/, "/");
+  const probeUrl = String(env.DEPLOY_PROBE_URL || DEFAULT_PROBE_URL).replace(/\/?$/, "/");
+  const baseUrl = String(
+    env.DEPLOY_BASE_URL || env.PRODUCTION_APP_URL || DEFAULT_BASE_URL,
+  ).replace(/\/$/, "");
   const needle = String(env.DEPLOY_PROBE_NEEDLE || DEFAULT_NEEDLE);
   const waitMs = Number(env.DEPLOY_WAIT_MS || DEFAULT_WAIT_MS);
   const pollMs = Number(env.DEPLOY_POLL_MS || DEFAULT_POLL_MS);
   const started = Date.now();
 
   const pages = await waitForPagesSha({ repo, sha, token, waitMs, pollMs, started });
-  const probe = await waitForNeedle({ url, needle, waitMs, pollMs, started, sha });
+  const probe = await waitForNeedle({ url: probeUrl, needle, waitMs, pollMs, started, sha });
   const payload = {
     ok: true,
-    url,
-    detail: `pages ${pages.detail}; body contains ${JSON.stringify(needle)}; ${probe.detail}`,
+    url: baseUrl,
+    detail: `pages ${pages.detail}; probed ${probeUrl}; body contains ${JSON.stringify(needle)}; ${probe.detail}`,
   };
   console.log(JSON.stringify(payload));
 }

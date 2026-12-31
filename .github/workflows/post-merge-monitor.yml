@@ -31,6 +31,8 @@ jobs:
       smoke_routes: /homeschool/
       html_shell_markers: 'Family learning homes|id="hub-root"'
       monitor_ping_login: CodyTVWeber
+      # Probe the live hub HTML; JSON url must be the site root so smoke_routes
+      # (/homeschool/) join correctly (not the probe path).
       deploy_check_command: >-
         DEPLOY_PROBE_URL=https://codytvweber.github.io/tech-learning/homeschool/
         DEPLOY_PROBE_NEEDLE='Family learning homes'
