@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   monitor:
-    uses: CodyTVWeber/Public-AI/.github/workflows/post-merge-monitor.yml@c33f22a32365dbd616b7a43ddab518faaf8c61c8
+    uses: CodyTVWeber/Public-AI/.github/workflows/post-merge-monitor.yml@0c19dffab2766bf81fa806909bf00f30f9fa1221
     with:
       sha: ${{ github.event.inputs.sha || github.sha }}
       production_app_url: https://codytvweber.github.io/tech-learning
@@ -32,7 +32,8 @@ jobs:
       html_shell_markers: 'Family learning homes|id="hub-root"'
       monitor_ping_login: CodyTVWeber
       # Probe the live hub HTML; JSON url must be the site root so smoke_routes
-      # (/homeschool/) join correctly (not the probe path).
+      # (/homeschool/) join correctly (not the probe path). Kept aligned with
+      # Public-AI #253 deploy-url contract (url = site root).
       deploy_check_command: >-
         DEPLOY_PROBE_URL=https://codytvweber.github.io/tech-learning/homeschool/
         DEPLOY_PROBE_NEEDLE='Family learning homes'
@@ -41,5 +42,5 @@ jobs:
         node tools/monitor/pages-http-contains.mjs
       skip_health: true
       health_delay_minutes: ${{ github.event.inputs.health_delay_minutes || '20' }}
-      pack_ref: c33f22a32365dbd616b7a43ddab518faaf8c61c8
+      pack_ref: 0c19dffab2766bf81fa806909bf00f30f9fa1221
       default_branch: main
