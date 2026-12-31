@@ -1,0 +1,43 @@
+name: post-merge-monitor
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA to monitor (defaults to the dispatch commit)
+        required: false
+        type: string
+      health_delay_minutes:
+        description: Minutes to wait after deploy before health sample
+        required: false
+        type: string
+        default: "20"
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+  pages: read
+
+jobs:
+  monitor:
+    uses: CodyTVWeber/Public-AI/.github/workflows/post-merge-monitor.yml@c33f22a32365dbd616b7a43ddab518faaf8c61c8
+    with:
+      sha: ${{ github.event.inputs.sha || github.sha }}
+      production_app_url: https://codytvweber.github.io/tech-learning
+      smoke_routes: /homeschool/
+      html_shell_markers: 'Family learning homes|id="hub-root"'
+      monitor_ping_login: CodyTVWeber
+      deploy_check_command: >-
+        DEPLOY_PROBE_URL=https://codytvweber.github.io/tech-learning/homeschool/
+        DEPLOY_PROBE_NEEDLE='Family learning homes'
+        DEPLOY_WAIT_MS=600000
+        DEPLOY_POLL_MS=15000
+        node tools/monitor/pages-http-contains.mjs
+      skip_health: true
+      health_delay_minutes: ${{ github.event.inputs.health_delay_minutes || '20' }}
+      pack_ref: c33f22a32365dbd616b7a43ddab518faaf8c61c8
+      default_branch: main
