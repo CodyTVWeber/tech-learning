@@ -71,5 +71,6 @@ This repo installs the Public-AI pack with the `public-ai-sync` npm devDependenc
 - `CLAUDE.md` and `GEMINI.md` only point here. Do not add rules in those files.
 - There is no site bundler. Root `package.json` is agent tooling only.
 - Each `homeschool/apps/<id>/` also installs `public-ai-sync` the same way (`PUBLIC_AI_SYNC_SKIP_HOOKS=1 npm ci` in that folder). App packs stay under that app; they do not install git hooks into this monorepo.
-- Git hooks and Public-AI CI jobs are not installed: this tree is Python + static HTML, and Homeschool CI (`.github/workflows/homeschool.yml`) is the product check.
+- Git hooks are not installed. Product CI is Homeschool (`.github/workflows/homeschool.yml`). Public-AI thin callers: `post-merge-monitor.yml` (Pages deploy check) and `intake-feeds.yml` (scheduled deps/findings → `intake-signals` artifact). Neither replaces product rules in this file.
 - After `npm ci`, pack skills are at `skills/` (gitignored). Re-run: `npm run public-ai:sync`.
+- Intake feed config: `.ai/intake/config.json`. Runtime feeds and signals stay untracked. Details: `docs/intake-feeds.md`.

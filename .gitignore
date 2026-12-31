@@ -21,3 +21,9 @@ blob-report/
 /.mr-size
 # end public-ai-sync
 docs/align/
+# intake-feeds runtime (config.json is committed)
+.ai/intake/feeds/
+.ai/intake/unparsed/
+.ai/intake/signals.jsonl
+.ai/intake/*.jsonl
+
